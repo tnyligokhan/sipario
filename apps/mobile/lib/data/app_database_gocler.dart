@@ -380,6 +380,18 @@ extension _GocMerdiveni on AppDatabase {
                 m, 'ALTER TABLE sync_meta ADD COLUMN karantina_anahtari TEXT');
           }
 
+          // v33 — BAYİ DAMGASI (2026-12-01). Yerleşim v11..v32 ile AYNI. İkisi de her senkron
+          // turunda okunur; eksik kalırsa senkronun tamamı düşerdi. Eski satırlar null kalır,
+          // ilk senkron yanıtı bayiyi söyleyince damgalanır.
+          for (final (tablo, sql) in const [
+            ('sync_meta', 'ALTER TABLE sync_meta ADD COLUMN tenant_id TEXT'),
+            ('outbox', 'ALTER TABLE outbox ADD COLUMN tenant_id TEXT'),
+          ]) {
+            if (await AppDatabase._tabloVar(m, tablo)) {
+              await AppDatabase._addColumnIfMissing(m, sql);
+            }
+          }
+
           // v30 — SAHA LİSTESİ (2026-11-05). Yerleşim v11..v29 ile AYNI (kapıdan ÖNCE, koşulsuz).
           // `discount_kurus` eksik kalırsa sipariş yazımı "no such column" ile düşerdi. NOT NULL
           // DEFAULT 0: eski satırların iskontosu yoktur, satır toplamı zaten doğrudur.

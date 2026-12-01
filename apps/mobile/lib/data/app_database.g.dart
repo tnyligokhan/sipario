@@ -12216,6 +12216,17 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxData> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _tenantIdMeta = const VerificationMeta(
+    'tenantId',
+  );
+  @override
+  late final GeneratedColumn<String> tenantId = GeneratedColumn<String>(
+    'tenant_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -12230,6 +12241,7 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxData> {
     status,
     attempts,
     lastError,
+    tenantId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -12324,6 +12336,12 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxData> {
         lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
       );
     }
+    if (data.containsKey('tenant_id')) {
+      context.handle(
+        _tenantIdMeta,
+        tenantId.isAcceptableOrUnknown(data['tenant_id']!, _tenantIdMeta),
+      );
+    }
     return context;
   }
 
@@ -12385,6 +12403,10 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxData> {
         DriftSqlType.string,
         data['${effectivePrefix}last_error'],
       ),
+      tenantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tenant_id'],
+      ),
     );
   }
 
@@ -12407,6 +12429,16 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
   final String status;
   final int attempts;
   final String? lastError;
+
+  /// BAYİ DAMGASI (şema v33, 2026-12-01) — olay hangi bayinin oturumunda yazıldı.
+  ///
+  /// Yazım anında `sync_meta.tenant_id`den damgalanır ve push ile sunucuya gider; sunucu
+  /// damga oturumla uyuşmazsa olayı UYGULAMAZ (`wrong_tenant`). Arıza: telefon başka bayiyle
+  /// giriş yapınca önceki bayinin kuyruğu yeni bayiye yazılıyordu.
+  ///
+  /// null = v33 öncesi satır ya da bayisi henüz bilinmeyen kurulum. İlk senkron yanıtı bayiyi
+  /// söyleyince bu satırlar o bayiyle damgalanır (bkz. `SyncEngine.bayiyiOgren`).
+  final String? tenantId;
   const OutboxData({
     required this.id,
     required this.clientEventId,
@@ -12420,6 +12452,7 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
     required this.status,
     required this.attempts,
     this.lastError,
+    this.tenantId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -12441,6 +12474,9 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
     map['attempts'] = Variable<int>(attempts);
     if (!nullToAbsent || lastError != null) {
       map['last_error'] = Variable<String>(lastError);
+    }
+    if (!nullToAbsent || tenantId != null) {
+      map['tenant_id'] = Variable<String>(tenantId);
     }
     return map;
   }
@@ -12465,6 +12501,9 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
       lastError: lastError == null && nullToAbsent
           ? const Value.absent()
           : Value(lastError),
+      tenantId: tenantId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tenantId),
     );
   }
 
@@ -12486,6 +12525,7 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
       status: serializer.fromJson<String>(json['status']),
       attempts: serializer.fromJson<int>(json['attempts']),
       lastError: serializer.fromJson<String?>(json['lastError']),
+      tenantId: serializer.fromJson<String?>(json['tenantId']),
     );
   }
   @override
@@ -12504,6 +12544,7 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
       'status': serializer.toJson<String>(status),
       'attempts': serializer.toJson<int>(attempts),
       'lastError': serializer.toJson<String?>(lastError),
+      'tenantId': serializer.toJson<String?>(tenantId),
     };
   }
 
@@ -12520,6 +12561,7 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
     String? status,
     int? attempts,
     Value<String?> lastError = const Value.absent(),
+    Value<String?> tenantId = const Value.absent(),
   }) => OutboxData(
     id: id ?? this.id,
     clientEventId: clientEventId ?? this.clientEventId,
@@ -12533,6 +12575,7 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
     status: status ?? this.status,
     attempts: attempts ?? this.attempts,
     lastError: lastError.present ? lastError.value : this.lastError,
+    tenantId: tenantId.present ? tenantId.value : this.tenantId,
   );
   OutboxData copyWithCompanion(OutboxCompanion data) {
     return OutboxData(
@@ -12554,6 +12597,7 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
       status: data.status.present ? data.status.value : this.status,
       attempts: data.attempts.present ? data.attempts.value : this.attempts,
       lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      tenantId: data.tenantId.present ? data.tenantId.value : this.tenantId,
     );
   }
 
@@ -12571,7 +12615,8 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
           ..write('createdAt: $createdAt, ')
           ..write('status: $status, ')
           ..write('attempts: $attempts, ')
-          ..write('lastError: $lastError')
+          ..write('lastError: $lastError, ')
+          ..write('tenantId: $tenantId')
           ..write(')'))
         .toString();
   }
@@ -12590,6 +12635,7 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
     status,
     attempts,
     lastError,
+    tenantId,
   );
   @override
   bool operator ==(Object other) =>
@@ -12606,7 +12652,8 @@ class OutboxData extends DataClass implements Insertable<OutboxData> {
           other.createdAt == this.createdAt &&
           other.status == this.status &&
           other.attempts == this.attempts &&
-          other.lastError == this.lastError);
+          other.lastError == this.lastError &&
+          other.tenantId == this.tenantId);
 }
 
 class OutboxCompanion extends UpdateCompanion<OutboxData> {
@@ -12622,6 +12669,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxData> {
   final Value<String> status;
   final Value<int> attempts;
   final Value<String?> lastError;
+  final Value<String?> tenantId;
   const OutboxCompanion({
     this.id = const Value.absent(),
     this.clientEventId = const Value.absent(),
@@ -12635,6 +12683,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxData> {
     this.status = const Value.absent(),
     this.attempts = const Value.absent(),
     this.lastError = const Value.absent(),
+    this.tenantId = const Value.absent(),
   });
   OutboxCompanion.insert({
     this.id = const Value.absent(),
@@ -12649,6 +12698,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxData> {
     this.status = const Value.absent(),
     this.attempts = const Value.absent(),
     this.lastError = const Value.absent(),
+    this.tenantId = const Value.absent(),
   }) : clientEventId = Value(clientEventId),
        entityType = Value(entityType),
        op = Value(op),
@@ -12668,6 +12718,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxData> {
     Expression<String>? status,
     Expression<int>? attempts,
     Expression<String>? lastError,
+    Expression<String>? tenantId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -12682,6 +12733,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxData> {
       if (status != null) 'status': status,
       if (attempts != null) 'attempts': attempts,
       if (lastError != null) 'last_error': lastError,
+      if (tenantId != null) 'tenant_id': tenantId,
     });
   }
 
@@ -12698,6 +12750,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxData> {
     Value<String>? status,
     Value<int>? attempts,
     Value<String?>? lastError,
+    Value<String?>? tenantId,
   }) {
     return OutboxCompanion(
       id: id ?? this.id,
@@ -12712,6 +12765,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxData> {
       status: status ?? this.status,
       attempts: attempts ?? this.attempts,
       lastError: lastError ?? this.lastError,
+      tenantId: tenantId ?? this.tenantId,
     );
   }
 
@@ -12754,6 +12808,9 @@ class OutboxCompanion extends UpdateCompanion<OutboxData> {
     if (lastError.present) {
       map['last_error'] = Variable<String>(lastError.value);
     }
+    if (tenantId.present) {
+      map['tenant_id'] = Variable<String>(tenantId.value);
+    }
     return map;
   }
 
@@ -12771,7 +12828,8 @@ class OutboxCompanion extends UpdateCompanion<OutboxData> {
           ..write('createdAt: $createdAt, ')
           ..write('status: $status, ')
           ..write('attempts: $attempts, ')
-          ..write('lastError: $lastError')
+          ..write('lastError: $lastError, ')
+          ..write('tenantId: $tenantId')
           ..write(')'))
         .toString();
   }
@@ -12951,6 +13009,17 @@ class $SyncMetaTable extends SyncMeta
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _tenantIdMeta = const VerificationMeta(
+    'tenantId',
+  );
+  @override
+  late final GeneratedColumn<String> tenantId = GeneratedColumn<String>(
+    'tenant_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _apiBaseUrlMeta = const VerificationMeta(
     'apiBaseUrl',
   );
@@ -13080,6 +13149,7 @@ class $SyncMetaTable extends SyncMeta
     userName,
     userRole,
     tenantName,
+    tenantId,
     apiBaseUrl,
     apiVersion,
     karantinaAnahtari,
@@ -13212,6 +13282,12 @@ class $SyncMetaTable extends SyncMeta
       context.handle(
         _tenantNameMeta,
         tenantName.isAcceptableOrUnknown(data['tenant_name']!, _tenantNameMeta),
+      );
+    }
+    if (data.containsKey('tenant_id')) {
+      context.handle(
+        _tenantIdMeta,
+        tenantId.isAcceptableOrUnknown(data['tenant_id']!, _tenantIdMeta),
       );
     }
     if (data.containsKey('api_base_url')) {
@@ -13364,6 +13440,10 @@ class $SyncMetaTable extends SyncMeta
         DriftSqlType.string,
         data['${effectivePrefix}tenant_name'],
       ),
+      tenantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tenant_id'],
+      ),
       apiBaseUrl: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}api_base_url'],
@@ -13441,6 +13521,11 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
   final String? userRole;
   final String? tenantName;
 
+  /// BU DOSYANIN SAHİBİ BAYİ (şema v33, 2026-12-01). Çıkışta SİLİNMEZ: başka bayiyle giriş
+  /// yapılınca dosya bu kimlikle kenara alınır (`BayiDosyalari`), aynı bayi dönünce geri gelir.
+  /// Giriş yanıtı ve her senkron yanıtı yazar. null = v33 öncesi kurulum, henüz bilinmiyor.
+  final String? tenantId;
+
   /// API taban adresi (varsayılan üretim; geliştirmede login ekranından değiştirilebilir).
   final String? apiBaseUrl;
 
@@ -13509,6 +13594,7 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
     this.userName,
     this.userRole,
     this.tenantName,
+    this.tenantId,
     this.apiBaseUrl,
     this.apiVersion,
     this.karantinaAnahtari,
@@ -13559,6 +13645,9 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
     }
     if (!nullToAbsent || tenantName != null) {
       map['tenant_name'] = Variable<String>(tenantName);
+    }
+    if (!nullToAbsent || tenantId != null) {
+      map['tenant_id'] = Variable<String>(tenantId);
     }
     if (!nullToAbsent || apiBaseUrl != null) {
       map['api_base_url'] = Variable<String>(apiBaseUrl);
@@ -13628,6 +13717,9 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
       tenantName: tenantName == null && nullToAbsent
           ? const Value.absent()
           : Value(tenantName),
+      tenantId: tenantId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tenantId),
       apiBaseUrl: apiBaseUrl == null && nullToAbsent
           ? const Value.absent()
           : Value(apiBaseUrl),
@@ -13682,6 +13774,7 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
       userName: serializer.fromJson<String?>(json['userName']),
       userRole: serializer.fromJson<String?>(json['userRole']),
       tenantName: serializer.fromJson<String?>(json['tenantName']),
+      tenantId: serializer.fromJson<String?>(json['tenantId']),
       apiBaseUrl: serializer.fromJson<String?>(json['apiBaseUrl']),
       apiVersion: serializer.fromJson<String?>(json['apiVersion']),
       karantinaAnahtari: serializer.fromJson<String?>(
@@ -13717,6 +13810,7 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
       'userName': serializer.toJson<String?>(userName),
       'userRole': serializer.toJson<String?>(userRole),
       'tenantName': serializer.toJson<String?>(tenantName),
+      'tenantId': serializer.toJson<String?>(tenantId),
       'apiBaseUrl': serializer.toJson<String?>(apiBaseUrl),
       'apiVersion': serializer.toJson<String?>(apiVersion),
       'karantinaAnahtari': serializer.toJson<String?>(karantinaAnahtari),
@@ -13746,6 +13840,7 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
     Value<String?> userName = const Value.absent(),
     Value<String?> userRole = const Value.absent(),
     Value<String?> tenantName = const Value.absent(),
+    Value<String?> tenantId = const Value.absent(),
     Value<String?> apiBaseUrl = const Value.absent(),
     Value<String?> apiVersion = const Value.absent(),
     Value<String?> karantinaAnahtari = const Value.absent(),
@@ -13780,6 +13875,7 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
     userName: userName.present ? userName.value : this.userName,
     userRole: userRole.present ? userRole.value : this.userRole,
     tenantName: tenantName.present ? tenantName.value : this.tenantName,
+    tenantId: tenantId.present ? tenantId.value : this.tenantId,
     apiBaseUrl: apiBaseUrl.present ? apiBaseUrl.value : this.apiBaseUrl,
     apiVersion: apiVersion.present ? apiVersion.value : this.apiVersion,
     karantinaAnahtari: karantinaAnahtari.present
@@ -13834,6 +13930,7 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
       tenantName: data.tenantName.present
           ? data.tenantName.value
           : this.tenantName,
+      tenantId: data.tenantId.present ? data.tenantId.value : this.tenantId,
       apiBaseUrl: data.apiBaseUrl.present
           ? data.apiBaseUrl.value
           : this.apiBaseUrl,
@@ -13883,6 +13980,7 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
           ..write('userName: $userName, ')
           ..write('userRole: $userRole, ')
           ..write('tenantName: $tenantName, ')
+          ..write('tenantId: $tenantId, ')
           ..write('apiBaseUrl: $apiBaseUrl, ')
           ..write('apiVersion: $apiVersion, ')
           ..write('karantinaAnahtari: $karantinaAnahtari, ')
@@ -13914,6 +14012,7 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
     userName,
     userRole,
     tenantName,
+    tenantId,
     apiBaseUrl,
     apiVersion,
     karantinaAnahtari,
@@ -13944,6 +14043,7 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
           other.userName == this.userName &&
           other.userRole == this.userRole &&
           other.tenantName == this.tenantName &&
+          other.tenantId == this.tenantId &&
           other.apiBaseUrl == this.apiBaseUrl &&
           other.apiVersion == this.apiVersion &&
           other.karantinaAnahtari == this.karantinaAnahtari &&
@@ -13972,6 +14072,7 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
   final Value<String?> userName;
   final Value<String?> userRole;
   final Value<String?> tenantName;
+  final Value<String?> tenantId;
   final Value<String?> apiBaseUrl;
   final Value<String?> apiVersion;
   final Value<String?> karantinaAnahtari;
@@ -13998,6 +14099,7 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
     this.userName = const Value.absent(),
     this.userRole = const Value.absent(),
     this.tenantName = const Value.absent(),
+    this.tenantId = const Value.absent(),
     this.apiBaseUrl = const Value.absent(),
     this.apiVersion = const Value.absent(),
     this.karantinaAnahtari = const Value.absent(),
@@ -14025,6 +14127,7 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
     this.userName = const Value.absent(),
     this.userRole = const Value.absent(),
     this.tenantName = const Value.absent(),
+    this.tenantId = const Value.absent(),
     this.apiBaseUrl = const Value.absent(),
     this.apiVersion = const Value.absent(),
     this.karantinaAnahtari = const Value.absent(),
@@ -14052,6 +14155,7 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
     Expression<String>? userName,
     Expression<String>? userRole,
     Expression<String>? tenantName,
+    Expression<String>? tenantId,
     Expression<String>? apiBaseUrl,
     Expression<String>? apiVersion,
     Expression<String>? karantinaAnahtari,
@@ -14080,6 +14184,7 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
       if (userName != null) 'user_name': userName,
       if (userRole != null) 'user_role': userRole,
       if (tenantName != null) 'tenant_name': tenantName,
+      if (tenantId != null) 'tenant_id': tenantId,
       if (apiBaseUrl != null) 'api_base_url': apiBaseUrl,
       if (apiVersion != null) 'api_version': apiVersion,
       if (karantinaAnahtari != null) 'karantina_anahtari': karantinaAnahtari,
@@ -14110,6 +14215,7 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
     Value<String?>? userName,
     Value<String?>? userRole,
     Value<String?>? tenantName,
+    Value<String?>? tenantId,
     Value<String?>? apiBaseUrl,
     Value<String?>? apiVersion,
     Value<String?>? karantinaAnahtari,
@@ -14137,6 +14243,7 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
       userName: userName ?? this.userName,
       userRole: userRole ?? this.userRole,
       tenantName: tenantName ?? this.tenantName,
+      tenantId: tenantId ?? this.tenantId,
       apiBaseUrl: apiBaseUrl ?? this.apiBaseUrl,
       apiVersion: apiVersion ?? this.apiVersion,
       karantinaAnahtari: karantinaAnahtari ?? this.karantinaAnahtari,
@@ -14198,6 +14305,9 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
     if (tenantName.present) {
       map['tenant_name'] = Variable<String>(tenantName.value);
     }
+    if (tenantId.present) {
+      map['tenant_id'] = Variable<String>(tenantId.value);
+    }
     if (apiBaseUrl.present) {
       map['api_base_url'] = Variable<String>(apiBaseUrl.value);
     }
@@ -14249,6 +14359,7 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
           ..write('userName: $userName, ')
           ..write('userRole: $userRole, ')
           ..write('tenantName: $tenantName, ')
+          ..write('tenantId: $tenantId, ')
           ..write('apiBaseUrl: $apiBaseUrl, ')
           ..write('apiVersion: $apiVersion, ')
           ..write('karantinaAnahtari: $karantinaAnahtari, ')
@@ -20257,6 +20368,7 @@ typedef $$OutboxTableCreateCompanionBuilder =
       Value<String> status,
       Value<int> attempts,
       Value<String?> lastError,
+      Value<String?> tenantId,
     });
 typedef $$OutboxTableUpdateCompanionBuilder =
     OutboxCompanion Function({
@@ -20272,6 +20384,7 @@ typedef $$OutboxTableUpdateCompanionBuilder =
       Value<String> status,
       Value<int> attempts,
       Value<String?> lastError,
+      Value<String?> tenantId,
     });
 
 class $$OutboxTableFilterComposer
@@ -20340,6 +20453,11 @@ class $$OutboxTableFilterComposer
 
   ColumnFilters<String> get lastError => $composableBuilder(
     column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tenantId => $composableBuilder(
+    column: $table.tenantId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -20412,6 +20530,11 @@ class $$OutboxTableOrderingComposer
     column: $table.lastError,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get tenantId => $composableBuilder(
+    column: $table.tenantId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$OutboxTableAnnotationComposer
@@ -20464,6 +20587,9 @@ class $$OutboxTableAnnotationComposer
 
   GeneratedColumn<String> get lastError =>
       $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<String> get tenantId =>
+      $composableBuilder(column: $table.tenantId, builder: (column) => column);
 }
 
 class $$OutboxTableTableManager
@@ -20506,6 +20632,7 @@ class $$OutboxTableTableManager
                 Value<String> status = const Value.absent(),
                 Value<int> attempts = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
+                Value<String?> tenantId = const Value.absent(),
               }) => OutboxCompanion(
                 id: id,
                 clientEventId: clientEventId,
@@ -20519,6 +20646,7 @@ class $$OutboxTableTableManager
                 status: status,
                 attempts: attempts,
                 lastError: lastError,
+                tenantId: tenantId,
               ),
           createCompanionCallback:
               ({
@@ -20534,6 +20662,7 @@ class $$OutboxTableTableManager
                 Value<String> status = const Value.absent(),
                 Value<int> attempts = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
+                Value<String?> tenantId = const Value.absent(),
               }) => OutboxCompanion.insert(
                 id: id,
                 clientEventId: clientEventId,
@@ -20547,6 +20676,7 @@ class $$OutboxTableTableManager
                 status: status,
                 attempts: attempts,
                 lastError: lastError,
+                tenantId: tenantId,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -20587,6 +20717,7 @@ typedef $$SyncMetaTableCreateCompanionBuilder =
       Value<String?> userName,
       Value<String?> userRole,
       Value<String?> tenantName,
+      Value<String?> tenantId,
       Value<String?> apiBaseUrl,
       Value<String?> apiVersion,
       Value<String?> karantinaAnahtari,
@@ -20615,6 +20746,7 @@ typedef $$SyncMetaTableUpdateCompanionBuilder =
       Value<String?> userName,
       Value<String?> userRole,
       Value<String?> tenantName,
+      Value<String?> tenantId,
       Value<String?> apiBaseUrl,
       Value<String?> apiVersion,
       Value<String?> karantinaAnahtari,
@@ -20708,6 +20840,11 @@ class $$SyncMetaTableFilterComposer
 
   ColumnFilters<String> get tenantName => $composableBuilder(
     column: $table.tenantName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tenantId => $composableBuilder(
+    column: $table.tenantId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -20846,6 +20983,11 @@ class $$SyncMetaTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get tenantId => $composableBuilder(
+    column: $table.tenantId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get apiBaseUrl => $composableBuilder(
     column: $table.apiBaseUrl,
     builder: (column) => ColumnOrderings(column),
@@ -20969,6 +21111,9 @@ class $$SyncMetaTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get tenantId =>
+      $composableBuilder(column: $table.tenantId, builder: (column) => column);
+
   GeneratedColumn<String> get apiBaseUrl => $composableBuilder(
     column: $table.apiBaseUrl,
     builder: (column) => column,
@@ -21064,6 +21209,7 @@ class $$SyncMetaTableTableManager
                 Value<String?> userName = const Value.absent(),
                 Value<String?> userRole = const Value.absent(),
                 Value<String?> tenantName = const Value.absent(),
+                Value<String?> tenantId = const Value.absent(),
                 Value<String?> apiBaseUrl = const Value.absent(),
                 Value<String?> apiVersion = const Value.absent(),
                 Value<String?> karantinaAnahtari = const Value.absent(),
@@ -21090,6 +21236,7 @@ class $$SyncMetaTableTableManager
                 userName: userName,
                 userRole: userRole,
                 tenantName: tenantName,
+                tenantId: tenantId,
                 apiBaseUrl: apiBaseUrl,
                 apiVersion: apiVersion,
                 karantinaAnahtari: karantinaAnahtari,
@@ -21118,6 +21265,7 @@ class $$SyncMetaTableTableManager
                 Value<String?> userName = const Value.absent(),
                 Value<String?> userRole = const Value.absent(),
                 Value<String?> tenantName = const Value.absent(),
+                Value<String?> tenantId = const Value.absent(),
                 Value<String?> apiBaseUrl = const Value.absent(),
                 Value<String?> apiVersion = const Value.absent(),
                 Value<String?> karantinaAnahtari = const Value.absent(),
@@ -21144,6 +21292,7 @@ class $$SyncMetaTableTableManager
                 userName: userName,
                 userRole: userRole,
                 tenantName: tenantName,
+                tenantId: tenantId,
                 apiBaseUrl: apiBaseUrl,
                 apiVersion: apiVersion,
                 karantinaAnahtari: karantinaAnahtari,

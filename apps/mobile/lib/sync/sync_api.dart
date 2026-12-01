@@ -139,12 +139,17 @@ List<Map<String, dynamic>> _mapListesi(dynamic v) => v is List
 /// durdurmaya yetkisi yoktur. Aynı disiplin `EventResult._metin`te yazılı.
 String? _surum(Object? v) => v is String && v.isNotEmpty ? v : null;
 
+/// Yanıttaki bayi kimliği (API 1.32.0+), KÜÇÜK HARFE indirilmiş: karşılaştırma ve dosya adı
+/// tek biçimde olsun. Boş ya da metin olmayan değer null'dır; bilinmeyen bayi, yanlış bayiden iyidir.
+String? _bayi(Object? v) => v is String && v.trim().isNotEmpty ? v.trim().toLowerCase() : null;
+
 class PushResponse {
   PushResponse({
     required this.results,
     required this.currentSeq,
     this.serverTime,
     this.apiSurum,
+    this.tenantId,
     this.subscription,
     this.team,
   });
@@ -154,6 +159,9 @@ class PushResponse {
 
   /// Sunucunun sözleşme sürümü — bkz. [_surum].
   final String? apiSurum;
+
+  /// Oturumdaki bayi — bkz. [_bayi]. Eski sunucu göndermez: null.
+  final String? tenantId;
   final SubscriptionInfo? subscription;
   final List<Map<String, dynamic>>? team;
 
@@ -162,6 +170,7 @@ class PushResponse {
         currentSeq: (j['current_seq'] as num?)?.toInt() ?? 0,
         serverTime: j['server_time'] as String?,
         apiSurum: _surum(j['api_version']),
+        tenantId: _bayi(j['tenant_id']),
         subscription: j['subscription'] is Map
             ? SubscriptionInfo.fromJson((j['subscription'] as Map).cast<String, dynamic>())
             : null,
@@ -177,6 +186,7 @@ class PullResponse {
     required this.currentSeq,
     this.serverTime,
     this.apiSurum,
+    this.tenantId,
     this.subscription,
     this.team,
     this.changes = const [],
@@ -192,6 +202,9 @@ class PullResponse {
 
   /// Sunucunun sözleşme sürümü — bkz. [_surum].
   final String? apiSurum;
+
+  /// Oturumdaki bayi — bkz. [_bayi]. Eski sunucu göndermez: null.
+  final String? tenantId;
   final SubscriptionInfo? subscription;
   final List<Map<String, dynamic>>? team;
   final List<Map<String, dynamic>> changes; // delta
@@ -217,6 +230,7 @@ class PullResponse {
       currentSeq: (j['current_seq'] as num?)?.toInt() ?? 0,
       serverTime: j['server_time'] as String?,
       apiSurum: _surum(j['api_version']),
+      tenantId: _bayi(j['tenant_id']),
       subscription: j['subscription'] is Map
           ? SubscriptionInfo.fromJson((j['subscription'] as Map).cast<String, dynamic>())
           : null,

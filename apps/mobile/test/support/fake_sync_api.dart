@@ -9,6 +9,9 @@ class FakeSyncApi implements SyncApi {
   /// Sunucunun bildirdiği sözleşme sürümü. null = "bu sunucu sürümünü söylemiyor" (eski sunucu).
   String? apiSurum;
 
+  /// Oturumun bayisi (API 1.32.0+). null = "bu sunucu bayiyi söylemiyor" (eski sunucu).
+  String? tenantId;
+
   /// Özel push yanıtı; null ise varsayılan olarak tüm olaylar 'applied' + artan seq.
   PushResponse Function(List<Map<String, Object?>> events)? pushHandler;
 
@@ -26,7 +29,11 @@ class FakeSyncApi implements SyncApi {
             ))
         .toList();
     return PushResponse(
-        results: results, currentSeq: seq, serverTime: serverTime, apiSurum: apiSurum);
+        results: results,
+        currentSeq: seq,
+        serverTime: serverTime,
+        apiSurum: apiSurum,
+        tenantId: tenantId);
   }
 
   /// Motorun gönderdiği pull parametreleri — sayfalı snapshot testleri bunu okur.
@@ -37,7 +44,12 @@ class FakeSyncApi implements SyncApi {
     pullCagrilari.add((since: since, snapshotImleci: snapshotImleci));
     if (pullQueue.isEmpty) {
       return PullResponse(
-          mode: 'delta', cursor: since, hasMore: false, currentSeq: since, apiSurum: apiSurum);
+          mode: 'delta',
+          cursor: since,
+          hasMore: false,
+          currentSeq: since,
+          apiSurum: apiSurum,
+          tenantId: tenantId);
     }
     return pullQueue.removeAt(0);
   }

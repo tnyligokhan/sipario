@@ -288,6 +288,16 @@ class Outbox extends Table {
   IntColumn get attempts => integer().withDefault(const Constant(0))();
   TextColumn get lastError => text().nullable()();
 
+  /// BAYİ DAMGASI (şema v33, 2026-12-01) — olay hangi bayinin oturumunda yazıldı.
+  ///
+  /// Yazım anında `sync_meta.tenant_id`den damgalanır ve push ile sunucuya gider; sunucu
+  /// damga oturumla uyuşmazsa olayı UYGULAMAZ (`wrong_tenant`). Arıza: telefon başka bayiyle
+  /// giriş yapınca önceki bayinin kuyruğu yeni bayiye yazılıyordu.
+  ///
+  /// null = v33 öncesi satır ya da bayisi henüz bilinmeyen kurulum. İlk senkron yanıtı bayiyi
+  /// söyleyince bu satırlar o bayiyle damgalanır (bkz. `SyncEngine.bayiyiOgren`).
+  TextColumn get tenantId => text().nullable()();
+
   @override
   List<Set<Column>> get uniqueKeys => [
         {clientEventId},
@@ -322,6 +332,11 @@ class SyncMeta extends Table {
   TextColumn get userName => text().nullable()();
   TextColumn get userRole => text().nullable()(); // patron|operator|kurye
   TextColumn get tenantName => text().nullable()();
+
+  /// BU DOSYANIN SAHİBİ BAYİ (şema v33, 2026-12-01). Çıkışta SİLİNMEZ: başka bayiyle giriş
+  /// yapılınca dosya bu kimlikle kenara alınır (`BayiDosyalari`), aynı bayi dönünce geri gelir.
+  /// Giriş yanıtı ve her senkron yanıtı yazar. null = v33 öncesi kurulum, henüz bilinmiyor.
+  TextColumn get tenantId => text().nullable()();
 
   /// API taban adresi (varsayılan üretim; geliştirmede login ekranından değiştirilebilir).
   TextColumn get apiBaseUrl => text().nullable()();

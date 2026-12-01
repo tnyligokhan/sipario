@@ -16,6 +16,7 @@ class LoginResult {
     required this.tenantName,
     this.validUntilIso,
     this.tenantStatus,
+    this.tenantId,
   });
 
   final String token;
@@ -25,6 +26,11 @@ class LoginResult {
   final String tenantName;
   final String? validUntilIso;
   final String? tenantStatus;
+
+  /// Bayinin kimliği, küçük harfle (2026-12-01). Telefondaki dosyanın sahibi bununla belirlenir:
+  /// başka bayiyle girişte önceki bayinin dosyası kenara alınır (`BayiDosyalari`). Sunucu
+  /// `tenant.id`yi her zaman gönderir; null yalnız eski/bozuk yanıttır ve değişim aranmaz.
+  final String? tenantId;
 }
 
 /// Kullanıcıya gösterilebilir auth hatası. Sunucunun nötr `message` alanı aynen taşınır
@@ -127,6 +133,10 @@ class AuthApi {
       tenantName: (tenant['name'] as String?) ?? '',
       validUntilIso: tenant['valid_until'] as String?,
       tenantStatus: tenant['status'] as String?,
+      tenantId: switch (tenant['id']) {
+        final String id when id.trim().isNotEmpty => id.trim().toLowerCase(),
+        _ => null,
+      },
     );
   }
 

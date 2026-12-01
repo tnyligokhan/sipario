@@ -166,84 +166,27 @@ void main() {
       expect((await t.db.syncState()).karantinaAnahtari, '630|');
     });
 
-    test('13.11.2026 yedek kaybı penceresindeki acked olaylar da yeniden kuyruğa alınır', () async {
-      // 12 Kasım öncesi acked kayıt: yedekte zaten var, dokunulmamalı.
+    // 1.17.0 PENCERESİ KALDIRILDI (2026-12-01). Pencere onaylanmış olayları yeniden gönderiyor ve
+    // yerel veriden SENTETİK olay üretip oturumdaki bayiye yolluyordu; hesap değiştirmiş bir telefonda
+    // önceki bayinin müşterileri yeni bayiye yazıldı (test sunucusunda ölçüldü). Bu iki iddia o
+    // davranışın geri gelmesini engeller.
+    test('onaylanmış olay yeniden gönderilmez, yerel veriden sentetik olay üretilmez', () async {
       await enqueueOutbox(
         t.db,
         entityType: 'customer',
         op: 'upsert',
-        entityId: 'eski-musteri',
-        clientEventId: '00000000-0000-7000-8000-000000000001',
-        payload: {'id': 'eski-musteri', 'name': 'Eski Müşteri'},
-        occurredAt: '2026-11-01T10:00:00.000Z',
-      );
-      // 14 Kasım acked müşteri: eski sunucu onayladı ama 13.11 yedeğinde yok.
-      await enqueueOutbox(
-        t.db,
-        entityType: 'customer',
-        op: 'upsert',
-        entityId: 'kayip-musteri',
+        entityId: 'onaylanmis-musteri',
         clientEventId: '00000000-0000-7000-8000-000000000002',
-        payload: {'id': 'kayip-musteri', 'name': '14 Kasım Müşterisi'},
+        payload: {'id': 'onaylanmis-musteri', 'name': '14 Kasım Müşterisi'},
         occurredAt: '2026-11-14T12:00:00.000Z',
       );
       await (t.db.update(t.db.outbox)).write(const OutboxCompanion(status: Value('acked')));
-
-      // 17 Kasım'da bu müşteriye açılan sipariş sunucuda ebeveyn olmadığı için rejected olmuş.
-      await enqueueOutbox(
-        t.db,
-        entityType: 'order',
-        op: 'created',
-        entityId: 'yeni-siparis',
-        clientEventId: '00000000-0000-7000-8000-000000000003',
-        payload: {
-          'order': {'id': 'yeni-siparis', 'customer_id': 'kayip-musteri'},
-          'lines': const [],
-        },
-        occurredAt: '2026-11-17T09:00:00.000Z',
-      );
-      await (t.db.update(t.db.outbox)
-            ..where((o) => o.clientEventId.equals('00000000-0000-7000-8000-000000000003')))
-          .write(const OutboxCompanion(status: Value('rejected'), attempts: Value(1)));
-
-      await t.motor.pushPending();
-
-      expect(t.api.pushedBatches, hasLength(1));
-      final gonderilenKimlikler = [
-        for (final o in t.api.pushedBatches.single) o['client_event_id'] as String,
-      ];
-      // Önce 14 Kasım müşterisi, hemen arkasından 17 Kasım siparişi gitmeli; 1 Kasım gitmemeli.
-      expect(gonderilenKimlikler, [
-        '00000000-0000-7000-8000-000000000002',
-        '00000000-0000-7000-8000-000000000003',
-      ]);
-      expect(await t.karantinaSayisi(), 0);
-    });
-
-    test('başka cihazdan inmiş yerel müşteri ve sipariş ebeveynlerini sentetik olarak başa ekler',
-        () async {
-      // Patronun 15 Kasım'da açtığı müşteri ve sipariş bu kurye telefonuna pull ile inmiş
-      // (bu telefonun outbox'ında yok), kurye 17 Kasım'da teslim etmiş ve 'Sipariş bulunamadı'
-      // ile rejected almış.
+      // Başka cihazdan inmiş, bu telefonun kuyruğunda olmayan müşteri.
       await t.db.into(t.db.customers).insert(CustomersCompanion.insert(
             id: 'patron-musteri',
             name: 'Patronun Açtığı Müşteri',
             updatedOccurredAt: '2026-11-15T10:00:00.000Z',
           ));
-      await t.db.into(t.db.orders).insert(OrdersCompanion.insert(
-            id: 'patron-siparis',
-            customerId: const Value('patron-musteri'),
-            occurredAt: '2026-11-15T10:05:00.000Z',
-          ));
-      await t.db.into(t.db.orderLines).insert(OrderLinesCompanion.insert(
-            id: 'satir-1',
-            orderId: 'patron-siparis',
-            productName: '19L Damacana',
-            unitPriceKurus: 9000,
-            qty: 2,
-            lineTotalKurus: 18000,
-          ));
-
       await enqueueOutbox(
         t.db,
         entityType: 'order',
@@ -259,14 +202,11 @@ void main() {
 
       await t.motor.pushPending();
 
-      expect(t.api.pushedBatches, hasLength(1));
-      final parti = t.api.pushedBatches.single;
-      // Sıra: 1) müşteri upsert, 2) sipariş created (satırıyla), 3) sipariş delivered.
       expect(
-        parti.map((e) => '${e['entity_type']}:${e['op']}').toList(),
-        ['customer:upsert', 'order:created', 'order:delivered'],
+        [for (final o in t.api.pushedBatches.single) o['client_event_id'] as String],
+        ['00000000-0000-7000-8000-000000000010'],
+        reason: 'yalnız karantinadaki kayıt yeniden denenir',
       );
-      expect(await t.karantinaSayisi(), 0);
     });
   });
 }

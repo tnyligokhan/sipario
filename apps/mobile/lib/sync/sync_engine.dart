@@ -7,7 +7,6 @@ import '../data/app_database.dart';
 import '../guncelleme/guncelleme_sozlesmesi.dart' show kYapim;
 import 'indirme_ilerlemesi.dart';
 import 'sync_api.dart';
-import 'yedek_kurtarma.dart' show yedekKaybiniKurtar;
 import 'yenileme.dart' show senkronBastanIndir;
 
 // İKİ TUR, İKİ DOSYA (500 satır sınırı — bölme 2026-08-17). Motor 850 satıra çıkmıştı ve
@@ -194,6 +193,43 @@ class SyncEngine {
     await (db.update(db.syncMeta)..where((t) => t.id.equals(1)))
         .write(SyncMetaCompanion(apiVersion: Value(surum)));
   }
+
+  /// BU DOSYANIN BAYİSİ — her yanıtta, YANITIN BAŞKA HİÇBİR PARÇASI uygulanmadan önce koşar
+  /// (2026-12-01, şema v33).
+  ///
+  ///  • Sunucu bayi söylemiyorsa (API < 1.32.0) hiçbir şey yapılmaz: bugünkü davranış.
+  ///  • Dosyanın bayisi henüz bilinmiyorsa (v33 öncesi kurulum) öğrenilir ve damgasız kuyruk
+  ///    satırları bu bayiyle damgalanır. Güncelleme oturum açıkken geldiği için bu satırlar
+  ///    pratikte bu oturumda yazılmıştır.
+  ///  • Uyuşmuyorsa [BayiUyusmazligi] fırlar ve tur DURUR: bu dosya başka bayinindir. Satır
+  ///    yazmak bayileri karıştırırdı; bugünkü arızanın aynısı. Bayi değişimi giriş anında dosya
+  ///    değiştirerek çözülür (`BayiDosyalari`), buraya düşmek o kapının atlandığı anlamına gelir.
+  Future<void> _bayiyiOgren(String? bayi) async {
+    if (bayi == null) return;
+    final meta = await db.syncState();
+    final bilinen = meta.tenantId;
+    if (bilinen == bayi) return;
+    if (bilinen != null) throw BayiUyusmazligi(dosyaninBayisi: bilinen, oturumunBayisi: bayi);
+
+    await db.transaction(() async {
+      await (db.update(db.syncMeta)..where((t) => t.id.equals(1)))
+          .write(SyncMetaCompanion(tenantId: Value(bayi)));
+      await (db.update(db.outbox)..where((t) => t.tenantId.isNull()))
+          .write(OutboxCompanion(tenantId: Value(bayi)));
+    });
+  }
+}
+
+/// Yerel dosya bir bayinin, oturum başka bir bayinin (bkz. [SyncEngine._bayiyiOgren]).
+/// Tur bu hatayla düşer, hiçbir satır yazılmaz ve hiçbir kayıt gönderilmez.
+class BayiUyusmazligi implements Exception {
+  const BayiUyusmazligi({required this.dosyaninBayisi, required this.oturumunBayisi});
+
+  final String dosyaninBayisi;
+  final String oturumunBayisi;
+
+  @override
+  String toString() => 'BayiUyusmazligi(dosya: $dosyaninBayisi, oturum: $oturumunBayisi)';
 }
 
 // ---- JSON tip yardımcıları (sunucu attributesToArray çıktısını güvenli çevir) ----

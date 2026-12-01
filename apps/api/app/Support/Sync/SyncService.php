@@ -99,7 +99,7 @@ class SyncService
      * (etseydi tek bozuk eleman tüm partiyi 422 yapardı — düzeltilen arıza tam buydu).
      *
      * @param  list<mixed>  $events
-     * @return array{results: list<array<string, mixed>>, current_seq: int, subscription: array<string, mixed>, team: list<array<string, mixed>>}
+     * @return array{results: list<array<string, mixed>>, tenant_id: string, current_seq: int, subscription: array<string, mixed>, team: list<array<string, mixed>>}
      */
     public function push(User $user, array $events): array
     {
@@ -142,6 +142,18 @@ class SyncService
                 $reason = EventValidator::reason($event);
                 if ($reason !== null) {
                     $results[] = $this->rejected($index, $clientEventId, $reason, $event);
+
+                    continue;
+                }
+
+                // BAYİLER ARASI YAZIM KAPISI (2026-12-01). Telefon başka bayiyle giriş yapınca
+                // önceki bayinin kuyruğu bu oturumla geliyordu ve sunucu tenant'ı oturumdan aldığı
+                // için kayıt YANLIŞ BAYİYE yazılıyordu (test sunucusunda ölçüldü). Damga varsa ve
+                // oturumla uyuşmuyorsa olay UYGULANMAZ. processed_events'e de yazılmaz (rejected
+                // yolu yazmaz): kayıt sahibi bayiden geldiğinde normal yoldan uygulanabilir.
+                $tenantStamp = $event['tenant_id'] ?? null;
+                if (is_string($tenantStamp) && strtolower($tenantStamp) !== strtolower($tenantId)) {
+                    $results[] = $this->rejected($index, $clientEventId, 'wrong_tenant', $event);
 
                     continue;
                 }
@@ -198,6 +210,8 @@ class SyncService
 
             return [
                 'results' => $results,
+                // Telefon yerel dosyasının hangi bayiye ait olduğunu buradan öğrenir (1.32.0).
+                'tenant_id' => $tenantId,
                 'current_seq' => $lastSeq,
                 'subscription' => $this->subscriptionPayload($tenant, $now),
                 'team' => $this->teamPayload(),
@@ -262,7 +276,7 @@ class SyncService
     }
 
     /**
-     * @return array{mode: string, cursor: int, has_more: bool, current_seq: int, subscription: array<string, mixed>, team: list<array<string, mixed>>, changes?: list<array<string, mixed>>, entities?: array<string, mixed>}
+     * @return array{mode: string, tenant_id: string, cursor: int, has_more: bool, current_seq: int, subscription: array<string, mixed>, team: list<array<string, mixed>>, changes?: list<array<string, mixed>>, entities?: array<string, mixed>}
      */
     public function pull(
         User $user,
@@ -286,7 +300,7 @@ class SyncService
                 ? SnapshotSayfalayici::sayfa($currentSeq, $limit, $snapshotImleci)
                 : $this->snapshot($currentSeq);
 
-            return $snapshot + ['subscription' => $subscription, 'team' => $this->teamPayload()];
+            return $snapshot + ['tenant_id' => $tenantId, 'subscription' => $subscription, 'team' => $this->teamPayload()];
         }
 
         // İstemcinin imleci sunucunun güncel sayacından İLERİDEYSE ($since > $currentSeq),
@@ -323,6 +337,7 @@ class SyncService
 
         return [
             'mode' => 'delta',
+            'tenant_id' => $tenantId,
             'cursor' => $nextCursor,
             'has_more' => $tamSayfa,
             'current_seq' => $currentSeq,

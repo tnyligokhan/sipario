@@ -64,6 +64,9 @@ extension SyncCekme on SyncEngine {
         // Yetenek yalnız İLK SENKRONDA bildirilir; delta turunda snapshot imleci anlamsızdır.
         snapshotImleci: meta.lastPulledSeq <= 0 ? (snapshotImleci ?? '') : null,
       );
+      // BAYİ KAPISI İLK SIRADA: uyuşmazsa bu yanıttan hiçbir şey yazılmaz (ekip ve abonelik
+      // dahil, ikisi de bayiye özgüdür).
+      await _bayiyiOgren(resp.tenantId);
       await _applyServerTime(resp.serverTime);
       await _applyApiSurumu(resp.apiSurum);
       await _applySubscription(resp.subscription);

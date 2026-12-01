@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../data/app_database.dart';
+import '../data/bayi_dosyalari.dart';
 import '../data/ids.dart';
 import 'auth_api.dart';
 
@@ -65,12 +66,17 @@ class Session {
   /// Gerekçe `SyncMeta.savedTenantCode` başlığındadır (kısaca: çıkış yapmanın tek anlamı
   /// bir sonraki girişte kimlik sormaktır). `false` verilirse önceki hatırlanan kimlik
   /// SİLİNİR — kutuyu boşaltmak bir tercihtir ve sessizce yok sayılamaz.
-  Future<void> login({
+  ///
+  /// DÖNÜŞ: [GirisTamam] ise oturum bu dosyaya yazıldı. [BayiDegisimi] ise giriş BAŞKA BİR
+  /// BAYİYE yapıldı ve bu dosyaya HİÇBİR ŞEY yazılmadı: kök dosyayı kapatıp kenara alır, yeni
+  /// bayinin dosyasını açar ve oturumu oraya [BayiDegisimi.yaz] ile yazar (bkz. `BayiDosyalari`).
+  Future<GirisSonucu> login({
     required String tenantCode,
     required String username,
     required String password,
     String? baseUrlOverride,
     bool beniHatirla = false,
+    DateTime Function() saat = DateTime.now,
   }) async {
     final meta = await db.syncState();
     final baseUrl = _normalizeBaseUrl(baseUrlOverride ?? meta.apiBaseUrl ?? kDefaultApiBaseUrl);
@@ -89,24 +95,30 @@ class Session {
       deviceId: deviceId,
     );
 
-    await (db.update(db.syncMeta)..where((t) => t.id.equals(1))).write(SyncMetaCompanion(
-      // YALNIZ BAŞARILI girişten sonra yazılır (bu satır `login()` çağrısının ALTINDA ve
-      // bu bilinçli): yanlış yazılmış bir firma kodunu hatırlamak, bayiye her açılışta
-      // çalışmayan bir kimlik sunmak demektir.
-      savedTenantCode: Value(beniHatirla ? firma : null),
-      savedUsername: Value(beniHatirla ? kullanici : null),
-      authToken: Value(result.token),
-      userId: Value(result.userId),
-      userName: Value(result.userName),
-      userRole: Value(result.userRole),
-      tenantName: Value(result.tenantName),
-      deviceId: Value(deviceId),
-      apiBaseUrl: Value(baseUrl),
-      // Login yanıtındaki abonelik bilgisi önbelleğe — ilk sync gelene kadar da doğru karar verilsin.
-      validUntilIso: Value(result.validUntilIso),
-      subscriptionStatus: Value(result.tenantStatus),
-    ));
+    final oturum = BayiDegisimi._(
+      sonuc: result,
+      firma: firma,
+      kullanici: kullanici,
+      beniHatirla: beniHatirla,
+      baseUrl: baseUrl,
+      deviceId: deviceId,
+      karar: BayiKarari.ver(
+        dosyaBayisi: meta.tenantId,
+        dosyaKullanicisi: meta.userId,
+        dosyadaVeriVar: meta.lastPulledSeq > 0 || await _kuyruktaKayitVar(),
+        yeniBayi: result.tenantId,
+        yeniKullanici: result.userId,
+        an: saat(),
+      ),
+    );
+    if (oturum.karar.degisim) return oturum;
+
+    await oturum.yaz(db);
+    return const GirisTamam();
   }
+
+  Future<bool> _kuyruktaKayitVar() async =>
+      (await (db.select(db.outbox)..limit(1)).getSingleOrNull()) != null;
 
   /// Çıkış: sunucu token'ı iptal edilir (başarısızlık yutulur), yerelde YALNIZ oturum alanları
   /// silinir — iş verisi, outbox ve sync imleci KALIR (offline-first: veri kaybettirme yok; aynı
@@ -192,4 +204,74 @@ class Session {
     }
     return u;
   }
+}
+
+/// [Session.login] sonucu.
+sealed class GirisSonucu {
+  const GirisSonucu();
+}
+
+/// Oturum etkin dosyaya yazıldı; olağan giriş.
+final class GirisTamam extends GirisSonucu {
+  const GirisTamam();
+}
+
+/// GİRİŞ BAŞKA BİR BAYİYE YAPILDI — etkin dosyaya hiçbir şey yazılmadı (2026-12-01).
+///
+/// Taşıdığı her şey, yeni bayinin dosyasına oturumu yazmak içindir. Cihaz kimliği ve sunucu
+/// adresi ESKİ dosyadan taşınır: telefon aynı telefondur, bayi değişse de cihaz kimliği değişmez.
+final class BayiDegisimi extends GirisSonucu {
+  const BayiDegisimi._({
+    required this.sonuc,
+    required this.firma,
+    required this.kullanici,
+    required this.beniHatirla,
+    required this.baseUrl,
+    required this.deviceId,
+    required this.karar,
+  });
+
+  final LoginResult sonuc;
+  final String firma;
+  final String kullanici;
+  final bool beniHatirla;
+  final String baseUrl;
+  final String deviceId;
+  final BayiKarari karar;
+
+  /// Oturumu [db]ye yazar. Olağan girişte etkin dosyaya, bayi değişiminde yeni dosyaya.
+  /// TEK YAZIM YOLU: iki yolun yazdığı alanlar ayrışırsa bayi değişiminden sonra oturum
+  /// yarım kalırdı (ör. hatırlanan kimlik ya da abonelik önbelleği eksik).
+  ///
+  /// Bayi biliniyorsa damgasız kuyruk satırları da aynı işlemde damgalanır: bayisi bilinmeyen
+  /// v33 öncesi dosyaya AYNI kullanıcı girdiğinde ([BayiKarari.ver]) bu satırlar o bayinindir.
+  /// Burada damgalanmasaydı motor "dosyanın bayisi zaten biliniyor" der ve onları hiç damgalamazdı.
+  Future<void> yaz(AppDatabase db) => db.transaction(() async {
+        final bayi = sonuc.tenantId;
+        if (bayi != null) {
+          await (db.update(db.outbox)..where((t) => t.tenantId.isNull()))
+              .write(OutboxCompanion(tenantId: Value(bayi)));
+        }
+        await _metaYaz(db);
+      });
+
+  Future<void> _metaYaz(AppDatabase db) =>
+      (db.update(db.syncMeta)..where((t) => t.id.equals(1))).write(SyncMetaCompanion(
+        // YALNIZ BAŞARILI girişten sonra yazılır: yanlış yazılmış bir firma kodunu hatırlamak,
+        // bayiye her açılışta çalışmayan bir kimlik sunmak demektir.
+        savedTenantCode: Value(beniHatirla ? firma : null),
+        savedUsername: Value(beniHatirla ? kullanici : null),
+        authToken: Value(sonuc.token),
+        userId: Value(sonuc.userId),
+        userName: Value(sonuc.userName),
+        userRole: Value(sonuc.userRole),
+        tenantName: Value(sonuc.tenantName),
+        // Bayi YOKLUKLA EZİLMEZ: bayisini söylemeyen bir yanıt, dosyanın bilinen sahibini silemez.
+        tenantId: sonuc.tenantId == null ? const Value.absent() : Value(sonuc.tenantId),
+        deviceId: Value(deviceId),
+        apiBaseUrl: Value(baseUrl),
+        // Login yanıtındaki abonelik bilgisi önbelleğe — ilk sync gelene kadar da doğru karar verilsin.
+        validUntilIso: Value(sonuc.validUntilIso),
+        subscriptionStatus: Value(sonuc.tenantStatus),
+      ));
 }

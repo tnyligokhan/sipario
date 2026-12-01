@@ -143,8 +143,15 @@ extension SyncItme on SyncEngine {
   Future<PushOzeti> pushPending({int batchSize = 400}) async {
     await karantinayiYenidenDene();
 
+    // YALNIZ BU DOSYANIN BAYİSİNİN SATIRLARI (2026-12-01). Damgası başka bir bayiyi gösteren satır
+    // burada olmamalı (bayi değişimi dosya değiştirir), olursa da GÖNDERİLMEZ ve SİLİNMEZ: yanlış
+    // bayiye yazılmaktansa beklemesi doğrudur. Damgasız satır v33 öncesindendir; ilk yanıt
+    // bayiyi söyleyince damgalanır.
+    final bayi = (await db.syncState()).tenantId;
     final pending = await (db.select(db.outbox)
-          ..where((t) => t.status.equals('pending'))
+          ..where((t) =>
+              t.status.equals('pending') &
+              (bayi == null ? const Constant(true) : (t.tenantId.isNull() | t.tenantId.equals(bayi))))
           ..orderBy([(t) => OrderingTerm.asc(t.id)])
           ..limit(batchSize))
         .get();
@@ -172,6 +179,12 @@ extension SyncItme on SyncEngine {
   /// LWW varlığın eski olayı `stale` döner. Gerçekten bozuk kayıt yeniden reddedilir, karantinaya
   /// geri düşer ve bir sonraki sürüme kadar denenmez; kuyruk dönmez, kayıt silinmez.
   ///
+  /// YALNIZ KARANTİNA YENİDEN SIRAYA GİRER (2026-12-01). 1.17.0'daki "yedek kaybı penceresi"
+  /// kaldırıldı: onaylanmış olayları yeniden gönderiyor ve yerel veriden SENTETİK olay üretip
+  /// oturumdaki bayiye yolluyordu. Hesap değiştirmiş bir telefonda bu, önceki bayinin
+  /// müşterilerini yeni bayiye yazdı (test sunucusunda ölçüldü). Sunucu ile telefonun eksiklerini
+  /// karşılaştırıp tamamlamak denetim turunun işidir.
+  ///
   /// [yapim] yalnız test içindir; varsayılan `flutter test` altında `kYapim` 0'dır.
   Future<int> karantinayiYenidenDene({int yapim = kYapim}) async {
     final meta = await db.syncState();
@@ -181,7 +194,8 @@ extension SyncItme on SyncEngine {
     return db.transaction(() async {
       await (db.update(db.syncMeta)..where((t) => t.id.equals(1)))
           .write(SyncMetaCompanion(karantinaAnahtari: Value(anahtar)));
-      return yedekKaybiniKurtar(db);
+      return (db.update(db.outbox)..where((t) => t.status.equals('rejected')))
+          .write(const OutboxCompanion(status: Value('pending'), attempts: Value(0)));
     });
   }
 
@@ -209,6 +223,7 @@ extension SyncItme on SyncEngine {
       return;
     }
 
+    await _bayiyiOgren(resp.tenantId);
     await _applyServerTime(resp.serverTime);
     await _applyApiSurumu(resp.apiSurum);
     await _applySubscription(resp.subscription);
@@ -226,6 +241,8 @@ extension SyncItme on SyncEngine {
         'occurred_at': r.occurredAt,
         'device_id': r.deviceId,
         'payload': jsonDecode(r.payload),
+        // Damgasız satır anahtarı hiç taşımaz: sunucu onu bugünkü yoldan (oturumun bayisi) işler.
+        if (r.tenantId != null) 'tenant_id': r.tenantId,
       };
 
   /// Sunucunun per-olay sonuçlarını outbox'a işler (parti 200 geçti).

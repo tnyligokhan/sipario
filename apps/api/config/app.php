@@ -354,9 +354,16 @@ return [
     | PATCH: kod davranışı değişmedi. Test veritabanı aynı yedek hatasından
     | onarıldı; sürüm değişimi test telefonlarındaki 317 reddi bir kez daha dener.
     | Canlıya geçince orada da bir kez yeniden deneme olur, idempotent ve zararsız.
+    |
+    | ── 1.32.0 (2026-12-01) — BAYİ DAMGASI ─────────────────────────────────────
+    | MINOR: push olayı isteğe bağlı `tenant_id` taşır; oturumdaki bayiyle
+    | uyuşmazsa olay uygulanmaz, `wrong_tenant` döner ve processed_events'e
+    | yazılmaz. Pull ve push yanıtları `tenant_id` taşır. Damgasız olay bugünkü
+    | yoldan geçer, eski istemci etkilenmez. Telefon başka bayiyle girişte önceki
+    | bayinin kayıtlarını yeni bayiye yazıyordu (test sunucusunda ölçüldü).
     */
 
-    'version' => '1.31.3',
+    'version' => '1.32.0',
 
     /*
     |--------------------------------------------------------------------------

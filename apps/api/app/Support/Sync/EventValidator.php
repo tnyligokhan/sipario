@@ -104,6 +104,13 @@ final class EventValidator
             return 'invalid_device_id';
         }
 
+        // BAYİ DAMGASI (2026-12-01, API 1.32.0) — opsiyoneldir, eski istemci göndermez. Verilmişse
+        // uuid olmalı; oturumdaki bayiyle karşılaştırması `SyncService::push`tadır (burada oturum yok).
+        $tenantStamp = $event['tenant_id'] ?? null;
+        if ($tenantStamp !== null && (! is_string($tenantStamp) || ! Str::isUuid($tenantStamp))) {
+            return 'invalid_tenant_id';
+        }
+
         return null;
     }
 
@@ -139,6 +146,8 @@ final class EventValidator
             'invalid_occurred_at' => 'Olay zamanı geçersiz.',
             'invalid_payload' => 'Olay içeriği geçersiz.',
             'invalid_device_id' => 'Cihaz kimliği geçersiz.',
+            'invalid_tenant_id' => 'Bayi kimliği geçersiz.',
+            'wrong_tenant' => 'Kayıt başka bir bayinin hesabında oluşturulmuş.',
             default => 'Kayıt reddedildi (geçersiz veri).',
         };
     }

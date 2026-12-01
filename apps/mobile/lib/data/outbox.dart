@@ -21,8 +21,11 @@ Future<void> enqueueOutbox(
   required String occurredAt,
   String? deviceId,
   String? clientEventId,
-}) {
-  return db.into(db.outbox).insert(
+}) async {
+  // BAYİ DAMGASI (şema v33): olay yazıldığı anda dosyanın bayisini taşır. Okuma çağıranın
+  // transaction'ı içinde koşar (Drift zone'u), yani yazımla aynı anın değeridir.
+  final bayi = (await db.syncState()).tenantId;
+  await db.into(db.outbox).insert(
         OutboxCompanion.insert(
           clientEventId: clientEventId ?? newId(),
           entityType: entityType,
@@ -32,6 +35,7 @@ Future<void> enqueueOutbox(
           occurredAt: occurredAt,
           deviceId: Value(deviceId),
           createdAt: nowIso(),
+          tenantId: Value(bayi),
         ),
       );
 }

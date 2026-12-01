@@ -269,7 +269,30 @@
 >
 ## Güncel durum
 
-### 🔻 VARDİYA DEVİR NOTU — 2026-12-01 — **TEST SUNUCUSU VERİTABANI DA ONARILDI** (API 1.31.2 → **1.31.3**, mobil 1.17.0 değişmedi)
+### 🔻 VARDİYA DEVİR NOTU — 2026-12-01 (2) — **VERİ BÜTÜNLÜĞÜ PROGRAMI: 1. ADIM (BAYİ AYRIMI) YAZILDI** (mobil 1.17.0 → **1.18.0**, API 1.31.3 → **1.32.0**, şema **v33**)
+
+Gerekçeler DECISIONS.md 2026-12-01/2. Kullanıcı kararı: "müşteriye verileri sıfırla diyemeyiz", iki yönlü senkron veri kaybı ve karışıklık olmadan çalışmalı. Beş parçalı plan onaylandı.
+
+**Program (sırasıyla):**
+1. ✅ (kod, cihaz doğrulaması bekliyor) **Bayi damgası + bayi başına dosya.** Ayrıntı aşağıda.
+2. ⬜ **Karantina sunucuya emanet.** Kalıcı reddedilen kayıt ham hâliyle sunucudaki bir tabloya yüklenir, panelde görülür, destek yeniden uygular. Telefon "emanet edildi" der, bant kalkar. Bağımlılık hataları ("müşteri bulunamadı") kalıcı sayılmaz, her veri inişinden sonra yeniden denenir.
+3. ⬜ **İki yönlü denetim.** Sunucu bayi başına, tip başına satır sayısı ve sürüm parmak izi verir, telefon kendininkini hesaplar. Uyuşmazlıkta eksikler sayfalı indirilir, sunucuda olmayan yerel satırlar yeniden gönderilir. Hiçbir şey silinmez, bekleyen yerel düzenleme korunur. 13.11 gibi bir kayıpta telefonlar sunucuyu kendiliğinden geri doldurur.
+4. ⬜ **Senkron dönemi (epoch).** Yedek dönüşü/onarım/taşıma bayinin dönem kimliğini değiştirir, telefon görünce bir kez tam denetim yapar. Sürüm artırarak karantina tetikleme ve "imleç ileride ise 7 gün" hilesi bunun yerine geçer. Yedek dönüşü tek `artisan` komutuna taşınır.
+
+**1. adımda yapılanlar:**
+- API: `EventValidator` isteğe bağlı `tenant_id` (uuid değilse `invalid_tenant_id`). `SyncService::push` damga oturumla uyuşmazsa `wrong_tenant`, uygulamaz, `processed_events`e yazmaz. Pull/push yanıtları `tenant_id` taşır. Test: `tests/Feature/Api/BayiDamgasiTest.php` (5).
+- Mobil: `sync_meta.tenant_id` ve `outbox.tenant_id` (v33). `enqueueOutbox` damgalar. Push yalnız dosyanın bayisinin (ya da damgasız) satırlarını yollar, damgayı zarfa koyar. `SyncEngine._bayiyiOgren` her yanıtta ilk koşar: bilinmiyorsa öğrenir ve damgasız kuyruğu damgalar, uyuşmazsa `BayiUyusmazligi` ile hiçbir şey yazmadan durur.
+- Mobil: `lib/data/bayi_dosyalari.dart` (`BayiKarari` saf karar, `DiskBayiDosyalari` taşıma ve geri alma). `Session.login` artık `GirisSonucu` döner: başka bayiye girişte dosyaya hiçbir şey yazmaz, `BayiDegisimi` döner. `lib/veri_koku.dart` veritabanının sahibidir: ağacı söker, dosyayı kapatır, taşır, yeni dosyayı açar, oturumu ona yazar, uygulamayı baştan kurar.
+- Mobil: `lib/sync/yedek_kurtarma.dart` (1.17.0 penceresi) SİLİNDİ. Karantina yeniden denemesi yalnız `rejected` satırları sıraya alır.
+- Test: `test/bayi_ayrimi_test.dart` (22), fikstür `test/support/bayi_ortami.dart`.
+
+#### ⚠️ 1. ADIMDA AÇIK
+- **Cihaz doğrulaması yapılmadı.** Samsung SM-S721B test uygulamasında: Test Bayi ile gir, kayıt oluştur, çevrimdışı bırak, çık. Demo ile gir (dosya değişmeli, Test Bayi kaydı demo'ya gitmemeli). Çık, Test Bayi ile gir (kayıt geri gelmeli ve gitmeli). `adb shell run-as` yok (release). Dosyalar sunucu tarafından ve ekrandan doğrulanır.
+- APK derlemesi (`flutter build apk --release`) koşulmadı.
+- Bilinen boşluk: yerli arama kuyruğu dosyası (`sipario_cagri_kuyrugu.txt`) bayi ayrımı yapmaz. Önceki bayinin oturumunda yakalanıp değişimden sonra boşaltılan arama yeni bayiye yazılır. Küçük, ama 2. adımla birlikte kapatılmalı.
+- Bilinen boşluk: v33 öncesi, güncellemeden sonra hiç senkron olmamış ve başka kullanıcının girdiği dosya `kullanici_<id>` adıyla kenara alınır. Aynı bayinin iki kullanıcısıysa yeni kullanıcı sunucudan tam indirir (kayıp yok, yalnız trafik).
+
+### (ÖNCEKİ) VARDİYA DEVİR NOTU — 2026-12-01 — **TEST SUNUCUSU VERİTABANI DA ONARILDI** (API 1.31.2 → **1.31.3**, mobil 1.17.0 değişmedi)
 
 Gerekçeler DECISIONS.md 2026-12-01. Bir önceki notun "test sunucusu da boş" açık işi kapandı.
 

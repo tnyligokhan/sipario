@@ -29,11 +29,17 @@ class LoginScreen extends StatefulWidget {
     super.key,
     required this.session,
     required this.onLoggedIn,
+    this.onBayiDegisti,
     this.acilisMesaji,
   });
 
   final Session session;
   final VoidCallback onLoggedIn;
+
+  /// GİRİŞ BAŞKA BİR BAYİYE YAPILDI (2026-12-01): bu telefondaki dosya önceki bayinin. Kök
+  /// dosyayı kapatıp kenara alır ve yeni bayinin dosyasını açar; ekran BU DOSYAYA hiçbir şey
+  /// yazmaz. null ise (yalnız testler) giriş reddedilir: yanlış bayiye yazmaktansa durmak doğru.
+  final Future<void> Function(BayiDegisimi degisim)? onBayiDegisti;
 
   /// Ekran AÇILIR AÇILMAZ düğmenin üstünde yazacak açıklama — kullanıcı buraya kendi isteğiyle
   /// gelmediyse neden geldiğini bilmeli ("hesabınız başka bir cihazda açıldı", 2026-08-22).
@@ -165,13 +171,23 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_dogrula()) return;
     setState(() => _busy = true);
     try {
-      await widget.session.login(
+      final sonuc = await widget.session.login(
         tenantCode: _firma.text,
         username: _kullanici.text,
         password: _password.text,
         beniHatirla: _hatirla,
       );
-      if (mounted) widget.onLoggedIn();
+      switch (sonuc) {
+        case GirisTamam():
+          if (mounted) widget.onLoggedIn();
+        case BayiDegisimi():
+          final degistir = widget.onBayiDegisti;
+          if (degistir != null) {
+            await degistir(sonuc);
+          } else if (mounted) {
+            setState(() => _sunucuHata = 'Bu telefonda başka bir işletmenin kayıtları var');
+          }
+      }
     } on AuthException catch (e) {
       if (mounted) setState(() => _sunucuHata = e.message);
     } finally {

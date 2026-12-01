@@ -32,6 +32,7 @@ import 'theme/components/states.dart';
 import 'theme/tema_deposu.dart';
 import 'theme/tokens.dart';
 import 'theme/typography.dart';
+import 'veri_koku.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,8 +42,12 @@ void main() {
   // Seçilen dosyanın YOLU `products.image_local_path`e yazılır: cihaz-yerel, senkronlanmaz.
   urunGorselSecici = () async =>
       (await ImagePicker().pickImage(source: ImageSource.gallery))?.path;
-  final db = AppDatabase.file();
-  runApp(SiparioApp(db: db));
+  // Veritabanının sahibi `VeriKoku`dur: bayi değişiminde dosyayı kapatıp değiştirir ve
+  // uygulamayı yeni dosyayla baştan kurar (2026-12-01).
+  runApp(VeriKoku(
+    db: AppDatabase.file(),
+    uygulama: (db, bayiDegistir) => SiparioApp(db: db, onBayiDegisti: bayiDegistir),
+  ));
 }
 
 /// Kök: oturum varsa ana kabuk, yoksa giriş (s-uygulama.jsx `girisli` dalı).
@@ -54,9 +59,12 @@ void main() {
 /// `sync_meta.setup_completed_at` (cihaz-yerel, bkz. [kurulumuDamgala]) — hem bitirmek hem
 /// çarpıyla atlamak damgalar, sihirbaz sonra yalnız Ayarlar/çekmeceden açılır.
 class SiparioApp extends StatefulWidget {
-  const SiparioApp({super.key, required this.db, this.tema, this.syncApi});
+  const SiparioApp({super.key, required this.db, this.tema, this.syncApi, this.onBayiDegisti});
 
   final AppDatabase db;
+
+  /// Giriş başka bir bayiye yapıldığında dosyayı değiştiren kök kancası (`VeriKoku`).
+  final Future<void> Function(BayiDegisimi degisim)? onBayiDegisti;
 
   /// Test/araç yolu — verilmezse diske yazan gerçek depo kurulur.
   final TemaKontrol? tema;
@@ -331,6 +339,7 @@ class _SiparioAppState extends State<SiparioApp> {
             false => LoginScreen(
                 session: _session,
                 acilisMesaji: _cikisMesaji,
+                onBayiDegisti: widget.onBayiDegisti,
                 onLoggedIn: () async {
                   // Yeni ve GEÇERLİ bir oturum var: önceki düşürmenin bayrağı burada sıfırlanır,
                   // yoksa bir kez düşürülen cihaz bir daha kabuğa hiç giremezdi.

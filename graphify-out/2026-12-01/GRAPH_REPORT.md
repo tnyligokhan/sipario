@@ -1,17 +1,17 @@
 # Graph Report - sipario  (2026-12-01)
 
 ## Corpus Check
-- 1335 files · ~1,138,805 words
+- 1335 files · ~1,138,916 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 86 file(s) not represented in the graph (top: (none) 27, .xml 25, .woff2 6)
 
 ## Summary
-- 17598 nodes · 28420 edges · 955 communities (637 shown, 318 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 642 edges (avg confidence: 0.92)
+- 17598 nodes · 28421 edges · 952 communities (637 shown, 315 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 643 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f4730c1f`
+- Built from commit: `8d263709`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -101,7 +101,7 @@
 - Swarm Issue - Issue-Based Swarm Coordination
 - gun_sonu_kartlari.dart
 - Mesaj Şablonları
-- Illuminate\Foundation\Http\FormRequest
+- AccountDeletionPageTest
 - Müşteri Deposu
 - Kapanış Geri Alma
 - Giriş Ekranı
@@ -186,7 +186,6 @@
 - String get
 - rehber_sahne
 - rehber_spot
-- CallerCardViews.kt
 - siparis_harita_gorunumu
 - AktarimSatiri
 - AgentDB Learning Plugins
@@ -227,7 +226,6 @@
 - EpostaSablonlariTest
 - package
 - SiteEkipTest
-- CallerOverlay.kt
 - durum_kurallari
 - kapanmamis_gunler
 - pos_adet_sheet
@@ -789,7 +787,6 @@
 - OrderListScreen
 - .claude/CLAUDE.md
 - urun_ortami.dart
-- (ÖNCEKİ) VARDİYA DEVİR NOTU — 2026-08-28 — **KVKK ÇEREZ TERCİH MERKEZİ** (API 1.18.0 → **1.19.0**, mobil sabit)
 - @visibleForTesting
 - outbox.dart
 - PushSonucu
@@ -812,8 +809,6 @@
 10. `environment` - 74 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` --references--> `goster()`  [INFERRED]
-  DECISIONS.md → apps/api/public/js/alpine.js
 - `KAPILAR` --references--> `SnapshotSayfalamaTest`  [INFERRED]
   PLAN.md → apps/api/tests/Feature/Api/SnapshotSayfalamaTest.php
 - `⚠️ AÇIK İŞ` --references--> `ChangeApplier`  [INFERRED]
@@ -822,11 +817,13 @@
   PLAN.md → apps/api/app/Support/Cerez/CerezEnvanteri.php
 - `⭐ İkinci iş — ölçünce çıktı: takvim çürümesi` --references--> `PanelOdemeEkraniTest`  [INFERRED]
   PLAN.md → apps/api/tests/Feature/Api/PanelOdemeEkraniTest.php
+- `Sıradaki işler` --references--> `KuryeKotasi`  [INFERRED]
+  PLAN.md → apps/api/app/Abonelik/KuryeKotasi.php
 
 ## Import Cycles
 - None detected.
 
-## Communities (955 total, 318 thin omitted)
+## Communities (952 total, 315 thin omitted)
 
 ### Community 0 - "Drift Veritabanı Şeması"
 Cohesion: 0.01
@@ -957,8 +954,8 @@ Cohesion: 0.03
 Nodes (68): ad, _ahize, alert, ay, ban, barkod, batarya, bolt (+60 more)
 
 ### Community 32 - "Senkron Değişiklik Uygulayıcıları"
-Cohesion: 0.08
-Nodes (18): CashHandoverChangeApplier, ChangeApplier, DayClosingChangeApplier, MusteriFiyatlari, OrderChangeApplier, SyncPayload, {closure#2}(), UrunSecenekleri (+10 more)
+Cohesion: 0.10
+Nodes (12): ChangeApplier, DayClosingChangeApplier, MusteriFiyatlari, OrderChangeApplier, SyncPayload, {closure#2}(), UrunSecenekleri, Faz 2 — uygulama (coder, 2026-07-13) (+4 more)
 
 ### Community 33 - "musteri_ozel_fiyatlari.dart"
 Cohesion: 0.03
@@ -1069,8 +1066,8 @@ Cohesion: 0.04
 Nodes (45): _acikSayisiniIzle, _akisFiltre, _akisGun, _akisKurye, _aktifGun, _bos, build, canAssign (+37 more)
 
 ### Community 61 - "HTTP Ara Katmanı ve Token"
-Cohesion: 0.05
-Nodes (33): TokenDusmeSebebi, BaskaCihaz, AuthController, {closure#1}(), DeviceController, AppendServerMeta, BlockApiHostWebRoutes, EnsureRole (+25 more)
+Cohesion: 0.06
+Nodes (27): TokenDusmeSebebi, BaskaCihaz, AppendServerMeta, BlockApiHostWebRoutes, EnsureRole, RejectRevokedToken, ResolveTenantContext, SecurityHeaders (+19 more)
 
 ### Community 62 - "Seeder'lar"
 Cohesion: 0.05
@@ -1094,7 +1091,7 @@ Nodes (47): _AltSatir, _borcluSayisi, _bosDurum, build, createState, CustomerLis
 
 ### Community 67 - "PLAN.md"
 Cohesion: 0.03
-Nodes (62): watchBekleyenSayisi, yazimTetigiBagla, ⏸️ 1. iyzico sandbox anahtarı — **ASKIYA ALINDI (2026-08-17, kullanıcı kararı)**, 🟡 2. Android release imza anahtarı (keystore) — **AÇIK, AMA ACİL DEĞİL (2026-08-17)**, ⏸️ 3. Apple D-U-N-S + Apple geliştirici hesabı — **ASKIYA ALINDI (2026-08-17, kullanıcı kararı)**, ✅ 4. Arayan tanıma 20/20 ölçümü — **YAPILDI (2026-08-17, kullanıcı doğruladı)**, ✅ 5. Mobil CI — **KAPANDI** (2026-08-17'de koddan ölçüldü; bu satır aylardır bayatmış), 🟡 6. Emanet / boş damacana takibi — KARAR BEKLİYOR, kod yazma (+54 more)
+Nodes (60): watchBekleyenSayisi, yazimTetigiBagla, ⏸️ 1. iyzico sandbox anahtarı — **ASKIYA ALINDI (2026-08-17, kullanıcı kararı)**, 🟡 2. Android release imza anahtarı (keystore) — **AÇIK, AMA ACİL DEĞİL (2026-08-17)**, ⏸️ 3. Apple D-U-N-S + Apple geliştirici hesabı — **ASKIYA ALINDI (2026-08-17, kullanıcı kararı)**, ✅ 4. Arayan tanıma 20/20 ölçümü — **YAPILDI (2026-08-17, kullanıcı doğruladı)**, ✅ 5. Mobil CI — **KAPANDI** (2026-08-17'de koddan ölçüldü; bu satır aylardır bayatmış), 🟡 6. Emanet / boş damacana takibi — KARAR BEKLİYOR, kod yazma (+52 more)
 
 ### Community 68 - "Senkron Motoru"
 Cohesion: 0.06
@@ -1160,9 +1157,9 @@ Nodes (43): acikKuryeAdlari, acikKuryeler, acikSiparis, araTahsilatFarki, AraTah
 Cohesion: 0.05
 Nodes (42): _ac, aciklama, _ad, adDuzenlenir, _adHata, adHatasi, baslangic, baslik (+34 more)
 
-### Community 85 - "Illuminate\Foundation\Http\FormRequest"
-Cohesion: 0.06
-Nodes (8): AutoRouteRequest, DeviceRegisterRequest, GeocodeRequest, LocationHeartbeatRequest, LoginRequest, RotaCizgisiRequest, SyncPullRequest, UpdateCredentialsRequest
+### Community 85 - "AccountDeletionPageTest"
+Cohesion: 0.13
+Nodes (11): AccountDeletionPageTest, Faz 6 — hesap-silme sayfası + uçtan-uca denetim + YAPILACAKLAR.md (lead + 3 ajan, 2026-07-16), 1) Sitenin en yapay yeri üslup değil, UYDURMA VERİYDİ — ve silindi, 2) Hukuk paketi: 5 iskelet → **10 tam metin**, 3) "Verileriniz Türkiye dışına çıkmaz" cümlesi YANLIŞTI, 5) SEO yüzeyi, `AccountDeletionPageTest` neden değişti (kopya değil, sözleşme kilitleniyor), Kapılar (+3 more)
 
 ### Community 86 - "Müşteri Deposu"
 Cohesion: 0.05
@@ -1185,8 +1182,8 @@ Cohesion: 0.04
 Nodes (44): a5, a6, aciklama, araSaniye, b5, bayt, BildirimSesi, c6 (+36 more)
 
 ### Community 91 - "RotaMotoru"
-Cohesion: 0.08
-Nodes (10): RouteController, {closure#3}(), {closure#4}(), GoogleRoutesMotoru, GoogleYolCizgisi, RotaException, RotaMotoru, SiparisDuraklari (+2 more)
+Cohesion: 0.10
+Nodes (8): {closure#3}(), {closure#4}(), GoogleRoutesMotoru, GoogleYolCizgisi, RotaException, RotaMotoru, YakinKomsuMotoru, 🔴 SIRADAKİ İŞLER — TEK LİSTE (vardiyaya başlayan BURADAN devam eder)
 
 ### Community 92 - "Güncelleme Bandı"
 Cohesion: 0.05
@@ -1221,8 +1218,8 @@ Cohesion: 0.05
 Nodes (27): _Acilis, _AcilisHatasi, _bildirimKurallariniKos, build, _cikisMesaji, createState, db, dispose (+19 more)
 
 ### Community 100 - "Dış Servis İstemcileri"
-Cohesion: 0.09
-Nodes (3): KaroAracisi, {closure#1}(), {closure#1}()
+Cohesion: 0.07
+Nodes (4): KaroAracisi, UpdateCredentialsRequest, {closure#1}(), {closure#1}()
 
 ### Community 101 - "FCM İstemcisi"
 Cohesion: 0.06
@@ -1318,7 +1315,7 @@ Nodes (31): adres, atananId, baslik, c, duraklar, gruplar, gruplu, _HamHarita (+
 
 ### Community 126 - "YandexGeocoder"
 Cohesion: 0.05
-Nodes (19): {closure#1}(), GeocodeController, AppServiceProvider, {closure#2}(), {closure#6}(), GeoAday, Geocoder, GeocodingException (+11 more)
+Nodes (17): {closure#1}(), AppServiceProvider, {closure#2}(), {closure#5}(), {closure#6}(), GeoAday, Geocoder, GeocodingException (+9 more)
 
 ### Community 127 - "day_end_repository"
 Cohesion: 0.06
@@ -1357,8 +1354,8 @@ Cohesion: 0.06
 Nodes (9): ApiTestCase, DeviceRegistrationTest, {closure#1}(), LivewireKokOgesiTest, {closure#1}(), {closure#2}(), {closure#1}(), SecurityHardeningTest (+1 more)
 
 ### Community 137 - "CallerTema"
-Cohesion: 0.20
-Nodes (4): CallerTema, Palet, CallerCardViews, OnAttachStateChangeListener
+Cohesion: 0.06
+Nodes (6): CallerCard, Eylem, CallerTema, Palet, CallerCardViews, OnAttachStateChangeListener
 
 ### Community 138 - "measurements"
 Cohesion: 0.06
@@ -1394,7 +1391,7 @@ Nodes (28): ⚠️ AÇIK İŞ, ⚠️ AÇIK İŞ, ⚠️ AÇIK İŞ, ⚠️ AÇI
 
 ### Community 147 - "CerezEnvanteri"
 Cohesion: 0.14
-Nodes (3): CerezEnvanteri, {closure#2}(), CerezEnvanteriTest
+Nodes (4): CerezEnvanteri, {closure#2}(), CerezEnvanteriTest, ⏭️ Sıradaki işler
 
 ### Community 148 - "RolParolaEsitlemeTest"
 Cohesion: 0.09
@@ -1417,8 +1414,8 @@ Cohesion: 0.07
 Nodes (29): cerceveKasa, ClosingOnizleme, ClosingScope, DayClosingRepository, _dayEnd, db, deliveryCount, DusulenKalem (+21 more)
 
 ### Community 153 - "SyncService"
-Cohesion: 0.07
-Nodes (18): HaritaController, RotaCizgisiController, SyncController, TeamController, VersionController, Controller, SyncPushRequest, {closure#3}() (+10 more)
+Cohesion: 0.03
+Nodes (35): AuthController, {closure#1}(), DeviceController, GeocodeController, HaritaController, RotaCizgisiController, RouteController, SyncController (+27 more)
 
 ### Community 154 - "BayiIsVerisi"
 Cohesion: 0.13
@@ -1469,8 +1466,8 @@ Cohesion: 0.07
 Nodes (20): ayrintiOku, _b, _bildirim, coz, _jetonAboneligi, jetonBildir, kapat, kur (+12 more)
 
 ### Community 166 - "TestCase"
-Cohesion: 0.07
-Nodes (15): AccountDeletionPageTest, LegalDocsTest, ExampleTest, TestCase, Faz 6 — hesap-silme sayfası + uçtan-uca denetim + YAPILACAKLAR.md (lead + 3 ajan, 2026-07-16), 1) Sitenin en yapay yeri üslup değil, UYDURMA VERİYDİ — ve silindi, 2) Hukuk paketi: 5 iskelet → **10 tam metin**, 3) "Verileriniz Türkiye dışına çıkmaz" cümlesi YANLIŞTI (+7 more)
+Cohesion: 0.09
+Nodes (6): LegalDocsTest, RouteCoverageGuardTest, ExampleTest, TestCase, NE YAPILDI, VARDİYA 2026-07-26/2 (giriş firma kodu+kullanıcı adı · oto sıralama rota · 4 boşluk)
 
 ### Community 167 - "bildirim_kutusu"
 Cohesion: 0.07
@@ -1541,8 +1538,8 @@ Cohesion: 0.13
 Nodes (8): Csv, {closure#1}(), {closure#4}(), PanelCsvExportService, {closure#10}(), {closure#11}(), Bu vardiyada NE YAPILMADI / SIRADAKİ, (ÖNCEKİ) VARDİYA DEVİR NOTU (2026-08-01 kapandı)
 
 ### Community 187 - "CustomerLookup"
-Cohesion: 0.06
-Nodes (20): CagriOturumu, CagriYonu, CEVAPSIZ, GELEN, GIDEN, cagriYonuBelirle(), sesOturumuAcik(), CallerCard (+12 more)
+Cohesion: 0.04
+Nodes (27): ArayanAyari, CagriOturumu, CagriYonu, CEVAPSIZ, GELEN, GIDEN, cagriYonuBelirle(), sesOturumuAcik() (+19 more)
 
 ### Community 188 - "setup_wizard"
 Cohesion: 0.08
@@ -1779,6 +1776,10 @@ Nodes (16): concurrency, cancel-in-progress, group, jobs, manifest-lint, runs-on
 ### Community 263 - "gun_takvimi.dart"
 Cohesion: 0.07
 Nodes (30): _Anahtar, _ay, _ayDegis, _aylar, _AyOku, bugun, build, createState (+22 more)
+
+### Community 265 - "OlcumVeSeoTest"
+Cohesion: 0.10
+Nodes (8): OlcumVeSeoTest, 📁 Dokunulan yerler, 🔴 GERÇEK YAYIN BORCU: KÜNYE — canlı sitede **58 "DOLDURULACAK"** işareti, 🧪 Nasıl doğrulandı, ⭐ Ne yapıldı, 🚢 Yayın durumu — ÖLÇÜLDÜ (2026-08-28), (ÖNCEKİ) VARDİYA DEVİR NOTU — 2026-08-28 — **KVKK ÇEREZ TERCİH MERKEZİ** (API 1.18.0 → **1.19.0**, mobil sabit), 🔴 ÜÇ SESSİZ ARIZA — hepsi bu vardiyada bulundu ve kapandı
 
 ### Community 267 - "SPARC Refinement Agent"
 Cohesion: 0.06
@@ -2250,7 +2251,7 @@ Nodes (3): extra, laravel, dont-discover
 
 ### Community 466 - "Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)"
 Cohesion: 0.04
-Nodes (40): EventValidator, SyncRejectionLog, {closure#1}(), AppendOnlyLedgerTest, deliveryEventId, 4b Dilim 2 — sipariş ekranları (lead solo, 2026-07-21), 4b Dilim 3 — defter/tahsilat/gün-sonu ekranları (4 ajanlı hat, 2026-07-21), Abonelik ve kilit (+32 more)
+Nodes (45): EventValidator, SyncRejectionLog, {closure#1}(), AppendOnlyLedgerTest, gitCommitSayisi(), deliveryEventId, 4b Dilim 2 — sipariş ekranları (lead solo, 2026-07-21), 4b Dilim 3 — defter/tahsilat/gün-sonu ekranları (4 ajanlı hat, 2026-07-21) (+37 more)
 
 ### Community 469 - "SPARC Specification Agent"
 Cohesion: 0.09
@@ -2349,8 +2350,8 @@ Cohesion: 0.10
 Nodes (19): 10. VERBİS kaydı (Veri Sorumluları Sicili)  ⭐ YENİ, 11. `sipario_panel` DB rolü + `.env` (yeni makine/prod), 12. Antalya pilotu (Faz 7), ⏸️ ~~1. iyzico üretim hesabı + API anahtarları~~ — **ASKIYA ALINDI (2026-08-17, kullanıcı kararı)**, ~~2. Mobil doğrulama (partnerin Flutter'lı makinesinde)~~ ✅ KAPANDI (2026-07-17), 3. Android release imza anahtarı  ⭐ YENİ (PLAN'da yoktu, denetim buldu), 4. ~~Apple~~ + Google Play geliştirici hesapları — **APPLE AYAĞI ASKIDA (2026-08-17)**, ⏸️ ~~5. Mac + Xcode (iOS derleme/imzalama)~~ — **ASKIYA ALINDI (2026-08-17, kullanıcı kararı)** (+11 more)
 
 ### Community 680 - "RotaKontoru"
-Cohesion: 0.07
-Nodes (9): RotaKontoru, {closure#1}(), LocationController, CanliKonum, KonumDeposu, VeritabaniKonumDeposu, RotaKontoruYenilemeTest, {closure#1}() (+1 more)
+Cohesion: 0.10
+Nodes (7): RotaKontoru, {closure#1}(), LocationController, CanliKonum, KonumDeposu, VeritabaniKonumDeposu, RotaKontoruYenilemeTest
 
 ### Community 681 - "birimler.dart"
 Cohesion: 0.11
@@ -2885,8 +2886,8 @@ Cohesion: 0.18
 Nodes (10): CallDirection, CallLogRepository, db, log, parse, _payload, _resolveCustomer, setOutcome (+2 more)
 
 ### Community 820 - "RouteCoverageGuardTest"
-Cohesion: 0.09
-Nodes (13): {closure#2}(), {closure#1}(), TurkceArama, RouteCoverageGuardTest, BİLİNEN TUZAKLAR (bu vardiyada öğrenilenler), Bu vardiyada NE YAPILDI, Bu vardiyada NE YAPILMADI / SIRADAKİ, İNSAN KARARI BEKLEYEN — YAYINA ENGEL (+5 more)
+Cohesion: 0.15
+Nodes (10): {closure#2}(), {closure#1}(), TurkceArama, BİLİNEN TUZAKLAR (bu vardiyada öğrenilenler), Bu vardiyada NE YAPILDI, Bu vardiyada NE YAPILMADI / SIRADAKİ, İNSAN KARARI BEKLEYEN — YAYINA ENGEL, TÜNEL — karar bekliyor (A/B/C) (+2 more)
 
 ### Community 821 - "api/README.md"
 Cohesion: 0.25
@@ -3348,10 +3349,6 @@ Nodes (3): Basic Pattern, Prerequisites, Quick Start
 Cohesion: 0.25
 Nodes (7): ProductRepository, db, ekle, kapat, oku, repo, UrunOrtami
 
-### Community 946 - "(ÖNCEKİ) VARDİYA DEVİR NOTU — 2026-08-28 — **KVKK ÇEREZ TERCİH MERKEZİ** (API 1.18.0 → **1.19.0**, mobil sabit)"
-Cohesion: 0.25
-Nodes (8): 📁 Dokunulan yerler, 🔴 GERÇEK YAYIN BORCU: KÜNYE — canlı sitede **58 "DOLDURULACAK"** işareti, 🧪 Nasıl doğrulandı, ⭐ Ne yapıldı, ⏭️ Sıradaki işler, 🚢 Yayın durumu — ÖLÇÜLDÜ (2026-08-28), (ÖNCEKİ) VARDİYA DEVİR NOTU — 2026-08-28 — **KVKK ÇEREZ TERCİH MERKEZİ** (API 1.18.0 → **1.19.0**, mobil sabit), 🔴 ÜÇ SESSİZ ARIZA — hepsi bu vardiyada bulundu ve kapandı
-
 ### Community 947 - "@visibleForTesting"
 Cohesion: 0.29
 Nodes (6): bildir, temizle, rehberSahnesiniSifirla, birlestir, tiklat, bellegiTemizle
@@ -3378,23 +3375,23 @@ Nodes (3): SyncEngine, SyncCekme, SyncItme
 
 ## Knowledge Gaps
 - **5809 isolated node(s):** `_adAnahtarlariniDoldur`, `_addColumnIfMissing`, `migration`, `_openOnDevice`, `schemaVersion` (+5804 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 10973 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **318 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 10972 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **315 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` connect `YandexGeocoder` to `SubscriptionService`, `Panel Admin ve Giriş Testleri`, `Eloquent Modelleri`, `Illuminate\Support\Facades\DB`, `Ek Paket ve Rota Kontörü`, `AuthFlowTest`, `ApiTestCase`, `CallerTema`, `PlanDeposu`, `package:flutter/material.dart`, `SurumCarpikligiTest`, `CerezEnvanteri`, `RolParolaEsitlemeTest`, `SyncService`, `LatencyLog`, `TenantDetail`, `Senkron Değişiklik Uygulayıcıları`, `TestCase`, `RotaKontoru`, `SiteIcerikTest`, `PanelOdemeEkraniTest`, `RouteCoverageGuardTest`, `TenantIsolationTest`, `Node Betikleri`, `TenantList`, `web.php`, `CustomerLookup`, `HTTP Ara Katmanı ve Token`, `Seeder'lar`, `PaymentSecurityTest`, `VarlikSurumuTest`, `PLAN.md`, `SiteHesapTest`, `İptal Onay Akışı Testleri`, `PanelImportService`, `AddonPackage`, `User`, `IyzicoPaymentGateway`, `PanelSyncYazici`, `EpostaSablonlariTest`, `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)`, `CallerOverlay.kt`, `RotaMotoru`, `SnapshotSayfalayici`, `SyncZamanNormalizasyonuTest`, `.configureFlutterEngine`, `Dış Servis İstemcileri`, `RLS Tasarım Testleri`, `PanelBicimTest`, `alpine`, `PanelTest`?**
-  _High betweenness centrality (0.274) - this node is a cross-community bridge._
+- **Why does `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` connect `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` to `SubscriptionService`, `Panel Admin ve Giriş Testleri`, `Eloquent Modelleri`, `Illuminate\Support\Facades\DB`, `Ek Paket ve Rota Kontörü`, `AuthFlowTest`, `ApiTestCase`, `CallerTema`, `PlanDeposu`, `package:flutter/material.dart`, `SurumCarpikligiTest`, `CerezEnvanteri`, `RolParolaEsitlemeTest`, `SyncService`, `LatencyLog`, `TenantDetail`, `Senkron Değişiklik Uygulayıcıları`, `TestCase`, `RotaKontoru`, `SiteIcerikTest`, `PanelOdemeEkraniTest`, `RouteCoverageGuardTest`, `TenantIsolationTest`, `Node Betikleri`, `web.php`, `TenantList`, `CustomerLookup`, `HTTP Ara Katmanı ve Token`, `Seeder'lar`, `PaymentSecurityTest`, `VarlikSurumuTest`, `SiteHesapTest`, `İptal Onay Akışı Testleri`, `PanelImportService`, `AddonPackage`, `User`, `IyzicoPaymentGateway`, `PanelSyncYazici`, `EpostaSablonlariTest`, `RotaMotoru`, `SnapshotSayfalayici`, `SyncZamanNormalizasyonuTest`, `.configureFlutterEngine`, `Dış Servis İstemcileri`, `RLS Tasarım Testleri`, `PanelBicimTest`, `PanelTest`, `alpine`, `YandexGeocoder`?**
+  _High betweenness centrality (0.313) - this node is a cross-community bridge._
 - **What connects `_adAnahtarlariniDoldur`, `_addColumnIfMissing`, `migration` to the rest of the system?**
   _5809 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Drift Veritabanı Şeması` be split into smaller, more focused modules?**
   _Cohesion score 0.011980078072418899 - nodes in this community are weakly interconnected._
-- **Why does `ekranaKoy` connect `package:flutter/material.dart` to `YandexGeocoder`?**
-  _High betweenness centrality (0.250) - this node is a cross-community bridge._
+- **Why does `ekranaKoy` connect `package:flutter/material.dart` to `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)`?**
+  _High betweenness centrality (0.284) - this node is a cross-community bridge._
 - **Should `Panel Admin ve Giriş Testleri` be split into smaller, more focused modules?**
   _Cohesion score 0.018935090509732636 - nodes in this community are weakly interconnected._
 - **Why does `ApiTestCase` connect `ApiTestCase` to `Panel Admin ve Giriş Testleri`, `Eloquent Modelleri`, `BuildsSyncEvents`, `Ek Paket ve Rota Kontörü`, `Abonelik Servisi`, `TenantDetail`, `IcBildirim`, `Cihaz Kaydı`, `SyncPoisonPillTest.php`, `Seeder'lar`, `İptal Onay Akışı Testleri`, `User`, `YedekTest`, `Dış Servis İstemcileri`, `FCM İstemcisi`, `RLS Tasarım Testleri`, `SurumDuyurusuTest`, `PanelPaketGelirEkraniTest`, `GeocodeTest`, `SyncTest`, `PanelAdminTest`, `AraTahsilatSyncTest.php`, `.app_conn`, `TestCase`, `RotaKontoru`, `LedgerExpenseTest.php`, `PanelOdemeEkraniTest`, `TenantIsolationTest`, `KapanisYakinsamaTest.php`, `KuryeIzinKisisellestirmeTest`, `PanelCsvTest`, `LedgerDiscountTest.php`, `SiteHesapTest`, `AddonPackage`, `KapanisGeriAlmaTest.php`, `SiteEkipTest`, `CourierSyncTest`, `HaritaKaroTest`, `FavoriVeSatirNotuTest`, `HatirlatmaSablonuTest`, `RotaCizgisiTest`, `PanelImportGenisSutunTest`, `PanelUyeDetayUiTest`, `SyncTest`, `PanelBicimTest`, `PanelImportGenisSutunTest.php`, `AutoRouteTest`, `LiveLocationTest`, `PanelCekirdekUiTest`, `PanelTest`, `PanelWriteTest`, `SubscriptionService`, `AuthFlowTest`, `SiteKimlikTest`, `PanelUyeAcmaTest`, `SurumCarpikligiTest`, `RotaMotoruTest`, `TeamCredentialsTest`, `PanelIsolationTest`, `SnapshotSayfalamaTest`, `CustomerLifecycleTest.php`, `PanelDashboardTest`, `PanelGuvenlikTest`, `PanelWriteGuardTest`, `PushGonderimiTest`, `SahaListesiSozlesmeTest`, `SiraKoduTest.php`, `ParolaSifirlamaApiTest`, `PaymentSecurityTest`, `AbonelikGuvenlikTest`, `PanelExpansionTest`, `PanelWriteUiTest`, `SubscriptionTest`, `YeniBayiRotaKontoruTest`, `PanelImportAdimliUiTest`, `PanelImportEdgeTest`, `TekCihazOturumuTest`, `SubscriptionLockTest`, `FavoriVeSatirNotuTest.php`, `SyncZamanNormalizasyonuTest`, `DuzeltmeAtfiTest`, `PanelSyncVisibilityTest`, `SyncDesignGapTest`, `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)`, `AraTahsilatIptalTest.php`?**
-  _High betweenness centrality (0.046) - this node is a cross-community bridge._
+  _High betweenness centrality (0.054) - this node is a cross-community bridge._
 - **Should `Mobil Ekran Yardımcıları` be split into smaller, more focused modules?**
   _Cohesion score 0.014861995753715499 - nodes in this community are weakly interconnected._
