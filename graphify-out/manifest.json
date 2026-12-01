@@ -6426,10 +6426,10 @@
     "semantic_hash": "8ff267f4884cd6082f008f157b4d38d7"
   },
   "apps/mobile/test/ui_saha_listesi_test.dart": {
-    "mtime": 1793985996.2532082,
-    "seen": 1794073070.8716059,
-    "ast_hash": "5e45ae5f951c2f2f5925a788754b199b",
-    "semantic_hash": "5e45ae5f951c2f2f5925a788754b199b"
+    "mtime": 1796166792.7881916,
+    "seen": 1796166877.262063,
+    "ast_hash": "48834cc34ff6869eaeae7f0784bc7824",
+    "semantic_hash": ""
   },
   "apps/mobile/test/ui_senkron_tazeligi_test.dart": {
     "mtime": 1793985996.2567208,
