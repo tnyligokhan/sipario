@@ -195,7 +195,7 @@ extension SyncDenetim on SyncEngine {
       }
 
       // Olaylar oluşma sırasıyla oynatılır: "oluşturuldu" kendi satırlarını ve olaylarını taşır.
-      if (tip == 'order_event') tipGidecek.sort((a, b) => a.occurredAt.compareTo(b.occurredAt));
+      if (tip == 'order_event') tipGidecek.sort(_olaySirasi);
       gidecek.addAll(tipGidecek);
 
       for (var i = 0; i < indir.length; i += 500) {
@@ -242,41 +242,46 @@ extension SyncDenetim on SyncEngine {
 
   /// Gidecek kayıtları sıraya koyar; kaç kaydın sıraya girdiğini döner.
   ///
-  ///  • Özgün olay kuyrukta zaten duruyorsa: onaylanmış ya da karantinadaysa YENİDEN AÇILIR
-  ///    (kendi yerinde, yani oluştuğu sırada), bekliyorsa dokunulmaz. Kuyruk `client_event_id`de
-  ///    tekildir; ikinci satır yazılamaz, yazılmamalı da.
-  ///  • Kuyrukta yoksa ya da yeni kimlikliyse kuyruğun BAŞINA, en küçük kimliğin altına yazılır:
-  ///    bağlı kaydını bekleyen olay onların ARKASINDAN gider ve aynı partide geçer. Bayi damgası
-  ///    `enqueueOutbox` ile aynı kaynaktan (dosyanın bayisi) gelir.
+  /// HEPSİ kuyruğun BAŞINA, [gidecek] sırasıyla (ebeveyn önce, olaylar oluşma sırasıyla) yerleşir:
+  /// bağlı kaydını bekleyen olay onların ARKASINDAN gider ve aynı partide geçer.
+  ///
+  ///  • Özgün olay kuyrukta zaten duruyorsa: onaylanmış ya da karantinadaysa YENİDEN AÇILIR ve
+  ///    başa TAŞINIR (kimliği yeni konumuna güncellenir); bekliyorsa dokunulmaz. Kuyruk
+  ///    `client_event_id`de tekildir; ikinci satır yazılamaz, yazılmamalı da. Yerinde bırakmak
+  ///    sıralamayı bozardı (test yakaladı): başa yazılan "teslim", yerinde açılan "oluşturuldu"dan
+  ///    ÖNCE giderdi. Yük de yenilenir: satır bozuk bir yükle reddedilmiş olabilir.
+  ///  • Kuyrukta yoksa ya da yeni kimlikliyse yeni satır yazılır. Bayi damgası `enqueueOutbox` ile
+  ///    aynı kaynaktan (dosyanın bayisi) gelir.
   Future<int> _siraya(List<_Gonderim> gidecek) async {
     if (gidecek.isEmpty) return 0;
     return db.transaction(() async {
       final bayi = (await db.syncState()).tenantId;
-      final yeni = <_Gonderim>[];
-      var sayi = 0;
+      final yerlesecek = <(_Gonderim, OutboxData?)>[];
       for (final g in gidecek) {
         final cid = g.clientEventId;
-        if (cid == null) {
-          yeni.add(g);
-          continue;
-        }
-        final var_ = await (db.select(db.outbox)..where((t) => t.clientEventId.equals(cid))).getSingleOrNull();
-        if (var_ == null) {
-          yeni.add(g);
-        } else if (var_.status != 'pending') {
-          await (db.update(db.outbox)..where((t) => t.id.equals(var_.id)))
-              .write(const OutboxCompanion(status: Value('pending'), attempts: Value(0)));
-          sayi++;
-        }
+        final var_ = cid == null
+            ? null
+            : await (db.select(db.outbox)..where((t) => t.clientEventId.equals(cid))).getSingleOrNull();
+        if (var_ != null && var_.status == 'pending') continue; // kendisi gidecek
+        yerlesecek.add((g, var_));
       }
-      if (yeni.isEmpty) return sayi;
+      if (yerlesecek.isEmpty) return 0;
 
       final enKucuk = await (db.selectOnly(db.outbox)..addColumns([db.outbox.id.min()]))
           .map((r) => r.read(db.outbox.id.min()))
           .getSingle();
-      var sira = (enKucuk ?? 1) - yeni.length - 1;
+      var sira = (enKucuk ?? 1) - yerlesecek.length - 1;
       final simdi = DateTime.now().toUtc().toIso8601String();
-      for (final g in yeni) {
+      for (final (g, var_) in yerlesecek) {
+        if (var_ != null) {
+          await (db.update(db.outbox)..where((t) => t.id.equals(var_.id))).write(OutboxCompanion(
+            id: Value(sira++),
+            status: const Value('pending'),
+            attempts: const Value(0),
+            payload: Value(jsonEncode(g.payload)),
+          ));
+          continue;
+        }
         await db.into(db.outbox).insert(OutboxCompanion.insert(
               id: Value(sira++),
               clientEventId: g.clientEventId ?? newId(),
@@ -292,7 +297,7 @@ extension SyncDenetim on SyncEngine {
               tenantId: Value(bayi),
             ));
       }
-      return sayi + yeni.length;
+      return yerlesecek.length;
     });
   }
 
@@ -381,19 +386,7 @@ extension SyncDenetim on SyncEngine {
               _YerelSatir(l.id, silindi: l.deletedAt != null),
           ],
         // Anahtar `client_event_id`: yerel olay satırının id'si sunucununkiyle aynı DEĞİLDİR.
-        'order_event' => [
-            for (final e in await db.select(db.orderEvents).get())
-              _YerelSatir(e.clientEventId,
-                  gonderim: _Gonderim(
-                    entityType: 'order',
-                    op: e.eventType,
-                    entityId: e.orderId,
-                    payload: _sozluk(e.payload),
-                    occurredAt: e.occurredAt,
-                    deviceId: e.deviceId,
-                    clientEventId: e.clientEventId,
-                  )),
-          ],
+        'order_event' => await _siparisOlaylari(),
         'ledger_entry' => [
             for (final l in await db.select(db.ledgerEntries).get())
               _YerelSatir(l.id,
@@ -478,6 +471,71 @@ extension SyncDenetim on SyncEngine {
           ],
         _ => const [],
       };
+
+  /// Sipariş olayları, özgün yükleriyle.
+  ///
+  /// YÜKÜ EKSİK "OLUŞTURULDU" (2026-12-01, test sunucusunda ölçüldü): demo verisini yazan tohumlama
+  /// olayı yalnız `{"order_id": …}` ile yazmıştı ve yeniden oynatılınca sunucu "payload.order
+  /// gerekli" diye reddetti. Sipariş satırı ve kalemleri telefonda durduğu için yük oradan
+  /// tamamlanır. Silinmiş kalem de girer: sonraki `line_removed` olayı onu yine siler. Yükü tam
+  /// olan olaya dokunulmaz, özgün yük gider.
+  Future<List<_YerelSatir>> _siparisOlaylari() async {
+    final siparisler = {for (final o in await db.select(db.orders).get()) o.id: o};
+    final kalemler = <String, List<OrderLine>>{};
+    for (final l in await db.select(db.orderLines).get()) {
+      kalemler.putIfAbsent(l.orderId, () => []).add(l);
+    }
+    Map<String, Object?> yuk(OrderEvent e) {
+      final p = _sozluk(e.payload);
+      final o = siparisler[e.orderId];
+      if (e.eventType != 'created' || p['order'] is Map || o == null) return p;
+      return {
+        ...p,
+        'order': {
+          'id': o.id,
+          'customer_id': o.customerId,
+          'payment_type': o.paymentType,
+          'note': o.note,
+        },
+        'lines': [
+          for (final l in kalemler[o.id] ?? const <OrderLine>[])
+            {
+              'id': l.id,
+              'product_id': l.productId,
+              'product_name': l.productName,
+              'unit_price_kurus': l.unitPriceKurus,
+              'note': l.note,
+              'is_custom': l.isCustom,
+              'qty': l.qty,
+              'discount_kurus': l.discountKurus,
+              'options': _jsonCoz(l.optionsJson),
+            },
+        ],
+      };
+    }
+
+    return [
+      for (final e in await db.select(db.orderEvents).get())
+        _YerelSatir(e.clientEventId,
+            gonderim: _Gonderim(
+              entityType: 'order',
+              op: e.eventType,
+              entityId: e.orderId,
+              payload: yuk(e),
+              occurredAt: e.occurredAt,
+              deviceId: e.deviceId,
+              clientEventId: e.clientEventId,
+            )),
+    ];
+  }
+}
+
+/// Olay oynatma sırası: oluşma anı, eşitlikte "oluşturuldu" önce. Tohumlanmış ve çok hızlı yazılmış
+/// olaylar aynı anı taşıyabilir; "oluşturuldu" sonra giderse ötekiler bir tur bağlı kayıt bekler.
+int _olaySirasi(_Gonderim a, _Gonderim b) {
+  final an = a.occurredAt.compareTo(b.occurredAt);
+  if (an != 0) return an;
+  return (a.op == 'created' ? 0 : 1).compareTo(b.op == 'created' ? 0 : 1);
 }
 
 /// LWW satırı: damga `updated_occurred_at`tan, gönderim yeni kimlikli upsert/delete.

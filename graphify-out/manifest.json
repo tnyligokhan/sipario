@@ -4146,9 +4146,9 @@
     "semantic_hash": "fed5a2f22c15a3c4f182e53780118efb"
   },
   "apps/mobile/lib/guncelleme/surum_notlari.dart": {
-    "mtime": 1796150276.271418,
-    "seen": 1796150651.3823795,
-    "ast_hash": "063b1b1c6a23a3c5ea79dc68116fe209",
+    "mtime": 1796151895.1925502,
+    "seen": 1796152116.8021023,
+    "ast_hash": "3ccb9f6b1054d75459326cf09eece864",
     "semantic_hash": ""
   },
   "apps/mobile/lib/konum/cihaz_konumu.dart": {
@@ -5586,9 +5586,9 @@
     "semantic_hash": "047a818504e3119a784578861fcbaa5a"
   },
   "apps/mobile/pubspec.yaml": {
-    "mtime": 1796150278.68558,
-    "seen": 1796150651.3832345,
-    "ast_hash": "ee8e6e40966eb7d381889fe8bcdd44e6",
+    "mtime": 1796151896.5870283,
+    "seen": 1796152116.8025544,
+    "ast_hash": "349da31d2f35dc608b822e3de7677835",
     "semantic_hash": ""
   },
   "apps/mobile/test/api_hata_metni_test.dart": {
@@ -8328,15 +8328,15 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/sync/sync_denetim.dart": {
-    "mtime": 1796149649.4418068,
-    "seen": 1796150651.3831506,
-    "ast_hash": "f73d3420520b7abacf922811e8cf28f0",
+    "mtime": 1796151876.7028465,
+    "seen": 1796152116.8025136,
+    "ast_hash": "c66353301fe457a61f98b191a64ffcfa",
     "semantic_hash": ""
   },
   "apps/mobile/test/senkron_denetimi_test.dart": {
-    "mtime": 1796149793.277094,
-    "seen": 1796150651.383507,
-    "ast_hash": "260b70ed1dd7fd73683939d3b951a777",
+    "mtime": 1796151876.776629,
+    "seen": 1796152116.8026924,
+    "ast_hash": "cd930c1b306d9054356fabccb3f4a3b9",
     "semantic_hash": ""
   },
   "apps/mobile/test/support/denetim_ortami.dart": {

@@ -152,7 +152,7 @@ void main() {
       expect(s.gonderilecek, 1);
       final kuyruk = await o.kuyruk();
       expect(kuyruk, hasLength(1));
-      expect((kuyruk.single.id, kuyruk.single.status), (40, 'pending'));
+      expect(kuyruk.single.status, 'pending');
     });
 
     test('telefonda eksik olay iner ve siparişin güncel durumu da iner', () async {
@@ -167,6 +167,51 @@ void main() {
       expect(olaylar.map((e) => e.clientEventId), containsAll([olusturuldu, teslim]));
       expect(await o.siparisDurumu(siparis), 'delivered');
       expect(await o.kuyruk(), isEmpty, reason: 'iki tarafta da olan olay gönderilmez');
+    });
+
+    test('YÜKÜ EKSİK "oluşturuldu" yerel sipariş ve kalemlerden tamamlanır, aynı anlı olaylarda önce gider; '
+        'kuyrukta reddedilmiş bozuk satır yeni yükle yeniden açılır', () async {
+      // Test sunucusunda ölçülen durum: tohumlanmış olay yalnız {"order_id"} taşıyor, üç olay aynı
+      // anı taşıyor ve ilk deneme "payload.order gerekli" ile reddedilmiş.
+      const an = '2026-08-17T09:45:00.000Z';
+      await o.db.into(o.db.orders).insert(OrdersCompanion.insert(
+            id: siparis,
+            occurredAt: an,
+            customerId: const Value('musteri-1'),
+            paymentType: const Value('havale'),
+          ));
+      await o.db.into(o.db.orderLines).insert(OrderLinesCompanion.insert(
+            id: 'kalem-1',
+            orderId: siparis,
+            productName: 'Paket Su',
+            unitPriceKurus: 6000,
+            qty: 3,
+            lineTotalKurus: 18000,
+          ));
+      // Teslim önce yazılmış: sıralama yerel ekleme sırasına bırakılmamalı.
+      await o.yereldeSiparisOlayi(siparis, teslim, 'delivered', an);
+      await o.db.into(o.db.orderEvents).insert(OrderEventsCompanion.insert(
+            id: 'yerel-olusturuldu',
+            orderId: siparis,
+            eventType: 'created',
+            clientEventId: olusturuldu,
+            occurredAt: an,
+            payload: Value(jsonEncode({'order_id': siparis})),
+          ));
+      await o.kuyrugaYaz(olusturuldu, siparis, id: 3, durum: 'rejected');
+
+      await o.motor.denetle();
+
+      final kuyruk = await o.kuyruk();
+      final olustur = kuyruk.singleWhere((r) => r.clientEventId == olusturuldu);
+      expect(olustur.status, 'pending');
+      expect(kuyruk.where((r) => r.clientEventId == olusturuldu), hasLength(1), reason: 'ikinci satır yazılmaz');
+      final yuk = jsonDecode(olustur.payload) as Map<String, dynamic>;
+      expect(yuk['order'], containsPair('customer_id', 'musteri-1'));
+      expect(yuk['order'], containsPair('payment_type', 'havale'));
+      expect((yuk['lines'] as List).single, containsPair('qty', 3));
+      final teslimSatiri = kuyruk.singleWhere((r) => r.clientEventId == teslim);
+      expect(olustur.id, lessThan(teslimSatiri.id), reason: 'aynı anda "oluşturuldu" önce gitmeli');
     });
 
     test('defter kaydı özgün kimliğiyle gider; sipariş satırı hiç gönderilmez', () async {
