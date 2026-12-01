@@ -114,8 +114,7 @@ class SahteDenetimSunucusu extends FakeSyncApi implements DenetimApi {
   Future<List<Map<String, dynamic>>> denetimSatirlari(String tip, List<String> kimlikler) async {
     satirCagrilari.add(kimlikler);
     return [
-      for (final id in kimlikler)
-        if (satirlar[tip]?[id] case final m?) m,
+      for (final id in kimlikler) ?satirlar[tip]?[id],
     ];
   }
 }
