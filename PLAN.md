@@ -269,7 +269,26 @@
 >
 ## Güncel durum
 
-### 🔻 VARDİYA DEVİR NOTU — 2026-11-17 — **13.11 YEDEĞİ YÜKLENMEMİŞTİ, ÜRETİM VERİTABANI ONARILDI** (API 1.31.1 → **1.31.2**, mobil 1.17.0 değişmedi)
+### 🔻 VARDİYA DEVİR NOTU — 2026-12-01 — **TEST SUNUCUSU VERİTABANI DA ONARILDI** (API 1.31.2 → **1.31.3**, mobil 1.17.0 değişmedi)
+
+Gerekçeler DECISIONS.md 2026-12-01. Bir önceki notun "test sunucusu da boş" açık işi kapandı.
+
+**Ölçülen durum:** test DB'de 7 müşteri, 2 sipariş, 4 defter vardı, hepsi 17.11'de oluşmuştu. Yedekte (`/root/sipario_dev_yedek.sql.gz`, `sipario` bölümü satır 252–19483) 20 müşteri, 53 sipariş, 83 defter, 4.227 arama kaydı. 17.11'den bu yana 317 red (`domain_rejected`, çoğu `call_log`).
+
+**Canlıda olmayan iki sorun çıktı, betik ona göre değişti (`/root/onarim_test/onarim_test.php`):**
+- **Tenant kayması:** 17.11 15:13'te demo hesabıyla (Merkez Su Bayii) açık bir telefon Test Bayi'nin eski kayıtlarını yeniden gönderdi. Sunucu tenant'ı oturumdan aldığı için 4 müşteri, 2 sipariş, 2 satır, 4 defter, 1 ürün ve 5 arama kaydı Merkez'e yazılmıştı. Bu satırlar ve FK ile bağlı çocukları Merkez'den kaldırıldı, yedekteki doğru tenant'lı hâlleri Test Bayi'ye döndü. Merkez telefonlarına 14 `delete` yayıldı. Defter/olay telefonda append-only olduğu için demo telefonda 4 defter ve 4 olay artığı kalabilir (yalnız test verisi). Cihaz satırı ve Merkez'deki `processed_events` bilerek bırakıldı. Telefon aynı olayları tekrar gönderirse `duplicate` döner.
+- **Yedeğin `sync_changes`'ı alınmadı:** seq 1–791 test DB'de doluydu. Canlı betiğin yolu yalnız 792–5508 kuyruğunu eklerdi. O zaman yeni kurulan telefon ilk seq'lerdeki kayıtları hiç almaz, eski telefon da yeniden gönderilmiş kaydın eski hâlini çekerdi (istemci çekileni doğrudan yazar). Bunun yerine telefona inen 13 tipin tüm satırı son hâliyle `max(canlı seq, yedek seq)+1`'den yayıldı. İmleci eski sunucuda kalmış telefon da kaçırmaz.
+
+**Sonuç (bağımsız ölçüldü):** Merkez 11 müşteri / 15 sipariş / 14 defter, Test Bayi 9 / 38 / 69. Tenant uyuşmazlığı 0, bakiye sapması 0, kod çakışması 0, öksüz FK 0. `SyncService::pull` ölçümü: Test Bayi `since=795` → 5509..10832 (5.324 değişiklik), Merkez `since=28` → 29..184 (156 değişiklik, 14 silme dahil).
+
+**Sunucudaki dosyalar (`/root/onarim_test/`):** `test_onarim_oncesi_20261201_181812.sql.gz` ve `test_uygulama_oncesi_20261201_182345.sql.gz` (onarım öncesi), `onarim_test.php`, `pull_olc.php`, `uygulama.log`, ara dosyalar. Test DB'de `yedek` şeması ve `sipario_kurtarma` veritabanı DURUYOR.
+
+#### ⚠️ AÇIK İŞ
+- **Canlı onarımı yedeğin `sync_changes` kuyruğunu eklemişti.** Yukarıdaki iki risk canlıda da geçerli olabilir. Ölçülmedi. Önce şuna bakılmalı: 17.11'den sonra kurulan bir canlı telefon eski müşterileri görüyor mu?
+- **Hesap değiştiren telefon eski hesabın olaylarını yeni hesaba yazdı.** Testte görüldü, kaynağı kodda doğrulanmadı. Şüpheli `yedekKaybiniKurtar` penceresi. Canlıda tenant kayması sorgusu (`yedek` şemasında aynı id, farklı `tenant_id`) koşulmalı.
+- 1.31.3 dağıtımından sonra test günlüğünde `sync.event_rejected` düşmeli.
+
+### (ÖNCEKİ) VARDİYA DEVİR NOTU — 2026-11-17 — **13.11 YEDEĞİ YÜKLENMEMİŞTİ, ÜRETİM VERİTABANI ONARILDI** (API 1.31.1 → **1.31.2**, mobil 1.17.0 değişmedi)
 
 Gerekçeler DECISIONS.md 2026-11-17.
 
@@ -291,7 +310,7 @@ Gerekçeler DECISIONS.md 2026-11-17.
 
 #### ⚠️ AÇIK İŞ
 - **Doğrulama sabah trafiğinde:** `docker logs app-hqhx… | grep sync.event_rejected` 1.31.2 dağıtımından sonra sıfır olmalı. Kalan red gerçek bir veri reddidir.
-- **Test sunucusu (`test.sipario.com.tr`) da aynı şekilde boş** (bugünden önceki müşteri 0). `/root/sipario_dev_yedek.sql.gz` ile aynı betikle onarılabilir.
+- ~~**Test sunucusu (`test.sipario.com.tr`) da aynı şekilde boş**~~ → 2026-12-01'de onarıldı (yukarıdaki not).
 - Antigravity'nin `yedekKaybiniKurtar` penceresi her karantina anahtarı değişiminde 12–18 Kasım `acked` olaylarını yeniden gönderir. Artık hepsi `duplicate`/`stale` döner, zararsız ama gereksiz trafik. Pencere bir sonraki mobil sürümde kaldırılmalı.
 - Antigravity mobil değişikliği `pubspec` sürümünü artırmadan çıktı (1.17.0 kaldı, kural ihlali).
 

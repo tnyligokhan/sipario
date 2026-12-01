@@ -349,9 +349,14 @@ return [
     | PATCH: kod davranışı değişmedi. Üretim veritabanı onarıldı (13.11 yedeğinin
     | iş tabloları yüklenmemişti); sürüm değişimi telefonların karantina anahtarını
     | (`<yapım>|<api_version>`) değiştirir ve reddedilmiş kayıtlar bir kez daha denenir.
+    |
+    | ── 1.31.3 (2026-12-01) — TEST SUNUCUSU ONARIMI SONRASI KARANTİNA TETİĞİ ───
+    | PATCH: kod davranışı değişmedi. Test veritabanı aynı yedek hatasından
+    | onarıldı; sürüm değişimi test telefonlarındaki 317 reddi bir kez daha dener.
+    | Canlıya geçince orada da bir kez yeniden deneme olur, idempotent ve zararsız.
     */
 
-    'version' => '1.31.2',
+    'version' => '1.31.3',
 
     /*
     |--------------------------------------------------------------------------
