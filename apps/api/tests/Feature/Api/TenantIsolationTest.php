@@ -167,6 +167,29 @@ class TenantIsolationTest extends ApiTestCase
         $this->assertSame(1, $snapA->json('current_seq'));
     }
 
+    /**
+     * DENETİM UÇLARI (2026-12-01): özet, kova ve satır uçları başka bayinin satırını ne sayar ne
+     * listeler ne döndürür. Satır ucu kimliği GÖVDEDEN alır; kimliği bilen saldırgan bile
+     * öteki bayinin satırını çekemez (RLS + açık `tenant_id` koşulu).
+     */
+    #[Test]
+    public function sync_denetim_uclari_baska_bayinin_satirini_saymaz_listelemez_dondurmez(): void
+    {
+        $a = $this->makeTenant('a');
+        $b = $this->makeTenant('b');
+        $tokenA = $this->tokenFor($a['patron']);
+        $custB = $this->customerUpsert(['name' => 'B Müşterisi']);
+        $this->pushEvents($this->tokenFor($b['patron']), [$custB])->assertOk();
+        $idB = (string) $custB['payload']['id'];
+
+        $this->asToken($tokenA)->getJson('/api/v1/sync/denetim')
+            ->assertOk()->assertJsonPath('tipler.customer', []);
+        $this->asToken($tokenA)->getJson('/api/v1/sync/denetim/kova?tip=customer&kova='.substr($idB, -1))
+            ->assertOk()->assertJsonPath('satirlar', []);
+        $this->asToken($tokenA)->postJson('/api/v1/sync/denetim/satirlar', ['tip' => 'customer', 'ids' => [$idB]])
+            ->assertOk()->assertJsonPath('satirlar', []);
+    }
+
     #[Test]
     public function oto_rota_baska_bayinin_siparisini_siralamaya_almaz(): void
     {

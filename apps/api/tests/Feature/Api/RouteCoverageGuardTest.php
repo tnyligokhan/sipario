@@ -38,6 +38,10 @@ class RouteCoverageGuardTest extends TestCase
         'api.devices.show',
         'api.sync.push',
         'api.sync.pull',
+        // Denetim uçları (2026-12-01): TenantIsolationTest::sync_denetim_uclari_baska_bayinin_...
+        'api.sync.denetim',
+        'api.sync.denetim.kova',
+        'api.sync.denetim.satirlar',
         'api.orders.auto-route',
         'api.rota.cizgi',
         'api.geocode.search',

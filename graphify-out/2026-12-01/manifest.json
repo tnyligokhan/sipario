@@ -1152,9 +1152,9 @@
     "semantic_hash": "d3fb2edff1aa89b6e4533131e4d90fc6"
   },
   "apps/api/app/Support/Sync/ChangeApplier.php": {
-    "mtime": 1794911570.6136763,
-    "seen": 1794937461.4379222,
-    "ast_hash": "db6ecc1648a943aacd72b111811a676c",
+    "mtime": 1796146414.8576531,
+    "seen": 1796147697.8369806,
+    "ast_hash": "07f9fc7531d5c1ee7ba03b633f217a61",
     "semantic_hash": ""
   },
   "apps/api/app/Support/Sync/DayClosingChangeApplier.php": {
@@ -1194,9 +1194,9 @@
     "semantic_hash": "ff897e7e86766dc86b7c7d89e24f1d00"
   },
   "apps/api/app/Support/Sync/OrderChangeApplier.php": {
-    "mtime": 1794911570.6152,
-    "seen": 1794937461.4379468,
-    "ast_hash": "8c868bc8318c1bf9d8106fad7c00dee3",
+    "mtime": 1796146419.6530886,
+    "seen": 1796147697.8370073,
+    "ast_hash": "c20a997fe2b7815896af44172fcda190",
     "semantic_hash": ""
   },
   "apps/api/app/Support/Sync/ProfileChangeApplier.php": {
@@ -1224,9 +1224,9 @@
     "semantic_hash": "0a4d2f5c29fbdee11a751acb3bad8f0b"
   },
   "apps/api/app/Support/Sync/SyncService.php": {
-    "mtime": 1796141752.3883188,
-    "seen": 1796143374.5081432,
-    "ast_hash": "fa2763985930750c1dab3e8df1c62e36",
+    "mtime": 1796146425.4873297,
+    "seen": 1796147697.8370264,
+    "ast_hash": "a2c1c7c85b362bab780d1505e2c673c1",
     "semantic_hash": ""
   },
   "apps/api/app/Support/Sync/UrunSecenekleri.php": {
@@ -1284,9 +1284,9 @@
     "semantic_hash": "1316bd4e31a4ed13babce505086ac2c4"
   },
   "apps/api/config/app.php": {
-    "mtime": 1796142889.8087592,
-    "seen": 1796143374.5081627,
-    "ast_hash": "1963d67e17e673e969e97042c5727c85",
+    "mtime": 1796147429.6834056,
+    "seen": 1796147697.8370607,
+    "ast_hash": "fb67469b102628b218747ad93b04d7bb",
     "semantic_hash": ""
   },
   "apps/api/config/auth.php": {
@@ -3132,10 +3132,10 @@
     "semantic_hash": "1a03818ea91deb4f3989c6c994e5867c"
   },
   "apps/api/routes/api.php": {
-    "mtime": 1793985994.7269576,
-    "seen": 1794073070.870624,
-    "ast_hash": "a6b3ffddae6b90cbaf4f5476f37a8406",
-    "semantic_hash": "a6b3ffddae6b90cbaf4f5476f37a8406"
+    "mtime": 1796146494.7372837,
+    "seen": 1796147697.8381906,
+    "ast_hash": "628e068eb76eb768aa691af546943b42",
+    "semantic_hash": ""
   },
   "apps/api/routes/console.php": {
     "mtime": 1793985997.1963758,
@@ -4146,9 +4146,9 @@
     "semantic_hash": "fed5a2f22c15a3c4f182e53780118efb"
   },
   "apps/mobile/lib/guncelleme/surum_notlari.dart": {
-    "mtime": 1796142875.726808,
-    "seen": 1796143374.5093875,
-    "ast_hash": "cf7c126d4e90e1b09fd27d91dec62667",
+    "mtime": 1796147422.8965974,
+    "seen": 1796147697.8391805,
+    "ast_hash": "0c16a8261a4b25340a7f1c126aa4b473",
     "semantic_hash": ""
   },
   "apps/mobile/lib/konum/cihaz_konumu.dart": {
@@ -5454,9 +5454,9 @@
     "semantic_hash": "61b9afe574fd81b5f82905698025a0af"
   },
   "apps/mobile/lib/sync/sync_api.dart": {
-    "mtime": 1796142355.4981623,
-    "seen": 1796143374.51015,
-    "ast_hash": "8d27aa9b5aa7125a05fd163e1fa9ba66",
+    "mtime": 1796147034.271306,
+    "seen": 1796147697.8400767,
+    "ast_hash": "0f0628e75d9b7a820fd8a3b1e514e5f1",
     "semantic_hash": ""
   },
   "apps/mobile/lib/sync/sync_cekme.dart": {
@@ -5466,22 +5466,22 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/sync/sync_engine.dart": {
-    "mtime": 1796142421.068686,
-    "seen": 1796143374.510156,
-    "ast_hash": "d21727e3003c3c29655d776969b14d02",
+    "mtime": 1796147245.1543703,
+    "seen": 1796147697.8400936,
+    "ast_hash": "f01097660526029a5e48ad55dcbfce4d",
     "semantic_hash": ""
   },
   "apps/mobile/lib/sync/sync_itme.dart": {
-    "mtime": 1796142418.8568249,
-    "seen": 1796143374.5101588,
-    "ast_hash": "932c5b0944ddd7e83b1e6b830bf57df7",
+    "mtime": 1796147054.6112278,
+    "seen": 1796147697.8400965,
+    "ast_hash": "37a8a8eb575a7ab56a9549f525ba70ae",
     "semantic_hash": ""
   },
   "apps/mobile/lib/sync/sync_service.dart": {
-    "mtime": 1793985995.5900881,
-    "seen": 1794073070.8713372,
-    "ast_hash": "7300cc6a5f0251b8238b3bb46ea54afd",
-    "semantic_hash": "7300cc6a5f0251b8238b3bb46ea54afd"
+    "mtime": 1796147261.5900185,
+    "seen": 1796147697.8401008,
+    "ast_hash": "e615078aa86d1ec20f04080689bfd199",
+    "semantic_hash": ""
   },
   "apps/mobile/lib/sync/team_api.dart": {
     "mtime": 1793985995.592088,
@@ -5586,9 +5586,9 @@
     "semantic_hash": "047a818504e3119a784578861fcbaa5a"
   },
   "apps/mobile/pubspec.yaml": {
-    "mtime": 1796142880.18762,
-    "seen": 1796143374.5102286,
-    "ast_hash": "2f4a9c0f34e4a053e221229278437d53",
+    "mtime": 1796147424.5937164,
+    "seen": 1796147697.8402421,
+    "ast_hash": "17348a8b76dc3e5eb4d4ad7b6107ce06",
     "semantic_hash": ""
   },
   "apps/mobile/test/api_hata_metni_test.dart": {
@@ -7974,9 +7974,9 @@
     "semantic_hash": ""
   },
   "DECISIONS.md": {
-    "mtime": 1796146325.736924,
-    "seen": 1796146354.1693234,
-    "ast_hash": "93789bcf6b5e3d227e8e611c528d503a",
+    "mtime": 1796147469.2491078,
+    "seen": 1796147697.8416266,
+    "ast_hash": "94ca241d2ef8bc3bd219e718924b4a8c",
     "semantic_hash": ""
   },
   "DESIGN_SYSTEM.md": {
@@ -7986,9 +7986,9 @@
     "semantic_hash": ""
   },
   "PLAN.md": {
-    "mtime": 1796146323.700875,
-    "seen": 1796146354.1693285,
-    "ast_hash": "df5a30f059f7a360f7c320355205d820",
+    "mtime": 1796147462.9486177,
+    "seen": 1796147697.8416338,
+    "ast_hash": "f346e0546c20837b220d8d398f03be99",
     "semantic_hash": ""
   },
   "README.md": {
@@ -8301,6 +8301,48 @@
     "mtime": 1796142802.3204856,
     "seen": 1796143374.510516,
     "ast_hash": "7d5e662c3f318d94a201ea4e8700fe97",
+    "semantic_hash": ""
+  },
+  "apps/api/app/Http/Controllers/Api/SenkronDenetimController.php": {
+    "mtime": 1796146479.56636,
+    "seen": 1796147697.8361354,
+    "ast_hash": "8c36fe9afdd68e1a24044d41211eadda",
+    "semantic_hash": ""
+  },
+  "apps/api/app/Support/Sync/EksikBaglanti.php": {
+    "mtime": 1796146413.465519,
+    "seen": 1796147697.8369882,
+    "ast_hash": "7df9e47f3e2d20afdeebc9c81095df59",
+    "semantic_hash": ""
+  },
+  "apps/api/app/Support/Sync/SenkronDenetimi.php": {
+    "mtime": 1796146914.8278797,
+    "seen": 1796147697.837014,
+    "ast_hash": "29d20e57cdd84ba10f7b4b83d709d541",
+    "semantic_hash": ""
+  },
+  "apps/api/tests/Feature/Api/SenkronDenetimiTest.php": {
+    "mtime": 1796147285.060289,
+    "seen": 1796147697.8386393,
+    "ast_hash": "77806f69b69352bdcf2d67eec8a24339",
+    "semantic_hash": ""
+  },
+  "apps/mobile/lib/sync/sync_denetim.dart": {
+    "mtime": 1796147311.2615092,
+    "seen": 1796147697.8400881,
+    "ast_hash": "40dfa934c0c84d95500cbd81218eb8cb",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test/senkron_denetimi_test.dart": {
+    "mtime": 1796147400.0282433,
+    "seen": 1796147697.8405144,
+    "ast_hash": "79749cfb3d3f62ee5b4471a68843b05b",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test/support/denetim_ortami.dart": {
+    "mtime": 1796147904.0079956,
+    "seen": 1796147987.981235,
+    "ast_hash": "bb17b48975e9366c55e3872a139a90d2",
     "semantic_hash": ""
   },
   "apps/api/package-lock.json": {
