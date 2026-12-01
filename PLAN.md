@@ -285,8 +285,8 @@ Gerekçeler DECISIONS.md 2026-12-01. Bir önceki notun "test sunucusu da boş" a
 
 #### ⚠️ AÇIK İŞ
 - **Canlı onarımı yedeğin `sync_changes` kuyruğunu eklemişti.** Yukarıdaki iki risk canlıda da geçerli olabilir. Ölçülmedi. Önce şuna bakılmalı: 17.11'den sonra kurulan bir canlı telefon eski müşterileri görüyor mu?
-- **Hesap değiştiren telefon eski hesabın olaylarını yeni hesaba yazdı.** Testte görüldü, kaynağı kodda doğrulanmadı. Şüpheli `yedekKaybiniKurtar` penceresi. Canlıda tenant kayması sorgusu (`yedek` şemasında aynı id, farklı `tenant_id`) koşulmalı.
-- 1.31.3 dağıtımından sonra test günlüğünde `sync.event_rejected` düşmeli.
+- 🔴 **Başka bayiyle giriş, önceki bayinin verisini ve gönderim kuyruğunu yeni bayiye taşıyor (kodda doğrulandı).** `Session.logout()` yalnız oturum alanlarını siler (`apps/mobile/lib/auth/session.dart:115`). İş verisi, outbox ve imleç bilerek kalır. `login()` gelen `tenant` öncekiyle aynı mı diye bakmıyor. Kanıt: Samsung test telefonu (SM-S721B) 6 Kasım'da Test Bayi'deydi, sonra demo hesabına (Merkez) geçti. 17.11'de Test Bayi müşterilerini Merkez'e yazdı. Ardından 10 eski Test Bayi arama kaydı Merkez'e gönderilmeye çalışıldı ve kalıcı karantinaya düştü: 4 `domain_rejected`, 6 `invalid_data`. "317 red" bu 10 kaydın tekrarlarıydı. Bu bir bayiler arası veri sızıntısı. Bir bayinin müşteri adları başka bayinin telefonunda ve sunucusunda görünüyor. Düzeltme yönü: login yanıtındaki `tenant_id` yereldeki önceki bayiden farklıysa yerel veri silinmeden giriş reddedilmeli. Önceki bayinin kuyruğu boşsa yerel veri temizlenmeli. Çözülene kadar sahada telefonda hesap değiştirilmemeli. O telefonun test uygulaması verisi 2026-12-01'de `pm clear` ile temizlendi (kullanıcı onayıyla).
+- Canlıda tenant kayması sorgusu koşulmalı: `yedek` şemasında aynı id, farklı `tenant_id`.
 
 ### (ÖNCEKİ) VARDİYA DEVİR NOTU — 2026-11-17 — **13.11 YEDEĞİ YÜKLENMEMİŞTİ, ÜRETİM VERİTABANI ONARILDI** (API 1.31.1 → **1.31.2**, mobil 1.17.0 değişmedi)
 
