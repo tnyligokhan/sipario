@@ -386,6 +386,8 @@ extension _GocMerdiveni on AppDatabase {
           for (final (tablo, sql) in const [
             ('sync_meta', 'ALTER TABLE sync_meta ADD COLUMN tenant_id TEXT'),
             ('outbox', 'ALTER TABLE outbox ADD COLUMN tenant_id TEXT'),
+            // v34 — SENKRON DÖNEMİ (2026-12-02). Aynı yerleşim, aynı gerekçe.
+            ('sync_meta', 'ALTER TABLE sync_meta ADD COLUMN sync_epoch TEXT'),
           ]) {
             if (await AppDatabase._tabloVar(m, tablo)) {
               await AppDatabase._addColumnIfMissing(m, sql);

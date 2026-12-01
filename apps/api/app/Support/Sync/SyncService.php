@@ -99,7 +99,7 @@ class SyncService
      * (etseydi tek bozuk eleman tüm partiyi 422 yapardı — düzeltilen arıza tam buydu).
      *
      * @param  list<mixed>  $events
-     * @return array{results: list<array<string, mixed>>, tenant_id: string, current_seq: int, subscription: array<string, mixed>, team: list<array<string, mixed>>}
+     * @return array{results: list<array<string, mixed>>, tenant_id: string, sync_epoch: string|null, current_seq: int, subscription: array<string, mixed>, team: list<array<string, mixed>>}
      */
     public function push(User $user, array $events): array
     {
@@ -119,8 +119,10 @@ class SyncService
                 'INSERT INTO tenant_sync_state (tenant_id, last_seq) VALUES (?, 0) ON CONFLICT (tenant_id) DO NOTHING',
                 [$tenantId]
             );
-            $lastSeq = (int) (DB::table('tenant_sync_state')
-                ->where('tenant_id', $tenantId)->lockForUpdate()->value('last_seq') ?? 0);
+            $durum = DB::table('tenant_sync_state')
+                ->where('tenant_id', $tenantId)->lockForUpdate()->first(['last_seq', 'epoch']);
+            $lastSeq = (int) ($durum->last_seq ?? 0);
+            $donem = isset($durum->epoch) ? (string) $durum->epoch : null;
 
             $results = [];
             $index = -1;
@@ -222,6 +224,8 @@ class SyncService
                 'results' => $results,
                 // Telefon yerel dosyasının hangi bayiye ait olduğunu buradan öğrenir (1.32.0).
                 'tenant_id' => $tenantId,
+                // Senkron dönemi (1.36.0): değişirse telefon o turda tam denetim yapar.
+                'sync_epoch' => $donem,
                 'current_seq' => $lastSeq,
                 'subscription' => $this->subscriptionPayload($tenant, $now),
                 'team' => $this->teamPayload(),
@@ -290,7 +294,7 @@ class SyncService
     }
 
     /**
-     * @return array{mode: string, tenant_id: string, cursor: int, has_more: bool, current_seq: int, subscription: array<string, mixed>, team: list<array<string, mixed>>, changes?: list<array<string, mixed>>, entities?: array<string, mixed>}
+     * @return array{mode: string, tenant_id: string, sync_epoch: string|null, cursor: int, has_more: bool, current_seq: int, subscription: array<string, mixed>, team: list<array<string, mixed>>, changes?: list<array<string, mixed>>, entities?: array<string, mixed>}
      */
     public function pull(
         User $user,
@@ -306,15 +310,18 @@ class SyncService
         $tenant = Tenant::query()->findOrFail($tenantId);
         $subscription = $this->subscriptionPayload($tenant, $now);
 
-        $currentSeq = (int) (DB::table('tenant_sync_state')
-            ->where('tenant_id', $tenantId)->value('last_seq') ?? 0);
+        $durum = DB::table('tenant_sync_state')->where('tenant_id', $tenantId)->first(['last_seq', 'epoch']);
+        $currentSeq = (int) ($durum->last_seq ?? 0);
+        // Senkron dönemi (1.36.0). Satır henüz yoksa (bayi hiç push etmedi) null: telefon bilinmeyeni
+        // "değişti" saymaz.
+        $donem = isset($durum->epoch) ? (string) $durum->epoch : null;
 
         if ($since <= 0) {
             $snapshot = $snapshotSayfali
                 ? SnapshotSayfalayici::sayfa($currentSeq, $limit, $snapshotImleci)
                 : $this->snapshot($currentSeq);
 
-            return $snapshot + ['tenant_id' => $tenantId, 'subscription' => $subscription, 'team' => $this->teamPayload()];
+            return $snapshot + ['tenant_id' => $tenantId, 'sync_epoch' => $donem, 'subscription' => $subscription, 'team' => $this->teamPayload()];
         }
 
         // İstemcinin imleci sunucunun güncel sayacından İLERİDEYSE ($since > $currentSeq),
@@ -352,6 +359,7 @@ class SyncService
         return [
             'mode' => 'delta',
             'tenant_id' => $tenantId,
+            'sync_epoch' => $donem,
             'cursor' => $nextCursor,
             'has_more' => $tamSayfa,
             'current_seq' => $currentSeq,

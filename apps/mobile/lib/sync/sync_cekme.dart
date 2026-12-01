@@ -67,6 +67,7 @@ extension SyncCekme on SyncEngine {
       // BAYİ KAPISI İLK SIRADA: uyuşmazsa bu yanıttan hiçbir şey yazılmaz (ekip ve abonelik
       // dahil, ikisi de bayiye özgüdür).
       await _bayiyiOgren(resp.tenantId);
+      await _donemiOgren(resp.syncEpoch, resp.currentSeq);
       await _applyServerTime(resp.serverTime);
       await _applyApiSurumu(resp.apiSurum);
       await _applySubscription(resp.subscription);

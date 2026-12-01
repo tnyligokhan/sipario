@@ -44,6 +44,29 @@ class SyncEngine {
   /// her açılışta ve girişte yeniden kurulur, yani ilk tur her zaman bir denetim yapar.
   DateTime? _sonDenetim;
 
+  /// Sunucu geri yüklendi ya da onarıldı: bir sonraki denetim fırsatı ZAMANINI BEKLEMEZ
+  /// (bkz. [_donemiOgren]). Denetim koşunca söner.
+  bool _denetimZorunlu = false;
+
+  /// SUNUCU GERİ YÜKLENDİ Mİ? (2026-12-02, şema v34) — her yanıtta, bayi kapısının hemen ardından.
+  ///
+  /// İki sinyal, biri yeter:
+  ///  • DÖNEM DEĞİŞTİ: yedek dönüşü/onarım sonrası `sipario:senkron-donemi-yenile` koşuldu. İlk
+  ///    görülen dönem (null'dan geçiş) yalnız kaydedilir; yükseltme anı bir geri dönüş değildir.
+  ///  • SAYAÇ GERİLEDİ: sunucunun sayacı telefonun çektiği son değişikliğin GERİSİNDE. Olağan
+  ///    işleyişte sayaç yalnız artar, yani sunucu eski bir hâle dönmüştür. Komut unutulsa bile
+  ///    telefon bunu kendisi görür; 17.11'de olan tam olarak buydu.
+  ///
+  /// İkisi de VERİ YAZMAZ, yalnız bir sonraki denetimi zorunlu kılar. Onarımın kendisi denetimdir.
+  Future<void> _donemiOgren(String? donem, int sunucuSayaci) async {
+    final meta = await db.syncState();
+    if (sunucuSayaci < meta.lastPulledSeq) _denetimZorunlu = true;
+    if (donem == null || donem == meta.syncEpoch) return;
+    if (meta.syncEpoch != null) _denetimZorunlu = true;
+    await (db.update(db.syncMeta)..where((t) => t.id.equals(1)))
+        .write(SyncMetaCompanion(syncEpoch: Value(donem)));
+  }
+
   /// KARANTİNA EŞİĞİ: bir olay TEK BAŞINA bu kadar kez kalıcı 4xx yerse artık gönderilmez.
   ///
   /// 1 DEĞİL, bilerek: parti düzeyindeki bir 4xx her zaman "bu olay bozuk" demek değildir.

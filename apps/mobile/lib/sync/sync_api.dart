@@ -175,6 +175,7 @@ class PushResponse {
     this.serverTime,
     this.apiSurum,
     this.tenantId,
+    this.syncEpoch,
     this.subscription,
     this.team,
   });
@@ -187,6 +188,9 @@ class PushResponse {
 
   /// Oturumdaki bayi — bkz. [_bayi]. Eski sunucu göndermez: null.
   final String? tenantId;
+
+  /// Senkron dönemi (API 1.36.0+). Değişirse telefon tam denetim yapar. Eski sunucu: null.
+  final String? syncEpoch;
   final SubscriptionInfo? subscription;
   final List<Map<String, dynamic>>? team;
 
@@ -196,6 +200,7 @@ class PushResponse {
         serverTime: j['server_time'] as String?,
         apiSurum: _surum(j['api_version']),
         tenantId: _bayi(j['tenant_id']),
+        syncEpoch: _surum(j['sync_epoch']),
         subscription: j['subscription'] is Map
             ? SubscriptionInfo.fromJson((j['subscription'] as Map).cast<String, dynamic>())
             : null,
@@ -212,6 +217,7 @@ class PullResponse {
     this.serverTime,
     this.apiSurum,
     this.tenantId,
+    this.syncEpoch,
     this.subscription,
     this.team,
     this.changes = const [],
@@ -230,6 +236,9 @@ class PullResponse {
 
   /// Oturumdaki bayi — bkz. [_bayi]. Eski sunucu göndermez: null.
   final String? tenantId;
+
+  /// Senkron dönemi (API 1.36.0+). Değişirse telefon tam denetim yapar. Eski sunucu: null.
+  final String? syncEpoch;
   final SubscriptionInfo? subscription;
   final List<Map<String, dynamic>>? team;
   final List<Map<String, dynamic>> changes; // delta
@@ -256,6 +265,7 @@ class PullResponse {
       serverTime: j['server_time'] as String?,
       apiSurum: _surum(j['api_version']),
       tenantId: _bayi(j['tenant_id']),
+      syncEpoch: _surum(j['sync_epoch']),
       subscription: j['subscription'] is Map
           ? SubscriptionInfo.fromJson((j['subscription'] as Map).cast<String, dynamic>())
           : null,

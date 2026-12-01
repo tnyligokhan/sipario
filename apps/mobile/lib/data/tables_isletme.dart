@@ -338,6 +338,11 @@ class SyncMeta extends Table {
   /// Giriş yanıtı ve her senkron yanıtı yazar. null = v33 öncesi kurulum, henüz bilinmiyor.
   TextColumn get tenantId => text().nullable()();
 
+  /// SON GÖRÜLEN SENKRON DÖNEMİ (şema v34, 2026-12-02). Sunucu yedekten dönünce ya da onarılınca
+  /// dönem değişir; telefon farkı görünce o turda tam denetim yapar (bkz. `SyncEngine._donemiOgren`).
+  /// null = henüz görülmedi; ilk görülen dönem yalnız kaydedilir, denetim tetiklemez.
+  TextColumn get syncEpoch => text().nullable()();
+
   /// API taban adresi (varsayılan üretim; geliştirmede login ekranından değiştirilebilir).
   TextColumn get apiBaseUrl => text().nullable()();
 

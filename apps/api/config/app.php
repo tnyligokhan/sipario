@@ -379,9 +379,15 @@ return [
     | sunucu o numarayı o kayda daha önce kendisi verdiyse (sync_changes kanıtı) ve
     | numara boştaysa geri verilir. Kanıtsız numara dayatılamaz (migration 801 kuralı
     | korunur), var olan satırın kodu değişmez. Ölçüm: sipariş 108 → 115 oluyordu.
+    |
+    | ── 1.36.0 (2026-12-02) — SENKRON DÖNEMİ ────────────────────────────────────
+    | MINOR: pull ve push yanıtı `sync_epoch` taşır (tenant_sync_state.epoch). Yedek
+    | dönüşü/onarım sonrası `php artisan sipario:senkron-donemi-yenile --hepsi`
+    | (ya da bayi kimliğiyle) koşulur, telefon o turda tam denetim yapar. Eski
+    | istemci alanı yok sayar.
     */
 
-    'version' => '1.35.0',
+    'version' => '1.36.0',
 
     /*
     |--------------------------------------------------------------------------

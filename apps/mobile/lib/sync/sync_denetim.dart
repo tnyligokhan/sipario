@@ -126,11 +126,14 @@ extension SyncDenetim on SyncEngine {
   Future<DenetimSonucu?> gerekirseDenetle({required bool eksikBaglanti, DateTime? simdi}) async {
     final an = simdi ?? DateTime.now();
     final son = _sonDenetim;
+    // Sunucu geri yüklendiyse (dönem değişti ya da sayaç geriledi) aralık beklenmez.
     final zamani = son == null ||
+        _denetimZorunlu ||
         an.difference(son) >= kDenetimAraligi ||
         (eksikBaglanti && an.difference(son) >= kDenetimEnKisaAralik);
     if (!zamani) return null;
     _sonDenetim = an;
+    _denetimZorunlu = false;
     try {
       return await denetle();
     } on BayiUyusmazligi {

@@ -243,6 +243,7 @@ extension SyncItme on SyncEngine {
     }
 
     await _bayiyiOgren(resp.tenantId);
+    await _donemiOgren(resp.syncEpoch, resp.currentSeq);
     await _applyServerTime(resp.serverTime);
     await _applyApiSurumu(resp.apiSurum);
     await _applySubscription(resp.subscription);

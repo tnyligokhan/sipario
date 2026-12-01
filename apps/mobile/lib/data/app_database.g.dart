@@ -13020,6 +13020,17 @@ class $SyncMetaTable extends SyncMeta
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _syncEpochMeta = const VerificationMeta(
+    'syncEpoch',
+  );
+  @override
+  late final GeneratedColumn<String> syncEpoch = GeneratedColumn<String>(
+    'sync_epoch',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _apiBaseUrlMeta = const VerificationMeta(
     'apiBaseUrl',
   );
@@ -13150,6 +13161,7 @@ class $SyncMetaTable extends SyncMeta
     userRole,
     tenantName,
     tenantId,
+    syncEpoch,
     apiBaseUrl,
     apiVersion,
     karantinaAnahtari,
@@ -13288,6 +13300,12 @@ class $SyncMetaTable extends SyncMeta
       context.handle(
         _tenantIdMeta,
         tenantId.isAcceptableOrUnknown(data['tenant_id']!, _tenantIdMeta),
+      );
+    }
+    if (data.containsKey('sync_epoch')) {
+      context.handle(
+        _syncEpochMeta,
+        syncEpoch.isAcceptableOrUnknown(data['sync_epoch']!, _syncEpochMeta),
       );
     }
     if (data.containsKey('api_base_url')) {
@@ -13444,6 +13462,10 @@ class $SyncMetaTable extends SyncMeta
         DriftSqlType.string,
         data['${effectivePrefix}tenant_id'],
       ),
+      syncEpoch: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_epoch'],
+      ),
       apiBaseUrl: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}api_base_url'],
@@ -13526,6 +13548,11 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
   /// Giriş yanıtı ve her senkron yanıtı yazar. null = v33 öncesi kurulum, henüz bilinmiyor.
   final String? tenantId;
 
+  /// SON GÖRÜLEN SENKRON DÖNEMİ (şema v34, 2026-12-02). Sunucu yedekten dönünce ya da onarılınca
+  /// dönem değişir; telefon farkı görünce o turda tam denetim yapar (bkz. `SyncEngine._donemiOgren`).
+  /// null = henüz görülmedi; ilk görülen dönem yalnız kaydedilir, denetim tetiklemez.
+  final String? syncEpoch;
+
   /// API taban adresi (varsayılan üretim; geliştirmede login ekranından değiştirilebilir).
   final String? apiBaseUrl;
 
@@ -13595,6 +13622,7 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
     this.userRole,
     this.tenantName,
     this.tenantId,
+    this.syncEpoch,
     this.apiBaseUrl,
     this.apiVersion,
     this.karantinaAnahtari,
@@ -13648,6 +13676,9 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
     }
     if (!nullToAbsent || tenantId != null) {
       map['tenant_id'] = Variable<String>(tenantId);
+    }
+    if (!nullToAbsent || syncEpoch != null) {
+      map['sync_epoch'] = Variable<String>(syncEpoch);
     }
     if (!nullToAbsent || apiBaseUrl != null) {
       map['api_base_url'] = Variable<String>(apiBaseUrl);
@@ -13720,6 +13751,9 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
       tenantId: tenantId == null && nullToAbsent
           ? const Value.absent()
           : Value(tenantId),
+      syncEpoch: syncEpoch == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncEpoch),
       apiBaseUrl: apiBaseUrl == null && nullToAbsent
           ? const Value.absent()
           : Value(apiBaseUrl),
@@ -13775,6 +13809,7 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
       userRole: serializer.fromJson<String?>(json['userRole']),
       tenantName: serializer.fromJson<String?>(json['tenantName']),
       tenantId: serializer.fromJson<String?>(json['tenantId']),
+      syncEpoch: serializer.fromJson<String?>(json['syncEpoch']),
       apiBaseUrl: serializer.fromJson<String?>(json['apiBaseUrl']),
       apiVersion: serializer.fromJson<String?>(json['apiVersion']),
       karantinaAnahtari: serializer.fromJson<String?>(
@@ -13811,6 +13846,7 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
       'userRole': serializer.toJson<String?>(userRole),
       'tenantName': serializer.toJson<String?>(tenantName),
       'tenantId': serializer.toJson<String?>(tenantId),
+      'syncEpoch': serializer.toJson<String?>(syncEpoch),
       'apiBaseUrl': serializer.toJson<String?>(apiBaseUrl),
       'apiVersion': serializer.toJson<String?>(apiVersion),
       'karantinaAnahtari': serializer.toJson<String?>(karantinaAnahtari),
@@ -13841,6 +13877,7 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
     Value<String?> userRole = const Value.absent(),
     Value<String?> tenantName = const Value.absent(),
     Value<String?> tenantId = const Value.absent(),
+    Value<String?> syncEpoch = const Value.absent(),
     Value<String?> apiBaseUrl = const Value.absent(),
     Value<String?> apiVersion = const Value.absent(),
     Value<String?> karantinaAnahtari = const Value.absent(),
@@ -13876,6 +13913,7 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
     userRole: userRole.present ? userRole.value : this.userRole,
     tenantName: tenantName.present ? tenantName.value : this.tenantName,
     tenantId: tenantId.present ? tenantId.value : this.tenantId,
+    syncEpoch: syncEpoch.present ? syncEpoch.value : this.syncEpoch,
     apiBaseUrl: apiBaseUrl.present ? apiBaseUrl.value : this.apiBaseUrl,
     apiVersion: apiVersion.present ? apiVersion.value : this.apiVersion,
     karantinaAnahtari: karantinaAnahtari.present
@@ -13931,6 +13969,7 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
           ? data.tenantName.value
           : this.tenantName,
       tenantId: data.tenantId.present ? data.tenantId.value : this.tenantId,
+      syncEpoch: data.syncEpoch.present ? data.syncEpoch.value : this.syncEpoch,
       apiBaseUrl: data.apiBaseUrl.present
           ? data.apiBaseUrl.value
           : this.apiBaseUrl,
@@ -13981,6 +14020,7 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
           ..write('userRole: $userRole, ')
           ..write('tenantName: $tenantName, ')
           ..write('tenantId: $tenantId, ')
+          ..write('syncEpoch: $syncEpoch, ')
           ..write('apiBaseUrl: $apiBaseUrl, ')
           ..write('apiVersion: $apiVersion, ')
           ..write('karantinaAnahtari: $karantinaAnahtari, ')
@@ -14013,6 +14053,7 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
     userRole,
     tenantName,
     tenantId,
+    syncEpoch,
     apiBaseUrl,
     apiVersion,
     karantinaAnahtari,
@@ -14044,6 +14085,7 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
           other.userRole == this.userRole &&
           other.tenantName == this.tenantName &&
           other.tenantId == this.tenantId &&
+          other.syncEpoch == this.syncEpoch &&
           other.apiBaseUrl == this.apiBaseUrl &&
           other.apiVersion == this.apiVersion &&
           other.karantinaAnahtari == this.karantinaAnahtari &&
@@ -14073,6 +14115,7 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
   final Value<String?> userRole;
   final Value<String?> tenantName;
   final Value<String?> tenantId;
+  final Value<String?> syncEpoch;
   final Value<String?> apiBaseUrl;
   final Value<String?> apiVersion;
   final Value<String?> karantinaAnahtari;
@@ -14100,6 +14143,7 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
     this.userRole = const Value.absent(),
     this.tenantName = const Value.absent(),
     this.tenantId = const Value.absent(),
+    this.syncEpoch = const Value.absent(),
     this.apiBaseUrl = const Value.absent(),
     this.apiVersion = const Value.absent(),
     this.karantinaAnahtari = const Value.absent(),
@@ -14128,6 +14172,7 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
     this.userRole = const Value.absent(),
     this.tenantName = const Value.absent(),
     this.tenantId = const Value.absent(),
+    this.syncEpoch = const Value.absent(),
     this.apiBaseUrl = const Value.absent(),
     this.apiVersion = const Value.absent(),
     this.karantinaAnahtari = const Value.absent(),
@@ -14156,6 +14201,7 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
     Expression<String>? userRole,
     Expression<String>? tenantName,
     Expression<String>? tenantId,
+    Expression<String>? syncEpoch,
     Expression<String>? apiBaseUrl,
     Expression<String>? apiVersion,
     Expression<String>? karantinaAnahtari,
@@ -14185,6 +14231,7 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
       if (userRole != null) 'user_role': userRole,
       if (tenantName != null) 'tenant_name': tenantName,
       if (tenantId != null) 'tenant_id': tenantId,
+      if (syncEpoch != null) 'sync_epoch': syncEpoch,
       if (apiBaseUrl != null) 'api_base_url': apiBaseUrl,
       if (apiVersion != null) 'api_version': apiVersion,
       if (karantinaAnahtari != null) 'karantina_anahtari': karantinaAnahtari,
@@ -14216,6 +14263,7 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
     Value<String?>? userRole,
     Value<String?>? tenantName,
     Value<String?>? tenantId,
+    Value<String?>? syncEpoch,
     Value<String?>? apiBaseUrl,
     Value<String?>? apiVersion,
     Value<String?>? karantinaAnahtari,
@@ -14244,6 +14292,7 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
       userRole: userRole ?? this.userRole,
       tenantName: tenantName ?? this.tenantName,
       tenantId: tenantId ?? this.tenantId,
+      syncEpoch: syncEpoch ?? this.syncEpoch,
       apiBaseUrl: apiBaseUrl ?? this.apiBaseUrl,
       apiVersion: apiVersion ?? this.apiVersion,
       karantinaAnahtari: karantinaAnahtari ?? this.karantinaAnahtari,
@@ -14308,6 +14357,9 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
     if (tenantId.present) {
       map['tenant_id'] = Variable<String>(tenantId.value);
     }
+    if (syncEpoch.present) {
+      map['sync_epoch'] = Variable<String>(syncEpoch.value);
+    }
     if (apiBaseUrl.present) {
       map['api_base_url'] = Variable<String>(apiBaseUrl.value);
     }
@@ -14360,6 +14412,7 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
           ..write('userRole: $userRole, ')
           ..write('tenantName: $tenantName, ')
           ..write('tenantId: $tenantId, ')
+          ..write('syncEpoch: $syncEpoch, ')
           ..write('apiBaseUrl: $apiBaseUrl, ')
           ..write('apiVersion: $apiVersion, ')
           ..write('karantinaAnahtari: $karantinaAnahtari, ')
@@ -20718,6 +20771,7 @@ typedef $$SyncMetaTableCreateCompanionBuilder =
       Value<String?> userRole,
       Value<String?> tenantName,
       Value<String?> tenantId,
+      Value<String?> syncEpoch,
       Value<String?> apiBaseUrl,
       Value<String?> apiVersion,
       Value<String?> karantinaAnahtari,
@@ -20747,6 +20801,7 @@ typedef $$SyncMetaTableUpdateCompanionBuilder =
       Value<String?> userRole,
       Value<String?> tenantName,
       Value<String?> tenantId,
+      Value<String?> syncEpoch,
       Value<String?> apiBaseUrl,
       Value<String?> apiVersion,
       Value<String?> karantinaAnahtari,
@@ -20845,6 +20900,11 @@ class $$SyncMetaTableFilterComposer
 
   ColumnFilters<String> get tenantId => $composableBuilder(
     column: $table.tenantId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncEpoch => $composableBuilder(
+    column: $table.syncEpoch,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -20988,6 +21048,11 @@ class $$SyncMetaTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get syncEpoch => $composableBuilder(
+    column: $table.syncEpoch,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get apiBaseUrl => $composableBuilder(
     column: $table.apiBaseUrl,
     builder: (column) => ColumnOrderings(column),
@@ -21114,6 +21179,9 @@ class $$SyncMetaTableAnnotationComposer
   GeneratedColumn<String> get tenantId =>
       $composableBuilder(column: $table.tenantId, builder: (column) => column);
 
+  GeneratedColumn<String> get syncEpoch =>
+      $composableBuilder(column: $table.syncEpoch, builder: (column) => column);
+
   GeneratedColumn<String> get apiBaseUrl => $composableBuilder(
     column: $table.apiBaseUrl,
     builder: (column) => column,
@@ -21210,6 +21278,7 @@ class $$SyncMetaTableTableManager
                 Value<String?> userRole = const Value.absent(),
                 Value<String?> tenantName = const Value.absent(),
                 Value<String?> tenantId = const Value.absent(),
+                Value<String?> syncEpoch = const Value.absent(),
                 Value<String?> apiBaseUrl = const Value.absent(),
                 Value<String?> apiVersion = const Value.absent(),
                 Value<String?> karantinaAnahtari = const Value.absent(),
@@ -21237,6 +21306,7 @@ class $$SyncMetaTableTableManager
                 userRole: userRole,
                 tenantName: tenantName,
                 tenantId: tenantId,
+                syncEpoch: syncEpoch,
                 apiBaseUrl: apiBaseUrl,
                 apiVersion: apiVersion,
                 karantinaAnahtari: karantinaAnahtari,
@@ -21266,6 +21336,7 @@ class $$SyncMetaTableTableManager
                 Value<String?> userRole = const Value.absent(),
                 Value<String?> tenantName = const Value.absent(),
                 Value<String?> tenantId = const Value.absent(),
+                Value<String?> syncEpoch = const Value.absent(),
                 Value<String?> apiBaseUrl = const Value.absent(),
                 Value<String?> apiVersion = const Value.absent(),
                 Value<String?> karantinaAnahtari = const Value.absent(),
@@ -21293,6 +21364,7 @@ class $$SyncMetaTableTableManager
                 userRole: userRole,
                 tenantName: tenantName,
                 tenantId: tenantId,
+                syncEpoch: syncEpoch,
                 apiBaseUrl: apiBaseUrl,
                 apiVersion: apiVersion,
                 karantinaAnahtari: karantinaAnahtari,

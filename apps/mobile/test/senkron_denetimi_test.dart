@@ -269,6 +269,38 @@ void main() {
       expect(o.sunucu.ozetCagrisi, 3);
     });
 
+    PullResponse yanit({required int sayac, String? donem}) =>
+        PullResponse(mode: 'delta', cursor: sayac, hasMore: false, currentSeq: sayac, syncEpoch: donem);
+
+    test('SENKRON DÖNEMİ: ilk görülen dönem yalnız kaydedilir; değişen dönem aralığı beklemeden denetim açar',
+        () async {
+      await o.motor.gerekirseDenetle(eksikBaglanti: false, simdi: t0);
+      o.sunucu.pullQueue.add(yanit(sayac: 0, donem: 'donem-1'));
+      await o.motor.pull();
+      expect((await o.db.syncState()).syncEpoch, 'donem-1');
+      expect(await o.motor.gerekirseDenetle(eksikBaglanti: false, simdi: t0.add(const Duration(minutes: 5))),
+          isNull, reason: 'yükseltme anı bir geri dönüş değildir');
+
+      o.sunucu.pullQueue.add(yanit(sayac: 0, donem: 'donem-2'));
+      await o.motor.pull();
+
+      expect(await o.motor.gerekirseDenetle(eksikBaglanti: false, simdi: t0.add(const Duration(minutes: 6))),
+          isNotNull, reason: 'sunucu yedekten döndü: 6 saat beklenmez');
+      expect(await o.motor.gerekirseDenetle(eksikBaglanti: false, simdi: t0.add(const Duration(minutes: 7))),
+          isNull, reason: 'zorunluluk denetim koşunca söner');
+    });
+
+    test('SAYAÇ GERİLEDİ: dönem komutu unutulsa da telefon geri dönüşü kendisi görür', () async {
+      await o.motor.gerekirseDenetle(eksikBaglanti: false, simdi: t0);
+      await (o.db.update(o.db.syncMeta)).write(const SyncMetaCompanion(lastPulledSeq: Value(500)));
+      o.sunucu.pullQueue.add(yanit(sayac: 120));
+
+      await o.motor.pull();
+
+      expect(await o.motor.gerekirseDenetle(eksikBaglanti: false, simdi: t0.add(const Duration(minutes: 5))),
+          isNotNull);
+    });
+
     test('denetim ucu düşerse tur düşmez, null döner', () async {
       o.sunucu.bozuk = true;
       expect(await o.motor.gerekirseDenetle(eksikBaglanti: false, simdi: t0), isNull);
