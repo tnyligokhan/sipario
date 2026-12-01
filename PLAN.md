@@ -274,7 +274,7 @@
 Gerekçeler DECISIONS.md 2026-12-01/2. Kullanıcı kararı: "müşteriye verileri sıfırla diyemeyiz", iki yönlü senkron veri kaybı ve karışıklık olmadan çalışmalı. Beş parçalı plan onaylandı.
 
 **Program (sırasıyla):**
-1. ✅ (kod, cihaz doğrulaması bekliyor) **Bayi damgası + bayi başına dosya.** Ayrıntı aşağıda.
+1. ✅ **Bayi damgası + bayi başına dosya.** Ayrıntı aşağıda. Gerçek cihazda doğrulandı (2026-12-01, Samsung SM-S721B, test kanalı 1.18.0 yapım 648): demo hesabında çevrimdışı "Bayi Testi" müşterisi yazıldı, çıkış, Test Bayi girişi (`since=0` tam indirme, yani yeni dosya; kayıt hiçbir bayiye gitmedi), çıkış, demo girişi (`since=184`, Merkez dosyası imleciyle geri geldi; kayıt Merkez'e gitti, kod 111). Red yok. v32 → v33 yükseltmesi cihazda sorunsuz.
 2. ⬜ **Karantina sunucuya emanet.** Kalıcı reddedilen kayıt ham hâliyle sunucudaki bir tabloya yüklenir, panelde görülür, destek yeniden uygular. Telefon "emanet edildi" der, bant kalkar. Bağımlılık hataları ("müşteri bulunamadı") kalıcı sayılmaz, her veri inişinden sonra yeniden denenir.
 3. ⬜ **İki yönlü denetim.** Sunucu bayi başına, tip başına satır sayısı ve sürüm parmak izi verir, telefon kendininkini hesaplar. Uyuşmazlıkta eksikler sayfalı indirilir, sunucuda olmayan yerel satırlar yeniden gönderilir. Hiçbir şey silinmez, bekleyen yerel düzenleme korunur. 13.11 gibi bir kayıpta telefonlar sunucuyu kendiliğinden geri doldurur.
 4. ⬜ **Senkron dönemi (epoch).** Yedek dönüşü/onarım/taşıma bayinin dönem kimliğini değiştirir, telefon görünce bir kez tam denetim yapar. Sürüm artırarak karantina tetikleme ve "imleç ileride ise 7 gün" hilesi bunun yerine geçer. Yedek dönüşü tek `artisan` komutuna taşınır.
@@ -287,8 +287,8 @@ Gerekçeler DECISIONS.md 2026-12-01/2. Kullanıcı kararı: "müşteriye veriler
 - Test: `test/bayi_ayrimi_test.dart` (22), fikstür `test/support/bayi_ortami.dart`.
 
 #### ⚠️ 1. ADIMDA AÇIK
-- **Cihaz doğrulaması yapılmadı.** Samsung SM-S721B test uygulamasında: Test Bayi ile gir, kayıt oluştur, çevrimdışı bırak, çık. Demo ile gir (dosya değişmeli, Test Bayi kaydı demo'ya gitmemeli). Çık, Test Bayi ile gir (kayıt geri gelmeli ve gitmeli). `adb shell run-as` yok (release). Dosyalar sunucu tarafından ve ekrandan doğrulanır.
-- APK derlemesi (`flutter build apk --release`) koşulmadı.
+- CI `mobil-apk` ilk denemede `libsqlite3.x64.android.so` hash uyuşmazlığıyla düştü (bozuk indirme, kodla ilgisiz), yeniden koşunca yeşil. `scripts/ci-varlik-indirmesini-yeniden-dene.sh` bu imzayı (`Hash of downloaded file`) tanımıyor, eklenmeli.
+- Canlıya (`main`) geçiş yapılmadı. Saha telefonları 1.17.0 penceresini taşıyor. 1.18.0 sahaya çıkınca pencere biter.
 - Bilinen boşluk: yerli arama kuyruğu dosyası (`sipario_cagri_kuyrugu.txt`) bayi ayrımı yapmaz. Önceki bayinin oturumunda yakalanıp değişimden sonra boşaltılan arama yeni bayiye yazılır. Küçük, ama 2. adımla birlikte kapatılmalı.
 - Bilinen boşluk: v33 öncesi, güncellemeden sonra hiç senkron olmamış ve başka kullanıcının girdiği dosya `kullanici_<id>` adıyla kenara alınır. Aynı bayinin iki kullanıcısıysa yeni kullanıcı sunucudan tam indirir (kayıp yok, yalnız trafik).
 
