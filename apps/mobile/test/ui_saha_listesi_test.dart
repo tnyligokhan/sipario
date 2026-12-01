@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sipario/auth/session.dart';
 import 'package:sipario/data/app_database.dart';
+import 'package:sipario/data/tr_gun.dart' show trGunu;
 import 'package:sipario/repo/customer_repository.dart';
 import 'package:sipario/repo/gider_repository.dart';
 import 'package:sipario/repo/product_repository.dart';
@@ -147,8 +148,11 @@ void main() {
       await tester.tap(find.text('Gideri Kaydet'));
       await o.bekle();
 
+      // Gün TR GÜNÜDÜR, makinenin yerel günü değil: CI UTC'de koşar ve 21:00–24:00 UTC arası
+      // (TR'de gece yarısından sonra) `DateTime.now()` bir önceki günü verirdi, yeni yazılan gider
+      // "bugün" bulunamazdı. 2026-12-01 23:00 UTC'de iki CI denemesi bu yüzden düştü.
       final giderler = await tester.runAsync(
-          () => GiderRepository(o.db).gunGiderleri(DateTime.now()));
+          () => GiderRepository(o.db).gunGiderleri(trGunu(DateTime.now())));
       expect(giderler!.single.kurus, 15000);
       expect(giderler.single.aciklama, 'Yakıt');
 
