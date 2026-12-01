@@ -53,6 +53,67 @@ class DenetimOrtami {
   Future<List<OutboxData>> kuyruk() =>
       (db.select(db.outbox)..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
 
+  /// Telefonda bir sipariş ve onu kuran "oluşturuldu" olayı (yük siparişi ve satırını taşır).
+  Future<void> yereldeSiparis(String siparis, String olay, {String at = '2026-11-15T10:00:00.000Z'}) async {
+    await db.into(db.orders).insert(OrdersCompanion.insert(id: siparis, occurredAt: at));
+    await db.into(db.orderEvents).insert(OrderEventsCompanion.insert(
+          id: 'yerel-$olay',
+          orderId: siparis,
+          eventType: 'created',
+          clientEventId: olay,
+          occurredAt: at,
+          payload: Value(jsonEncode({
+            'order': {'id': siparis, 'customer_id': null},
+            'lines': [
+              {'id': 'satir-$siparis', 'product_name': 'Damacana', 'unit_price_kurus': 9000, 'qty': 1},
+            ],
+          })),
+        ));
+  }
+
+  /// Telefonda siparişe eklenmiş sonraki bir olay (ör. teslim).
+  Future<void> yereldeSiparisOlayi(String siparis, String olay, String tur, String at) =>
+      db.into(db.orderEvents).insert(OrderEventsCompanion.insert(
+            id: 'yerel-$olay',
+            orderId: siparis,
+            eventType: tur,
+            clientEventId: olay,
+            occurredAt: at,
+            payload: Value(jsonEncode({'order_id': siparis, 'payment_type': 'nakit'})),
+          ));
+
+  /// Telefonda bir defter kaydı.
+  Future<void> yereldeDefter(String id, String olay) =>
+      db.into(db.ledgerEntries).insert(LedgerEntriesCompanion.insert(
+            id: id,
+            entryType: 'payment',
+            amountKurus: -5000,
+            occurredAt: '2026-11-15T11:00:00.000Z',
+            clientEventId: olay,
+          ));
+
+  /// Sunucuda bir sipariş olayı (anahtar `client_event_id`) ve ait olduğu sipariş.
+  void sunucudaSiparisOlayi(String siparis, String olay, String tur, {String durum = 'open'}) {
+    sunucu.satirlar.putIfAbsent('order_event', () => {})[olay] = {
+      'id': 'sunucu-$olay',
+      'order_id': siparis,
+      'event_type': tur,
+      'client_event_id': olay,
+      'occurred_at': '2026-11-15T10:00:00.000000Z',
+      'payload': {'order_id': siparis},
+    };
+    sunucu.satirlar.putIfAbsent('order', () => {})[siparis] = {
+      'id': siparis,
+      'status': durum,
+      'total_kurus': 9000,
+      'occurred_at': '2026-11-15T10:00:00.000000Z',
+      'deleted_at': null,
+    };
+  }
+
+  Future<String> siparisDurumu(String siparis) async =>
+      (await (db.select(db.orders)..where((t) => t.id.equals(siparis))).getSingle()).status;
+
   Future<void> kuyrugaYaz(String olay, String varlik, {int id = 1, String durum = 'pending'}) =>
       db.into(db.outbox).insert(OutboxCompanion.insert(
             id: Value(id),
@@ -69,8 +130,15 @@ class DenetimOrtami {
 
 /// Satır tutan sahte sunucu: push/pull [FakeSyncApi]'den, denetim uçları gerçek kuralla.
 class SahteDenetimSunucusu extends FakeSyncApi implements DenetimApi {
-  /// tip → id → satır.
+  /// tip → anahtar → satır. Anahtar sipariş olayında `client_event_id`, diğerlerinde `id`
+  /// (gerçek sunucuyla aynı: `SenkronDenetimi::TIPLER`).
   final Map<String, Map<String, Map<String, dynamic>>> satirlar = {};
+
+  static const _lwwTipleri = {
+    'customer', 'customer_phone', 'customer_address', 'product', 'exempt_number', 'call_log', //
+  };
+
+  static String anahtarKolonu(String tip) => tip == 'order_event' ? 'client_event_id' : 'id';
 
   int ozetCagrisi = 0;
   final List<(String, String)> kovaCagrilari = [];
@@ -81,8 +149,8 @@ class SahteDenetimSunucusu extends FakeSyncApi implements DenetimApi {
 
   Iterable<({String id, int damga, bool silindi})> _iz(String tip) =>
       (satirlar[tip] ?? const {}).values.map((m) => (
-            id: m['id'] as String,
-            damga: denetimDamgasi(m['updated_occurred_at'] as String),
+            id: m[anahtarKolonu(tip)] as String,
+            damga: _lwwTipleri.contains(tip) ? denetimDamgasi(m['updated_occurred_at'] as String) : 0,
             silindi: m['deleted_at'] != null,
           ));
 

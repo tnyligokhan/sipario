@@ -4,6 +4,8 @@
 // İki parça: (1) bağlı kaydı eksik olay karantinaya düşmez, sırada bekler; (2) denetim iki tarafın
 // eksiğini tamamlar ve bekleyen olay bağlı kaydının arkasından geçer.
 
+import 'dart:convert';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sipario/data/app_database.dart';
@@ -110,6 +112,80 @@ void main() {
 
       expect((await o.kuyruk()).single.op, 'delete');
       expect(await o.musteri(a), isNotNull);
+    });
+  });
+
+  group('Olay tipleri — uydurma olay yok, özgün olay oynatılır', () {
+    late DenetimOrtami o;
+    setUp(() async {
+      o = DenetimOrtami();
+      await o.bayi('bayi-a');
+    });
+    tearDown(() => o.kapat());
+
+    const siparis = '019f0000-0000-7000-8000-0000000000a1';
+    const olusturuldu = '019f0000-0000-7000-8000-0000000000e1';
+    const teslim = '019f0000-0000-7000-8000-0000000000e2';
+
+    test('sunucuda olmayan sipariş özgün olaylarıyla, aynı kimlik ve oluşma sırasıyla kuyruğa girer', () async {
+      await o.yereldeSiparis(siparis, olusturuldu);
+      await o.yereldeSiparisOlayi(siparis, teslim, 'delivered', '2026-11-15T12:00:00.000Z');
+
+      await o.motor.denetle();
+
+      final kuyruk = await o.kuyruk();
+      expect([for (final r in kuyruk) (r.clientEventId, r.entityType, r.op, r.entityId)], [
+        (olusturuldu, 'order', 'created', siparis),
+        (teslim, 'order', 'delivered', siparis),
+      ]);
+      expect((jsonDecode(kuyruk.first.payload) as Map)['lines'], hasLength(1),
+          reason: '"oluşturuldu" siparişi satırlarıyla birlikte kurar');
+      expect(kuyruk.first.tenantId, 'bayi-a');
+    });
+
+    test('kuyrukta onaylanmış duran özgün olay ikinci kez yazılmaz, yeniden açılır', () async {
+      await o.yereldeSiparis(siparis, olusturuldu);
+      await o.kuyrugaYaz(olusturuldu, siparis, id: 40, durum: 'acked');
+
+      final s = await o.motor.denetle();
+
+      expect(s.gonderilecek, 1);
+      final kuyruk = await o.kuyruk();
+      expect(kuyruk, hasLength(1));
+      expect((kuyruk.single.id, kuyruk.single.status), (40, 'pending'));
+    });
+
+    test('telefonda eksik olay iner ve siparişin güncel durumu da iner', () async {
+      await o.yereldeSiparis(siparis, olusturuldu);
+      o.sunucudaSiparisOlayi(siparis, olusturuldu, 'created', durum: 'delivered');
+      o.sunucudaSiparisOlayi(siparis, teslim, 'delivered', durum: 'delivered');
+
+      final s = await o.motor.denetle();
+
+      expect(s.indirilen, greaterThanOrEqualTo(1));
+      final olaylar = await o.db.select(o.db.orderEvents).get();
+      expect(olaylar.map((e) => e.clientEventId), containsAll([olusturuldu, teslim]));
+      expect(await o.siparisDurumu(siparis), 'delivered');
+      expect(await o.kuyruk(), isEmpty, reason: 'iki tarafta da olan olay gönderilmez');
+    });
+
+    test('defter kaydı özgün kimliğiyle gider; sipariş satırı hiç gönderilmez', () async {
+      await o.yereldeDefter('019f0000-0000-7000-8000-0000000000d1', 'defter-olayi');
+      await o.db.into(o.db.orderLines).insert(OrderLinesCompanion.insert(
+            id: 'yalniz-satir',
+            orderId: siparis,
+            productName: 'Damacana',
+            unitPriceKurus: 9000,
+            qty: 1,
+            lineTotalKurus: 9000,
+          ));
+
+      await o.motor.denetle();
+
+      final kuyruk = await o.kuyruk();
+      expect([for (final r in kuyruk) (r.clientEventId, r.entityType, r.op)], [
+        ('defter-olayi', 'ledger', 'entry'),
+      ]);
     });
   });
 

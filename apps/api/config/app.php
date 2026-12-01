@@ -367,9 +367,15 @@ return [
     | ve `missing={type,id}` ile döner (status yine `rejected`, eski istemci bugünkü
     | gibi işler). Yeni salt-okur uçlar: GET /sync/denetim, GET /sync/denetim/kova,
     | POST /sync/denetim/satirlar. Telefon ile sunucu eksiklerini iki yönde tamamlar.
+    |
+    | ── 1.34.0 (2026-12-01) — DENETİM: OLAY TİPLERİ ─────────────────────────────
+    | MINOR: denetim özeti order, order_line, order_event (anahtar client_event_id),
+    | ledger_entry, cash_handover, day_closing tiplerini de taşır (damga 0). Eski
+    | istemci tanımadığı tipi yok sayar. İşlenmiş ama izi kaybolmuş olay artık
+    | `duplicate` değil yeniden uygulanır (IslenmisIz); izi yerindeyse davranış aynı.
     */
 
-    'version' => '1.33.0',
+    'version' => '1.34.0',
 
     /*
     |--------------------------------------------------------------------------

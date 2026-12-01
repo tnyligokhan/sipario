@@ -159,10 +159,15 @@ class SyncService
                 }
 
                 $processed = DB::selectOne(
-                    'SELECT entity_id, result_seq FROM processed_events WHERE tenant_id = ? AND client_event_id = ?',
+                    'SELECT entity_type, entity_id, result_seq FROM processed_events WHERE tenant_id = ? AND client_event_id = ?',
                     [$tenantId, $clientEventId]
                 );
-                if ($processed !== null) {
+                // İşlenmiş ama izi yoksa (kısmi veri kaybı) YENİDEN uygulanır: bkz. IslenmisIz.
+                if ($processed !== null && IslenmisIz::yerinde(
+                    (string) $processed->entity_type,
+                    $processed->entity_id !== null ? (string) $processed->entity_id : null,
+                    $clientEventId
+                )) {
                     $results[] = [
                         'index' => $index,
                         'client_event_id' => $clientEventId,
@@ -261,8 +266,12 @@ class SyncService
             // gönderildiğinde append tabloları — day_closings / cash_handovers — kaydı ikinci kez
             // yazmak yerine sessizce yakınsar; bkz. DayClosingChangeApplier.)
             DB::insert(
+                // ON CONFLICT: izi kaybolmuş bir olay yeniden uygulandığında eski "işlendi" kaydı
+                // zaten durur (IslenmisIz). Uygulama rolü bu tabloyu güncelleyemez; eski kayıt
+                // kalır. Push bayi kilidi altında sırayla koştuğu için çift uygulama doğmaz.
                 'INSERT INTO processed_events (tenant_id, client_event_id, entity_type, entity_id, result_seq)
-                 VALUES (?, ?, ?, ?, ?)',
+                 VALUES (?, ?, ?, ?, ?)
+                 ON CONFLICT (tenant_id, client_event_id) DO NOTHING',
                 [
                     $tenantId, (string) ($event['client_event_id'] ?? ''),
                     (string) ($event['entity_type'] ?? ''), $applied['entity_id'], $seqForEvent,

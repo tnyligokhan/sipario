@@ -1,7 +1,7 @@
 # Graph Report - sipario  (2026-12-01)
 
 ## Corpus Check
-- 1346 files · ~1,148,393 words
+- 1346 files · ~1,148,461 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 86 file(s) not represented in the graph (top: (none) 27, .xml 25, .woff2 6)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `5255f828`
+- Built from commit: `bb3b7e4c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -819,16 +819,16 @@
 10. `environment` - 74 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `ÜÇ DÜZELTME` --references--> `SnapshotSayfalayici`  [INFERRED]
+  PLAN.md → apps/api/app/Support/Sync/SnapshotSayfalayici.php
+- `KAPILAR` --references--> `SnapshotSayfalamaTest`  [INFERRED]
+  PLAN.md → apps/api/tests/Feature/Api/SnapshotSayfalamaTest.php
+- `⚠️ AÇIK İŞ` --references--> `ChangeApplier`  [INFERRED]
+  PLAN.md → apps/api/app/Support/Sync/ChangeApplier.php
 - `🔴 ÜÇ SESSİZ ARIZA — hepsi bu vardiyada bulundu ve kapandı` --references--> `CerezEnvanteri`  [INFERRED]
   PLAN.md → apps/api/app/Support/Cerez/CerezEnvanteri.php
 - `⭐ İkinci iş — ölçünce çıktı: takvim çürümesi` --references--> `PanelOdemeEkraniTest`  [INFERRED]
   PLAN.md → apps/api/tests/Feature/Api/PanelOdemeEkraniTest.php
-- `ÜÇ DÜZELTME` --references--> `SnapshotSayfalayici`  [INFERRED]
-  PLAN.md → apps/api/app/Support/Sync/SnapshotSayfalayici.php
-- `Verilmiş kararlar (değiştirme)` --references--> `SiteIcerikTest`  [INFERRED]
-  BRIEF.md → apps/api/tests/Feature/Api/SiteIcerikTest.php
-- `KAPILAR` --references--> `SnapshotSayfalamaTest`  [INFERRED]
-  PLAN.md → apps/api/tests/Feature/Api/SnapshotSayfalamaTest.php
 
 ## Import Cycles
 - None detected.
@@ -3396,16 +3396,16 @@ Nodes (4): 🔴 EN ÖNEMLİ SATIR: İLK SÜRÜM TUR DEĞİL SLAYT GÖSTERİSİYD
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` connect `Senkron Değişiklik Uygulayıcıları` to `ApiTestCase`, `Eloquent Modelleri`, `Illuminate\Support\Facades\DB`, `Tenant`, `ProfileChangeApplier`, `AuthFlowTest`, `SubscriptionPayment`, `CerezEnvanteri`, `PostaYapilandirmaTest`, `SurumCarpikligiTest`, `AppServiceProvider`, `SyncService`, `Illuminate\Http\JsonResponse`, `.adim`, `LatencyLog`, `TenantDetail`, `RotaKontoru`, `CallerCard`, `Device`, `BayiDamgasiTest.php`, `.createTenantWithPatron`, `BillingPeriod`, `TenantIsolationTest`, `RoleMiddlewareTest.php`, `(ÖNCEKİ) VARDİYA DEVİR NOTU — 2026-09-01/2 — **ÜRÜN YENİDEN KONUMLANDI** (API 1.21.0 → **1.22.0**, mobil sabit)`, `Ekip`, `Node Betikleri`, `CallerOverlay.kt`, `HTTP Ara Katmanı ve Token`, `PaymentSecurityTest`, `Illuminate\Database\Seeder`, `RolParolaEsitlemeTest`, `VarlikSurumuTest`, `PLAN.md`, `IyzicoPaymentGateway`, `İptal Onay Akışı Testleri`, `PanelImportService`, `PlanDeposu`, `SiteHesapTest`, `SyncTeamTest`, `app/build.gradle.kts`, `.onScreenCall`, `PanelSyncYazici`, `EpostaSablonlariTest`, `SyncZamanNormalizasyonuTest`, `package:sipario/theme/app_theme.dart`, `DECISIONS.md — Sipario`, `Carbon\CarbonImmutable`, `RotaMotoru`, `SnapshotSayfalayici`, `CustomerLookup`, `.configureFlutterEngine`, `DeploySirasiTest`, `RLS Tasarım Testleri`, `OemBatteryGuide`, `PanelTest`, `alpine`, `YandexGeocoder`?**
-  _High betweenness centrality (0.291) - this node is a cross-community bridge._
+  _High betweenness centrality (0.299) - this node is a cross-community bridge._
 - **What connects `_adAnahtarlariniDoldur`, `_addColumnIfMissing`, `migration` to the rest of the system?**
   _5858 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Drift Veritabanı Şeması` be split into smaller, more focused modules?**
   _Cohesion score 0.011908831908831909 - nodes in this community are weakly interconnected._
 - **Why does `ekranaKoy` connect `package:sipario/theme/app_theme.dart` to `Senkron Değişiklik Uygulayıcıları`?**
-  _High betweenness centrality (0.262) - this node is a cross-community bridge._
+  _High betweenness centrality (0.272) - this node is a cross-community bridge._
 - **Should `ApiTestCase` be split into smaller, more focused modules?**
   _Cohesion score 0.01242105893268684 - nodes in this community are weakly interconnected._
 - **Why does `ApiTestCase` connect `ApiTestCase` to `SubscriptionTest`, `Eloquent Modelleri`, `HatirlatmaSablonuTest.php`, `Illuminate\Support\Facades\DB`, `Tenant`, `AuthFlowTest`, `SyncTest`, `SiteKimlikTest`, `SubscriptionPayment`, `Illuminate\Support\Facades\Http`, `PanelUyeAcmaTest`, `PanelAdminTest`, `SurumCarpikligiTest`, `SiraKoduTest.php`, `AraTahsilatIptalTest.php`, `RotaMotoruTest`, `KapanisYakinsamaTest.php`, `YedekHazir`, `TestCase`, `RotaKontoru`, `SnapshotSayfalamaTest`, `Device`, `AraTahsilatSyncTest.php`, `PanelTenantTabsTest`, `.createTenantWithPatron`, `BillingPeriod`, `TenantIsolationTest`, `IcBildirim`, `Ekip`, `PanelDashboardTest`, `PanelGuvenlikTest`, `PanelWriteGuardTest`, `SahaListesiSozlesmeTest`, `PanelAccessControlTest`, `PaymentSecurityTest`, `PanelCsvTest`, `SiteHesapTest`, `AbonelikGuvenlikTest`, `PanelExpansionTest`, `İptal Onay Akışı Testleri`, `PanelWriteUiTest`, `PlanDeposu`, `SyncTeamTest`, `YeniBayiRotaKontoruTest`, `TeamCredentialsTest`, `PanelImportAdimliUiTest`, `PanelImportEdgeTest`, `TekCihazOturumuTest`, `YedekTest`, `CustomerLifecycleTest.php`, `SyncZamanNormalizasyonuTest`, `PanelIsolationTest`, `KuryeIzinKisisellestirmeTest.php`, `SiteEkipTest`, `HaritaKaroTest`, `PushGonderimiTest`, `FavoriVeSatirNotuTest`, `DuzeltmeAtfiTest`, `LedgerExpenseTest.php`, `PushOlayi`, `RotaCizgisiTest`, `PanelImportGenisSutunTest`, `PanelUyeDetayUiTest`, `SyncPoisonPillTest.php`, `SyncTest`, `RLS Tasarım Testleri`, `SyncDesignGapTest`, `CourierSyncTest.php`, `SurumDuyurusuTest`, `PanelPaketGelirEkraniTest`, `GeocodeTest`, `LiveLocationTest`, `PanelCekirdekUiTest`, `PanelTest`, `PanelWriteTest`?**
-  _High betweenness centrality (0.038) - this node is a cross-community bridge._
+  _High betweenness centrality (0.053) - this node is a cross-community bridge._
 - **Should `Mobil Ekran Yardımcıları` be split into smaller, more focused modules?**
   _Cohesion score 0.01567858892699657 - nodes in this community are weakly interconnected._

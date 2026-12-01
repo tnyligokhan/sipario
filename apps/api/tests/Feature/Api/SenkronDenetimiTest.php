@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\ApiTestCase;
@@ -125,6 +126,83 @@ class SenkronDenetimiTest extends ApiTestCase
             ->assertJsonPath('satirlar', []);
         $this->asToken($tokenA)->postJson('/api/v1/sync/denetim/satirlar', ['tip' => 'customer', 'ids' => [$id]])
             ->assertJsonPath('satirlar', []);
+    }
+
+    #[Test]
+    public function siparis_olayi_client_event_id_ile_damgasiz_denetlenir_ve_satiri_olay_kimligiyle_doner(): void
+    {
+        $a = $this->makeTenant('a');
+        $token = $this->tokenFor($a['patron']);
+        $olay = $this->orderCreated([$this->line()]);
+        $cid = (string) $olay['client_event_id'];
+        $siparis = (string) $olay['payload']['order']['id'];
+        $this->pushEvents($token, [$olay])->assertJsonPath('results.0.status', 'applied');
+
+        $tipler = $this->asToken($token)->getJson('/api/v1/sync/denetim')->assertOk()->json('tipler');
+
+        // Olayın anahtarı olay kimliğidir (telefonun yerel olay satırı başka id taşır), damga 0.
+        $this->assertSame([[substr($cid, -1), 1, md5("{$cid}:0:0")]], $tipler['order_event']);
+        $this->assertSame([[substr($siparis, -1), 1, md5("{$siparis}:0:0")]], $tipler['order']);
+        $this->assertCount(1, $tipler['order_line']);
+
+        $satir = $this->asToken($token)
+            ->postJson('/api/v1/sync/denetim/satirlar', ['tip' => 'order_event', 'ids' => [$cid]])
+            ->assertOk()->json('satirlar.0');
+        $this->assertSame($siparis, $satir['order_id']);
+        $this->assertSame('created', $satir['event_type']);
+    }
+
+    #[Test]
+    public function silinen_siparis_satiri_silindi_isaretiyle_ozetlenir(): void
+    {
+        $a = $this->makeTenant('a');
+        $token = $this->tokenFor($a['patron']);
+        $satir = $this->line();
+        $olay = $this->orderCreated([$satir]);
+        $siparis = (string) $olay['payload']['order']['id'];
+        $this->pushEvents($token, [$olay]);
+        $this->pushEvents($token, [$this->orderEvent('line_removed', ['order_id' => $siparis, 'line_id' => $satir['id']])]);
+
+        $kova = $this->asToken($token)
+            ->getJson('/api/v1/sync/denetim/kova?tip=order_line&kova='.substr((string) $satir['id'], -1))
+            ->assertOk()->json('satirlar');
+
+        $this->assertSame([[(string) $satir['id'], 0, true]], $kova);
+    }
+
+    #[Test]
+    public function islenmis_ama_izi_kaybolmus_olay_yeniden_uygulanir_izi_yerindeyse_duplicate_kalir(): void
+    {
+        $a = $this->makeTenant('a');
+        $token = $this->tokenFor($a['patron']);
+        $siparis = $this->orderCreated([$this->line()]);
+        $musteri = $this->customerUpsert();
+        $defter = $this->ledgerEntry(['customer_id' => $musteri['payload']['id']]);
+        $this->pushEvents($token, [$musteri, $siparis, $defter]);
+        $siparisId = (string) $siparis['payload']['order']['id'];
+        $defterId = (string) $defter['payload']['id'];
+
+        // İzi yerinde: tekrar gönderim hâlâ duplicate (olağan idempotency bozulmadı).
+        $this->pushEvents($token, [$siparis])->assertJsonPath('results.0.status', 'duplicate');
+
+        // Kısmi kayıp: iş tabloları gitti, "işlendi" kayıtları kaldı.
+        $this->asOwner(function () use ($siparisId, $defterId) {
+            DB::table('order_events')->where('order_id', $siparisId)->delete();
+            DB::table('order_lines')->where('order_id', $siparisId)->delete();
+            DB::table('orders')->where('id', $siparisId)->delete();
+            DB::table('ledger_entries')->where('id', $defterId)->delete();
+        });
+
+        $yanit = $this->pushEvents($token, [$siparis, $defter]);
+
+        $yanit->assertJsonPath('results.0.status', 'applied');
+        $yanit->assertJsonPath('results.1.status', 'applied');
+        $this->assertSame(1, $this->asOwner(fn () => DB::table('orders')->where('id', $siparisId)->count()));
+        $this->assertSame(1, $this->asOwner(fn () => DB::table('order_events')->where('order_id', $siparisId)->count()));
+        $this->assertSame(1, $this->asOwner(fn () => DB::table('ledger_entries')->where('id', $defterId)->count()));
+        $this->assertSame(1, $this->asOwner(
+            fn () => DB::table('processed_events')->where('client_event_id', $siparis['client_event_id'])->count()
+        ), 'eski "işlendi" kaydı kalır, ikincisi yazılmaz');
     }
 
     #[Test]
