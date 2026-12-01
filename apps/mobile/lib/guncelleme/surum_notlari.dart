@@ -51,6 +51,14 @@ class SurumNotu {
 /// sürüm karşılaştırıcısı yazmak, elle korunan 6 satırlık bir liste için fazlasıyla ağırdır.
 const List<SurumNotu> kSurumNotlari = [
   SurumNotu(
+    surum: '1.21.1',
+    tarih: '2 Aralık 2026',
+    maddeler: [
+      'Çok sayıda müşterisi olan işletmelerde yeni telefonla ilk giriş artık yarıda kalmıyor. '
+          'Veriler inerken bağlantı kesilirse indirme kaldığı yerden devam ediyor',
+    ],
+  ),
+  SurumNotu(
     surum: '1.21.0',
     tarih: '2 Aralık 2026',
     maddeler: [

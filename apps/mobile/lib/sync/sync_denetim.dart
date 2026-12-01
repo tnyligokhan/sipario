@@ -124,6 +124,10 @@ extension SyncDenetim on SyncEngine {
   /// "sorun var" dedirtmemeli. Damga yine yazılır, yani bozuk ya da eski bir sunucu her turda
   /// yeniden sorulmaz; sonraki fırsat kurala göre gelir.
   Future<DenetimSonucu?> gerekirseDenetle({required bool eksikBaglanti, DateTime? simdi}) async {
+    // İlk indirme bitmeden denetim yok: yarım veriyle karşılaştırma binlerce satırı "eksik" sayar
+    // ve indirmenin zaten getireceği satırları ikinci bir yoldan çeker. Damga YAZILMAZ, indirme
+    // bitince ilk fırsatta koşar.
+    if (!(await db.syncState()).snapshotDone) return null;
     final an = simdi ?? DateTime.now();
     final son = _sonDenetim;
     // Sunucu geri yüklendiyse (dönem değişti ya da sayaç geriledi) aralık beklenmez.

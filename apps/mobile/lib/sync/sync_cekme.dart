@@ -48,21 +48,19 @@ extension SyncCekme on SyncEngine {
   Future<int> _sayfalariCek(int limit, int maxPages) async {
     var atlanan = 0;
 
-    /// SAYFALI SNAPSHOT İMLECİ — tur boyunca bellekte taşınır, diske YAZILMAZ.
-    ///
-    /// Diske yazmak yeni bir şema sürümü isterdi; yarıda kalan bir snapshot ise zaten baştan
-    /// alınmalıdır (yarım bir ilk senkron, tamamlanmış gibi damgalanamaz — 2026-09-12 arızasının
-    /// çekirdeği tam olarak buydu). Tur koparsa `lastPulledSeq` 0'da kalır ve sonraki tur
-    /// snapshot'ı BAŞTAN çeker: yavaş ama doğru.
-    String? snapshotImleci = '';
-
+    // SAYFALI SNAPSHOT İMLECİ DİSKTE (şema v35, 2026-12-02) — kaldığı yerden sürer.
+    //
+    // Eskiden bellekte tutuluyordu ve "yarıda kalan snapshot baştan alınır" deniyordu. Yük testi
+    // (54.000 satır, ~110 sayfa) bunun duvarını gösterdi: tur en çok [maxPages] sayfa çekiyor ve
+    // 90 sn ile sınırlı; indirme hiçbir turda bitmiyor, her tur BAŞTAN başlıyordu. Yarım indirme
+    // yine TAMAMLANMIŞ SAYILMAZ: `lastPulledSeq` son sayfaya kadar 0 kalır, yalnız imleç saklanır.
     for (var page = 0; page < maxPages; page++) {
       final meta = await db.syncState();
       final resp = await api.pull(
         since: meta.lastPulledSeq,
         limit: limit,
         // Yetenek yalnız İLK SENKRONDA bildirilir; delta turunda snapshot imleci anlamsızdır.
-        snapshotImleci: meta.lastPulledSeq <= 0 ? (snapshotImleci ?? '') : null,
+        snapshotImleci: meta.lastPulledSeq <= 0 ? (meta.snapshotImleci ?? '') : null,
       );
       // BAYİ KAPISI İLK SIRADA: uyuşmazsa bu yanıttan hiçbir şey yazılmaz (ekip ve abonelik
       // dahil, ikisi de bayiye özgüdür).
@@ -79,10 +77,12 @@ extension SyncCekme on SyncEngine {
         final sonSayfa = !resp.hasMore;
         // İLERLEME: turun ilk sayfası toplamı taşır (eski sunucuda null → yalnız sayaç).
         if (page == 0) indirmeIlerlemesi.basla(resp.snapshotToplam);
-        atlanan += await _applySnapshot(resp, damgala: sonSayfa);
+        atlanan += await _applySnapshot(resp,
+            damgala: sonSayfa,
+            // İndirmenin BAŞLADIĞI sayaç: ilk sayfada yanıttan, sonraki sayfalarda diskten.
+            baslangicSeq: meta.snapshotSeq ?? resp.cursor);
         indirmeIlerlemesi.sayfaIslendi(
             resp.entities.values.fold<int>(0, (toplam, satirlar) => toplam + satirlar.length));
-        snapshotImleci = resp.snapshotImleci;
       } else {
         atlanan += await _applyDelta(resp);
       }
@@ -113,7 +113,15 @@ extension SyncCekme on SyncEngine {
   /// snapshotta ilk sayfada damgalamak, kalan 30.000 satırı bir daha HİÇ istememek demektir —
   /// telefon "her şeyi çektim" sanır, sunucu boş delta döndürür ve veri kalıcı olarak gelmez.
   /// Sahada tam olarak bu yaşandı: panelde 9.047 müşteri, telefonda bir avuç.
-  Future<int> _applySnapshot(PullResponse resp, {bool damgala = true}) async {
+  ///
+  /// [baslangicSeq] indirmenin İLK sayfasındaki sunucu sayacıdır ve bitişte imleç ONA yazılır
+  /// (2026-12-02). Son sayfanın sayacına yazmak, ilk ve son sayfa arasında değişen ve sayfası çoktan
+  /// inmiş satırların değişikliğini bir daha hiç indirmemek demekti. Başlangıç sayacından sonraki
+  /// değişiklikler ardından delta olarak gelir; zaten inmiş olanları tekrar uygulamak zararsızdır.
+  ///
+  /// Her sayfa kendi işleminde satırlarıyla BİRLİKTE imleci yazar: sayfa yazıldıysa imleç de
+  /// ilerlemiştir, yazılmadıysa ikisi de yerindedir.
+  Future<int> _applySnapshot(PullResponse resp, {bool damgala = true, int? baslangicSeq}) async {
     var atlanan = 0;
     await db.transaction(() async {
       for (final entry in resp.entities.entries) {
@@ -121,11 +129,17 @@ extension SyncCekme on SyncEngine {
           if (!await _guvenliUygula(() => _applyEntity(entry.key, row))) atlanan++;
         }
       }
-      if (damgala) {
-        await (db.update(db.syncMeta)..where((t) => t.id.equals(1))).write(
-          SyncMetaCompanion(lastPulledSeq: Value(resp.cursor), snapshotDone: const Value(true)),
-        );
-      }
+      await (db.update(db.syncMeta)..where((t) => t.id.equals(1))).write(damgala
+          ? SyncMetaCompanion(
+              lastPulledSeq: Value(baslangicSeq ?? resp.cursor),
+              snapshotDone: const Value(true),
+              snapshotImleci: const Value(null),
+              snapshotSeq: const Value(null),
+            )
+          : SyncMetaCompanion(
+              snapshotImleci: Value(resp.snapshotImleci),
+              snapshotSeq: Value(baslangicSeq ?? resp.cursor),
+            ));
     });
 
     return atlanan;

@@ -71,6 +71,12 @@ Future<bool> anaEkranYenile() async {
 /// motoruna erişimi yok (yalnız `db` var) — kuralı iki yere kopyalamak yerine motor buraya bakar.
 Future<void> senkronBastanIndir(AppDatabase db) async {
   await (db.update(db.syncMeta)..where((t) => t.id.equals(1))).write(
-    const SyncMetaCompanion(lastPulledSeq: Value(0), snapshotDone: Value(false)),
+    // Yarım kalmış bir indirmenin imleci de silinir: "baştan" gerçekten baştan demektir (v35).
+    const SyncMetaCompanion(
+      lastPulledSeq: Value(0),
+      snapshotDone: Value(false),
+      snapshotImleci: Value(null),
+      snapshotSeq: Value(null),
+    ),
   );
 }

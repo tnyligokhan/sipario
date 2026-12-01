@@ -250,7 +250,10 @@ void main() {
 
   group('Zamanlama', () {
     late DenetimOrtami o;
-    setUp(() => o = DenetimOrtami());
+    setUp(() async {
+      o = DenetimOrtami();
+      await o.ilkIndirmeBitti();
+    });
     tearDown(() => o.kapat());
     final t0 = DateTime.utc(2026, 12, 1, 10);
 
@@ -309,7 +312,10 @@ void main() {
 
   group('Bağlı kayıt eksik', () {
     late DenetimOrtami o;
-    setUp(() => o = DenetimOrtami());
+    setUp(() async {
+      o = DenetimOrtami();
+      await o.ilkIndirmeBitti();
+    });
     tearDown(() => o.kapat());
 
     PushResponse eksikYaniti(List<Map<String, Object?>> olaylar) => PushResponse(

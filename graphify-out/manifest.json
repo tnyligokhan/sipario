@@ -4032,21 +4032,21 @@
     "semantic_hash": "e0b55d531f461c8c7db4ba876f6073a5"
   },
   "apps/mobile/lib/data/app_database.dart": {
-    "mtime": 1796164965.8680317,
-    "seen": 1796165493.6980634,
-    "ast_hash": "c0b0791bdc1482ad574dc063e485b6b5",
+    "mtime": 1796169020.1014488,
+    "seen": 1796169432.226839,
+    "ast_hash": "bfd7b872bc89591fabb01575467bf3dc",
     "semantic_hash": ""
   },
   "apps/mobile/lib/data/app_database.g.dart": {
-    "mtime": 1796165062.0525846,
-    "seen": 1796165493.698065,
-    "ast_hash": "119c0d204931d03878db584df151563c",
+    "mtime": 1796169092.7794077,
+    "seen": 1796169432.226842,
+    "ast_hash": "db2e36befabae282fca1d40590836009",
     "semantic_hash": ""
   },
   "apps/mobile/lib/data/app_database_gocler.dart": {
-    "mtime": 1796164963.3815975,
-    "seen": 1796165493.6980667,
-    "ast_hash": "1a9854ef8706e9f7611a85739c96be7f",
+    "mtime": 1796169018.350747,
+    "seen": 1796169432.2268436,
+    "ast_hash": "d930e4a2f7ad5a83f65515de4cb7a9c3",
     "semantic_hash": ""
   },
   "apps/mobile/lib/data/gider_kategorileri.dart": {
@@ -4098,9 +4098,9 @@
     "semantic_hash": "b182498f93e23ffcedcda62da9aa93c4"
   },
   "apps/mobile/lib/data/tables_isletme.dart": {
-    "mtime": 1796164962.1070528,
-    "seen": 1796165493.698085,
-    "ast_hash": "c9a7b31e4bb49bd8bdb65e61c9480357",
+    "mtime": 1796169017.408976,
+    "seen": 1796169432.2268622,
+    "ast_hash": "14b33de5e6afce3b9393cb405f9fc2c4",
     "semantic_hash": ""
   },
   "apps/mobile/lib/data/telefon_numarasi.dart": {
@@ -4146,9 +4146,9 @@
     "semantic_hash": "fed5a2f22c15a3c4f182e53780118efb"
   },
   "apps/mobile/lib/guncelleme/surum_notlari.dart": {
-    "mtime": 1796165214.3790505,
-    "seen": 1796165493.6980994,
-    "ast_hash": "aa3c5dcb977237d3936e3af562190a77",
+    "mtime": 1796169233.2063532,
+    "seen": 1796169432.2268767,
+    "ast_hash": "09a9b1d5fa826b47c3caefc5fba9d73c",
     "semantic_hash": ""
   },
   "apps/mobile/lib/konum/cihaz_konumu.dart": {
@@ -5460,9 +5460,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/sync/sync_cekme.dart": {
-    "mtime": 1796165096.2480507,
-    "seen": 1796165493.6985023,
-    "ast_hash": "1f4b5a4cdee4fdd181439391d1bbf2c9",
+    "mtime": 1796169119.9812353,
+    "seen": 1796169432.227295,
+    "ast_hash": "e471fb2b90777faba01783730f2ce3b2",
     "semantic_hash": ""
   },
   "apps/mobile/lib/sync/sync_engine.dart": {
@@ -5490,10 +5490,10 @@
     "semantic_hash": "1ee951e73eca4b1378ad9fef3b8aed5b"
   },
   "apps/mobile/lib/sync/yenileme.dart": {
-    "mtime": 1793985995.5955944,
-    "seen": 1794073070.8713403,
-    "ast_hash": "f5e36f500e07c7f84eba5fa73b965773",
-    "semantic_hash": "f5e36f500e07c7f84eba5fa73b965773"
+    "mtime": 1796169120.8442516,
+    "seen": 1796169432.227306,
+    "ast_hash": "e8c3ec5d78308749071cc2e4a1ec462e",
+    "semantic_hash": ""
   },
   "apps/mobile/lib/theme/app_theme.dart": {
     "mtime": 1793985995.5976064,
@@ -5586,9 +5586,9 @@
     "semantic_hash": "047a818504e3119a784578861fcbaa5a"
   },
   "apps/mobile/pubspec.yaml": {
-    "mtime": 1796165215.8817408,
-    "seen": 1796165493.6985447,
-    "ast_hash": "b98c26e43ac80af4c3effe9c33a2a8b7",
+    "mtime": 1796169234.5495691,
+    "seen": 1796169432.2273371,
+    "ast_hash": "98627da84ef06a1375b2f5575ae57c86",
     "semantic_hash": ""
   },
   "apps/mobile/test/api_hata_metni_test.dart": {
@@ -8328,21 +8328,21 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/sync/sync_denetim.dart": {
-    "mtime": 1796165098.264585,
-    "seen": 1796165493.6985042,
-    "ast_hash": "e2489da3e610605a36218258eea233c1",
+    "mtime": 1796169121.6313822,
+    "seen": 1796169432.2272968,
+    "ast_hash": "cd662ba7a1f6e5bc7c82f46c48ac42ee",
     "semantic_hash": ""
   },
   "apps/mobile/test/senkron_denetimi_test.dart": {
-    "mtime": 1796165116.1071484,
-    "seen": 1796165493.698683,
-    "ast_hash": "4e342169aa6b3999d9f2d8f4e94e351c",
+    "mtime": 1796169140.365525,
+    "seen": 1796169432.2274761,
+    "ast_hash": "4f81feb856ac1aee8691b10a4f73e198",
     "semantic_hash": ""
   },
   "apps/mobile/test/support/denetim_ortami.dart": {
-    "mtime": 1796149774.2727163,
-    "seen": 1796150651.3835301,
-    "ast_hash": "6eaf24d2210b15de377871ecbb34a27a",
+    "mtime": 1796169132.680753,
+    "seen": 1796169432.227488,
+    "ast_hash": "7a49cea933d26cf3728d255c1c1b5f89",
     "semantic_hash": ""
   },
   "apps/api/app/Support/Sync/IslenmisIz.php": {
@@ -8367,6 +8367,12 @@
     "mtime": 1796164761.8256035,
     "seen": 1796165493.6979132,
     "ast_hash": "83fc0cffcf8cdd9d60005e4f2367f9cc",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test/ilk_indirme_kaldigi_yerden_test.dart": {
+    "mtime": 1796169162.634006,
+    "seen": 1796169432.2274034,
+    "ast_hash": "9bb7394252391ab2ce045c63b01198fa",
     "semantic_hash": ""
   },
   "apps/api/package-lock.json": {

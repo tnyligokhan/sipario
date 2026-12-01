@@ -25,6 +25,10 @@ class DenetimOrtami {
 
   Future<void> kapat() => db.close();
 
+  /// Telefonun ilk indirmesi bitmiş sayılır: denetim ancak bundan sonra koşar.
+  Future<void> ilkIndirmeBitti() => (db.update(db.syncMeta)..where((t) => t.id.equals(1)))
+      .write(const SyncMetaCompanion(snapshotDone: Value(true)));
+
   Future<void> bayi(String bayi) =>
       (db.update(db.syncMeta)..where((t) => t.id.equals(1))).write(SyncMetaCompanion(tenantId: Value(bayi)));
 

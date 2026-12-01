@@ -13031,6 +13031,28 @@ class $SyncMetaTable extends SyncMeta
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _snapshotImleciMeta = const VerificationMeta(
+    'snapshotImleci',
+  );
+  @override
+  late final GeneratedColumn<String> snapshotImleci = GeneratedColumn<String>(
+    'snapshot_imleci',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _snapshotSeqMeta = const VerificationMeta(
+    'snapshotSeq',
+  );
+  @override
+  late final GeneratedColumn<int> snapshotSeq = GeneratedColumn<int>(
+    'snapshot_seq',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _apiBaseUrlMeta = const VerificationMeta(
     'apiBaseUrl',
   );
@@ -13162,6 +13184,8 @@ class $SyncMetaTable extends SyncMeta
     tenantName,
     tenantId,
     syncEpoch,
+    snapshotImleci,
+    snapshotSeq,
     apiBaseUrl,
     apiVersion,
     karantinaAnahtari,
@@ -13306,6 +13330,24 @@ class $SyncMetaTable extends SyncMeta
       context.handle(
         _syncEpochMeta,
         syncEpoch.isAcceptableOrUnknown(data['sync_epoch']!, _syncEpochMeta),
+      );
+    }
+    if (data.containsKey('snapshot_imleci')) {
+      context.handle(
+        _snapshotImleciMeta,
+        snapshotImleci.isAcceptableOrUnknown(
+          data['snapshot_imleci']!,
+          _snapshotImleciMeta,
+        ),
+      );
+    }
+    if (data.containsKey('snapshot_seq')) {
+      context.handle(
+        _snapshotSeqMeta,
+        snapshotSeq.isAcceptableOrUnknown(
+          data['snapshot_seq']!,
+          _snapshotSeqMeta,
+        ),
       );
     }
     if (data.containsKey('api_base_url')) {
@@ -13466,6 +13508,14 @@ class $SyncMetaTable extends SyncMeta
         DriftSqlType.string,
         data['${effectivePrefix}sync_epoch'],
       ),
+      snapshotImleci: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}snapshot_imleci'],
+      ),
+      snapshotSeq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}snapshot_seq'],
+      ),
       apiBaseUrl: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}api_base_url'],
@@ -13553,6 +13603,17 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
   /// null = henüz görülmedi; ilk görülen dönem yalnız kaydedilir, denetim tetiklemez.
   final String? syncEpoch;
 
+  /// YARIM İLK İNDİRMENİN KALDIĞI YER (şema v35, 2026-12-02). Sunucunun sayfa imleci
+  /// (`tip:son-id`) ve indirmenin BAŞLADIĞI andaki sunucu sayacı. Her sayfayla aynı işlemde yazılır;
+  /// indirme bitince ikisi de silinir ve `lastPulledSeq` = [snapshotSeq] olur.
+  ///
+  /// ARIZA (yük testinde ölçüldü, 54.000 satırlık bayi): imleç bellekte tutuluyordu ve bir çekme
+  /// turu en çok 100 sayfa çekiyordu. ~110 sayfalık indirme turda bitmiyor, sonraki tur BAŞTAN
+  /// başlıyordu; telefon o bayiye hiç giremiyordu. İkinci bir gizli kusur: bitişte imleç son
+  /// sayfanın sayacına yazılıyordu, ilk ve son sayfa arasındaki değişiklikler hiç inmiyordu.
+  final String? snapshotImleci;
+  final int? snapshotSeq;
+
   /// API taban adresi (varsayılan üretim; geliştirmede login ekranından değiştirilebilir).
   final String? apiBaseUrl;
 
@@ -13623,6 +13684,8 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
     this.tenantName,
     this.tenantId,
     this.syncEpoch,
+    this.snapshotImleci,
+    this.snapshotSeq,
     this.apiBaseUrl,
     this.apiVersion,
     this.karantinaAnahtari,
@@ -13679,6 +13742,12 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
     }
     if (!nullToAbsent || syncEpoch != null) {
       map['sync_epoch'] = Variable<String>(syncEpoch);
+    }
+    if (!nullToAbsent || snapshotImleci != null) {
+      map['snapshot_imleci'] = Variable<String>(snapshotImleci);
+    }
+    if (!nullToAbsent || snapshotSeq != null) {
+      map['snapshot_seq'] = Variable<int>(snapshotSeq);
     }
     if (!nullToAbsent || apiBaseUrl != null) {
       map['api_base_url'] = Variable<String>(apiBaseUrl);
@@ -13754,6 +13823,12 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
       syncEpoch: syncEpoch == null && nullToAbsent
           ? const Value.absent()
           : Value(syncEpoch),
+      snapshotImleci: snapshotImleci == null && nullToAbsent
+          ? const Value.absent()
+          : Value(snapshotImleci),
+      snapshotSeq: snapshotSeq == null && nullToAbsent
+          ? const Value.absent()
+          : Value(snapshotSeq),
       apiBaseUrl: apiBaseUrl == null && nullToAbsent
           ? const Value.absent()
           : Value(apiBaseUrl),
@@ -13810,6 +13885,8 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
       tenantName: serializer.fromJson<String?>(json['tenantName']),
       tenantId: serializer.fromJson<String?>(json['tenantId']),
       syncEpoch: serializer.fromJson<String?>(json['syncEpoch']),
+      snapshotImleci: serializer.fromJson<String?>(json['snapshotImleci']),
+      snapshotSeq: serializer.fromJson<int?>(json['snapshotSeq']),
       apiBaseUrl: serializer.fromJson<String?>(json['apiBaseUrl']),
       apiVersion: serializer.fromJson<String?>(json['apiVersion']),
       karantinaAnahtari: serializer.fromJson<String?>(
@@ -13847,6 +13924,8 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
       'tenantName': serializer.toJson<String?>(tenantName),
       'tenantId': serializer.toJson<String?>(tenantId),
       'syncEpoch': serializer.toJson<String?>(syncEpoch),
+      'snapshotImleci': serializer.toJson<String?>(snapshotImleci),
+      'snapshotSeq': serializer.toJson<int?>(snapshotSeq),
       'apiBaseUrl': serializer.toJson<String?>(apiBaseUrl),
       'apiVersion': serializer.toJson<String?>(apiVersion),
       'karantinaAnahtari': serializer.toJson<String?>(karantinaAnahtari),
@@ -13878,6 +13957,8 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
     Value<String?> tenantName = const Value.absent(),
     Value<String?> tenantId = const Value.absent(),
     Value<String?> syncEpoch = const Value.absent(),
+    Value<String?> snapshotImleci = const Value.absent(),
+    Value<int?> snapshotSeq = const Value.absent(),
     Value<String?> apiBaseUrl = const Value.absent(),
     Value<String?> apiVersion = const Value.absent(),
     Value<String?> karantinaAnahtari = const Value.absent(),
@@ -13914,6 +13995,10 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
     tenantName: tenantName.present ? tenantName.value : this.tenantName,
     tenantId: tenantId.present ? tenantId.value : this.tenantId,
     syncEpoch: syncEpoch.present ? syncEpoch.value : this.syncEpoch,
+    snapshotImleci: snapshotImleci.present
+        ? snapshotImleci.value
+        : this.snapshotImleci,
+    snapshotSeq: snapshotSeq.present ? snapshotSeq.value : this.snapshotSeq,
     apiBaseUrl: apiBaseUrl.present ? apiBaseUrl.value : this.apiBaseUrl,
     apiVersion: apiVersion.present ? apiVersion.value : this.apiVersion,
     karantinaAnahtari: karantinaAnahtari.present
@@ -13970,6 +14055,12 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
           : this.tenantName,
       tenantId: data.tenantId.present ? data.tenantId.value : this.tenantId,
       syncEpoch: data.syncEpoch.present ? data.syncEpoch.value : this.syncEpoch,
+      snapshotImleci: data.snapshotImleci.present
+          ? data.snapshotImleci.value
+          : this.snapshotImleci,
+      snapshotSeq: data.snapshotSeq.present
+          ? data.snapshotSeq.value
+          : this.snapshotSeq,
       apiBaseUrl: data.apiBaseUrl.present
           ? data.apiBaseUrl.value
           : this.apiBaseUrl,
@@ -14021,6 +14112,8 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
           ..write('tenantName: $tenantName, ')
           ..write('tenantId: $tenantId, ')
           ..write('syncEpoch: $syncEpoch, ')
+          ..write('snapshotImleci: $snapshotImleci, ')
+          ..write('snapshotSeq: $snapshotSeq, ')
           ..write('apiBaseUrl: $apiBaseUrl, ')
           ..write('apiVersion: $apiVersion, ')
           ..write('karantinaAnahtari: $karantinaAnahtari, ')
@@ -14054,6 +14147,8 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
     tenantName,
     tenantId,
     syncEpoch,
+    snapshotImleci,
+    snapshotSeq,
     apiBaseUrl,
     apiVersion,
     karantinaAnahtari,
@@ -14086,6 +14181,8 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
           other.tenantName == this.tenantName &&
           other.tenantId == this.tenantId &&
           other.syncEpoch == this.syncEpoch &&
+          other.snapshotImleci == this.snapshotImleci &&
+          other.snapshotSeq == this.snapshotSeq &&
           other.apiBaseUrl == this.apiBaseUrl &&
           other.apiVersion == this.apiVersion &&
           other.karantinaAnahtari == this.karantinaAnahtari &&
@@ -14116,6 +14213,8 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
   final Value<String?> tenantName;
   final Value<String?> tenantId;
   final Value<String?> syncEpoch;
+  final Value<String?> snapshotImleci;
+  final Value<int?> snapshotSeq;
   final Value<String?> apiBaseUrl;
   final Value<String?> apiVersion;
   final Value<String?> karantinaAnahtari;
@@ -14144,6 +14243,8 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
     this.tenantName = const Value.absent(),
     this.tenantId = const Value.absent(),
     this.syncEpoch = const Value.absent(),
+    this.snapshotImleci = const Value.absent(),
+    this.snapshotSeq = const Value.absent(),
     this.apiBaseUrl = const Value.absent(),
     this.apiVersion = const Value.absent(),
     this.karantinaAnahtari = const Value.absent(),
@@ -14173,6 +14274,8 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
     this.tenantName = const Value.absent(),
     this.tenantId = const Value.absent(),
     this.syncEpoch = const Value.absent(),
+    this.snapshotImleci = const Value.absent(),
+    this.snapshotSeq = const Value.absent(),
     this.apiBaseUrl = const Value.absent(),
     this.apiVersion = const Value.absent(),
     this.karantinaAnahtari = const Value.absent(),
@@ -14202,6 +14305,8 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
     Expression<String>? tenantName,
     Expression<String>? tenantId,
     Expression<String>? syncEpoch,
+    Expression<String>? snapshotImleci,
+    Expression<int>? snapshotSeq,
     Expression<String>? apiBaseUrl,
     Expression<String>? apiVersion,
     Expression<String>? karantinaAnahtari,
@@ -14232,6 +14337,8 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
       if (tenantName != null) 'tenant_name': tenantName,
       if (tenantId != null) 'tenant_id': tenantId,
       if (syncEpoch != null) 'sync_epoch': syncEpoch,
+      if (snapshotImleci != null) 'snapshot_imleci': snapshotImleci,
+      if (snapshotSeq != null) 'snapshot_seq': snapshotSeq,
       if (apiBaseUrl != null) 'api_base_url': apiBaseUrl,
       if (apiVersion != null) 'api_version': apiVersion,
       if (karantinaAnahtari != null) 'karantina_anahtari': karantinaAnahtari,
@@ -14264,6 +14371,8 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
     Value<String?>? tenantName,
     Value<String?>? tenantId,
     Value<String?>? syncEpoch,
+    Value<String?>? snapshotImleci,
+    Value<int?>? snapshotSeq,
     Value<String?>? apiBaseUrl,
     Value<String?>? apiVersion,
     Value<String?>? karantinaAnahtari,
@@ -14293,6 +14402,8 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
       tenantName: tenantName ?? this.tenantName,
       tenantId: tenantId ?? this.tenantId,
       syncEpoch: syncEpoch ?? this.syncEpoch,
+      snapshotImleci: snapshotImleci ?? this.snapshotImleci,
+      snapshotSeq: snapshotSeq ?? this.snapshotSeq,
       apiBaseUrl: apiBaseUrl ?? this.apiBaseUrl,
       apiVersion: apiVersion ?? this.apiVersion,
       karantinaAnahtari: karantinaAnahtari ?? this.karantinaAnahtari,
@@ -14360,6 +14471,12 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
     if (syncEpoch.present) {
       map['sync_epoch'] = Variable<String>(syncEpoch.value);
     }
+    if (snapshotImleci.present) {
+      map['snapshot_imleci'] = Variable<String>(snapshotImleci.value);
+    }
+    if (snapshotSeq.present) {
+      map['snapshot_seq'] = Variable<int>(snapshotSeq.value);
+    }
     if (apiBaseUrl.present) {
       map['api_base_url'] = Variable<String>(apiBaseUrl.value);
     }
@@ -14413,6 +14530,8 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
           ..write('tenantName: $tenantName, ')
           ..write('tenantId: $tenantId, ')
           ..write('syncEpoch: $syncEpoch, ')
+          ..write('snapshotImleci: $snapshotImleci, ')
+          ..write('snapshotSeq: $snapshotSeq, ')
           ..write('apiBaseUrl: $apiBaseUrl, ')
           ..write('apiVersion: $apiVersion, ')
           ..write('karantinaAnahtari: $karantinaAnahtari, ')
@@ -20772,6 +20891,8 @@ typedef $$SyncMetaTableCreateCompanionBuilder =
       Value<String?> tenantName,
       Value<String?> tenantId,
       Value<String?> syncEpoch,
+      Value<String?> snapshotImleci,
+      Value<int?> snapshotSeq,
       Value<String?> apiBaseUrl,
       Value<String?> apiVersion,
       Value<String?> karantinaAnahtari,
@@ -20802,6 +20923,8 @@ typedef $$SyncMetaTableUpdateCompanionBuilder =
       Value<String?> tenantName,
       Value<String?> tenantId,
       Value<String?> syncEpoch,
+      Value<String?> snapshotImleci,
+      Value<int?> snapshotSeq,
       Value<String?> apiBaseUrl,
       Value<String?> apiVersion,
       Value<String?> karantinaAnahtari,
@@ -20905,6 +21028,16 @@ class $$SyncMetaTableFilterComposer
 
   ColumnFilters<String> get syncEpoch => $composableBuilder(
     column: $table.syncEpoch,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get snapshotImleci => $composableBuilder(
+    column: $table.snapshotImleci,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get snapshotSeq => $composableBuilder(
+    column: $table.snapshotSeq,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -21053,6 +21186,16 @@ class $$SyncMetaTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get snapshotImleci => $composableBuilder(
+    column: $table.snapshotImleci,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get snapshotSeq => $composableBuilder(
+    column: $table.snapshotSeq,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get apiBaseUrl => $composableBuilder(
     column: $table.apiBaseUrl,
     builder: (column) => ColumnOrderings(column),
@@ -21182,6 +21325,16 @@ class $$SyncMetaTableAnnotationComposer
   GeneratedColumn<String> get syncEpoch =>
       $composableBuilder(column: $table.syncEpoch, builder: (column) => column);
 
+  GeneratedColumn<String> get snapshotImleci => $composableBuilder(
+    column: $table.snapshotImleci,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get snapshotSeq => $composableBuilder(
+    column: $table.snapshotSeq,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get apiBaseUrl => $composableBuilder(
     column: $table.apiBaseUrl,
     builder: (column) => column,
@@ -21279,6 +21432,8 @@ class $$SyncMetaTableTableManager
                 Value<String?> tenantName = const Value.absent(),
                 Value<String?> tenantId = const Value.absent(),
                 Value<String?> syncEpoch = const Value.absent(),
+                Value<String?> snapshotImleci = const Value.absent(),
+                Value<int?> snapshotSeq = const Value.absent(),
                 Value<String?> apiBaseUrl = const Value.absent(),
                 Value<String?> apiVersion = const Value.absent(),
                 Value<String?> karantinaAnahtari = const Value.absent(),
@@ -21307,6 +21462,8 @@ class $$SyncMetaTableTableManager
                 tenantName: tenantName,
                 tenantId: tenantId,
                 syncEpoch: syncEpoch,
+                snapshotImleci: snapshotImleci,
+                snapshotSeq: snapshotSeq,
                 apiBaseUrl: apiBaseUrl,
                 apiVersion: apiVersion,
                 karantinaAnahtari: karantinaAnahtari,
@@ -21337,6 +21494,8 @@ class $$SyncMetaTableTableManager
                 Value<String?> tenantName = const Value.absent(),
                 Value<String?> tenantId = const Value.absent(),
                 Value<String?> syncEpoch = const Value.absent(),
+                Value<String?> snapshotImleci = const Value.absent(),
+                Value<int?> snapshotSeq = const Value.absent(),
                 Value<String?> apiBaseUrl = const Value.absent(),
                 Value<String?> apiVersion = const Value.absent(),
                 Value<String?> karantinaAnahtari = const Value.absent(),
@@ -21365,6 +21524,8 @@ class $$SyncMetaTableTableManager
                 tenantName: tenantName,
                 tenantId: tenantId,
                 syncEpoch: syncEpoch,
+                snapshotImleci: snapshotImleci,
+                snapshotSeq: snapshotSeq,
                 apiBaseUrl: apiBaseUrl,
                 apiVersion: apiVersion,
                 karantinaAnahtari: karantinaAnahtari,

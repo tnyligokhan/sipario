@@ -343,6 +343,17 @@ class SyncMeta extends Table {
   /// null = henüz görülmedi; ilk görülen dönem yalnız kaydedilir, denetim tetiklemez.
   TextColumn get syncEpoch => text().nullable()();
 
+  /// YARIM İLK İNDİRMENİN KALDIĞI YER (şema v35, 2026-12-02). Sunucunun sayfa imleci
+  /// (`tip:son-id`) ve indirmenin BAŞLADIĞI andaki sunucu sayacı. Her sayfayla aynı işlemde yazılır;
+  /// indirme bitince ikisi de silinir ve `lastPulledSeq` = [snapshotSeq] olur.
+  ///
+  /// ARIZA (yük testinde ölçüldü, 54.000 satırlık bayi): imleç bellekte tutuluyordu ve bir çekme
+  /// turu en çok 100 sayfa çekiyordu. ~110 sayfalık indirme turda bitmiyor, sonraki tur BAŞTAN
+  /// başlıyordu; telefon o bayiye hiç giremiyordu. İkinci bir gizli kusur: bitişte imleç son
+  /// sayfanın sayacına yazılıyordu, ilk ve son sayfa arasındaki değişiklikler hiç inmiyordu.
+  TextColumn get snapshotImleci => text().nullable()();
+  IntColumn get snapshotSeq => integer().nullable()();
+
   /// API taban adresi (varsayılan üretim; geliştirmede login ekranından değiştirilebilir).
   TextColumn get apiBaseUrl => text().nullable()();
 
