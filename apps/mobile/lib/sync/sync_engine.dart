@@ -1,9 +1,11 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart' show md5;
 import 'package:drift/drift.dart';
 
 import '../data/ad_anahtari.dart';
 import '../data/app_database.dart';
+import '../data/ids.dart' show newId;
 import '../guncelleme/guncelleme_sozlesmesi.dart' show kYapim;
 import 'indirme_ilerlemesi.dart';
 import 'sync_api.dart';
@@ -21,6 +23,7 @@ import 'yenileme.dart' show senkronBastanIndir;
 // testler DEĞİŞMEZ: `import 'sync_engine.dart'` üçünü birden görür.
 part 'sync_itme.dart';
 part 'sync_cekme.dart';
+part 'sync_denetim.dart';
 
 /// Senkron motoru (DECISIONS): giden kutusunu sunucuya iter (push) ve delta/snapshot çeker (pull).
 /// İki işçi tek sınıfta toplanır; ağ tetiği (connectivity) ve zamanlayıcı bunları çağırır.
@@ -36,6 +39,10 @@ class SyncEngine {
   SyncEngine(this.db, this.api);
   final AppDatabase db;
   final SyncApi api;
+
+  /// Son denetimin BAŞLADIĞI an (bkz. `SyncDenetim.gerekirseDenetle`). Bellekte tutulur: motor
+  /// her açılışta ve girişte yeniden kurulur, yani ilk tur her zaman bir denetim yapar.
+  DateTime? _sonDenetim;
 
   /// KARANTİNA EŞİĞİ: bir olay TEK BAŞINA bu kadar kez kalıcı 4xx yerse artık gönderilmez.
   ///

@@ -382,7 +382,7 @@ class ChangeApplier
         if (in_array($type, ['customer_phone', 'customer_address'], true)) {
             $cid = (string) SyncPayload::req($payload, 'customer_id');
             if (! Customer::query()->whereKey($cid)->exists()) {
-                throw new InvalidArgumentException('customer_id bu bayide bulunamadı');
+                throw EksikBaglanti::musteri($cid);
             }
         }
 
@@ -391,11 +391,11 @@ class ChangeApplier
         if ($type === 'call_log') {
             $cid = isset($payload['customer_id']) ? (string) $payload['customer_id'] : null;
             if ($cid !== null && ! Customer::query()->whereKey($cid)->exists()) {
-                throw new InvalidArgumentException('customer_id bu bayide bulunamadı');
+                throw EksikBaglanti::musteri($cid);
             }
             $oid = isset($payload['related_order_id']) ? (string) $payload['related_order_id'] : null;
             if ($oid !== null && ! Order::query()->whereKey($oid)->exists()) {
-                throw new InvalidArgumentException('related_order_id bu bayide bulunamadı');
+                throw EksikBaglanti::siparis($oid);
             }
         }
     }
@@ -431,14 +431,14 @@ class ChangeApplier
         $this->validateLedgerEntry($entryType, $amount, $paymentType, $customerId, $reversesEntryId);
 
         if ($customerId !== null && ! Customer::query()->whereKey($customerId)->exists()) {
-            throw new InvalidArgumentException('customer_id bu bayide bulunamadı');
+            throw EksikBaglanti::musteri($customerId);
         }
 
         // related_order_id de RLS kapsamında doğrulanır (customer_id ile simetrik) — başka bayinin
         // siparişine defter kaydı bağlanamaz. Verilmemişse (null) kontrol atlanır.
         $relatedOrderId = isset($payload['related_order_id']) ? (string) $payload['related_order_id'] : null;
         if ($relatedOrderId !== null && ! Order::query()->whereKey($relatedOrderId)->exists()) {
-            throw new InvalidArgumentException('related_order_id bu bayide bulunamadı');
+            throw EksikBaglanti::siparis($relatedOrderId);
         }
 
         // reverses_entry_id: ters kayıt yalnız AYNI bayinin bir defter satırını düzeltebilir.

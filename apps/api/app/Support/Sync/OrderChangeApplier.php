@@ -66,7 +66,7 @@ class OrderChangeApplier
         }
         $customerId = isset($o['customer_id']) ? (string) $o['customer_id'] : null;
         if ($customerId !== null && ! Customer::query()->whereKey($customerId)->exists()) {
-            throw new InvalidArgumentException('customer_id bu bayide bulunamadı');
+            throw EksikBaglanti::musteri($customerId);
         }
 
         $order = new Order;
@@ -265,7 +265,7 @@ class OrderChangeApplier
         /** @var Order|null $order */
         $order = Order::query()->find($orderId);
 
-        return $order ?? throw new InvalidArgumentException('Sipariş bulunamadı');
+        return $order ?? throw EksikBaglanti::siparis($orderId, 'Sipariş bulunamadı');
     }
 
     /**
@@ -289,7 +289,7 @@ class OrderChangeApplier
         // ürününe bağlanamaz. Serbest satırda product_id null'dur, kontrol atlanır.
         $productId = isset($ln['product_id']) ? (string) $ln['product_id'] : null;
         if ($productId !== null && ! Product::query()->whereKey($productId)->exists()) {
-            throw new InvalidArgumentException('product_id bu bayide bulunamadı');
+            throw EksikBaglanti::urun($productId);
         }
 
         $line = new OrderLine;

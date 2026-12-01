@@ -361,9 +361,15 @@ return [
     | yazılmaz. Pull ve push yanıtları `tenant_id` taşır. Damgasız olay bugünkü
     | yoldan geçer, eski istemci etkilenmez. Telefon başka bayiyle girişte önceki
     | bayinin kayıtlarını yeni bayiye yazıyordu (test sunucusunda ölçüldü).
+    |
+    | ── 1.33.0 (2026-12-01) — KENDİNİ ONARAN SENKRON ───────────────────────────
+    | MINOR: bağlı kaydı (müşteri/ürün/sipariş) eksik olay `reason=missing_parent`
+    | ve `missing={type,id}` ile döner (status yine `rejected`, eski istemci bugünkü
+    | gibi işler). Yeni salt-okur uçlar: GET /sync/denetim, GET /sync/denetim/kova,
+    | POST /sync/denetim/satirlar. Telefon ile sunucu eksiklerini iki yönde tamamlar.
     */
 
-    'version' => '1.32.0',
+    'version' => '1.33.0',
 
     /*
     |--------------------------------------------------------------------------

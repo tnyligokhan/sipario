@@ -24,7 +24,14 @@ class EventResult {
     this.reason,
     this.message,
     this.index,
+    this.eksikTip,
+    this.eksikKimlik,
   });
+
+  /// `missing_parent` reddinde sunucuda olmayan bağlı kayıt (API 1.33.0+): tip ve kimlik. Bu red
+  /// karantina değildir; motor kaydı sırada tutar ve denetimi tetikler (bkz. `SyncDenetim`).
+  final String? eksikTip;
+  final String? eksikKimlik;
 
   /// NULLABLE, bilerek: sunucunun red kodları arasında `missing_client_event_id` ve
   /// `invalid_client_event_id` var — yani sunucu bu alanı boş/bozuk yankılayabilir. `as String`
@@ -68,7 +75,25 @@ class EventResult {
         index: (j['index'] as num?)?.toInt(),
         reason: _metin(j['reason']),
         message: _metin(j['message']),
+        eksikTip: j['missing'] is Map ? _metin((j['missing'] as Map)['type']) : null,
+        eksikKimlik: j['missing'] is Map ? _metin((j['missing'] as Map)['id']) : null,
       );
+}
+
+/// İKİ YÖNLÜ DENETİMİN SUNUCU YÜZEYİ (API 1.33.0+). Sözleşme sunucuda `SenkronDenetimi`.
+///
+/// [SyncApi]'den AYRI arayüz, bilerek: push/pull'u taklit eden her test sahtesi bu üç ucu da
+/// uydurmak zorunda kalmasın. Gerçek taşıma ([HttpSyncApi]) ikisini birden uygular; motor
+/// denetimi yalnız taşıyıcı bu yeteneği taşıyorsa koşar.
+abstract interface class DenetimApi {
+  /// Tip → kova → (satır sayısı, özet). Olmayan kova "0 satır" demektir.
+  Future<Map<String, Map<String, (int, String)>>> denetimOzeti();
+
+  /// Bir kovanın (id, damga, silindi) listesi.
+  Future<List<(String, int, bool)>> denetimKovasi(String tip, String kova);
+
+  /// Satırların tam hâli (snapshot biçimi), en çok 500 kimlik.
+  Future<List<Map<String, dynamic>>> denetimSatirlari(String tip, List<String> kimlikler);
 }
 
 /// Abonelik durumu yayını (FAZ 5a — DECISIONS: tek doğru kaynak sunucu). Push VE pull yanıtında gelir;
@@ -250,7 +275,7 @@ class PullResponse {
 /// NAT'ının bağlantıyı sessizce düşürmesi. Bu hâllerde soket ne kapanır ne veri gelir; istek
 /// dakikalarca (pratikte sonsuza dek) asılı kalır. Asılı istek yalnız o turu değil, `SyncService`
 /// meşgul bayrağını da kilitliyordu → senkron bir daha hiç ilerlemiyordu.
-class HttpSyncApi implements SyncApi {
+class HttpSyncApi implements SyncApi, DenetimApi {
   HttpSyncApi({
     required this.baseUrl,
     required this.tokenProvider,
@@ -312,6 +337,54 @@ class HttpSyncApi implements SyncApi {
       throw SyncApiException('pull', res.statusCode, res.body);
     }
     return PullResponse.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  @override
+  Future<Map<String, Map<String, (int, String)>>> denetimOzeti() async {
+    final govde = await _denetimIstegi('denetim', () async => _client.get(
+          Uri.parse('$baseUrl/sync/denetim'),
+          headers: await _headers(),
+        ));
+    // Sunucu her tip için `[kova, sayı, özet]` LİSTESİ yollar (sözlük değil; gerekçe sunucuda).
+    final tipler = govde['tipler'];
+    return {
+      if (tipler is Map)
+        for (final MapEntry(:key, :value) in tipler.entries)
+          '$key': {
+            if (value is List)
+              for (final ucu in value)
+                if (ucu is List && ucu.length == 3) '${ucu[0]}': ((ucu[1] as num).toInt(), '${ucu[2]}'),
+          },
+    };
+  }
+
+  @override
+  Future<List<(String, int, bool)>> denetimKovasi(String tip, String kova) async {
+    final q = 'tip=${Uri.encodeQueryComponent(tip)}&kova=${Uri.encodeQueryComponent(kova)}';
+    final govde = await _denetimIstegi('denetim_kova', () async => _client.get(
+          Uri.parse('$baseUrl/sync/denetim/kova?$q'),
+          headers: await _headers(),
+        ));
+    return [
+      for (final s in (govde['satirlar'] as List? ?? const []))
+        if (s is List && s.length == 3) ('${s[0]}', (s[1] as num).toInt(), s[2] == true),
+    ];
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> denetimSatirlari(String tip, List<String> kimlikler) async {
+    final govde = await _denetimIstegi('denetim_satirlar', () async => _client.post(
+          Uri.parse('$baseUrl/sync/denetim/satirlar'),
+          headers: await _headers(),
+          body: jsonEncode({'tip': tip, 'ids': kimlikler}),
+        ));
+    return _mapListesi(govde['satirlar']);
+  }
+
+  Future<Map<String, dynamic>> _denetimIstegi(String op, Future<http.Response> Function() istek) async {
+    final res = await istek().timeout(zamanAsimi);
+    if (res.statusCode != 200) throw SyncApiException(op, res.statusCode, res.body);
+    return jsonDecode(res.body) as Map<String, dynamic>;
   }
 }
 

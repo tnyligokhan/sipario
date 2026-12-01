@@ -239,10 +239,30 @@ class SyncService {
   /// Turun ASIL İŞİ — [_turAt]'tan ayrı bir fonksiyon olması, üstüne tek bir `.timeout` sarmak
   /// içindir; hata sınıflandırması ve durum yayını orada kalır.
   Future<SyncOutcome> _pushVePull() async {
-    final ozet = await _engine.pushPending();
+    var ozet = await _engine.pushPending();
     // Pull, push kalıcı red yese DE koşar: gelen veriyi kullanıcıdan esirgemek için sebep yok
     // (iki yön birbirinden bağımsız).
-    final atlanan = await _engine.pull();
+    var atlanan = await _engine.pull();
+    // DENETİM (2026-12-01): telefon ile sunucu eksiklerini tamamlar. Bağlı kaydı eksik diye
+    // bekleyen bir olay varsa hemen, yoksa açılışta ve belli aralıkla koşar. Yerelden kuyruğa bir
+    // şey yazdıysa AYNI turda gönderilir: bekleyen olay bağlı kaydının arkasından geçsin, bayi bir
+    // turluk "bekliyor" bile görmesin.
+    final denetim = await _engine.gerekirseDenetle(eksikBaglanti: ozet.eksikBaglanti > 0);
+    if (denetim != null) {
+      atlanan += denetim.atlanan;
+      if (denetim.gonderilecek > 0) {
+        final ikinci = await _engine.pushPending();
+        // Birleşim: gönderilen ve karantina iki turun toplamıdır, kalıcı red herhangi birinde
+        // görüldüyse kalır. Bekleyen sayısı ise ŞİMDİKİ durumdur, yani ikinci turunki.
+        ozet = PushOzeti(
+          gonderildi: ozet.gonderildi + ikinci.gonderildi,
+          karantina: ozet.karantina + ikinci.karantina,
+          beklemede: ikinci.beklemede,
+          kaliciRed: ozet.kaliciRed || ikinci.kaliciRed,
+          eksikBaglanti: ikinci.eksikBaglanti,
+        );
+      }
+    }
     // Sunucu bir kaydı KALICI olarak reddettiyse tur "başarılı" sayılamaz — o sipariş/tahsilat
     // bu telefonda var, sunucuda YOK. Sessiz kalmak, bu arızanın aylarca görünmemesinin ta
     // kendisiydi. Cins `veri`: ne ağ ne oturum sorunu, sunucuya ulaşıldı ve geri çevrildi.

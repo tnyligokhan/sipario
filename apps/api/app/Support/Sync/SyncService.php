@@ -191,6 +191,11 @@ class SyncService
                     // Push bildirimi (yalnız 'applied' olaylar; kuyruğa afterCommit ile girer).
                     // Bildirim HİÇBİR ŞEKİLDE yazımı düşüremez — kural `PushTetikleyici`de.
                     PushTetikleyici::olayUygulandi($tenantId, $event, $result);
+                } catch (EksikBaglanti $e) {
+                    // Bağlı kayıt henüz yok: telefon olayı karantinaya ALMAZ, denetimle bağlı
+                    // kaydı tamamlayıp yeniden dener (bkz. EksikBaglanti). Yalnız kimlik döner.
+                    $results[] = $this->rejected($index, $clientEventId, 'missing_parent', $event, $e->getMessage())
+                        + ['missing' => ['type' => $e->tip, 'id' => $e->kimlik]];
                 } catch (InvalidArgumentException $e) {
                     $results[] = $this->rejected($index, $clientEventId, 'domain_rejected', $event, $e->getMessage());
                 } catch (QueryException $e) {

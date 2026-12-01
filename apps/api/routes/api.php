@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\HaritaController;
 use App\Http\Controllers\Api\LocationController;
 use App\Http\Controllers\Api\RotaCizgisiController;
 use App\Http\Controllers\Api\RouteController;
+use App\Http\Controllers\Api\SenkronDenetimController;
 use App\Http\Controllers\Api\SyncController;
 use App\Http\Controllers\Api\TeamController;
 use App\Http\Controllers\Api\VersionController;
@@ -68,6 +69,13 @@ Route::prefix('v1')->group(function () {
         // endpoint'i görmez; müşteri/sipariş CRUD yerelde Drift + outbox, sunucuya buradan yansır.
         Route::post('/sync/push', [SyncController::class, 'push'])->name('api.sync.push');
         Route::get('/sync/pull', [SyncController::class, 'pull'])->name('api.sync.pull');
+
+        // İki yönlü denetim (2026-12-01): telefon ile sunucu eksiklerini karşılaştırır. YALNIZ
+        // OKUR; telefonda olup sunucuda olmayan satır yine `sync/push` ile gelir.
+        Route::get('/sync/denetim', [SenkronDenetimController::class, 'ozet'])->name('api.sync.denetim');
+        Route::get('/sync/denetim/kova', [SenkronDenetimController::class, 'kova'])->name('api.sync.denetim.kova');
+        Route::post('/sync/denetim/satirlar', [SenkronDenetimController::class, 'satirlar'])
+            ->name('api.sync.denetim.satirlar');
 
         // "Oto Sırala (rota)" — SIRA ÖNERİSİ döner ve sunucu-sahipli kontörü düşer; siparişlere
         // YAZMAZ. Yazma yine tek yüzeyden (sync push → sort_set) geçer, yukarıdaki kural bozulmaz.

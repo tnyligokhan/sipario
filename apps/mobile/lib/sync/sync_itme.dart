@@ -24,6 +24,7 @@ class PushOzeti {
     this.karantina = 0,
     this.beklemede = 0,
     this.kaliciRed = false,
+    this.eksikBaglanti = 0,
   });
 
   /// Sunucunun NİHAİ karar verdiği olay sayısı (acked ya da rejected işaretlenenler).
@@ -41,6 +42,11 @@ class PushOzeti {
   /// "çevrimdışı" demek yalan olurdu — sunucuya ULAŞILDI. `locked` BURAYA GİRMEZ: o bir red
   /// değil, ertelemedir.
   final bool kaliciRed;
+
+  /// Bağlı kaydı sunucuda olmadığı için BU TURDA bekletilen olay sayısı (`missing_parent`). Red
+  /// DEĞİLDİR: kayıt sıradadır ve servis denetimi tetikler (bkz. `SyncDenetim`); denetim bağlı
+  /// kaydı tamamlayınca sonraki gönderimde geçer. [beklemede] sayacına da girer.
+  final int eksikBaglanti;
 }
 
 /// Sunucu durum dizesinin outbox'taki karşılığı. BEYAZ LİSTE: bilinen durumlar tek tek eşlenir,
@@ -51,7 +57,7 @@ class PushOzeti {
 /// sipariş/tahsilat, abonelik yenilense bile bir daha ASLA gönderilmiyordu. Kara liste mantığı
 /// her yeni sunucu durumunda aynı veri kaybını üretir; beyaz liste en kötü ihtimalle bir kaydı
 /// fazladan tekrar gönderir (idempotency zaten `client_event_id`de).
-enum _Karar { onayla, karantina, beklet }
+enum _Karar { onayla, karantina, beklet, eksik }
 
 /// Tek push turunun değişen durumu (bütçe + sayaçlar). İkili arama özyinelemeli olduğu için
 /// sayaçların çağrılar arasında taşınması gerekiyor; alan olarak `SyncEngine`e koymak servisi
@@ -63,6 +69,7 @@ class _PushTuru {
   int karantina = 0;
   int beklemede = 0;
   bool kaliciRed = false;
+  int eksikBaglanti = 0;
 
   /// Bölme bütçesinden bir istek düşer; bütçe bittiyse false (kalan olaylar PENDING kalır).
   bool istekAl() => _butce-- > 0;
@@ -80,6 +87,17 @@ class _PushTuru {
 const int _bolmeButcesi = 24;
 
 /// Sunucu durumunu outbox kararına çevirir — BEYAZ LİSTE (bkz. [_Karar]).
+/// BAĞLI KAYIT EKSİK (`missing_parent`) olayı karantinaya bu kadar turda düşer. Karantina eşiğinden
+/// çok daha yüksek, bilerek: her turda denetim bağlı kaydı tamamlamayı dener (2 dk aralıkla ≈ 20 dk).
+/// Bu sürede tamamlanamıyorsa bağlı kayıt ne telefonda ne sunucuda vardır; o noktada gerçekten
+/// incelenmesi gereken bir kayıttır.
+const int eksikBaglantiEsigi = 10;
+
+/// Sunucu sonucunu outbox kararına çevirir. `missing_parent` red DEĞİLDİR (2026-12-01): bağlı
+/// kayıt eksik, olay sırada bekler ve denetim tetiklenir.
+_Karar _sonucKarari(EventResult res) =>
+    res.status == 'rejected' && res.reason == 'missing_parent' ? _Karar.eksik : _kararVer(res.status);
+
 _Karar _kararVer(String status) => switch (status) {
       // Sunucu olayı NİHAİ olarak sonuçlandırdı; tekrar göndermenin anlamı yok.
       'applied' || 'noop' || 'duplicate' || 'stale' => _Karar.onayla,
@@ -164,6 +182,7 @@ extension SyncItme on SyncEngine {
       karantina: tur.karantina,
       beklemede: tur.beklemede,
       kaliciRed: tur.kaliciRed,
+      eksikBaglanti: tur.eksikBaglanti,
     );
   }
 
@@ -271,7 +290,21 @@ extension SyncItme on SyncEngine {
         final res = byId[row.clientEventId] ?? byIndex[i];
         if (res == null) continue; // sunucu yanıtlamadıysa pending kalsın (sonraki retry)
 
-        final karar = _kararVer(res.status);
+        final karar = _sonucKarari(res);
+        if (karar == _Karar.eksik) {
+          // KARANTİNA DEĞİL: kayıt sırada kalır, deneme sayacı artar ama eşik çok daha yüksektir
+          // ([eksikBaglantiEsigi]). Denetim bağlı kaydı tamamlayınca sonraki gönderimde geçer.
+          final deneme = row.attempts + 1;
+          final vazgec = deneme >= eksikBaglantiEsigi;
+          vazgec ? reddedilen++ : bekleyen++;
+          if (!vazgec) tur.eksikBaglanti++;
+          await (db.update(db.outbox)..where((t) => t.id.equals(row.id))).write(OutboxCompanion(
+            status: Value(vazgec ? 'rejected' : 'pending'),
+            attempts: Value(deneme),
+            lastError: Value(_sebepMetni(res)),
+          ));
+          continue;
+        }
         if (karar == _Karar.beklet) {
           bekleyen++;
           // KAYIT PENDING KALIR ve `attempts` ARTMAZ — geçici/oturum hatalarındaki kuralın
