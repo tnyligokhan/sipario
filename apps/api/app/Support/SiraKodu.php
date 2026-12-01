@@ -48,4 +48,49 @@ final class SiraKodu
 
         return max((int) $max, self::BASLANGIC - 1) + 1;
     }
+
+    /**
+     * YENİDEN KURULAN KAYDIN ESKİ KODU (2026-12-01): sunucu bu kodu bu kayda daha önce KENDİSİ
+     * verdiyse ve kod hâlâ boştaysa onu, değilse null döner (çağıran sıradakini ister). [sonraki]
+     * ile AYNI kilit altında sorulur, yani iki dağıtıcı aynı kodu veremez.
+     *
+     * NEDEN: denetim, sunucunun kaybettiği bir müşteriyi ya da siparişi telefondan yeniden kurar.
+     * Yeni numara verilirse bayinin kâğıda yazdığı, müşteriye söylediği numara değişir (test
+     * sunucusunda ölçüldü: sipariş 108 → 115). 17.11 onarımında da aynı gerekçeyle yedeğin kodu
+     * kazanmıştı.
+     *
+     * "İSTEMCİ KODU DAYATAMAZ" KURALI (migration 801) KORUNUR: kod yalnız senkron günlüğünde
+     * (`sync_changes`) AYNI kayda AYNI kodla yayılmış bir değişiklik varsa geri verilir. İstemci
+     * keyfi bir numara alamaz, yalnız sunucunun bir zamanlar bu kayda verdiği numarayı geri
+     * isteyebilir. Yalnız YENİ satır için çağrılır; var olan satırın kodu asla değişmez.
+     */
+    public static function bossaKoru(string $tablo, string $tenantId, string $varlik, mixed $istenen): ?int
+    {
+        $tip = match ($tablo) {
+            'customers' => 'customer',
+            'orders' => 'order',
+            default => throw new \InvalidArgumentException("Kod dagitilmayan tablo: {$tablo}"),
+        };
+        if (! is_numeric($istenen) || (int) $istenen <= 0) {
+            return null;
+        }
+        $kod = (int) $istenen;
+
+        DB::select('SELECT pg_advisory_xact_lock(hashtext(?))', ["sipario:{$tablo}:{$tenantId}"]);
+
+        $verilmisti = DB::table('sync_changes')
+            ->where('tenant_id', $tenantId)
+            ->where('entity_type', $tip)
+            ->where('entity_id', $varlik)
+            ->whereRaw("payload->>'code' = ?", [(string) $kod])
+            ->exists();
+        if (! $verilmisti) {
+            return null;
+        }
+
+        // Silinmiş satır da kodu tutar (kısmi tekil indeks silinmişleri de kapsar).
+        $dolu = DB::table($tablo)->where('tenant_id', $tenantId)->where('code', $kod)->exists();
+
+        return $dolu ? null : $kod;
+    }
 }

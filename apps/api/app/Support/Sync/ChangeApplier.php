@@ -12,6 +12,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Panel\PanelSyncYazici;
+use App\Support\SiraKodu;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
@@ -147,6 +148,13 @@ class ChangeApplier
         $model = $existing ?? new $class;
         if ($existing === null) {
             $model->forceFill(['id' => $id, 'tenant_id' => $tenantId]);
+            // Denetimin yeniden kurduğu müşteri eski kodunu taşır; boştaysa korunur (SiraKodu).
+            if ($type === 'customer' && ! isset($cols['code'])) {
+                $eski = SiraKodu::bossaKoru('customers', $tenantId, $id, $payload['code'] ?? null);
+                if ($eski !== null) {
+                    $model->forceFill(['code' => $eski]);
+                }
+            }
         }
         $model->forceFill($cols + [
             'updated_occurred_at' => $occurredAt,

@@ -206,6 +206,49 @@ class SenkronDenetimiTest extends ApiTestCase
     }
 
     #[Test]
+    public function yeniden_kurulan_kayit_eski_kodunu_bossa_korur_doluysa_siradakini_alir_var_olaninki_degismez(): void
+    {
+        $a = $this->makeTenant('a');
+        $token = $this->tokenFor($a['patron']);
+        $kod = fn (string $tablo, string $id) => (int) $this->asOwner(fn () => DB::table($tablo)->where('id', $id)->value('code'));
+
+        // Sunucu iki müşteriye 100 ve 101'i verir (senkron günlüğüne yayılır).
+        $ilk = $this->customerUpsert();
+        $ikinciMusteri = $this->customerUpsert();
+        $this->pushEvents($token, [$ilk, $ikinciMusteri]);
+        $ilkId = (string) $ilk['payload']['id'];
+
+        // Var olan müşterinin kodu, kod gönderilse bile değişmez.
+        $this->pushEvents($token, [$this->customerUpsert(['id' => $ilkId, 'code' => 777])]);
+        $this->assertSame(100, $kod('customers', $ilkId));
+
+        // Kayıp: 100 numaralı müşteri gitti; denetim onu eski koduyla yeniden kurar.
+        $this->asOwner(fn () => DB::table('customers')->where('id', $ilkId)->delete());
+        $this->pushEvents($token, [$this->customerUpsert(['id' => $ilkId, 'code' => 100])]);
+        $this->assertSame(100, $kod('customers', $ilkId), 'sunucunun bu kayda verdiği kod geri gelir');
+
+        // Kanıtsız numara dayatılamaz (migration 801): sunucu bu kayda 500'ü hiç vermedi.
+        $yabanci = $this->customerUpsert(['code' => 500]);
+        $this->pushEvents($token, [$yabanci]);
+        $this->assertSame(102, $kod('customers', $yabanci['payload']['id']));
+
+        // Sipariş: aynı kural, "işlenmiş ama izi yok" yolundan (IslenmisIz) geçerek.
+        $siparis = $this->orderCreated([$this->line()]);
+        $siparisId = (string) $siparis['payload']['order']['id'];
+        $this->pushEvents($token, [$siparis]);
+        $eskiKod = $kod('orders', $siparisId);
+        $this->pushEvents($token, [$this->orderCreated([$this->line()])]); // sıradakini tüketir
+        $this->asOwner(function () use ($siparisId) {
+            DB::table('order_events')->where('order_id', $siparisId)->delete();
+            DB::table('order_lines')->where('order_id', $siparisId)->delete();
+            DB::table('orders')->where('id', $siparisId)->delete();
+        });
+        $siparis['payload']['order']['code'] = $eskiKod;
+        $this->pushEvents($token, [$siparis])->assertJsonPath('results.0.status', 'applied');
+        $this->assertSame($eskiKod, $kod('orders', $siparisId));
+    }
+
+    #[Test]
     public function gecersiz_tip_ve_kova_reddedilir(): void
     {
         $a = $this->makeTenant('a');

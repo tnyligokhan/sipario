@@ -373,9 +373,15 @@ return [
     | ledger_entry, cash_handover, day_closing tiplerini de taşır (damga 0). Eski
     | istemci tanımadığı tipi yok sayar. İşlenmiş ama izi kaybolmuş olay artık
     | `duplicate` değil yeniden uygulanır (IslenmisIz); izi yerindeyse davranış aynı.
+    |
+    | ── 1.35.0 (2026-12-01) — YENİDEN KURULAN KAYDIN NUMARASI ────────────────────
+    | MINOR: sunucuda olmayan müşteri/sipariş yeniden kurulurken yükteki `code`,
+    | sunucu o numarayı o kayda daha önce kendisi verdiyse (sync_changes kanıtı) ve
+    | numara boştaysa geri verilir. Kanıtsız numara dayatılamaz (migration 801 kuralı
+    | korunur), var olan satırın kodu değişmez. Ölçüm: sipariş 108 → 115 oluyordu.
     */
 
-    'version' => '1.34.0',
+    'version' => '1.35.0',
 
     /*
     |--------------------------------------------------------------------------

@@ -179,6 +179,8 @@ void main() {
             occurredAt: an,
             customerId: const Value('musteri-1'),
             paymentType: const Value('havale'),
+            code: const Value(108),
+            assignedUserId: const Value('kurye-1'),
           ));
       await o.db.into(o.db.orderLines).insert(OrderLinesCompanion.insert(
             id: 'kalem-1',
@@ -199,6 +201,15 @@ void main() {
             payload: Value(jsonEncode({'order_id': siparis})),
           ));
       await o.kuyrugaYaz(olusturuldu, siparis, id: 3, durum: 'rejected');
+      // Tohumlanmış atama olayı atanan kişiyi taşımıyor.
+      await o.db.into(o.db.orderEvents).insert(OrderEventsCompanion.insert(
+            id: 'yerel-atama',
+            orderId: siparis,
+            eventType: 'assigned',
+            clientEventId: 'atama-olayi',
+            occurredAt: an,
+            payload: Value(jsonEncode({'order_id': siparis})),
+          ));
 
       await o.motor.denetle();
 
@@ -209,6 +220,9 @@ void main() {
       final yuk = jsonDecode(olustur.payload) as Map<String, dynamic>;
       expect(yuk['order'], containsPair('customer_id', 'musteri-1'));
       expect(yuk['order'], containsPair('payment_type', 'havale'));
+      expect(yuk['order'], containsPair('code', 108), reason: 'bayinin numarası geri istenir');
+      final atama = kuyruk.singleWhere((r) => r.clientEventId == 'atama-olayi');
+      expect(jsonDecode(atama.payload), containsPair('assigned_user_id', 'kurye-1'));
       expect((yuk['lines'] as List).single, containsPair('qty', 3));
       final teslimSatiri = kuyruk.singleWhere((r) => r.clientEventId == teslim);
       expect(olustur.id, lessThan(teslimSatiri.id), reason: 'aynı anda "oluşturuldu" önce gitmeli');

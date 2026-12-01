@@ -308,6 +308,10 @@ extension SyncDenetim on SyncEngine {
             for (final c in await db.select(db.customers).get())
               _lww('customer', c.id, c.updatedOccurredAt, c.deletedAt, c.updatedDeviceId, {
                 'id': c.id,
+                // Sunucu kaybettiği müşteriyi yeniden kurarken eski numarasını geri verir, ama
+                // yalnız o numarayı bu kayda kendisi vermişse (SiraKodu::bossaKoru). Var olan
+                // satırda yok sayılır.
+                'code': c.code,
                 'name': c.name,
                 'note': c.note,
                 'blacklisted_at': c.blacklistedAt,
@@ -488,7 +492,20 @@ extension SyncDenetim on SyncEngine {
     Map<String, Object?> yuk(OrderEvent e) {
       final p = _sozluk(e.payload);
       final o = siparisler[e.orderId];
-      if (e.eventType != 'created' || p['order'] is Map || o == null) return p;
+      if (o == null) return p;
+      // Atama olayı atanan kişiyi taşımıyorsa (tohumlanmış veri) sipariş satırındaki atamadan.
+      if (e.eventType == 'assigned' && p['assigned_user_id'] == null && o.assignedUserId != null) {
+        return {...p, 'assigned_user_id': o.assignedUserId};
+      }
+      if (e.eventType != 'created') return p;
+      // Siparişin numarası her "oluşturuldu"ya eklenir: sunucu siparişi yeniden kurarsa eski
+      // numarayı geri verir (yalnız kendisi vermişse, bkz. SiraKodu::bossaKoru).
+      if (p['order'] case final Map<String, Object?> siparis) {
+        return {
+          ...p,
+          'order': {...siparis, 'code': o.code},
+        };
+      }
       return {
         ...p,
         'order': {
@@ -496,6 +513,7 @@ extension SyncDenetim on SyncEngine {
           'customer_id': o.customerId,
           'payment_type': o.paymentType,
           'note': o.note,
+          'code': o.code,
         },
         'lines': [
           for (final l in kalemler[o.id] ?? const <OrderLine>[])

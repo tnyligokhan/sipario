@@ -8,6 +8,7 @@ use App\Models\OrderEvent;
 use App\Models\OrderLine;
 use App\Models\Product;
 use App\Models\User;
+use App\Support\SiraKodu;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
@@ -81,6 +82,9 @@ class OrderChangeApplier
             'occurred_at' => SyncPayload::zaman((string) ($event['occurred_at'] ?? '')),
             'created_device_id' => $event['device_id'] ?? null,
             'deleted_at' => null,
+            // Denetimin yeniden kurduğu sipariş eski numarasını taşır; boştaysa korunur, doluysa
+            // `Order::booted` sıradakini verir (SiraKodu::bossaKoru).
+            'code' => SiraKodu::bossaKoru('orders', $tenantId, $orderId, $o['code'] ?? null),
         ])->save();
 
         $changes = [];
