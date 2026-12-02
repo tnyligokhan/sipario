@@ -288,7 +288,18 @@
 > `GiTRay Web`, `BoardBankr` → `BoardBankr App`, servisler `Aspendos Telegram Bot` / `RustDesk Server`.
 > Kap adları UUID'den geldiği için çalışan hiçbir şey değişmedi.
 
-### 🔻 VARDİYA DEVİR NOTU — 2026-12-01 (2) — **VERİ BÜTÜNLÜĞÜ PROGRAMI: 1. ADIM (BAYİ AYRIMI) YAZILDI** (mobil 1.17.0 → **1.18.0**, API 1.31.3 → **1.32.0**, şema **v33**)
+### 🔻 VARDİYA DEVİR NOTU — 2026-12-03 — **YENİ ARAYÜZ GEÇİŞİ BAŞLADI: ENVANTER ÇIKTI, PLAN ONAY BEKLİYOR** (mobil 1.21.1 ve API 1.36.0 değişmedi)
+
+Gerekçe DECISIONS.md 2026-12-03. Görev: onaylı prototipi uygulamaya birebir geçirmek ("prototipte ne görüyorsam uygulamada da aynısı").
+
+**Yapıldı:**
+- Prototip depoda: `docs/tasarim/sipario-v2.html` (claude.ai artifact 2A4AfAs8L4sxHQyfzTKPXP, commit `54fe41e`). Tek doğru kaynak bu dosya.
+- Boşluk envanteri: `docs/tasarim/ENVANTER.md`. A: 133 yüzey (41 yeniden giydir, 72 davranış değişir, 20 yeni). B: dilim başına yeni davranışlar (veri, çevrimdışı, rol, test). C: prototipte olmayan 31 yüzey. D: 51 çelişki kararı. E: 7 taşınmayan, 5 karar bekleyen. 0. bölüm tasarım jetonlarının eşlemesi.
+- Prototip çekimi: `node scripts/prototip-cek.mjs <dizin> ad=#kanca …` → 430×900 çerçevesiz PNG (başsız Chrome + CDP). Kancalar: `#tab=`, `#page=ad:id`, `#sheet=tip:id`, `#composer=1|<cid>`, `#drawer=1`, `#role=kurye`, `#scroll=N`; birleştirilebilir (`#tab=orders&sheet=deliver:o2`).
+
+**Yapılmadı / sıradaki:** plan kullanıcı onayında. Onaydan sonra sıra: dilim 0 (jetonlar, Plus Jakarta Sans, ortak bileşenler) → 1 kabuk → 2 Bugün → 3 siparişler → 4 composer → 5 müşteriler → 6 kasa → 7 raporlar → 8 yönetim → 9 kurye → 10 giriş/uyarılar → 11 C tablosu. Her dilim: analyze + test (+ paket/native varsa APK), `test_golden/` golden'ı ile prototip çekimini yan yana göz kontrolü, ENVANTER satırına ✅, mobil sürüm en az MINOR + sürüm notu; API sözleşmesi değişirse API MINOR (planlanan alanların hepsi ekleme, MAJOR yok).
+
+### (ÖNCEKİ) VARDİYA DEVİR NOTU — 2026-12-01 (2) — **VERİ BÜTÜNLÜĞÜ PROGRAMI: 1. ADIM (BAYİ AYRIMI) YAZILDI** (mobil 1.17.0 → **1.18.0**, API 1.31.3 → **1.32.0**, şema **v33**)
 
 Gerekçeler DECISIONS.md 2026-12-01/2. Kullanıcı kararı: "müşteriye verileri sıfırla diyemeyiz", iki yönlü senkron veri kaybı ve karışıklık olmadan çalışmalı. Beş parçalı plan onaylandı.
 
