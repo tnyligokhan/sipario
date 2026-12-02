@@ -276,8 +276,15 @@ Gerekçeler DECISIONS.md 2026-12-01/2. Kullanıcı kararı: "müşteriye veriler
 **🏁 PROGRAM TAMAM (2026-12-02), CANLIYA ÇIKMADI.** Kullanıcı kararı: canlıya program bitince, sonra çıkılacak. Hepsi `dev`'de ve test sunucusunda (API 1.36.0, test kanalı mobil 1.21.0). Canlıya çıkışta dikkat edilecekler:
 - **Sıra: önce API, sonra mobil.** Yeni alanların hepsi ekleme. Eski telefon yeni sunucuyla çalışır, yeni telefon eski sunucuda denetim uçlarını bulamaz (404) ve sessizce geçer. Yine de API önce gitmeli.
 - **Migration:** `2026_12_02_000101_add_epoch_to_tenant_sync_state` (ADD COLUMN, varsayılanlı, kilit kısa).
-- **İlk denetim yükü:** canlıda her telefon ilk açılışta tam karşılaştırma yapar (9.300 müşterili bayide 12 tip × 16 kova özeti tek istek, uyuşmayan kovalar ek istek). Ölçülmedi. İlk gün sunucu yükü izlenmeli.
+- ✅ **YÜK TESTİ (2026-12-02, test sunucusu, Samsung SM-S721B).** Canlının en büyük bayisinin yalnız SAYILARI okundu: 9.133 müşteri, 13.369 telefon, 8.953 adres, 188 sipariş, 2.169 arama. Test sunucusunda büyümeye pay bırakan SENTETİK bayi kuruldu (`Yuk Testi Bayi`, firma kodu `yuk-testi-bayi`, `01a233fb-cb7e-70df-8f22-6c727a348712`): 10.000 müşteri, 15.000 telefon, 10.000 adres, 2.000 sipariş, 2.200 kalem, 6.000 olay, 4.000 defter, 5.000 arama, toplam ~54.000 satır. Betik: `/root/onarim_test/yuk_testi_bayi.php`. Ölçümler:
+  - Sunucu: denetim özeti (12 tip, tek istek) **0,27–0,35 sn, 6,3 KB**. Kova listesi 0,11 sn / 39 KB. 500 satır 0,23 sn / 203 KB. Canlıda yük kaygısı yok.
+  - **Bulunan kusur:** ilk indirme (~110 sayfa) hiç bitmiyordu. Sayfa imleci bellekteydi, tur en çok 100 sayfa ve 90 sn, her tur baştan başlıyordu. **1.21.1'de düzeltildi**: imleç diskte (şema v35), kaldığı yerden sürüyor. İkinci gizli kusur da kapandı: bitişte imleç son sayfanın sayacına yazılıyor, aradaki değişiklikler hiç inmiyordu.
+  - 1.21.1 ile ilk indirme: 111 sayfa, **~52 sn net**. Tur arada bir kez kesildi, kaldığı yerden sürdü. Ardından ilk denetim tek özet isteği, iki taraf 54.000 satırda birebir aynı.
+  - **En kötü durum:** sunucudan 1.000 müşteri + 1.333 telefon + 1.000 adres (3.333 satır) silindi, uygulama yeniden başlatıldı. **3 dk 41 sn'de tamamı geri geldi**, 18 push, 0 red. Yazım tetiği kuyruk boşalana kadar turu kendiliğinden yeniden açıyor, 2 dk beklenmiyor. Not: bu müşteriler doğrudan DB'ye yazıldığı için sunucu onlara senkron yoluyla hiç kod vermemişti. Yeni kod aldılar, kural gereği.
+  - Test artefaktı (ürün kusuru değil): veri DB'ye doğrudan yazıldığı için bayinin `last_seq`i 0'dı. İndirme bitince imleç 0'a yazılıyor ve sunucu `since=0`'ı yeniden tam indirme sayıyordu. Gerçek bayide sayaç her zaman >0, `last_seq=1` yapınca düzeldi.
+  - Sentetik bayi test sunucusunda DURUYOR (sonraki yük testleri için). Samsung'daki test uygulaması şu an bu bayide.
 - **Saha telefonları 1.17.0'da.** Bayi ayrımı, damga ve denetim ancak 1.21.0 kurulunca devreye girer. Hesap değiştirme kusuru o zamana kadar sahada açık.
+- **Saha telefonları 1.17.0**, canlıya çıkışta 1.21.1 (yük testi düzeltmesi dahil) gönderilmeli.
 - **CI altyapı kırmızıları** (kodla ilgisiz, yeniden koşunca yeşil): sqlite yerli kütüphane hash uyuşmazlığı ve Android NDK arşivinin bozuk inmesi. `scripts/ci-varlik-indirmesini-yeniden-dene.sh` ikisini de tanımıyor, eklenmeli.
 
 **Program (sırasıyla):**
