@@ -12,7 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sipario/data/app_database.dart';
 import 'package:sipario/screens/customers/customer_form_screen.dart';
-import 'package:sipario/screens/customers/sesli_giris.dart';
+import 'package:sipario/theme/components/sesli_giris.dart';
 import 'package:sipario/theme/app_theme.dart';
 
 /// Sahte motor: ne zaman dinlediğini ve ne söylediğini test belirler.

@@ -13,10 +13,10 @@ import 'atoms.dart';
 // Üst başlık — CSS `.ust`
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 
-/// İç sayfaların başlık çubuğu. Material [AppBar] KULLANILMAZ: tasarımda gölge/yükseklik yok,
-/// başlık sola dayalı ve iki satırlı (başlık + alt bilgi) olabiliyor.
+/// Prototip `Page` başlığı — 64 px: solda beyaz yuvarlak geri, ortada 17/700 başlık, sağda
+/// eylemler ve en sağda hayalet menü düğmesi (her sayfadan hızlı geçiş için).
 ///
-/// [onGeri] verilirse sol ok, yoksa [onMenu] verilirse hamburger, ikisi de yoksa boşluk çizilir.
+/// [onGeri] yoksa başlık sola dayanır. [onMenu] verilirse menü düğmesi çizilir.
 class SipUst extends StatelessWidget {
   const SipUst({
     super.key,
@@ -38,33 +38,22 @@ class SipUst extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
+    final ortala = onGeri != null;
+    final hiza = ortala ? CrossAxisAlignment.center : CrossAxisAlignment.start;
+    final yaziHiza = ortala ? TextAlign.center : TextAlign.start;
     return Container(
-      constraints: const BoxConstraints(minHeight: 56),
-      padding: const EdgeInsets.fromLTRB(SipSpace.govde, SipSpace.xl, SipSpace.govde, SipSpace.md),
+      constraints: const BoxConstraints(minHeight: 64),
+      padding: const EdgeInsets.symmetric(horizontal: SipSpace.x3, vertical: 10),
       child: Row(
         children: [
           if (onGeri != null)
-            SipIkonButon(
-              ikon: SipIcons.left,
-              ikonBoyut: 24,
-              renk: t.ink,
-              etiket: 'Geri',
-              onTap: onGeri,
-            )
-          else if (onMenu != null)
-            SipIkonButon(
-              ikon: SipIcons.menu,
-              ikonBoyut: 23,
-              renk: t.ink,
-              etiket: 'Menü',
-              onTap: onMenu,
-            )
+            SipIkonButon(ikon: 'ChevronLeft', etiket: 'Geri', onTap: onGeri)
           else
-            const SizedBox(width: 10),
-          const SizedBox(width: SipSpace.lg),
+            const SizedBox(width: 4),
+          const SizedBox(width: SipSpace.md),
           Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: hiza,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
@@ -72,6 +61,7 @@ class SipUst extends StatelessWidget {
                   style: SipText.ustBaslik.copyWith(color: t.ink),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  textAlign: yaziHiza,
                 ),
                 if (alt != null)
                   Padding(
@@ -81,23 +71,28 @@ class SipUst extends StatelessWidget {
                       style: SipText.ustAlt.copyWith(color: t.muted),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      textAlign: yaziHiza,
                     ),
                   ),
               ],
             ),
           ),
-          if (sag.isNotEmpty) ...[
-            const SizedBox(width: SipSpace.lg),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < sag.length; i++) ...[
-                  if (i > 0) const SizedBox(width: SipSpace.sm),
-                  sag[i],
-                ],
-              ],
-            ),
+          const SizedBox(width: SipSpace.md),
+          for (var i = 0; i < sag.length; i++) ...[
+            if (i > 0) const SizedBox(width: SipSpace.sm),
+            sag[i],
           ],
+          if (onMenu != null) ...[
+            if (sag.isNotEmpty) const SizedBox(width: SipSpace.sm),
+            SipIkonButon(
+              ikon: SipIcons.menu,
+              ikonBoyut: 18,
+              tur: SipYuvarlakTur.hayalet,
+              etiket: 'Menü',
+              onTap: onMenu,
+            ),
+          ] else if (onGeri != null && sag.isEmpty)
+            const SizedBox(width: 44),
         ],
       ),
     );
@@ -150,6 +145,7 @@ class SipBosDurum extends StatelessWidget {
     this.aksiyon,
     this.onAksiyon,
     this.hata = false,
+    this.ton,
   });
 
   final String baslik;
@@ -162,43 +158,46 @@ class SipBosDurum extends StatelessWidget {
   final String? aksiyon;
   final VoidCallback? onAksiyon;
 
-  /// CSS `.bos-ikon.hata` — daire danger-soft, ikon danger.
+  /// Hata hâli — ikon kutusu soluk kırmızı.
   final bool hata;
+
+  /// İkon kutusunun zemini; verilmezse tereyağı (prototip `Empty` varsayılanı).
+  final Color? ton;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
+    // Prototip `Empty`: py-12 px-8, 64 px tonlu kare (r22), 26 px ikon, aralık 12.
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 46),
+      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 66,
-            height: 66,
+            width: 64,
+            height: 64,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: hata ? t.dangerSoft : t.accentSoft,
-              shape: BoxShape.circle,
+              color: hata ? t.dangerSoft : (ton ?? t.butter),
+              borderRadius: SipRadius.br3,
             ),
             child: SipIcon(
               ikon,
-              boyut: 40,
-              kalinlik: hata ? 1.6 : 1.5,
-              renk: hata ? t.danger : t.accent,
+              boyut: 26,
+              renk: hata ? t.danger : t.butterInk,
             ),
           ),
-          const SizedBox(height: SipSpace.x3),
+          const SizedBox(height: 16),
           Text(
             baslik,
             style: SipText.bosBaslik.copyWith(color: t.ink),
             textAlign: TextAlign.center,
           ),
           if (aciklama != null) ...[
-            const SizedBox(height: SipSpace.sm),
+            const SizedBox(height: 12),
             ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 260),
+              constraints: const BoxConstraints(maxWidth: 250),
               child: Text(
                 aciklama!,
                 style: SipText.bosAciklama.copyWith(color: t.muted),
@@ -207,7 +206,7 @@ class SipBosDurum extends StatelessWidget {
             ),
           ],
           if (aksiyon != null) ...[
-            const SizedBox(height: 18),
+            const SizedBox(height: 12),
             SipButon(etiket: aksiyon!, onTap: onAksiyon, genisle: false),
           ],
         ],
@@ -260,7 +259,8 @@ class SipIskelet extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
               decoration: BoxDecoration(
                 color: t.surface,
-                borderRadius: SipRadius.br2,
+                borderRadius: SipRadius.br20,
+                boxShadow: t.koyu ? null : SipGolge.soft,
               ),
               child: const Row(
                 children: [
@@ -293,8 +293,11 @@ class SipIskelet extends StatelessWidget {
   }
 }
 
-/// CSS `.sh` — soldan sağa akan parıltı (shimmer) dikdörtgeni.
-class SipParilti extends StatefulWidget {
+/// Yükleniyor yer tutucusu — DURAĞAN soluk dikdörtgen.
+///
+/// Eskiden soldan sağa akan parıltıydı; kullanıcı kararıyla (2026-12-03, "parıltı yok, yalnız
+/// işlevsel hareket") hareketsiz. Ad geriye uyum için korunur.
+class SipParilti extends StatelessWidget {
   const SipParilti({
     super.key,
     this.genislik,
@@ -307,46 +310,14 @@ class SipParilti extends StatefulWidget {
   final double radius;
 
   @override
-  State<SipParilti> createState() => _SipPariltiState();
-}
-
-class _SipPariltiState extends State<SipParilti>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1300),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (context, _) {
-        // CSS: background-size 400% + position 100%→0
-        final kayma = (_c.value * 2) - 1;
-        return Container(
-          width: widget.genislik,
-          height: widget.yukseklik,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(widget.radius),
-            gradient: LinearGradient(
-              begin: Alignment(kayma - 1, 0),
-              end: Alignment(kayma + 1, 0),
-              colors: [t.surface2, t.line, t.surface2],
-              stops: const [0.25, 0.5, 0.75],
-            ),
-          ),
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) => Container(
+        width: genislik,
+        height: yukseklik,
+        decoration: BoxDecoration(
+          color: context.sip.surface2,
+          borderRadius: BorderRadius.circular(radius),
+        ),
+      );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════

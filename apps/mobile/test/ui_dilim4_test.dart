@@ -420,6 +420,9 @@ void main() {
     Future<void> pumpShell(WidgetTester tester, AppDatabase db) async {
       final session = Session(db);
       final sync = SyncService(db); // kuruluşta ağ/timer YOK; start() çağrılmaz
+      tester.view.physicalSize = const Size(430, 1400); // bento ve çekmece aynı anda görünsün
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(MaterialApp(
           home: HomeShell(db: db, session: session, sync: sync, onLoggedOut: () {})));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
@@ -457,6 +460,9 @@ void main() {
 
       final session = Session(db);
       final sync = SyncService(db);
+      tester.view.physicalSize = const Size(430, 1400); // bento ve çekmece aynı anda görünsün
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(MaterialApp(
           home: HomeShell(db: db, session: session, sync: sync, onLoggedOut: () {})));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));

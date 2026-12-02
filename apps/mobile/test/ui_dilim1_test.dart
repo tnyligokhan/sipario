@@ -142,6 +142,9 @@ void main() {
       var loggedIn = false;
       final session = Session(db, apiFactory: (b) => _OkAuthApi(b));
 
+      tester.view.physicalSize = const Size(430, 900); // prototip telefon ölçüsü
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(MaterialApp(
           home: LoginScreen(session: session, onLoggedIn: () => loggedIn = true)));
       await tester.tap(find.text('Giriş Yap'));
@@ -160,6 +163,9 @@ void main() {
       var loggedIn = false;
       final session = Session(db, apiFactory: (b) => _OkAuthApi(b));
 
+      tester.view.physicalSize = const Size(430, 900); // prototip telefon ölçüsü
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(MaterialApp(
           home: LoginScreen(session: session, onLoggedIn: () => loggedIn = true)));
       // SİPARİO 3.0: alanlar `SipInput` (bir TextField) — Form/FormState kullanılmıyor.

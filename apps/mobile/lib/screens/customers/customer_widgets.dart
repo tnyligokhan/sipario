@@ -130,34 +130,7 @@ class SipHataSatiri extends StatelessWidget {
   }
 }
 
-/// CSS `.th-chip` — kenarlıklı hızlı seçim çipi (Tamamı / Yarısı).
-class SipCip extends StatelessWidget {
-  const SipCip({super.key, required this.etiket, required this.secili, required this.onTap});
-
-  final String etiket;
-  final bool secili;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    return SipDokun(
-      onTap: onTap,
-      zemin: secili ? t.accentSoft : t.surface,
-      basiliZemin: t.surface2,
-      radius: SipRadius.brHap,
-      kenarlik: Border.all(color: secili ? t.accent : t.line2, width: 1.5),
-      padding: const EdgeInsets.symmetric(horizontal: SipSpace.md, vertical: SipSpace.lg),
-      child: Text(
-        etiket,
-        textAlign: TextAlign.center,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: SipText.metin(12, w: 700).copyWith(color: secili ? t.accent : t.ink2),
-      ),
-    );
-  }
-}
+// SipCip tema katmanına taşındı (theme/components/form_grubu.dart, 2026-12-03).
 
 /// CSS `.odeme-b` — 44 yüksek seçim kutusu (ödeme tipi, düzeltme yönü).
 class SipSecimKutusu extends StatelessWidget {

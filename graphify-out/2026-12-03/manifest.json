@@ -7974,9 +7974,9 @@
     "semantic_hash": ""
   },
   "DECISIONS.md": {
-    "mtime": 1796174650.381642,
-    "seen": 1796174694.5265388,
-    "ast_hash": "fcd6b31e44675df240ed2a0cbe724ebb",
+    "mtime": 1796250445.8419228,
+    "seen": 1796250527.8364253,
+    "ast_hash": "f02e5380112421a8e46e9804c1c14cf2",
     "semantic_hash": ""
   },
   "DESIGN_SYSTEM.md": {
@@ -7986,9 +7986,9 @@
     "semantic_hash": ""
   },
   "PLAN.md": {
-    "mtime": 1796174650.3755956,
-    "seen": 1796174694.5265431,
-    "ast_hash": "8c20afb01d5a58ee8fbcbacd3d785335",
+    "mtime": 1796250460.0951402,
+    "seen": 1796250527.8364987,
+    "ast_hash": "0d9c053d5bfca5840dab1aca72231bc4",
     "semantic_hash": ""
   },
   "README.md": {
@@ -8385,6 +8385,12 @@
     "mtime": 1796231972.3367212,
     "seen": 1796232282.0868278,
     "ast_hash": "b500af1fcabf5fb54ce1ee58b21f23d3",
+    "semantic_hash": ""
+  },
+  "docs/tasarim/ENVANTER.md": {
+    "mtime": 1796250431.5660744,
+    "seen": 1796250527.8366246,
+    "ast_hash": "e9ce1106500c222bb14cfbfb74383b39",
     "semantic_hash": ""
   },
   "apps/api/package-lock.json": {

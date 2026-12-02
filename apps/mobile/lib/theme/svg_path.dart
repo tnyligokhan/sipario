@@ -159,8 +159,10 @@ Path svgYoluCoz(String d) {
         while (t.sayiVar()) {
           final rx = t.sayi(), ry = t.sayi();
           final donus = t.sayi();
-          final buyukYay = t.sayi() != 0;
-          final saatYonu = t.sayi() != 0;
+          // Bayraklar TEK karakterdir ve sıkıştırılmış yazılabilir: Lucide `a2 2 0 0117 15`
+          // (büyük yay 0, saat yönü 1, x=17) üretir. Sayı gibi okunursa "0117" 117 olur.
+          final buyukYay = t.bayrak();
+          final saatYonu = t.bayrak();
           final x = t.sayi(), y = t.sayi();
           akimX = bagil ? akimX + x : x;
           akimY = bagil ? akimY + y : y;
@@ -229,6 +231,15 @@ class _Tarayici {
       return c;
     }
     return null;
+  }
+
+  /// Yay bayrağı: boşlukları atlar, tek bir '0' ya da '1' karakterini okur.
+  bool bayrak() {
+    _bosluklariAtla();
+    if (_i >= _s.length) return false;
+    final c = _s.codeUnitAt(_i);
+    _i++;
+    return c != _sifir;
   }
 
   bool sayiVar() {

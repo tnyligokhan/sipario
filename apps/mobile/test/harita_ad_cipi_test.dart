@@ -25,7 +25,7 @@ class _CipOrtami {
   );
 
   static Future<void> yaziTipiniYukle() async {
-    final dosya = File('assets/fonts/HankenGrotesk.ttf');
+    final dosya = File('assets/fonts/PlusJakartaSans.ttf');
     final yukleyici = FontLoader(sipFontBody)
       ..addFont(Future.value(dosya.readAsBytesSync().buffer.asByteData()));
     await yukleyici.load();

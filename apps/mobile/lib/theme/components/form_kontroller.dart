@@ -23,7 +23,11 @@ class SipSegment extends StatelessWidget {
     required this.secenekler,
     required this.secili,
     required this.onSec,
+    this.yukseklik = 34,
   });
+
+  /// Seçili hapın yüksekliği (sipariş sekmeleri gibi büyük kullanımda 44).
+  final double yukseklik;
 
   /// Sırayla gösterilecek etiketler.
   final List<String> secenekler;
@@ -52,8 +56,8 @@ class SipSegment extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   onTap: () => onSec(i),
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    height: 34,
+                    duration: SipHareket.sure(context, const Duration(milliseconds: 150)),
+                    height: yukseklik,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: i == secili ? t.hero : Colors.transparent,
@@ -80,7 +84,11 @@ class SipSegment extends StatelessWidget {
   }
 }
 
-/// CSS `.aktif-toggle` + `.aktif-knob` — etiketli açma/kapama satırı.
+/// Prototip `FToggle` — etiketli açma/kapama satırı. Alt başlık İŞLEVİ anlatır, durumu yazmaz
+/// (kullanıcı tercihi 2026-08-18); durum sağdaki anahtardadır.
+///
+/// [grupta] true ise gruplu form kartının ([SipFormGrubu]) bir satırıdır: zeminsiz, 64 px.
+/// false ise tek başına duran açık zeminli kart.
 class SipToggle extends StatelessWidget {
   const SipToggle({
     super.key,
@@ -89,6 +97,7 @@ class SipToggle extends StatelessWidget {
     required this.onDegis,
     this.ikon,
     this.altEtiket,
+    this.grupta = false,
   });
 
   final String etiket;
@@ -96,32 +105,36 @@ class SipToggle extends StatelessWidget {
   final ValueChanged<bool> onDegis;
   final String? ikon;
   final String? altEtiket;
+  final bool grupta;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
     return SipDokun(
       onTap: () => onDegis(!acik),
-      zemin: t.surface2,
-      radius: SipRadius.br2,
-      padding: const EdgeInsets.symmetric(horizontal: SipSpace.x2, vertical: SipSpace.xl),
-      child: Row(
+      zemin: grupta ? null : t.surface2,
+      radius: grupta ? BorderRadius.zero : SipRadius.br20,
+      padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Row(
         children: [
           if (ikon != null) ...[
-            SipIcon(ikon!, boyut: 18, kalinlik: 2, renk: t.ink2),
-            const SizedBox(width: 11),
+            SipIcon(ikon!, boyut: 18, renk: t.faint),
+            const SizedBox(width: 12),
           ],
           Expanded(
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(etiket, style: SipText.gsSatirEtiket.copyWith(color: t.ink2)),
+                Text(etiket, style: SipText.metin(15, w: 600).copyWith(color: t.ink)),
                 if (altEtiket != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       altEtiket!,
-                      style: SipText.yardimci.copyWith(color: t.muted),
+                      style: SipText.metin(12, h: 1.35).copyWith(color: t.muted),
                     ),
                   ),
               ],
@@ -130,6 +143,7 @@ class SipToggle extends StatelessWidget {
           const SizedBox(width: SipSpace.lg),
           SipKnob(acik: acik),
         ],
+        ),
       ),
     );
   }
@@ -200,7 +214,8 @@ class SipOnayKutusu extends StatelessWidget {
   }
 }
 
-/// CSS `.aktif-knob` — 40×24 ray, 20 topuz.
+/// Prototip `Toggle` — 52×32 ray, 24 topuz. Açık: mürekkep ray + tereyağı topuz (koyu temada
+/// tersine: tereyağı ray + koyu topuz). Kapalı: soluk ray + beyaz topuz.
 class SipKnob extends StatelessWidget {
   const SipKnob({super.key, required this.acik, this.kapaliZemin});
 
@@ -218,25 +233,28 @@ class SipKnob extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
+    final sure = SipHareket.sure(context, const Duration(milliseconds: 200));
+    final ray = acik ? (t.koyu ? t.butter : t.ink) : (kapaliZemin ?? t.line2);
+    final topuz = acik ? (t.koyu ? t.hero : t.butter) : t.knob;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      width: 40,
-      height: 24,
+      duration: sure,
+      width: 52,
+      height: 32,
       decoration: BoxDecoration(
-        color: acik ? t.accent : (kapaliZemin ?? t.line2),
+        color: ray,
         borderRadius: SipRadius.brHap,
       ),
       child: AnimatedAlign(
-        duration: const Duration(milliseconds: 160),
+        duration: sure,
         curve: Curves.easeOut,
         alignment: acik ? Alignment.centerRight : Alignment.centerLeft,
         child: Padding(
-          padding: const EdgeInsets.all(2),
+          padding: const EdgeInsets.all(4),
           child: Container(
-            width: 20,
-            height: 20,
+            width: 24,
+            height: 24,
             decoration: BoxDecoration(
-              color: t.knob,
+              color: topuz,
               shape: BoxShape.circle,
               boxShadow: const [
                 BoxShadow(

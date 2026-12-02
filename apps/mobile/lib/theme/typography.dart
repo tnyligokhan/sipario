@@ -1,12 +1,10 @@
 // Sipario tasarım sistemi — TİPOGRAFİ.
-// tasarım Sipario.html içindeki sınıfların birebir karşılığı. CSS'te `em` cinsinden
-// verilen letter-spacing değerleri burada punto ile çarpılıp piksele çevrilir (Flutter px ister).
+// Yeni arayüz (docs/tasarim/sipario-v2.html) ölçekleri. CSS'te `em` cinsinden verilen
+// letter-spacing değerleri burada punto ile çarpılıp piksele çevrilir (Flutter px ister).
 //
-// İKİ AİLE:
-//   • Sora (`--font-d`)           → başlıklar ve RAKAMLAR. Sıkı, geometrik, iri.
-//   • Hanken Grotesk (`--font-b`) → gövde metni. Nötr, yüksek okunurluk.
-// İkisi de DEĞİŞKEN (variable) font: ağırlık `fontVariations` ile `wght` ekseninden verilir;
-// `fontWeight` yedek eşleme içindir (yalnız biri verilirse Android'de kalınlık kayar).
+// TEK AİLE: Plus Jakarta Sans. `_d` (başlık/rakam) ve `_b` (gövde) aynı aileyi çizer; ayrım
+// yalnız rakamların TABULAR olmasında ve okunurluk notlarındadır. DEĞİŞKEN font: ağırlık
+// `fontVariations` ile `wght` ekseninden verilir; `fontWeight` yedek eşleme içindir.
 //
 // STİLLER RENKSİZDİR: renk `DefaultTextStyle`tan miras alınır (ThemeData gövdeyi `ink` yapar,
 // hero blokları kendi içinde beyaza çevirir). Böylece aynı stil açık temada, koyu temada ve
@@ -72,20 +70,26 @@ abstract final class SipText {
   static final TextStyle anaCta = _b(15.5, 700);
 
   // ══ Üst başlık — iç sayfalar (CSS .ust-*) ═══════════════════════════════════════════════
-  static final TextStyle ustBaslik = _d(19, 700, ls: -0.02, h: 1.1);
+  static final TextStyle ustBaslik = _d(17, 700, ls: -0.02, h: 1.15);
+
+  /// Sekme ekranının büyük başlığı (prototip `Title`: 30/800, -.035em).
+  static final TextStyle sekmeBaslik = _d(30, 800, ls: -0.035, h: 1.1);
   static final TextStyle ustAlt = _b(11.5, 500);
 
   /// Üst çubuktaki metin düğmesi ("Kaydet", "Düzenle").
   static final TextStyle ustMetin = _b(12.5, 700);
 
   // ══ Bölüm başlığı (CSS .ana-baslik / .md-baslik / .gs-baslik / .sdx-sec) ════════════════
-  static final TextStyle bolumBaslik = _d(14.5, 700, ls: -0.01);
+  static final TextStyle bolumBaslik = _d(17, 700, ls: -0.02);
 
-  /// Form alanı etiketi — BÜYÜK HARF yazılır (CSS .s-flabel).
-  static final TextStyle formEtiket = _b(11, 700, ls: 0.07);
+  /// Form alanı etiketi (prototip `FRow` etiketi: 11.5/600, normal harf).
+  static final TextStyle formEtiket = _b(11.5, 600);
 
-  /// Çekmece bölüm etiketi — BÜYÜK HARF yazılır (CSS .cek-sec).
-  static final TextStyle cekmeceBolum = _b(10, 800, ls: 0.14);
+  /// Gruplu form satırının değeri (prototip `FRow`: 15.5/600).
+  static final TextStyle formDeger = _b(15.5, 600, tnum: true);
+
+  /// Çekmece bölüm etiketi — BÜYÜK HARF yazılır (prototip 11/700, .12em).
+  static final TextStyle cekmeceBolum = _b(11, 700, ls: 0.12);
 
   // ══ Liste satırları ═════════════════════════════════════════════════════════════════════
   /// Müşteri adı (CSS .mrow-nm).
@@ -118,7 +122,10 @@ abstract final class SipText {
 
   // ══ Rozet ve çipler ═════════════════════════════════════════════════════════════════════
   /// Durum pili (CSS .pill).
-  static final TextStyle pil = _b(11, 700);
+  static final TextStyle pil = _b(12, 600);
+
+  /// Süzgeç çipi (prototip `Chip`: 13/600).
+  static final TextStyle cip = _b(13, 600);
 
   /// Küçük "PASİF" rozeti — BÜYÜK HARF (CSS .urow-pasif).
   static final TextStyle rozetKucuk = _b(9, 700, ls: 0.05);
@@ -151,28 +158,32 @@ abstract final class SipText {
   static final TextStyle adet24 = _d(24, 800, tnum: true);
 
   // ══ Düğmeler ve girdiler ════════════════════════════════════════════════════════════════
-  static final TextStyle buton = _b(14.5, 700);
-  static final TextStyle butonKucuk = _b(13, 700);
-  static final TextStyle input = _b(15, 400);
+  static final TextStyle buton = _b(14.5, 600);
+  static final TextStyle butonKucuk = _b(13, 600);
+  static final TextStyle butonBuyuk = _b(15.5, 600);
+  static final TextStyle input = _b(15, 500);
 
   /// CSS `.s-textarea` — line-height VERİLMEZ (`normal`), fontun doğal metriği geçerlidir.
   static final TextStyle textarea = _b(14, 400);
 
   /// CSS `.arama input` — 14,5 px; `.s-input`in 15 px'inden kasten farklı.
-  static final TextStyle aramaInput = _b(14.5, 400);
+  static final TextStyle aramaInput = _b(15, 500);
 
   /// Metin bağlantısı (CSS .sdx-link / .ym-telekle / .md-duzelt-link).
   static final TextStyle link = _b(12.5, 700);
 
   // ══ Sheet · diyalog · toast ═════════════════════════════════════════════════════════════
-  static final TextStyle sheetBaslik = _d(15.5, 700, ls: -0.01);
+  static final TextStyle sheetBaslik = _d(20, 800, ls: -0.03, h: 1.15);
+
+  /// Sheet başlığının altındaki açıklama satırı (prototip 13/500).
+  static final TextStyle sheetAlt = _b(13, 500, h: 1.35);
   static final TextStyle diyalogBaslik = _d(16, 700, ls: -0.01);
   static final TextStyle diyalogMesaj = _b(13, 400, h: 1.5);
-  static final TextStyle toast = _b(13, 600);
+  static final TextStyle toast = _b(13.5, 600, h: 1.3);
 
   // ══ Boş durum (CSS .bos-*) ══════════════════════════════════════════════════════════════
-  static final TextStyle bosBaslik = _d(16.5, 700, ls: -0.01);
-  static final TextStyle bosAciklama = _b(13, 400, h: 1.5);
+  static final TextStyle bosBaslik = _d(16, 700, ls: -0.01);
+  static final TextStyle bosAciklama = _b(13.5, 400, h: 1.55);
 
   // ══ Çağrı kartı (CSS .cagri-*) ══════════════════════════════════════════════════════════
   static final TextStyle cagriCanli = _b(11, 700, ls: 0.12);
@@ -199,9 +210,12 @@ abstract final class SipText {
   static final TextStyle kilitMetin = _b(13, 400, h: 1.55);
 
   // ══ Çekmece (CSS .cek-*, .lst-*) ════════════════════════════════════════════════════════
-  static final TextStyle cekmeceIsletme = _d(15.5, 700, ls: -0.01);
-  static final TextStyle cekmeceRol = _b(11.5, 500);
-  static final TextStyle cekmeceSatir = _b(13.5, 600);
+  static final TextStyle cekmeceIsletme = _d(17, 800, ls: -0.02);
+  static final TextStyle cekmeceRol = _b(12.5, 600);
+  static final TextStyle cekmeceSatir = _b(14.5, 700);
+
+  /// Çekmece satırının alt bilgisi (prototip 12/500).
+  static final TextStyle cekmeceAlt = _b(12, 500);
   static final TextStyle istatDeger = _d(19, 700, tnum: true);
   static final TextStyle istatEtiket = _b(10.5, 500, h: 1.35);
   static final TextStyle istatPil = _b(9, 800, ls: 0.06);
@@ -223,6 +237,12 @@ abstract final class SipText {
 
   /// Not kutusu içeriği (CSS .md-not / .srow-not).
   static final TextStyle not = _b(12.5, 500, h: 1.45);
+
+  /// Büyük tutar alanı (prototip `Amount`: 48/800, -.05em).
+  static final TextStyle tutarBuyuk = _d(48, 800, ls: -0.05, h: 1.05, tnum: true);
+
+  /// Alt çubuktaki sekme etiketi (prototip 13.5/600).
+  static final TextStyle sekmeEtiket = _b(13.5, 600);
 
   /// Serbest punto tutar — rakam ailesi + tabular.
   static TextStyle tutar(double size, {int w = 700}) => _d(size, w, tnum: true);

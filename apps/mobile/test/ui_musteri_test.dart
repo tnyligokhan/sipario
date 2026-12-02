@@ -265,7 +265,7 @@ void main() {
       // Tutar açık borcun TAMAMIYLA ön-dolu gelir (tasarım: "Tamamı" varsayılan), kuruşuyla —
       // alan kuruş kabul eder (kart/havale tahsilatı kuruşlu olur); çipler tam lira yuvarlar.
       expect(find.text('Tamamı (100,00 ₺)'), findsOneWidget);
-      expect(find.text(trBuyuk('Tahsil edilecek tutar (₺)')), findsOneWidget,
+      expect(find.text('Tahsil edilecek tutar (₺)'), findsOneWidget,
           reason: 'etikette para birimi var (s-musteriler.jsx:156)');
       expect(tester.widget<TextField>(find.byType(TextField).first).controller?.text, '100,00');
 
@@ -300,7 +300,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Bakiye Düzeltme'), findsNWidgets(2),
           reason: 'bağlantı ve açılan sayfanın başlığı aynı adı taşır');
-      expect(find.text(trBuyuk('Tutar (₺)')), findsOneWidget);
+      expect(find.text('Tutar (₺)'), findsOneWidget);
 
       // Sheet'in alanları: 0 = tutar, 1 = açıklama.
       await tester.enterText(find.byType(TextField).at(0), '20');

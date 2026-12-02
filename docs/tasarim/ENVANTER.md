@@ -18,7 +18,7 @@
 
 | Dilim | Kapsam | Durum | Mobil sürüm | API sürümü |
 |---|---|---|---|---|
-| 0 | Tasarım sistemi (jetonlar, yazı tipi, ortak bileşenler) | ⬜ | — | — |
+| 0 | Tasarım sistemi (jetonlar, yazı tipi, ortak bileşenler) | ✅ 2026-12-03 | 1.22.0 | değişmedi |
 | 1 | Kabuk ve çekmece | ⬜ | | |
 | 2 | Bugün | ⬜ | | |
 | 3 | Siparişler, sipariş detayı, teslim, atama, harita | ⬜ | | |
@@ -93,30 +93,30 @@ Yeni kopya aile açılmaz; `theme/components/*` genişletilir.
 
 | Prototip | Uygulama sınıfı (dosya) | Durum | Ne değişir | Etkilenen testler |
 |---|---|---|---|---|
-| Icon (Lucide 1.73) | `SipIcons`, `SipIcon` (`theme/icons.dart`, 54 elle kopyalanmış yol) | VAR – yeniden giydir | Eksik ikonlar Lucide 1.73 SVG yolundan eklenir (Moped, PhoneLog, ReceiptTurkishLira, ShieldUser, HandCoins, Route, CalendarClock, Headset, Store, CloudOff, Mic, ChevronsRight …) | icon_paint_test, guncelleme_banti_test, ui_temel_test |
-| Pill | `SipButon` + `SipButonTuru` (`dokunma.dart`) | VAR – yeniden giydir | Hap; 40/48/56; ink, butter, white, ghost, glass, coral; pasif hâl açık zeminde | ui_ara_tahsilat_test, ui_isletme_test, ui_senkron_tazeligi_test, ui_temel_test |
-| Round | `SipIkonButon` (`dokunma.dart`) | VAR – yeniden giydir | 44 px, soft gölge, rozet, türler | ui_dilim4_test |
-| Chip | `SipCip` (`customers/customer_widgets.dart`), `SiparisAracCipi` | VAR – yeniden giydir | Tema katmanına taşınır; sayaç ve ton | — |
-| Toggle | `SipKnob` (`form_kontroller.dart`) | VAR – yeniden giydir | 52×32; açık: ink ray, butter topuz | ui_arayan_ayari_test |
-| FToggle | `SipToggle` (`form_kontroller.dart`) | VAR – yeniden giydir | 64 px satır, ikon, işlev anlatan alt başlık | — |
-| Avatar | `SipAvatar` (`rozetler.dart`) | VAR – yeniden giydir | **Müşteride kullanılmaz** (tercih); yalnız işletme/kurye baş harfi | ui_cagri_test, ui_musteri_test, ui_temel_test |
-| Badge / STATUS | `SipPil`, `SipDurumPili` (`rozetler.dart`) | VAR – yeniden giydir | 28 px, ikonlu; "Teslim edildi"; Açık = butter | ui_siparis_test, ui_temel_test |
-| SectionHead | `SipBolumBaslik` (`yerlesim.dart`) | VAR – yeniden giydir | 17/700 + sağda "eylem ›" | — |
-| Empty | `SipBosDurum` (`states.dart`) | VAR – yeniden giydir | 64 px tonlu ikon kutusu, r22 | ui_temel_test |
-| Input / Field | `SipInput` (`form.dart`); sesli giriş `customers/sesli_giris.dart` | FARKLI – davranış değişir | 56 px r20, odakta ink halka; her alanda temizle + mikrofon (`speech_to_text`) | giris_hatirla_ve_parola_test, ui_dilim1_test, ui_isletme_tahsilat_mesaj_test, ui_olcu_test, ui_musteri_sesli_test |
-| Search | `SipArama` (`form.dart`) | FARKLI – davranış değişir | 56 px r20 + mikrofon | ui_olcu_test |
-| Amount | yok | YOK – yeni özellik | Büyük ₺ alanı (48/800); giriş kuralı kodda kalır (tam lira / kuruş ekrana göre) | ilgili sheet testleri |
-| SlideConfirm | yok | YOK – yeni özellik | %80 eşik; Enter/Space ve erişilebilirlik eylemiyle de onay; pasifken eksik olanı söyler | — |
+| ✅ Icon (Lucide 1.73) | `SipIcons`, `SipIcon` (`theme/icons.dart`, 54 elle kopyalanmış yol) | VAR – yeniden giydir | Eksik ikonlar Lucide 1.73 SVG yolundan eklenir (Moped, PhoneLog, ReceiptTurkishLira, ShieldUser, HandCoins, Route, CalendarClock, Headset, Store, CloudOff, Mic, ChevronsRight …) | icon_paint_test, guncelleme_banti_test, ui_temel_test |
+| ✅ Pill | `SipButon` + `SipButonTuru` (`dokunma.dart`) | VAR – yeniden giydir | Hap; 40/48/56; ink, butter, white, ghost, glass, coral; pasif hâl açık zeminde | ui_ara_tahsilat_test, ui_isletme_test, ui_senkron_tazeligi_test, ui_temel_test |
+| ✅ Round | `SipIkonButon` (`dokunma.dart`) | VAR – yeniden giydir | 44 px, soft gölge, rozet, türler | ui_dilim4_test |
+| ✅ Chip | `SipCip` (`customers/customer_widgets.dart`), `SiparisAracCipi` | VAR – yeniden giydir | Tema katmanına taşınır; sayaç ve ton | — |
+| ✅ Toggle | `SipKnob` (`form_kontroller.dart`) | VAR – yeniden giydir | 52×32; açık: ink ray, butter topuz | ui_arayan_ayari_test |
+| ✅ FToggle | `SipToggle` (`form_kontroller.dart`) | VAR – yeniden giydir | 64 px satır, ikon, işlev anlatan alt başlık | — |
+| ✅ Avatar | `SipAvatar` (`rozetler.dart`) | VAR – yeniden giydir | **Müşteride kullanılmaz** (tercih); yalnız işletme/kurye baş harfi | ui_cagri_test, ui_musteri_test, ui_temel_test |
+| ✅ Badge / STATUS | `SipPil`, `SipDurumPili` (`rozetler.dart`) | VAR – yeniden giydir | 28 px, ikonlu; "Teslim edildi"; Açık = butter | ui_siparis_test, ui_temel_test |
+| ✅ SectionHead | `SipBolumBaslik` (`yerlesim.dart`) | VAR – yeniden giydir | 17/700 + sağda "eylem ›" | — |
+| ✅ Empty | `SipBosDurum` (`states.dart`) | VAR – yeniden giydir | 64 px tonlu ikon kutusu, r22 | ui_temel_test |
+| ✅ Input / Field | `SipInput` (`form.dart`); sesli giriş `customers/sesli_giris.dart` | FARKLI – davranış değişir | 56 px r20, odakta ink halka; her alanda temizle + mikrofon (`speech_to_text`) | giris_hatirla_ve_parola_test, ui_dilim1_test, ui_isletme_tahsilat_mesaj_test, ui_olcu_test, ui_musteri_sesli_test |
+| ✅ Search | `SipArama` (`form.dart`) | FARKLI – davranış değişir | 56 px r20 + mikrofon | ui_olcu_test |
+| ✅ Amount | yok | YOK – yeni özellik | Büyük ₺ alanı (48/800); giriş kuralı kodda kalır (tam lira / kuruş ekrana göre) | ilgili sheet testleri |
+| ✅ SlideConfirm | yok | YOK – yeni özellik | %80 eşik; Enter/Space ve erişilebilirlik eylemiyle de onay; pasifken eksik olanı söyler | — |
 | ~~Num~~ | — | TAŞINMAZ (F.3) | Sayı kayması süs animasyonudur | — |
-| Sheet | `sipSheet`, `_SheetUst` (`overlays.dart`) | FARKLI – davranış değişir | r32; alt başlık; sabit footer; tutamaç/başlıktan sürükleyip 110 px'te kapanma; kayınca üst ve alt ayraç; durum çubuğunun altına taşmaz | ui_sessiz_saatler_test, ui_siparis_test + bütün sheet testleri |
-| FGroup | `SipKart` (`yerlesim.dart`) | VAR – yeniden giydir | r22, ayraçlı satırlar, başlık ve not | — |
-| FRow | `SipFormEtiket` + `SipInput` | FARKLI – davranış değişir | Etiket satırın içinde; hata etiketin yerine geçer; önek; sondaki düğme | ui_temel_test |
-| Picks | yok | YOK – yeni özellik | Önceki girişlerden küçük öneri çipleri | — |
-| Title | `SipUst` (`states.dart`) | FARKLI – davranış değişir | 30/800 sekme başlığı + üst satır + sağ eylemler + menü düğmesi | ui_dilim3_test, ui_rol_kapisi_test, ui_temel_test |
-| Page | `SipUst(onGeri)` + `home_shell_gezinme.dart` `_git` | FARKLI – davranış değişir | Ortalı 17/700 başlık, geri, sağ eylem, **her sayfada menü düğmesi**; mesh zemin | aynı |
-| Toast | `SipToast.goster` (`overlays.dart`) | FARKLI – davranış değişir | İkon ve hata tonu; sheet açıkken üstte; 2400 ms | ui_dilim1_test, ui_dilim2_test, ui_dilim3_test, ui_kapanis_ucluk_test |
-| Bento kutusu | `shell/ana_bento.dart` `_Kutu` | FARKLI – davranış değişir | Ortak `SipBento` bileşeni (siyah / beyaz kutu, ikon + etiket + değer + alt satır) | ui_kabuk_ana_test |
-| Uyarı kapsülü (Bands) | `SipCevrimdisiBant`, `GuncellemeBanti` | FARKLI – davranış değişir | Tek ortak kapsül atomu | ui_temel_test, guncelleme_banti_test |
+| ✅ Sheet | `sipSheet`, `_SheetUst` (`overlays.dart`) | FARKLI – davranış değişir | r32; alt başlık; sabit footer; tutamaç/başlıktan sürükleyip 110 px'te kapanma; kayınca üst ve alt ayraç; durum çubuğunun altına taşmaz | ui_sessiz_saatler_test, ui_siparis_test + bütün sheet testleri |
+| ✅ FGroup | `SipKart` (`yerlesim.dart`) | VAR – yeniden giydir | r22, ayraçlı satırlar, başlık ve not | — |
+| ✅ FRow | `SipFormEtiket` + `SipInput` | FARKLI – davranış değişir | Etiket satırın içinde; hata etiketin yerine geçer; önek; sondaki düğme | ui_temel_test |
+| ✅ Picks | yok | YOK – yeni özellik | Önceki girişlerden küçük öneri çipleri | — |
+| ✅ Title | `SipUst` (`states.dart`) | FARKLI – davranış değişir | 30/800 sekme başlığı + üst satır + sağ eylemler + menü düğmesi | ui_dilim3_test, ui_rol_kapisi_test, ui_temel_test |
+| ✅ Page | `SipUst(onGeri)` + `home_shell_gezinme.dart` `_git` | FARKLI – davranış değişir | Ortalı 17/700 başlık, geri, sağ eylem, **her sayfada menü düğmesi**; mesh zemin | aynı |
+| ✅ Toast | `SipToast.goster` (`overlays.dart`) | FARKLI – davranış değişir | İkon ve hata tonu; sheet açıkken üstte; 2400 ms | ui_dilim1_test, ui_dilim2_test, ui_dilim3_test, ui_kapanis_ucluk_test |
+| ✅ Bento kutusu | `shell/ana_bento.dart` `_Kutu` | FARKLI – davranış değişir | Ortak `SipBento` bileşeni (siyah / beyaz kutu, ikon + etiket + değer + alt satır) | ui_kabuk_ana_test |
+| ✅ Uyarı kapsülü (Bands) | `SipCevrimdisiBant`, `GuncellemeBanti` | FARKLI – davranış değişir | Tek ortak kapsül atomu | ui_temel_test, guncelleme_banti_test |
 
 ---
 
@@ -548,6 +548,7 @@ Uygulanan her karar dilim kapanışında DECISIONS.md'nin sonuna tek satır olar
 49. Kurye kendi kasasını devredemez; Kasam'da kaydırma yerine "Gün sonunda devret" bilgisi. → kod
 50. Bildirim kutusunda Temizle ve kaydırarak silme korunur. → kod
 51. Müşteri detayındaki sipariş listesi tüm geçmişi gösterir (`gecmisTeslimatlariGorme` kapısıyla). → kod
+52. Telefon ve sayı alanlarında mikrofon yok (prototipte var): sesle rakam dikte etmek yanlış numara üretir ve arayan tanımayı kör eder (müşteri formunun bilinçli kuralı, testle kilitli). → kod
 
 ---
 

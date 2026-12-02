@@ -43,20 +43,20 @@ Widget _sar(Widget child) => MaterialApp(
     );
 
 void main() {
-  group('SipInput ölçüleri (CSS .s-input / .kd-input)', () {
-    testWidgets('varsayılan 46 px: dolgu 14 + satır 18 + dolgu 14', (tester) async {
+  group('SipInput ölçüleri (prototip Input: h-14)', () {
+    testWidgets('varsayılan 56 px: dolgu 19 + satır 18 + dolgu 19', (tester) async {
       await tester.pumpWidget(_sar(SipInput(ipucu: 'Ad soyad')));
       final (kutu, metin) = _kutular(tester);
 
-      // CSS `.s-input { height: 46px }` — `box-sizing: border-box`, 1.5 px kenarlık dâhil.
-      expect(kutu.height, moreOrLessEquals(46, epsilon: 0.5));
+      // Prototip `Input`: `h-14` = 56 px.
+      expect(kutu.height, moreOrLessEquals(56, epsilon: 0.5));
 
       // 15 px punto × 1.2 çarpan = 18,0 px satır. Çarpan açıkça verildiği için font önemsiz.
       expect(metin.height, moreOrLessEquals(18, epsilon: 0.5));
 
-      // (46 − 18) / 2 = 14,0 → ÜSTTE ve ALTTA eşit boşluk. Hatalı kodda 0 / 26,5 idi.
-      expect(metin.top - kutu.top, moreOrLessEquals(14, epsilon: 0.5));
-      expect(kutu.bottom - metin.bottom, moreOrLessEquals(14, epsilon: 0.5));
+      // (56 − 18) / 2 = 19,0 → ÜSTTE ve ALTTA eşit boşluk. Dolgu hesabı bozulursa ölü boşluk kalır.
+      expect(metin.top - kutu.top, moreOrLessEquals(19, epsilon: 0.5));
+      expect(kutu.bottom - metin.bottom, moreOrLessEquals(19, epsilon: 0.5));
 
       // Ölü boşluğun asıl bekçisi: düzeltme öncesi ~13 px sapıyordu.
       expect(metin.center.dy, moreOrLessEquals(kutu.center.dy, epsilon: 0.5));
@@ -93,47 +93,48 @@ void main() {
 
       expect(tester.getRect(find.byType(SipInput)).height,
           moreOrLessEquals(bos, epsilon: 0.01));
-      expect(bos, moreOrLessEquals(46, epsilon: 0.5));
+      expect(bos, moreOrLessEquals(56, epsilon: 0.5));
     });
 
-    testWidgets('çok satırlı (.s-textarea): dikey dolgu 11, yükseklik satırdan gelir',
+    testWidgets('çok satırlı: dikey dolgu 14, yükseklik satırdan gelir',
         (tester) async {
       await tester.pumpWidget(_sar(SipInput(ipucu: 'Not', satirlar: 3)));
       final (kutu, metin) = _kutular(tester);
 
       // CSS `.s-textarea { padding: 11px 14px }` — line-height verilmez, yükseklik satır
       // sayısından gelir. Fontun doğal metriğine dokunulmadığı için yalnız DOLGU ölçülür.
-      expect(metin.top - kutu.top, moreOrLessEquals(11, epsilon: 0.5));
-      expect(kutu.bottom - metin.bottom, moreOrLessEquals(11, epsilon: 0.5));
-      expect(kutu.height - metin.height, moreOrLessEquals(22, epsilon: 0.5));
+      expect(metin.top - kutu.top, moreOrLessEquals(14, epsilon: 0.5));
+      expect(kutu.bottom - metin.bottom, moreOrLessEquals(14, epsilon: 0.5));
+      expect(kutu.height - metin.height, moreOrLessEquals(28, epsilon: 0.5));
 
       // Üç satır tek satırlı girdiden yüksek olmak zorunda.
-      expect(kutu.height, greaterThan(46));
+      expect(kutu.height, greaterThan(56));
     });
   });
 
-  group('SipArama ölçüleri (CSS .arama)', () {
-    testWidgets('46 px yüksek, 14,5 px punto', (tester) async {
+  group('SipArama ölçüleri (prototip Search)', () {
+    testWidgets('56 px yüksek, 15 px punto', (tester) async {
       await tester.pumpWidget(_sar(SipArama(controller: TextEditingController())));
 
-      // CSS `.arama { height: 46px }`.
+      // Prototip `Search` bir `Input`tur: aynı 56 px kutu.
       expect(tester.getRect(find.byType(SipArama)).height,
-          moreOrLessEquals(46, epsilon: 0.5));
+          moreOrLessEquals(56, epsilon: 0.5));
 
-      // CSS `.arama input { font-size: 14.5px }` — `.s-input`in 15 px'i DEĞİL.
+      // Prototip `Input`: 15 px.
       expect(
         tester.widget<EditableText>(find.byType(EditableText)).style.fontSize,
-        14.5,
+        15,
       );
     });
   });
 
   group('Dokunma ölçekleri (CSS :active transform)', () {
-    test('varsayılan basılı ölçek .btn ile aynı: .98', () {
+    test('varsayılan basılı ölçek geniş satırın ölçeği: .985', () {
       // CSS `.btn:active { transform: scale(.98) }` — en yaygın değer, bu yüzden varsayılan.
       // Farklı olanlar (`.pos-tile` .97, `.pos-stepper button` .95, `.altnav-fab` .94) kendi
       // ölçeğini çağrı yerinden verir.
-      expect(const SipDokun(child: SizedBox()).basiliOlcek, 0.98);
+      // Prototip `.press-sm` (.985); hap/yuvarlak düğmeler kendi .95'ini verir.
+      expect(const SipDokun(child: SizedBox()).basiliOlcek, 0.985);
     });
   });
 }

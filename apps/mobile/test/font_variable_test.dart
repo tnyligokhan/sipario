@@ -1,7 +1,7 @@
 // Değişken (variable) font ağırlıklarının GERÇEKTEN uygulandığını doğrular.
 //
-// Neden ayrı bir test: Sora ve Hanken Grotesk tek dosyada tüm ağırlıkları taşıyan değişken
-// fontlardır. `fontWeight` tek başına verilirse Flutter bunu bir DOSYA seçimi olarak yorumlar;
+// Neden ayrı bir test: Plus Jakarta Sans tek dosyada tüm ağırlıkları taşıyan değişken
+// bir fonttur. `fontWeight` tek başına verilirse Flutter bunu bir DOSYA seçimi olarak yorumlar;
 // aile için tek dosya kayıtlı olduğundan hepsi aynı ağırlıkta çizilir ve tipografi tamamen
 // düzleşir. Ağırlığın gerçekten değişmesi `fontVariations: [FontVariation('wght', N)]`
 // eksenine bağlıdır.
@@ -41,8 +41,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    await _fontYukle(sipFontDisplay, 'assets/fonts/Sora.ttf');
-    await _fontYukle(sipFontBody, 'assets/fonts/HankenGrotesk.ttf');
+    await _fontYukle(sipFontAile, 'assets/fonts/PlusJakartaSans.ttf');
   });
 
   TextStyle stil(String aile, int agirlik, {bool eksen = true}) => TextStyle(
@@ -54,7 +53,7 @@ void main() {
       );
 
   group('Değişken font ekseni', () {
-    test('Sora: wght ekseni harf genişliğini gerçekten değiştiriyor', () {
+    test('Plus Jakarta Sans: wght ekseni rakamlı metinde genişliği değiştiriyor', () {
       const ornek = 'ÖRNEK 1.234,50 ₺';
       final ince = _genislik(ornek, stil(sipFontDisplay, 400));
       final kalin = _genislik(ornek, stil(sipFontDisplay, 800));
@@ -67,7 +66,7 @@ void main() {
       );
     });
 
-    test('Hanken Grotesk: wght ekseni harf genişliğini gerçekten değiştiriyor', () {
+    test('Plus Jakarta Sans: wght ekseni gövde metninde genişliği değiştiriyor', () {
       const ornek = 'Müşteri defteri';
       final ince = _genislik(ornek, stil(sipFontBody, 400));
       final kalin = _genislik(ornek, stil(sipFontBody, 800));
@@ -124,13 +123,18 @@ void main() {
       expect(dar, closeTo(genis, 0.01));
     });
 
-    test('rakam stilleri Sora, gövde stilleri Hanken — ölçülebilir fark', () {
-      const ornek = '1234567890';
-      final sora = _genislik(ornek, SipText.tutar22);
-      final hanken =
-          _genislik(ornek, SipText.govde.copyWith(fontSize: 22, fontWeight: FontWeight.w800));
-      // İki aile aynı metni aynı puntoda farklı genişlikte çizer; eşitse biri yüklenmemiştir.
-      expect(sora, isNot(closeTo(hanken, 0.5)));
+    test('tek aile: başlık, rakam ve gövde stilleri Plus Jakarta Sans', () {
+      // Yeni arayüz tek aile kullanır (docs/tasarim/sipario-v2.html). Rakam stili yine
+      // TABULAR'dır, gövde stili değildir; fark aile değil rakam biçimidir.
+      expect(SipText.tutar22.fontFamily, sipFontAile);
+      expect(SipText.govde.fontFamily, sipFontAile);
+      expect(SipText.sekmeBaslik.fontFamily, sipFontAile);
+    });
+
+    test('₺ işareti fontun kendi glifiyle çizilir (yedek fonta düşmez)', () {
+      // Test motorunun yedek fontunda her glif 1 em karedir; gerçek fontta ₺ daha dardır.
+      final tl = _genislik('₺', SipText.tutar22.copyWith(fontSize: 40));
+      expect(tl, lessThan(40), reason: '₺ yedek fonttan geliyor, Plus Jakarta Sans taşımıyor');
     });
   });
 

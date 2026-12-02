@@ -21,21 +21,23 @@ Widget _sar(Widget child, {bool koyu = false}) => MaterialApp(
 
 void main() {
   group('Jetonlar', () {
-    test('açık tema tasarımın :root değerleridir', () {
+    test('açık tema prototipin :root değerleridir', () {
       const t = SipTokens.acik;
-      expect(t.bg, const Color(0xFFF4F3F7));
-      expect(t.surface, const Color(0xFFFFFFFF));
-      expect(t.accent, const Color(0xFF5A45F0)); // elektrik moru
-      expect(t.hero, const Color(0xFF17141F));
+      expect(t.bg, const Color(0xFFF6F3ED)); // paper
+      expect(t.surface, const Color(0xFFFFFFFF)); // card
+      expect(t.ink, const Color(0xFF181715)); // ink
+      expect(t.accent, t.ink); // en güçlü vurgu açık temada mürekkep
+      expect(t.butter, const Color(0xFFF7D56E)); // tereyağı sarısı
+      expect(t.hero, const Color(0xFF181715));
       expect(t.koyu, isFalse);
     });
 
     test('koyu tema kendi paletidir — açık temanın kopyası DEĞİL', () {
       const a = SipTokens.acik;
       const k = SipTokens.koyuTema;
-      expect(k.bg, const Color(0xFF161519));
-      expect(k.surface, const Color(0xFF212026));
-      expect(k.ink, const Color(0xFFDEDDE2));
+      expect(k.bg, const Color(0xFF161513));
+      expect(k.surface, const Color(0xFF22201D));
+      expect(k.ink, const Color(0xFFE4E1DC));
       // Karar 2026-08-19: vurgu ve durum renkleri koyuda AÇILIR (M3 "tone 80" mantığı).
       // Eskiden dördü de açık temayla aynıydı; doymuş mor koyu zeminde hem okunmuyor
       // hem optik titreşim üretiyordu.
@@ -72,7 +74,7 @@ void main() {
         expect(m, lessThanOrEqualTo(15.0)); // saf beyaz hale yapar — 16,45'ten indirildi
       });
 
-      test('nötr yüzeylerde mor sis yok — kroma vurgunun çok altında', () {
+      test('nötr yüzeylerde renk sisi yok — kroma vurgunun çok altında', () {
         // Doygunluk vekili: en yüksek ve en düşük kanal arası fark.
         int doygunluk(Color c) {
           final r = (c.r * 255).round(), g = (c.g * 255).round(), b = (c.b * 255).round();
@@ -82,10 +84,10 @@ void main() {
 
         for (final n in [k.bg, k.surface, k.surface2, k.ink, k.ink2, k.muted]) {
           expect(doygunluk(n), lessThanOrEqualTo(10),
-              reason: 'nötr yüzey mor tentini geri almış');
+              reason: 'nötr yüzey renk tenti almış');
         }
         expect(doygunluk(k.accent), greaterThanOrEqualTo(40),
-            reason: 'vurgu mor kimliğini kaybetmiş');
+            reason: 'vurgu (tereyağı sarısı) kimliğini kaybetmiş');
       });
     });
 
@@ -108,7 +110,7 @@ void main() {
         }), koyu: true),
       );
       expect(okunan.koyu, isTrue);
-      expect(okunan.bg, const Color(0xFF161519));
+      expect(okunan.bg, const Color(0xFF161513));
     });
 
     testWidgets('tema uzantısı kayıtlı değilse açık temaya düşer (çıplak MaterialApp)',
@@ -127,7 +129,7 @@ void main() {
   });
 
   group('Tipografi', () {
-    test('başlık/rakam stilleri Sora, gövde stilleri Hanken Grotesk kullanır', () {
+    test('başlık, rakam ve gövde stilleri tek aileyi (Plus Jakarta Sans) kullanır', () {
       expect(SipText.bentoDeger.fontFamily, sipFontDisplay);
       expect(SipText.ustBaslik.fontFamily, sipFontDisplay);
       expect(SipText.tutar22.fontFamily, sipFontDisplay);
@@ -167,8 +169,8 @@ void main() {
     test('CSS em cinsinden letter-spacing piksele çevrilmiştir', () {
       // .bento-v: font-size 40, letter-spacing -.03em → -1.2px
       expect(SipText.bentoDeger.letterSpacing, closeTo(-1.2, 0.001));
-      // .cek-sec: font-size 10, letter-spacing .14em → 1.4px
-      expect(SipText.cekmeceBolum.letterSpacing, closeTo(1.4, 0.001));
+      // Çekmece grup başlığı: font-size 11, letter-spacing .12em → 1.32px
+      expect(SipText.cekmeceBolum.letterSpacing, closeTo(1.32, 0.001));
     });
   });
 
@@ -300,7 +302,7 @@ void main() {
           SipDurumPili(durum: 'open'),
         ],
       )));
-      expect(find.text('Teslim'), findsOneWidget);
+      expect(find.text('Teslim edildi'), findsOneWidget); // prototip STATUS etiketi
       expect(find.text('İptal'), findsOneWidget);
       expect(find.text('Açık'), findsOneWidget);
     });
@@ -328,10 +330,10 @@ void main() {
       expect(sayac, 1);
     });
 
-    testWidgets('form etiketi TÜRKÇE kurallarına göre büyütülür', (tester) async {
+    testWidgets('form etiketi metni olduğu gibi yazar (prototip: normal harf)', (tester) async {
       await tester.pumpWidget(_sar(const SipFormEtiket('Müşteri adı')));
-      // Dart'ın toUpperCase()'i "MÜŞTERI ADI" verirdi — noktalı İ Türkçede zorunlu.
-      expect(find.text('MÜŞTERİ ADI'), findsOneWidget);
+      // Yeni arayüzde etiketler BÜYÜK HARFE çevrilmez (prototip `Input` etiketi 12.5/600).
+      expect(find.text('Müşteri adı'), findsOneWidget);
     });
 
     test('Türkçe büyük/küçük harf dönüşümü noktalı-noktasız i ayrımını korur', () {
@@ -369,10 +371,11 @@ void main() {
       expect(basildi, isTrue);
     });
 
-    testWidgets('üst başlık: geri oku varken menü çizilmez', (tester) async {
+    testWidgets('üst başlık: geri ve menü birlikte çizilir (prototip Page)', (tester) async {
+      // Prototipte her sayfa başlığında menü düğmesi var: hızlı geçiş için.
       await tester.pumpWidget(_sar(SipUst(baslik: 'Ürünler', onGeri: () {}, onMenu: () {})));
       expect(find.bySemanticsLabel('Geri'), findsOneWidget);
-      expect(find.bySemanticsLabel('Menü'), findsNothing);
+      expect(find.bySemanticsLabel('Menü'), findsOneWidget);
       expect(find.text('Ürünler'), findsOneWidget);
     });
 

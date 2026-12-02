@@ -1,13 +1,12 @@
-// SESLİ GİRİŞ — müşteri formundaki mikrofonun MOTOR tarafı (2026-07-27 bayi isteği:
+// SESLİ GİRİŞ — yazı alanlarındaki mikrofonun MOTOR tarafı (2026-07-27 bayi isteği:
 // "inputların yanında mikrofon işareti olabilir").
 //
-// `customer_form_ops.dart`tan AYRILDI (2026-07-31): dikte birikimi ve otomatik devam kurallarıyla
-// büyüyünce o dosya 500 satır sınırını aşıyordu. Yazma/kalıcılık orada kalır, ses burada; ekran
-// ikisini de import eder.
+// TEMA KATMANINA TAŞINDI (2026-12-03, yeni arayüz): prototipte her yazı alanının içinde
+// mikrofon var, bu yüzden motor artık `SipInput`'un kendisi tarafından kullanılıyor
+// (screens/customers/ altından buraya alındı). Motor eklentiye yalnız ilk dokunuşta uzanır;
+// alanı çizmek eklentiye dokunmaz, widget testleri eklentisiz koşar.
 //
-// Esnafın klavye toleransı düşük; ad ve adres yazmak siparişin en yavaş adımı. Mikrofon
-// alanların YANINDA durur (SipInput'un içine gömülmez — o widget tema katmanının ve trailing
-// yuvası yok).
+// Esnafın klavye toleransı düşük; ad ve adres yazmak siparişin en yavaş adımı.
 //
 // KURALLAR:
 //  • Dil DAİMA Türkçe. Cihaz dilinde bırakmak yanlış tanıma demektir; cihazda Türkçe yoksa

@@ -1,10 +1,7 @@
-// Sipario paylaşılan KATMANLAR — alt sayfa (sheet), onay diyaloğu, toast.
-// Kaynak: tasarım s-bilesenler.jsx (`Sheet`, `Onay`) + Sipario.html `.sheet-*`,
-// `.dia-*`, `.toast`.
+// Sipario paylaşılan KATMANLAR — alt pencere (sheet), onay diyaloğu, toast.
+// Kaynak: docs/tasarim/sipario-v2.html → `Sheet`, toast (`App` içindeki `flash`).
 //
-// Material'ın hazır `showModalBottomSheet`/`AlertDialog`/`SnackBar`ı KULLANILMIYOR: tasarımın
-// köşe/perde/animasyon değerleri farklı ve SnackBar alt navigasyonu itiyor. Tasarımdaki toast
-// alt navigasyonun ÜSTÜNDE yüzen bir haptır.
+// Material'ın hazır `SnackBar`ı KULLANILMIYOR: alt çubuğu iter ve hap biçimini tutturamaz.
 
 import 'package:flutter/material.dart';
 
@@ -14,110 +11,265 @@ import '../typography.dart';
 import 'atoms.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════
-// Sheet — CSS `.sheet-scrim` / `.sheet`
+// Sheet — prototip `Sheet`
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 
-/// Alttan açılan sayfa. [tam] true ise ekranın %92'sini kaplar (CSS `.sheet.tam`),
-/// aksi hâlde içeriğe göre büyür ve %88'de durur.
+/// Sürükleyip kapatma eşiği (prototip: tutamaç 110 px aşağı inince kapanır).
+const double kSheetKapatmaEsigi = 110;
+
+/// Alttan açılan pencere.
+///
+/// * [baslik] ve [alt] (açıklama satırı) üst bölümdedir; tutamaçtan ya da başlıktan aşağı
+///   sürükleyince 110 px'te kapanır. Gövdeden sürüklemek kapatmaz, gövdeyi kaydırır.
+/// * İçerik kayınca başlığın altında, kaydırılacak içerik kaldıkça [altBolum]ün üstünde ince ayraç
+///   belirir.
+/// * [tam] true ise ekranı (durum çubuğu altı 10 px hariç) doldurur; değilse içeriğe göre büyür.
+///   Pencere hiçbir zaman durum çubuğunun altına taşmaz.
 ///
 /// Dönüş değeri [Navigator.pop] ile verilen değerdir — `await sipSheet<int>(...)`.
-///
-/// [perde] arkadaki ekranı örten renk. Arkasındakine BAKILAN sayfalarda (haritadaki durak
-/// özeti) saydam verilir; dışarı dokunmak yine sayfayı kapatır.
 Future<T?> sipSheet<T>(
   BuildContext context, {
   String? baslik,
+  String? alt,
   required WidgetBuilder govde,
+  WidgetBuilder? altBolum,
   bool tam = false,
   bool disariTiklaKapat = true,
   Color perde = SipTokens.scrim,
 }) {
-  final t = context.sip;
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
     isDismissible: disariTiklaKapat,
-    enableDrag: disariTiklaKapat,
+    // Sürükleme penceremizin kendi üst bölümünde (eşik 110 px); Material'ınki kapalı.
+    enableDrag: false,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: perde,
     builder: (ctx) => Padding(
-      // Klavye açıldığında sheet yukarı taşınır (tasarımdaki form sheet'leri metin alanı taşır).
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(ctx).height * (tam ? 0.92 : 0.88),
-        ),
-        child: Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: t.surface,
-            borderRadius: SipRadius.sheetUst,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (baslik != null) _SheetUst(baslik: baslik),
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    SipSpace.govde,
-                    SipSpace.md,
-                    SipSpace.govde,
-                    SipSpace.x5 + MediaQuery.paddingOf(ctx).bottom,
-                  ),
-                  child: Builder(builder: govde),
-                ),
-              ),
-            ],
-          ),
-        ),
+      child: _SheetCercevesi(
+        baslik: baslik,
+        alt: alt,
+        govde: govde,
+        altBolum: altBolum,
+        tam: tam,
+        surukle: disariTiklaKapat,
       ),
     ),
   );
 }
 
-/// CSS `.sheet-ust` — tutamaç + başlık + kapat düğmesi.
-class _SheetUst extends StatelessWidget {
-  const _SheetUst({required this.baslik});
+class _SheetCercevesi extends StatefulWidget {
+  const _SheetCercevesi({
+    required this.baslik,
+    required this.alt,
+    required this.govde,
+    required this.altBolum,
+    required this.tam,
+    required this.surukle,
+  });
+
+  final String? baslik;
+  final String? alt;
+  final WidgetBuilder govde;
+  final WidgetBuilder? altBolum;
+  final bool tam;
+  final bool surukle;
+
+  @override
+  State<_SheetCercevesi> createState() => _SheetCercevesiState();
+}
+
+class _SheetCercevesiState extends State<_SheetCercevesi> {
+  final ScrollController _kaydirma = ScrollController();
+  double _dy = 0;
+  bool _surukleniyor = false;
+  bool _ustAyrac = false;
+  bool _altAyrac = false;
+
+  @override
+  void dispose() {
+    _kaydirma.dispose();
+    super.dispose();
+  }
+
+  bool _olcumIsle(ScrollMetricsNotification n) {
+    _kenarlariGuncelle(n.metrics);
+    return false;
+  }
+
+  bool _kaydirmaIsle(ScrollNotification n) {
+    _kenarlariGuncelle(n.metrics);
+    return false;
+  }
+
+  void _kenarlariGuncelle(ScrollMetrics m) {
+    final ust = m.pixels > 2;
+    final altta = m.maxScrollExtent - m.pixels > 2;
+    if (ust != _ustAyrac || altta != _altAyrac) {
+      setState(() {
+        _ustAyrac = ust;
+        _altAyrac = altta;
+      });
+    }
+  }
+
+  void _surukleBasla(DragStartDetails _) => setState(() => _surukleniyor = true);
+
+  void _surukle(DragUpdateDetails d) =>
+      setState(() => _dy = (_dy + d.delta.dy).clamp(0, double.infinity));
+
+  void _surukleBitir(DragEndDetails d) {
+    final hiz = d.primaryVelocity ?? 0;
+    if (_dy > kSheetKapatmaEsigi || hiz > 900) {
+      Navigator.of(context).maybePop();
+      return;
+    }
+    setState(() {
+      _surukleniyor = false;
+      _dy = 0;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    final mq = MediaQuery.of(context);
+    // useSafeArea üst boşluğu zaten düşüyor; prototip durum çubuğunun altında 10 px daha bırakır.
+    final enCok = mq.size.height - mq.padding.top - 10 - mq.viewInsets.bottom;
+    final altBosluk = mq.padding.bottom;
+
+    final ust = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragStart: widget.surukle ? _surukleBasla : null,
+      onVerticalDragUpdate: widget.surukle ? _surukle : null,
+      onVerticalDragEnd: widget.surukle ? _surukleBitir : null,
+      child: AnimatedContainer(
+        duration: SipHareket.sure(context, const Duration(milliseconds: 200)),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: _ustAyrac ? t.line : Colors.transparent),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 24,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Container(
+                  width: 40,
+                  height: 5,
+                  decoration: BoxDecoration(color: t.line2, borderRadius: SipRadius.brHap),
+                ),
+              ),
+            ),
+            if (widget.baslik != null)
+              _SheetBaslik(baslik: widget.baslik!, alt: widget.alt)
+            else
+              const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+
+    final govde = NotificationListener<ScrollMetricsNotification>(
+      onNotification: _olcumIsle,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _kaydirmaIsle,
+        child: SingleChildScrollView(
+          controller: _kaydirma,
+          physics: const ClampingScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            SipSpace.sheet,
+            4,
+            SipSpace.sheet,
+            widget.altBolum == null ? SipSpace.sheet + altBosluk : SipSpace.sheet,
+          ),
+          child: Builder(builder: widget.govde),
+        ),
+      ),
+    );
+
+    final alt = widget.altBolum == null
+        ? null
+        : AnimatedContainer(
+            duration: SipHareket.sure(context, const Duration(milliseconds: 200)),
+            padding: EdgeInsets.fromLTRB(SipSpace.sheet, 12, SipSpace.sheet, 28 + altBosluk),
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(color: _altAyrac ? t.line : Colors.transparent),
+              ),
+            ),
+            child: Builder(builder: widget.altBolum!),
+          );
+
+    final pencere = Container(
+      width: double.infinity,
+      height: widget.tam ? enCok : null,
+      constraints: BoxConstraints(maxHeight: enCok),
+      decoration: BoxDecoration(
+        color: t.surface,
+        borderRadius: SipRadius.sheetUst,
+        boxShadow: t.koyu ? null : SipGolge.sheet,
+      ),
+      child: Column(
+        mainAxisSize: widget.tam ? MainAxisSize.max : MainAxisSize.min,
+        children: [
+          ust,
+          if (widget.tam) Expanded(child: govde) else Flexible(child: govde),
+          ?alt,
+        ],
+      ),
+    );
+
+    return AnimatedContainer(
+      duration: _surukleniyor
+          ? Duration.zero
+          : SipHareket.sure(context, const Duration(milliseconds: 280)),
+      curve: SipHareket.egri,
+      transform: Matrix4.translationValues(0, _dy, 0),
+      child: pencere,
+    );
+  }
+}
+
+/// Başlık + açıklama + kapat düğmesi (prototip `px-6 pt-3 pb-4`).
+class _SheetBaslik extends StatelessWidget {
+  const _SheetBaslik({required this.baslik, this.alt});
 
   final String baslik;
+  final String? alt;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(SipSpace.govde, 9, SipSpace.govde, 4),
-      child: Column(
+      padding: const EdgeInsets.fromLTRB(SipSpace.sheet, 12, SipSpace.sheet, 16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 36,
-            height: 4,
-            margin: const EdgeInsets.only(bottom: 9),
-            decoration: BoxDecoration(
-              color: t.line2,
-              borderRadius: SipRadius.brHap,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(baslik, style: SipText.sheetBaslik.copyWith(color: t.ink)),
+                if (alt != null) ...[
+                  const SizedBox(height: 4),
+                  Text(alt!, style: SipText.sheetAlt.copyWith(color: t.muted)),
+                ],
+              ],
             ),
           ),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  baslik,
-                  style: SipText.sheetBaslik.copyWith(color: t.ink),
-                ),
-              ),
-              SipIkonButon(
-                ikon: SipIcons.x,
-                cap: 34,
-                ikonBoyut: 20,
-                kalinlik: 2.2,
-                zemin: t.surface2,
-                renk: t.muted,
-                etiket: 'Kapat',
-                onTap: () => Navigator.of(context).maybePop(),
-              ),
-            ],
+          const SizedBox(width: 12),
+          SipIkonButon(
+            ikon: SipIcons.x,
+            cap: 36,
+            tur: SipYuvarlakTur.hayalet,
+            etiket: 'Kapat',
+            onTap: () => Navigator.of(context).maybePop(),
           ),
         ],
       ),
@@ -126,11 +278,11 @@ class _SheetUst extends StatelessWidget {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════
-// Onay diyaloğu — CSS `.dia-scrim` / `.dia`
+// Onay diyaloğu
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 
 /// İki düğmeli onay. `true` döndüyse kullanıcı onayladı.
-/// [tehlike] true ise onay düğmesi danger olur (silme, iptal, çıkış).
+/// [tehlike] true ise onay düğmesi kırmızı olur (silme, iptal, çıkış).
 Future<bool> sipOnay(
   BuildContext context, {
   required String baslik,
@@ -147,28 +299,22 @@ Future<bool> sipOnay(
       padding: const EdgeInsets.all(28),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 330),
+          constraints: const BoxConstraints(maxWidth: 340),
           child: Material(
             color: t.surface,
-            borderRadius: SipRadius.br3,
+            borderRadius: SipRadius.br26,
             child: Padding(
-              padding: const EdgeInsets.all(SipSpace.x4),
+              padding: const EdgeInsets.all(SipSpace.sheet),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    baslik,
-                    style: SipText.diyalogBaslik.copyWith(color: t.ink),
-                  ),
+                  Text(baslik, style: SipText.sheetBaslik.copyWith(color: t.ink)),
                   if (mesaj != null) ...[
-                    const SizedBox(height: 7),
-                    Text(
-                      mesaj,
-                      style: SipText.diyalogMesaj.copyWith(color: t.ink2),
-                    ),
+                    const SizedBox(height: 8),
+                    Text(mesaj, style: SipText.diyalogMesaj.copyWith(color: t.muted)),
                   ],
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 20),
                   Row(
                     children: [
                       Expanded(
@@ -178,13 +324,11 @@ Future<bool> sipOnay(
                           onTap: () => Navigator.of(ctx).pop(false),
                         ),
                       ),
-                      const SizedBox(width: 9),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: SipButon(
                           etiket: onayEtiketi,
-                          tur: tehlike
-                              ? SipButonTuru.tehlike
-                              : SipButonTuru.birincil,
+                          tur: tehlike ? SipButonTuru.tehlike : SipButonTuru.birincil,
                           onTap: () => Navigator.of(ctx).pop(true),
                         ),
                       ),
@@ -202,20 +346,27 @@ Future<bool> sipOnay(
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════
-// Toast — CSS `.toast`
+// Toast — prototip `flash`
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 
-/// Tasarımdaki `ping()` — alt navigasyonun üstünde 2,2 sn duran hap bildirim.
+/// Kısa bildirim hapı: solda yuvarlak ikon, 2,4 sn durur.
 ///
-/// [OverlayEntry] ile çizilir; SnackBar KULLANILMAZ çünkü SnackBar alt navigasyonu iter ve
-/// tasarımın hap biçimini/konumunu tutturamaz. Üst üste çağrılırsa öncekini düşürür.
+/// Konum: alt çubuğun üstünde; alt pencere (sheet) açıkken ekranın ÜSTÜNDE çıkar ki pencere
+/// onu örtmesin (prototip). [hata] true ise beyaz zemin, kırmızı ikon ve ince kırmızı halka.
+/// Üst üste çağrılırsa öncekini düşürür.
 class SipToast {
   SipToast._();
 
   static OverlayEntry? _acik;
   static int _sira = 0;
 
-  static void goster(BuildContext context, String mesaj) {
+  static void goster(
+    BuildContext context,
+    String mesaj, {
+    String? ikon,
+    bool hata = false,
+    bool? ustte,
+  }) {
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return;
 
@@ -224,15 +375,23 @@ class SipToast {
     final benimSiram = ++_sira;
 
     final t = context.sip;
-    final altBosluk = MediaQuery.paddingOf(context).bottom;
+    final mq = MediaQuery.of(context);
+    final yukarida = ustte ?? (ModalRoute.of(context) is PopupRoute);
     final girdi = OverlayEntry(
       builder: (ctx) => Positioned(
         left: 16,
         right: 16,
-        bottom: 96 + altBosluk,
+        top: yukarida ? mq.padding.top + 10 : null,
+        bottom: yukarida ? null : 104 + mq.padding.bottom,
         child: IgnorePointer(
           child: Center(
-            child: _ToastGovde(mesaj: mesaj, zemin: t.toastFill, murekkep: t.toastInk),
+            child: _ToastGovde(
+              mesaj: mesaj,
+              ikon: ikon ?? (hata ? 'TriangleAlert' : 'Check'),
+              hata: hata,
+              t: t,
+              yukarida: yukarida,
+            ),
           ),
         ),
       ),
@@ -240,7 +399,7 @@ class SipToast {
     _acik = girdi;
     overlay.insert(girdi);
 
-    Future.delayed(const Duration(milliseconds: 2200), () {
+    Future.delayed(const Duration(milliseconds: 2400), () {
       if (_sira != benimSiram) return; // araya yeni toast girdi
       girdi.remove();
       if (identical(_acik, girdi)) _acik = null;
@@ -258,24 +417,37 @@ class SipToast {
 class _ToastGovde extends StatefulWidget {
   const _ToastGovde({
     required this.mesaj,
-    required this.zemin,
-    required this.murekkep,
+    required this.ikon,
+    required this.hata,
+    required this.t,
+    required this.yukarida,
   });
 
   final String mesaj;
-  final Color zemin;
-  final Color murekkep;
+  final String ikon;
+  final bool hata;
+  final SipTokens t;
+  final bool yukarida;
 
   @override
   State<_ToastGovde> createState() => _ToastGovdeState();
 }
 
-class _ToastGovdeState extends State<_ToastGovde>
-    with SingleTickerProviderStateMixin {
+class _ToastGovdeState extends State<_ToastGovde> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 220),
-  )..forward();
+    duration: SipHareket.toast,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (SipHareket.azaltilmis(context)) {
+      _c.value = 1;
+    } else if (!_c.isAnimating && _c.value == 0) {
+      _c.forward();
+    }
+  }
 
   @override
   void dispose() {
@@ -285,35 +457,55 @@ class _ToastGovdeState extends State<_ToastGovde>
 
   @override
   Widget build(BuildContext context) {
-    // CSS @keyframes tIn — 8px aşağıdan yukarı + solukluk.
+    final t = widget.t;
+    final zemin = widget.hata ? t.surface : t.toastFill;
+    final murekkep = widget.hata ? t.ink : t.toastInk;
     return FadeTransition(
       opacity: _c,
       child: SlideTransition(
         position: Tween(
-          begin: const Offset(0, 0.35),
+          begin: Offset(0, widget.yukarida ? -0.25 : 0.25),
           end: Offset.zero,
         ).animate(CurvedAnimation(parent: _c, curve: Curves.easeOut)),
         child: Material(
           color: Colors.transparent,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: SipSpace.x4, vertical: SipSpace.xl),
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.fromLTRB(8, 8, 20, 8),
             decoration: BoxDecoration(
-              color: widget.zemin,
-              borderRadius: SipRadius.brHap,
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x80000000),
-                  blurRadius: 30,
-                  offset: Offset(0, 14),
+              color: zemin,
+              borderRadius: SipRadius.br26,
+              border: widget.hata ? Border.all(color: t.danger.withValues(alpha: 0.3)) : null,
+              boxShadow: SipGolge.lift,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: widget.hata ? t.danger : t.butter,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: SipIcon(
+                    widget.ikon,
+                    boyut: 15,
+                    kalinlik: 2.4,
+                    renk: widget.hata ? t.durumInk : t.butterInk,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    widget.mesaj,
+                    style: SipText.toast.copyWith(color: murekkep),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
-            ),
-            child: Text(
-              widget.mesaj,
-              style: SipText.toast.copyWith(color: widget.murekkep),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
         ),

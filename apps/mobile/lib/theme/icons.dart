@@ -9,8 +9,11 @@
 
 import 'package:flutter/material.dart';
 
+import 'lucide.dart';
 import 'svg_path.dart';
 import 'tokens.dart';
+
+export 'lucide.dart';
 
 abstract final class SipIcons {
   static const String phone =
@@ -209,7 +212,7 @@ class SipIcon extends StatelessWidget {
     this.ad, {
     super.key,
     this.boyut = 22,
-    this.kalinlik = 1.8,
+    this.kalinlik = 2,
     this.renk,
   }) : yol = null;
 
@@ -218,7 +221,7 @@ class SipIcon extends StatelessWidget {
     this.yol, {
     super.key,
     this.boyut = 22,
-    this.kalinlik = 1.8,
+    this.kalinlik = 2,
     this.renk,
   }) : ad = '';
 
@@ -239,7 +242,8 @@ class SipIcon extends StatelessWidget {
     // `hepsi[ad]` bakılıyordu, `SipIcons.menu` anahtar olarak bulunamıyordu ve fonksiyon
     // sessizce boş kutu döndürüyordu. Hata testlerden geçti (çökme yok, yol ayrıştırılıyor),
     // yalnız cihazda görüldü. `test/icon_paint_test.dart` artık gerçek piksel sayıyor.
-    final d = yol ?? SipIcons.hepsi[ad] ?? (_pathMi(ad) ? ad : null);
+    // Üçüncü kaynak: prototipin Lucide adları ('PhoneLog'), bkz. lucide.dart.
+    final d = yol ?? SipIcons.hepsi[ad] ?? SipLucide.hepsi[ad] ?? (_pathMi(ad) ? ad : null);
     if (d == null || d.isEmpty) return SizedBox.square(dimension: boyut);
     final c = renk ??
         DefaultTextStyle.of(context).style.color ??

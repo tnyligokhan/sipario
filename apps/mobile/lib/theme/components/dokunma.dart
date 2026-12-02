@@ -1,5 +1,5 @@
 // Sipario paylaşılan atomlar — DOKUNMA YÜZEYİ VE DÜĞMELER.
-// Kaynak CSS: `:active` durumları, `.btn`, `.btn-p`, `.btn-s`, `.btn-d`, `.ust-metin`, `.ust-ikon`.
+// Kaynak: docs/tasarim/sipario-v2.html → `Pill`, `Round`, `.press` (basılı ölçek), `.soft` gölge.
 
 import 'package:flutter/material.dart';
 
@@ -8,11 +8,11 @@ import '../tokens.dart';
 import '../typography.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════
-// Basılabilir yüzey — CSS `:active { background: var(--surface-2) }` davranışı
+// Basılabilir yüzey — dalga YOK; zemin bir ton koyulaşır, istenirse hafifçe küçülür
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 
 /// Tasarımdaki kart/satır dokunma geri bildirimi: Material dalgası DEĞİL, zeminin bir ton
-/// koyulaşması. [InkWell] yerine bu kullanılır — tasarımda hiçbir yerde ripple yok.
+/// koyulaşması (+ isteğe bağlı küçülme). [InkWell] yerine bu kullanılır.
 class SipDokun extends StatefulWidget {
   const SipDokun({
     super.key,
@@ -25,7 +25,8 @@ class SipDokun extends StatefulWidget {
     this.padding,
     this.kenarlik,
     this.olcekle = false,
-    this.basiliOlcek = 0.98,
+    this.basiliOlcek = SipHareket.basmaOlcekGenis,
+    this.golge,
   });
 
   final Widget child;
@@ -42,13 +43,14 @@ class SipDokun extends StatefulWidget {
   final EdgeInsetsGeometry? padding;
   final BoxBorder? kenarlik;
 
-  /// CSS `:active { transform: scale(...) }` olan öğeler için (FAB, stepper, pos-tile).
+  /// Basılıyken küçülür mü (prototip `.press`).
   final bool olcekle;
 
-  /// [olcekle] açıkken basılı ölçek. Tasarımda tek bir değer YOKTUR, öğeye göre değişir:
-  /// `.btn` .98 · `.pos-tile` .97 · `.pos-stepper button` .95 · `.altnav-fab`/`.pos-barkod` .94.
-  /// Varsayılan en yaygın olan `.btn` değeridir; farklı olan çağrı yeri kendi ölçeğini verir.
+  /// [olcekle] açıkken basılı ölçek: hap/yuvarlak düğme .95, geniş kart .985.
   final double basiliOlcek;
+
+  /// Kart gölgesi (ör. [SipGolge.soft]).
+  final List<BoxShadow>? golge;
 
   @override
   State<SipDokun> createState() => _SipDokunState();
@@ -71,12 +73,13 @@ class _SipDokunState extends State<SipDokun> {
         : (widget.zemin ?? Colors.transparent);
 
     Widget govde = AnimatedContainer(
-      duration: const Duration(milliseconds: 90),
+      duration: SipHareket.sure(context, const Duration(milliseconds: 90)),
       padding: widget.padding,
       decoration: BoxDecoration(
         color: zemin,
         borderRadius: widget.radius,
         border: widget.kenarlik,
+        boxShadow: widget.golge,
       ),
       child: widget.child,
     );
@@ -84,7 +87,8 @@ class _SipDokunState extends State<SipDokun> {
     if (widget.olcekle) {
       govde = AnimatedScale(
         scale: _basili && aktif ? widget.basiliOlcek : 1,
-        duration: const Duration(milliseconds: 70),
+        duration: SipHareket.sure(context, SipHareket.basma),
+        curve: const Cubic(0.3, 0.7, 0.4, 1),
         child: govde,
       );
     }
@@ -102,25 +106,46 @@ class _SipDokunState extends State<SipDokun> {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════
-// Düğmeler — CSS `.btn`, `.btn-p`, `.btn-s`, `.btn-d`
+// Düğmeler — prototip `Pill`
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 
 enum SipButonTuru {
-  /// `.btn-p` — accent dolgu.
+  /// `ink` — siyah dolgu, beyaz yazı. Ana eylem.
   birincil,
 
-  /// `.btn-s` — surface-2 dolgu.
+  /// `ghost` — açık zemin, mürekkep yazı.
   ikincil,
 
-  /// `.btn-d` — danger dolgu.
+  /// Kırmızı dolgu — geri alınamaz eylem.
   tehlike,
+
+  /// `butter` — tereyağı dolgu, mürekkep yazı.
+  butter,
+
+  /// `white` — beyaz kart + yumuşak gölge.
+  beyaz,
+
+  /// `glass` — koyu yüzey üstünde yarı saydam beyaz.
+  cam,
+
+  /// `coral` — soluk kırmızı zemin, kırmızı yazı (yıkıcı ama ikincil eylem).
+  mercan,
 }
 
-/// CSS `filter: brightness(k)` karşılığı — RGB kanallarını [k] ile çarpar. Siyaha doğru
-/// `1 - k` oranında karıştırmak kanalları tam olarak [k] ile çarpmaya denktir.
+/// Prototip boyları: `sm` 40, `md` 48, `lg` 56.
+abstract final class SipButonBoy {
+  static const double kucuk = 40;
+  static const double orta = 48;
+  static const double buyuk = 56;
+}
+
+/// CSS `filter: brightness(k)` karşılığı — RGB kanallarını [k] ile çarpar.
 Color _parlaklik(Color c, double k) => Color.lerp(c, const Color(0xFF000000), 1 - k)!;
 
-/// CSS `.btn` — 48 yüksek, r2 köşe, gölgesiz, basılıyken hafif küçülür.
+/// Prototip `Pill` — hap biçim, gölgesiz (beyaz tür hariç), basılıyken küçülür.
+///
+/// PASİF HÂL: düğme açık zeminde durur ve sönük mürekkeple yazılır; prototipte pasif ana
+/// düğmenin etiketi neyin eksik olduğunu söyler ("Ad ve telefon girin"). Bu metni çağıran verir.
 class SipButon extends StatelessWidget {
   const SipButon({
     super.key,
@@ -128,25 +153,30 @@ class SipButon extends StatelessWidget {
     this.onTap,
     this.tur = SipButonTuru.birincil,
     this.ikon,
-    this.yukseklik = 48,
+    this.yukseklik = SipButonBoy.orta,
     this.genisle = true,
     this.yatayPadding,
     this.yukleniyor = false,
+    this.sondakiIkon,
   });
 
   final String etiket;
   final VoidCallback? onTap;
   final SipButonTuru tur;
 
-  /// [SipIcons] anahtarı.
+  /// [SipIcons] anahtarı (metnin solunda).
   final String? ikon;
 
+  /// [SipIcons] anahtarı (metnin sağında; ör. "Tümü ›").
+  final String? sondakiIkon;
+
+  /// [SipButonBoy] değerlerinden biri; yazı boyu buna göre seçilir.
   final double yukseklik;
 
-  /// `true` ise satırı doldurur (CSS `width: 100%`).
+  /// `true` ise satırı doldurur.
   final bool genisle;
 
-  /// `genisle: false` iken yanlardan iç boşluk (CSS `padding: 0 22px`).
+  /// Yanlardan iç boşluk; verilmezse boya göre 16 / 20 / 24.
   final double? yatayPadding;
 
   final bool yukleniyor;
@@ -166,7 +196,19 @@ class SipButon extends StatelessWidget {
           pasif ? t.disabledFill : t.danger,
           pasif ? t.disabledInk : t.durumInk
         ),
+      SipButonTuru.butter => (
+          pasif ? t.disabledFill : t.butter,
+          pasif ? t.disabledInk : t.butterInk
+        ),
+      SipButonTuru.beyaz => (t.surface, pasif ? t.muted : t.ink),
+      SipButonTuru.cam => (const Color(0x1AFFFFFF), SipTokens.onHero),
+      SipButonTuru.mercan => (t.danger.withValues(alpha: 0.10), t.danger),
     };
+
+    final yazi = yukseklik <= SipButonBoy.kucuk
+        ? SipText.butonKucuk
+        : (yukseklik >= SipButonBoy.buyuk ? SipText.butonBuyuk : SipText.buton);
+    final ikonBoyu = yukseklik <= SipButonBoy.kucuk ? 16.0 : 18.0;
 
     final icerik = yukleniyor
         ? SizedBox.square(
@@ -181,35 +223,45 @@ class SipButon extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (ikon != null) ...[
-                SipIcon(ikon!, boyut: 18, kalinlik: 2, renk: murekkep),
-                const SizedBox(width: 7),
+                SipIcon(ikon!, boyut: ikonBoyu, kalinlik: 2, renk: murekkep),
+                const SizedBox(width: 8),
               ],
               Flexible(
                 child: Text(
                   etiket,
-                  style: SipText.buton.copyWith(color: murekkep),
+                  style: yazi.copyWith(color: murekkep),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              if (sondakiIkon != null) ...[
+                const SizedBox(width: 6),
+                SipIcon(sondakiIkon!, boyut: ikonBoyu, kalinlik: 2, renk: murekkep),
+              ],
             ],
           );
 
-    // CSS `.btn-p:active { filter: brightness(.92) }` — bu filtre YALNIZ birincil düğmede var;
-    // `.btn-s` / `.btn-d` basılıyken sadece küçülür, zemini değişmez.
-    final basiliZemin = tur == SipButonTuru.birincil ? _parlaklik(zemin, 0.92) : zemin;
+    final basiliZemin = switch (tur) {
+      SipButonTuru.birincil => t.hero2,
+      SipButonTuru.butter => _parlaklik(zemin, 0.97),
+      _ => zemin,
+    };
+    final yatay = yatayPadding ??
+        (yukseklik <= SipButonBoy.kucuk ? 16 : (yukseklik >= SipButonBoy.buyuk ? 24 : 20));
 
     return SipDokun(
       onTap: pasif ? null : onTap,
       zemin: zemin,
       basiliZemin: basiliZemin,
-      radius: SipRadius.br2,
+      radius: SipRadius.brHap,
       olcekle: true,
+      basiliOlcek: SipHareket.basmaOlcek,
+      golge: tur == SipButonTuru.beyaz && !t.koyu ? SipGolge.soft : null,
       child: SizedBox(
         height: yukseklik,
         width: genisle ? double.infinity : null,
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: genisle ? 0 : (yatayPadding ?? 22)),
+          padding: EdgeInsets.symmetric(horizontal: genisle ? 0 : yatay),
           child: Center(child: icerik),
         ),
       ),
@@ -217,7 +269,7 @@ class SipButon extends StatelessWidget {
   }
 }
 
-/// CSS `.ust-metin` / `.sdx-link` — hap biçimli, yüzey zeminli küçük metin düğmesi.
+/// Küçük metin düğmesi — bölüm başlığındaki "Tümü ›" gibi eylemler ve üst çubuk metinleri.
 class SipMetinButon extends StatelessWidget {
   const SipMetinButon({
     super.key,
@@ -237,11 +289,13 @@ class SipMetinButon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    final c = renk ?? t.accent;
+    final c = renk ?? t.ink;
     return SipDokun(
       onTap: onTap,
       zemin: zemin ?? t.surface,
       radius: SipRadius.brHap,
+      olcekle: true,
+      basiliOlcek: SipHareket.basmaOlcek,
       padding: EdgeInsets.symmetric(
         horizontal: ikon == null ? 13 : 14,
         vertical: ikon == null ? 8 : 9,
@@ -260,54 +314,108 @@ class SipMetinButon extends StatelessWidget {
   }
 }
 
-/// CSS `.ust-ikon` / `.sheet-x` / `.cek-x` — yuvarlak ikon düğmesi.
+/// Prototip `Round` türleri.
+enum SipYuvarlakTur { beyaz, murekkep, butter, hayalet, cam }
+
+/// Prototip `Round` — yuvarlak ikon düğmesi (varsayılan 44 px, beyaz + yumuşak gölge),
+/// isteğe bağlı kırmızı sayı rozeti.
 class SipIkonButon extends StatelessWidget {
   const SipIkonButon({
     super.key,
     required this.ikon,
     this.onTap,
-    this.cap = 38,
-    this.ikonBoyut = 22,
-    this.kalinlik = 2.1,
+    this.cap = 44,
+    this.ikonBoyut,
+    this.kalinlik = 2,
     this.zemin,
     this.renk,
     this.etiket,
+    this.tur = SipYuvarlakTur.beyaz,
+    this.rozet,
   });
 
   final String ikon;
   final VoidCallback? onTap;
   final double cap;
-  final double ikonBoyut;
+
+  /// Verilmezse çapın %42'si (prototip `size * .42`).
+  final double? ikonBoyut;
   final double kalinlik;
+
+  /// Verilirse [tur]un zeminini ezer (eski çağrılar için).
   final Color? zemin;
   final Color? renk;
+  final SipYuvarlakTur tur;
 
-  /// Erişilebilirlik etiketi (CSS `aria-label`).
+  /// Sağ üst köşedeki kırmızı sayı (ör. bekleyen bildirim). Boş/null ise çizilmez.
+  final String? rozet;
+
+  /// Erişilebilirlik etiketi (prototip `aria-label`).
   final String? etiket;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    return Semantics(
-      button: true,
-      label: etiket,
-      child: SipDokun(
-        onTap: onTap,
-        zemin: zemin ?? t.surface,
-        radius: SipRadius.brHap,
-        child: SizedBox.square(
-          dimension: cap,
-          child: Center(
-            child: SipIcon(
-              ikon,
-              boyut: ikonBoyut,
-              kalinlik: kalinlik,
-              renk: renk ?? t.ink,
-            ),
+    final (Color z, Color m) = switch (tur) {
+      SipYuvarlakTur.beyaz => (t.surface, t.ink),
+      SipYuvarlakTur.murekkep => (t.hero, SipTokens.onHero),
+      SipYuvarlakTur.butter => (t.butter, t.butterInk),
+      SipYuvarlakTur.hayalet => (t.surface2, t.ink),
+      SipYuvarlakTur.cam => (const Color(0x1FFFFFFF), SipTokens.onHero),
+    };
+    final golgeli = zemin == null && tur == SipYuvarlakTur.beyaz && !t.koyu;
+    final dugme = SipDokun(
+      onTap: onTap,
+      zemin: zemin ?? z,
+      basiliZemin: zemin ?? z,
+      radius: SipRadius.brHap,
+      olcekle: true,
+      basiliOlcek: SipHareket.basmaOlcek,
+      golge: golgeli ? SipGolge.soft : null,
+      child: SizedBox.square(
+        dimension: cap,
+        child: Center(
+          child: SipIcon(
+            ikon,
+            boyut: ikonBoyut ?? (cap * 0.42).roundToDouble(),
+            kalinlik: kalinlik,
+            renk: renk ?? m,
           ),
         ),
       ),
     );
+    // container: kendi anlam düğümü — sürüklenebilir bir başlığın içinde etiketi yutulmasın.
+    return Semantics(
+      container: true,
+      button: true,
+      label: etiket,
+      child: rozet == null || rozet!.isEmpty
+          ? dugme
+          : Stack(
+              clipBehavior: Clip.none,
+              children: [
+                dugme,
+                Positioned(
+                  top: -2,
+                  right: -2,
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 18),
+                    height: 18,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    decoration: BoxDecoration(
+                      color: t.danger,
+                      borderRadius: SipRadius.brHap,
+                      border: Border.all(color: t.bg, width: 2),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      rozet!,
+                      style: SipText.tutar(10, w: 700).copyWith(color: t.durumInk, height: 1),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+    );
   }
 }
-

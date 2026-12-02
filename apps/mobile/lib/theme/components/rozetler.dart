@@ -12,31 +12,42 @@ import 'bicim.dart';
 // Rozetler
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 
-/// CSS `.pill` — küçük durum pili (Açık / Teslim / İptal).
+/// Prototip `Badge` — 28 px hap, 12/600, isteğe bağlı ikon.
 class SipPil extends StatelessWidget {
   const SipPil({
     super.key,
     required this.etiket,
     required this.renk,
     required this.zemin,
+    this.ikon,
   });
 
   final String etiket;
   final Color renk;
   final Color zemin;
+  final String? ikon;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      height: 28,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(color: zemin, borderRadius: SipRadius.brHap),
-      child: Text(etiket, style: SipText.pil.copyWith(color: renk)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (ikon != null) ...[
+            SipIcon(ikon!, boyut: 13, renk: renk),
+            const SizedBox(width: 4),
+          ],
+          Text(etiket, style: SipText.pil.copyWith(color: renk)),
+        ],
+      ),
     );
   }
 }
 
-/// Sipariş durumu pili — s-veri.jsx `SIP_DURUM` eşlemesi.
-/// `acik` accent · `teslim` ok · `iptal` sönük.
+/// Sipariş durumu pili — prototip `STATUS`: Açık tereyağı · Teslim edildi yeşil · İptal sönük.
 class SipDurumPili extends StatelessWidget {
   const SipDurumPili({super.key, required this.durum});
 
@@ -44,7 +55,7 @@ class SipDurumPili extends StatelessWidget {
   final String durum;
 
   static ({String etiket, bool ok, bool iptal}) _coz(String d) => switch (d) {
-        'delivered' || 'teslim' => (etiket: 'Teslim', ok: true, iptal: false),
+        'delivered' || 'teslim' => (etiket: 'Teslim edildi', ok: true, iptal: false),
         'cancelled' || 'iptal' => (etiket: 'İptal', ok: false, iptal: true),
         _ => (etiket: 'Açık', ok: false, iptal: false),
       };
@@ -53,8 +64,8 @@ class SipDurumPili extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.sip;
     final d = _coz(durum);
-    final renk = d.iptal ? t.muted : (d.ok ? t.ok : t.accent);
-    final zemin = d.iptal ? t.line : (d.ok ? t.okSoft : t.accentSoft);
+    final renk = d.iptal ? t.muted : (d.ok ? t.ok : t.butterInk);
+    final zemin = d.iptal ? t.surface2 : (d.ok ? t.ok.withValues(alpha: 0.12) : t.butter);
     return SipPil(etiket: d.etiket, renk: renk, zemin: zemin);
   }
 }
@@ -98,13 +109,16 @@ class SipBakiyeCipi extends StatelessWidget {
   }
 }
 
-/// CSS `.mrow-av` / `.cagri-av` — baş harf avatarı.
+/// Prototip `Avatar` — daire, adın harflerinden türeyen ton, mürekkep baş harfler.
+///
+/// MÜŞTERİDE KULLANILMAZ (kullanıcı tercihi: müşteri satırında baş harf dairesi yok). İşletme,
+/// kurye ve çalışan gösteriminde kullanılır.
 class SipAvatar extends StatelessWidget {
   const SipAvatar({
     super.key,
     required this.ad,
-    this.cap = 38,
-    this.radius = 12,
+    this.cap = 44,
+    this.radius,
     this.zemin,
     this.renk,
     this.stil,
@@ -112,10 +126,18 @@ class SipAvatar extends StatelessWidget {
 
   final String ad;
   final double cap;
-  final double radius;
+
+  /// Verilmezse daire.
+  final double? radius;
   final Color? zemin;
   final Color? renk;
   final TextStyle? stil;
+
+  /// Prototip `toneOf` — ad harflerinin toplamına göre dört tondan biri.
+  static Color ton(SipTokens t, String ad) {
+    final tonlar = [t.ton, t.ton, t.ton2, t.butter];
+    return tonlar[ad.codeUnits.fold<int>(0, (a, c) => a + c) % tonlar.length];
+  }
 
   /// s-arayuz.jsx `Baş()` — ilk iki sözcüğün baş harfleri.
   static String basHarfler(String ad) {
@@ -133,12 +155,13 @@ class SipAvatar extends StatelessWidget {
       height: cap,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: zemin ?? t.accentSoft,
-        borderRadius: BorderRadius.circular(radius),
+        color: zemin ?? ton(t, ad),
+        borderRadius: BorderRadius.circular(radius ?? cap / 2),
       ),
       child: Text(
         basHarfler(ad),
-        style: (stil ?? SipText.avatar).copyWith(color: renk ?? t.accent),
+        style: (stil ?? SipText.metin((cap * 0.34).roundToDouble(), w: 700))
+            .copyWith(color: renk ?? t.ink),
       ),
     );
   }
@@ -175,14 +198,14 @@ class SipIkonKutu extends StatelessWidget {
       height: cap,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: zemin ?? t.accentSoft,
+        color: zemin ?? t.ton,
         borderRadius: BorderRadius.circular(radius ?? SipRadius.hap),
       ),
       child: SipIcon(
         ikon,
         boyut: ikonBoyut,
         kalinlik: kalinlik,
-        renk: renk ?? t.accent,
+        renk: renk ?? t.ink,
       ),
     );
   }

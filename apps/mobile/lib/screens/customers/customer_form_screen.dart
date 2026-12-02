@@ -23,7 +23,7 @@ import '../../theme/typography.dart';
 import 'customer_form_ops.dart';
 import 'customer_location_picker.dart';
 import 'customer_widgets.dart';
-import 'sesli_giris.dart';
+import '../../theme/components/sesli_giris.dart';
 
 // FORM İKİYE BÖLÜNDÜ (2026-08-17, 500 satır kuralı — 559 satırdı): dikte ve konum yüzeyi
 // ayrı parçada; ikisi de formun ÖZEL durumunu yazdığı için `part`tır.
@@ -257,6 +257,7 @@ class _MusteriFormuState extends State<_MusteriFormu> {
             if (_adHatasi != null) setState(() => _adHatasi = null);
           },
           alan: SipInput(
+            sesli: false, // bu formun mikrofonu alanın yanında (SesliGirisDugmesi)
             controller: _ad,
             ipucu: 'Ör. Ayşe Kaya',
             hata: _adHatasi != null,
@@ -347,6 +348,7 @@ class _MusteriFormuState extends State<_MusteriFormu> {
           // imleç sonda tutulduğu için kutu kendi içinde sona kayar.
           ustHizala: true,
           alan: SipInput(
+            sesli: false, // bu formun mikrofonu alanın yanında (SesliGirisDugmesi)
             controller: _adres,
             satirlar: 3,
             ipucu: 'Mahalle, sokak, no',
@@ -391,6 +393,7 @@ class _MusteriFormuState extends State<_MusteriFormu> {
           // Çok satırlı kutu büyüdükçe mikrofon ortada asılı kalmasın.
           ustHizala: true,
           alan: SipInput(
+            sesli: false, // bu formun mikrofonu alanın yanında (SesliGirisDugmesi)
             controller: _not,
             satirlar: 2,
             ipucu: 'Zil, kapı kodu, özel durum',

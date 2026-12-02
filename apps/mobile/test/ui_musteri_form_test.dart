@@ -172,13 +172,13 @@ void main() {
       await tester.tap(find.text('Telefon ekle (1/3)'));
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsNWidgets(5));
-      expect(find.text(trBuyuk('Telefon 2')), findsOneWidget);
+      expect(find.text('Telefon 2'), findsOneWidget);
       expect(find.text('Telefon ekle (2/3)'), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel('Telefonu sil'));
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsNWidgets(4));
-      expect(find.text(trBuyuk('Telefon 2')), findsNothing);
+      expect(find.text('Telefon 2'), findsNothing);
 
       await kapat(tester);
     });
@@ -295,7 +295,7 @@ void main() {
       final db = AppDatabase(NativeDatabase.memory());
       await formuAc(tester, db);
 
-      expect(find.text(trBuyuk('Bölge')), findsNothing, reason: 'alan tamamen kalkmalı');
+      expect(find.text('Bölge'), findsNothing, reason: 'alan tamamen kalkmalı');
       expect(find.bySemanticsLabel('Sesle yaz (Bölge)'), findsNothing,
           reason: 'kalkan alanın mikrofonu da kalkmalı');
 

@@ -143,7 +143,7 @@ abstract final class SipTheme {
         focusedErrorBorder: SipInputOlcu.kenar(t.danger),
       ),
 
-      // CSS .btn-p — 48 yüksek, r2 köşe, gölgesiz.
+      // Prototip `Pill` — hap biçim, 48 yüksek, gölgesiz; pasifken açık zemin + sönük mürekkep.
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: t.accent,
@@ -153,14 +153,14 @@ abstract final class SipTheme {
           minimumSize: const Size.fromHeight(48),
           elevation: 0,
           textStyle: SipText.buton,
-          shape: const RoundedRectangleBorder(borderRadius: SipRadius.br2),
+          shape: const StadiumBorder(),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: t.accent,
+          foregroundColor: t.ink,
           textStyle: SipText.link,
-          shape: const RoundedRectangleBorder(borderRadius: SipRadius.br2),
+          shape: const StadiumBorder(),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -170,7 +170,7 @@ abstract final class SipTheme {
           minimumSize: const Size.fromHeight(48),
           side: BorderSide.none,
           textStyle: SipText.buton,
-          shape: const RoundedRectangleBorder(borderRadius: SipRadius.br2),
+          shape: const StadiumBorder(),
         ),
       ),
 
@@ -180,7 +180,7 @@ abstract final class SipTheme {
         backgroundColor: t.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        shape: const RoundedRectangleBorder(borderRadius: SipRadius.br3),
+        shape: const RoundedRectangleBorder(borderRadius: SipRadius.br26),
         titleTextStyle: SipText.diyalogBaslik.copyWith(color: t.ink),
         contentTextStyle: SipText.diyalogMesaj.copyWith(color: t.ink2),
       ),
@@ -212,10 +212,10 @@ abstract final class SipTheme {
 
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? t.accentInk : t.knob,
+          (s) => s.contains(WidgetState.selected) ? t.butter : t.knob,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? t.accent : t.line2,
+          (s) => s.contains(WidgetState.selected) ? t.ink : t.line2,
         ),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),

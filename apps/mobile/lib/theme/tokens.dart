@@ -1,10 +1,12 @@
 // Sipario tasarım sistemi — TOKEN'lar (tek kaynak).
-// SİPARİO 3.0 kimliği: koyu gece-mürekkep hero · aydınlık gövde · elektrik moru vurgu.
-// Yüzeyler DÜZ (flat): gölge yok, katman ton farkıyla kurulur.
+// YENİ ARAYÜZ (docs/tasarim/sipario-v2.html, 2026-12-03): kâğıt beyazı zemin, siyah mürekkep,
+// tereyağı sarısı vurgu. Diğer renkler yalnız durum içindir: kırmızı uyarı, yeşil olumlu.
+// Kartlar yumuşak gölgeyle ayrılır ([SipGolge]); cam yüzey ([SipCam]) yalnız alt çubukta ve
+// harita çiplerinde kullanılır.
 //
-// AÇIK tema tasarımın `:root` bloğunun birebir Dart karşılığıdır.
-// KOYU tema ARTIK `.app.koyu`nun kopyası DEĞİLDİR (bkz. [koyuTema] başlığı) — CSS'e bakıp
-// "Dart sapmış" diye geri almayın, sapma kasıtlıdır ve ölçülmüştür.
+// AÇIK tema prototipin `:root` bloğunun Dart karşılığıdır (değerler ENVANTER.md 0.1).
+// KOYU tema prototipte çizilmez (yalnız Ayarlar'da anahtarı var); aynı kimlikten türetilmiştir:
+// sıcak kömür zemin, açık mürekkep, vurgu tereyağı sarısı.
 //
 // KURAL: ekranlarda ham renk/ölçü/yarıçap KULLANILMAZ — her şey buradan gelir.
 // Tema çalışma anında değiştiği için renkler `static const` DEĞİL, bir [ThemeExtension] içinde
@@ -12,11 +14,15 @@
 
 import 'package:flutter/material.dart';
 
-/// Başlık ve RAKAM fontu (CSS `--font-d`). Sora — değişken ağırlık, assets/fonts'a gömülü.
-const String sipFontDisplay = 'Sora';
+/// Tek yazı ailesi: Plus Jakarta Sans (değişken ağırlık, assets/fonts'a gömülü).
+/// İki ad geriye uyum içindir: başlık/rakam ile gövde artık aynı ailedir.
+const String sipFontAile = 'PlusJakartaSans';
 
-/// Gövde metni fontu (CSS `--font-b`). Hanken Grotesk — değişken ağırlık, gömülü.
-const String sipFontBody = 'HankenGrotesk';
+/// Başlık ve rakam stilleri.
+const String sipFontDisplay = sipFontAile;
+
+/// Gövde metni stilleri.
+const String sipFontBody = sipFontAile;
 
 @immutable
 class SipTokens extends ThemeExtension<SipTokens> {
@@ -41,6 +47,11 @@ class SipTokens extends ThemeExtension<SipTokens> {
     required this.okSoft,
     required this.warn,
     required this.warnSoft,
+    required this.butter,
+    required this.butterInk,
+    required this.faint,
+    required this.ton,
+    required this.ton2,
     required this.koyu,
   });
 
@@ -98,6 +109,22 @@ class SipTokens extends ThemeExtension<SipTokens> {
   final Color warn;
   final Color warnSoft;
 
+  /// Marka vurgusu: tereyağı sarısı (prototip `--butter`). FAB, açık sipariş pili, anahtar
+  /// topuzu, kaydırarak onay düğmesi, menü düğmesindeki baş harfler.
+  final Color butter;
+
+  /// Tereyağı dolgusu üstündeki mürekkep.
+  final Color butterInk;
+
+  /// En sönük metin: yer tutucu, pasif ikon (prototip `--faint`).
+  final Color faint;
+
+  /// İkon kutusu ve tonlu yüzey (prototip `--sky` / `--mint`).
+  final Color ton;
+
+  /// İkinci ton (prototip `--lilac`).
+  final Color ton2;
+
   /// Koyu tema mı? (Sistem çubuğu ikon parlaklığı ve tersine dönen jetonlar için.)
   final bool koyu;
 
@@ -127,83 +154,85 @@ class SipTokens extends ThemeExtension<SipTokens> {
   /// Hero üstündeki canlı senkron noktası (CSS `.ana-sync i`).
   static const Color heroDot = Color(0xFF3DDC97);
 
-  /// Çekmece istatistik pili (CSS `.lst-pil`).
-  static const Color heroPill = Color(0xFFB3A6FF);
+  /// Çekmece istatistik pili — hero üstünde tereyağı sarısı.
+  static const Color heroPill = Color(0xFFF7D56E);
 
   /// Hero üstünde "konum yok" uyarısı (CSS `.md-konum.yok b`).
   static const Color onHeroWarn = Color(0xFFFFD79A);
 
-  /// Perde — sheet · diyalog · çekmece · çağrı kartı (CSS `rgba(23,20,31,.45)`).
-  static const Color scrim = Color(0x7317141F);
+  /// Perde — sheet · diyalog (prototip `bg-ink/40`).
+  static const Color scrim = Color(0x66181715);
 
-  /// AÇIK tema — tasarımın varsayılanı.
+  /// Çekmece perdesi (prototip `bg-ink/35` + 2 px bulanıklık).
+  static const Color scrimCekmece = Color(0x59181715);
+
+  /// AÇIK tema — prototipin `:root` bloğu.
+  ///
+  /// `accent` artık ayrı bir renk değil, en güçlü vurgudur: açık temada MÜREKKEP (siyah düğme,
+  /// seçili çip), koyu temada TEREYAĞI. Mor tamamen kalktı. `line`/`line2` prototipte saydamlıkla
+  /// verilir (`rgb(40 32 20 / .06–.14)`); burada kâğıt zemin üstündeki opak karşılıkları durur.
   static const SipTokens acik = SipTokens(
-    canvas: Color(0xFFDDDCE4),
-    bg: Color(0xFFF4F3F7),
+    canvas: Color(0xFFE8E2D6),
+    bg: Color(0xFFF6F3ED),
     surface: Color(0xFFFFFFFF),
-    surface2: Color(0xFFEAE8F0),
-    ink: Color(0xFF17141F),
-    ink2: Color(0xFF47434F),
-    muted: Color(0xFF8B8794),
-    line: Color(0xFFE6E4EC),
-    line2: Color(0xFFD2CFDB),
-    accent: Color(0xFF5A45F0),
+    surface2: Color(0xFFF0EDE7),
+    ink: Color(0xFF181715),
+    ink2: Color(0xFF4A463F),
+    muted: Color(0xFF767066),
+    line: Color(0xFFEAE6E0),
+    line2: Color(0xFFD9D5CF),
+    accent: Color(0xFF181715),
     accentInk: Color(0xFFFFFFFF),
-    accentSoft: Color(0xFFECE9FE),
-    hero: Color(0xFF17141F),
-    hero2: Color(0xFF241F31),
-    danger: Color(0xFFDF3F45),
-    dangerSoft: Color(0xFFFCE9EA),
-    ok: Color(0xFF1E9E6A),
-    okSoft: Color(0xFFE3F4EC),
-    warn: Color(0xFFC08415),
-    warnSoft: Color(0xFFF9F0DC),
+    accentSoft: Color(0xFFFBEFC6),
+    hero: Color(0xFF181715),
+    hero2: Color(0xFF262421),
+    danger: Color(0xFFE25246),
+    dangerSoft: Color(0xFFFADED8),
+    ok: Color(0xFF1C8C58),
+    okSoft: Color(0xFFE2F1E8),
+    warn: Color(0xFF9A6A08),
+    warnSoft: Color(0xFFFBEFC6),
+    butter: Color(0xFFF7D56E),
+    butterInk: Color(0xFF181715),
+    faint: Color(0xFFA8A297),
+    ton: Color(0xFFECE8E0),
+    ton2: Color(0xFFDED9CF),
     koyu: false,
   );
 
-  /// KOYU tema — MARKAYA SADIK ama GÖZE YUMUŞAK (karar 2026-08-19; ölçüm DESIGN_SYSTEM.md).
+  /// KOYU tema — prototipte çizilmez, aynı kimlikten türetilir (karar 2026-12-03).
   ///
-  /// Eskiden `.app.koyu` CSS bloğunun birebir kopyasıydı: açık temanın doymuş elektrik moru
-  /// (`#5A45F0`) koyu zemine olduğu gibi taşınıyordu. Ölçüm bunun iki ayrı arıza olduğunu
-  /// gösterdi: (1) mor, koyu yüzeyde 2,9:1'de kalıyordu — WCAG AA'nın (4,5:1) ALTINDA, yani
-  /// vurgu okunmuyordu; (2) OKLCH kroması 0,242 ile paletin en doymuş rengiydi ve koyu zeminde
-  /// doymuş mavi-mor "optik titreşim" üretir (göz kırmızıyı ve moru aynı anda odaklayamaz).
-  /// İkisi birden "koyu tema gözümü yoruyor" şikâyetinin ta kendisidir.
-  ///
-  /// Üç kural (Material'ın koyu tema rehberiyle aynı yönde):
-  ///   1. VURGU KOYUDA AÇILIR. Marka moru hue'sunu korur, AÇILIR ve doygunluğu düşer
-  ///      (OKLCH L .53→.75, C .242→.12). Üstündeki mürekkep buna bağlı olarak TERSİNE döner:
-  ///      koyuda `accentInk` beyaz değil, KOYUDUR. Aynısı danger/ok/warn için de geçerli —
-  ///      onların dolgu mürekkebi [durumInk]'tir.
-  ///   2. MOR HER YERDE DEĞİL. Nötrlerin mor tenti yarıya indi (kroma ~.026 → ~.010): ekran
-  ///      artık mor bir sis değil, nötr kömür; mor yalnız VURGU ve HERO'da görünür. Markanın
-  ///      görünürlüğü azalmaz, gürültüsü azalır.
-  ///   3. BEYAZ IŞIK KISILIR. `ink` 16,5:1'den 13,5:1'e indi. Saf beyaza yakın metin koyu
-  ///      zeminde "halation" (harflerin etrafında hale) yapar; astigmatlı okurda bu doğrudan
-  ///      göz yorgunluğudur. 13,5:1 hâlâ AAA'nın çok üstünde.
-  ///
-  /// Değişmeyen: AÇIK tema. Şikâyet koyu taraftaydı, açık taraf tasarımın `:root`'u kalır.
+  /// Önceki koyu temanın göz yorgunluğu kuralları (2026-08-19) aynen geçerli:
+  ///   1. VURGU KOYUDA AÇILIR: `accent` tereyağı sarısıdır, üstündeki mürekkep koyudur
+  ///      ([accentInk], [durumInk]).
+  ///   2. ZEMİN NÖTR-SICAK KÖMÜR: mor tent yok; kâğıt beyazının koyu karşılığı.
+  ///   3. BEYAZ IŞIK KISILIR: `ink` saf beyaz değil (~13:1), harf çevresinde hale yapmaz.
   static const SipTokens koyuTema = SipTokens(
-    canvas: Color(0xFF09090C),
-    bg: Color(0xFF161519),
-    surface: Color(0xFF212026),
-    surface2: Color(0xFF2E2D34),
-    ink: Color(0xFFDEDDE2),
-    ink2: Color(0xFFB9B8BE),
-    muted: Color(0xFF909097),
-    line: Color(0xFF302F36),
-    line2: Color(0xFF484650),
-    accent: Color(0xFFA9A0F4),
-    accentInk: Color(0xFF151422),
-    accentSoft: Color(0xFF2B2940),
-    hero: Color(0xFF100E18),
-    hero2: Color(0xFF1C1A26),
-    danger: Color(0xFFE7827C),
-    dangerSoft: Color(0xFF442524),
-    ok: Color(0xFF6AC796),
-    okSoft: Color(0xFF193426),
-    warn: Color(0xFFE2B466),
-    warnSoft: Color(0xFF3B2C13),
+    canvas: Color(0xFF0B0A09),
+    bg: Color(0xFF161513),
+    surface: Color(0xFF22201D),
+    surface2: Color(0xFF2D2A26),
+    ink: Color(0xFFE4E1DC),
+    ink2: Color(0xFFC2BFB9),
+    muted: Color(0xFF96938D),
+    line: Color(0xFF34312C),
+    line2: Color(0xFF4A463F),
+    accent: Color(0xFFF7D56E),
+    accentInk: Color(0xFF181715),
+    accentSoft: Color(0xFF3A3220),
+    hero: Color(0xFF0E0D0C),
+    hero2: Color(0xFF1C1A17),
+    danger: Color(0xFFEE8A7F),
+    dangerSoft: Color(0xFF4A2622),
+    ok: Color(0xFF6CC496),
+    okSoft: Color(0xFF1B3427),
+    warn: Color(0xFFE9C35E),
+    warnSoft: Color(0xFF3A3220),
+    butter: Color(0xFFF7D56E),
+    butterInk: Color(0xFF181715),
+    faint: Color(0xFF6F6A61),
+    ton: Color(0xFF2D2A26),
+    ton2: Color(0xFF38342F),
     koyu: true,
   );
 
@@ -219,13 +248,13 @@ class SipTokens extends ThemeExtension<SipTokens> {
   static String bakiyeEtiket(int kurus) =>
       kurus > 0 ? 'Borç' : (kurus < 0 ? 'Alacak' : 'Temiz');
 
-  /// Stepper düğmesi / toggle topuzu (CSS `.app.koyu .ys-stepper button`).
-  Color get knob => koyu ? const Color(0xFF37363C) : const Color(0xFFFFFFFF);
+  /// Stepper düğmesi / kapalı anahtarın topuzu.
+  Color get knob => koyu ? const Color(0xFF4A463F) : const Color(0xFFFFFFFF);
 
-  /// Devre dışı birincil düğme (CSS `.btn-p:disabled` + koyu tema geçersiz kılması).
-  Color get disabledFill => koyu ? const Color(0xFF414048) : line2;
-  Color get disabledInk =>
-      koyu ? const Color(0x66FFFFFF) : const Color(0xFFFFFFFF);
+  /// Devre dışı ana düğme — prototipte pasif düğme açık zeminde durur ve neyin eksik olduğunu
+  /// SÖNÜK mürekkeple söyler (`disabled:bg-line/[.08] disabled:text-sub`).
+  Color get disabledFill => surface2;
+  Color get disabledInk => muted;
 
   /// DURUM DOLGUSU üstündeki mürekkep — `danger` / `ok` / `warn` bir ZEMİN olarak
   /// kullanıldığında (tehlike düğmesi, senkron bandı, sihirbaz rozeti) üstüne bu renk yazılır.
@@ -237,7 +266,7 @@ class SipTokens extends ThemeExtension<SipTokens> {
 
   /// Toast — koyu temada tersine döner (CSS `.app.koyu .toast`).
   Color get toastFill => koyu ? ink : hero;
-  Color get toastInk => koyu ? const Color(0xFF17141F) : onHero;
+  Color get toastInk => koyu ? const Color(0xFF181715) : onHero;
 
   @override
   SipTokens copyWith({
@@ -261,6 +290,11 @@ class SipTokens extends ThemeExtension<SipTokens> {
     Color? okSoft,
     Color? warn,
     Color? warnSoft,
+    Color? butter,
+    Color? butterInk,
+    Color? faint,
+    Color? ton,
+    Color? ton2,
     bool? koyu,
   }) {
     return SipTokens(
@@ -284,6 +318,11 @@ class SipTokens extends ThemeExtension<SipTokens> {
       okSoft: okSoft ?? this.okSoft,
       warn: warn ?? this.warn,
       warnSoft: warnSoft ?? this.warnSoft,
+      butter: butter ?? this.butter,
+      butterInk: butterInk ?? this.butterInk,
+      faint: faint ?? this.faint,
+      ton: ton ?? this.ton,
+      ton2: ton2 ?? this.ton2,
       koyu: koyu ?? this.koyu,
     );
   }
@@ -313,6 +352,11 @@ class SipTokens extends ThemeExtension<SipTokens> {
       okSoft: c(okSoft, other.okSoft),
       warn: c(warn, other.warn),
       warnSoft: c(warnSoft, other.warnSoft),
+      butter: c(butter, other.butter),
+      butterInk: c(butterInk, other.butterInk),
+      faint: c(faint, other.faint),
+      ton: c(ton, other.ton),
+      ton2: c(ton2, other.ton2),
       koyu: t < 0.5 ? koyu : other.koyu,
     );
   }
@@ -347,16 +391,29 @@ abstract final class SipRadius {
     bottomRight: Radius.circular(r4),
   );
 
-  /// Sheet — yalnız üst köşeler yuvarlak.
+  /// Prototipte sık geçen ara değerler (`rounded-[14px]` … `rounded-[26px]`).
+  static const double r14 = 14;
+  static const double r18 = 18;
+  static const double r20 = 20;
+  static const double r24 = 24;
+  static const double r26 = 26;
+
+  static const BorderRadius br14 = BorderRadius.all(Radius.circular(r14));
+  static const BorderRadius br18 = BorderRadius.all(Radius.circular(r18));
+  static const BorderRadius br20 = BorderRadius.all(Radius.circular(r20));
+  static const BorderRadius br24 = BorderRadius.all(Radius.circular(r24));
+  static const BorderRadius br26 = BorderRadius.all(Radius.circular(r26));
+
+  /// Sheet — yalnız üst köşeler yuvarlak (prototip `rounded-t-[32px]`).
   static const BorderRadius sheetUst = BorderRadius.only(
-    topLeft: Radius.circular(r3),
-    topRight: Radius.circular(r3),
+    topLeft: Radius.circular(32),
+    topRight: Radius.circular(32),
   );
 
-  /// Çekmece — sağ köşeler yuvarlak (CSS `.cek`).
+  /// Çekmece — sağ köşeler yuvarlak (prototip `rounded-r-[36px]`).
   static const BorderRadius cekmece = BorderRadius.only(
-    topRight: Radius.circular(26),
-    bottomRight: Radius.circular(26),
+    topRight: Radius.circular(36),
+    bottomRight: Radius.circular(36),
   );
 }
 
@@ -370,12 +427,106 @@ abstract final class SipSpace {
   static const double x2 = 14;
   static const double x3 = 16;
 
-  /// Ekran gövdesinin yatay iç boşluğu (CSS `.ekran-govde` → `0 18px`).
-  static const double govde = 18;
+  /// Ekran gövdesinin yatay iç boşluğu (prototip `px-5` → 20).
+  static const double govde = 20;
+
+  /// Sheet gövdesinin yatay iç boşluğu (prototip `px-6` → 24).
+  static const double sheet = 24;
 
   static const double x4 = 20;
   static const double x5 = 22;
   static const double x6 = 26;
+}
+
+/// Gölgeler — prototip `.soft`, `.lift` ve sheet gölgesi (renk `rgb(60 40 10)`; sıcak, siyah değil).
+/// Koyu temada gölge görünmez; orada katmanlar yüzey tonuyla ayrılır, aynı liste zararsızdır.
+abstract final class SipGolge {
+  /// Kart, beyaz yuvarlak düğme, çip (`0 1 2 / .04` + `0 12 32 -14 / .16`).
+  static const List<BoxShadow> soft = [
+    BoxShadow(color: Color(0x0A3C280A), offset: Offset(0, 1), blurRadius: 2),
+    BoxShadow(
+      color: Color(0x293C280A),
+      offset: Offset(0, 12),
+      blurRadius: 32,
+      spreadRadius: -14,
+    ),
+  ];
+
+  /// Yüzen katman: toast, FAB, menü balonu (`0 2 4 / .05` + `0 22 48 -18 / .28`).
+  static const List<BoxShadow> lift = [
+    BoxShadow(color: Color(0x0D3C280A), offset: Offset(0, 2), blurRadius: 4),
+    BoxShadow(
+      color: Color(0x473C280A),
+      offset: Offset(0, 22),
+      blurRadius: 48,
+      spreadRadius: -18,
+    ),
+  ];
+
+  /// Alt pencere üst kenarı (`0 -20 50 -20 / .35`, renk `rgb(40 30 10)`).
+  static const List<BoxShadow> sheet = [
+    BoxShadow(
+      color: Color(0x59281E0A),
+      offset: Offset(0, -20),
+      blurRadius: 50,
+      spreadRadius: -20,
+    ),
+  ];
+}
+
+/// Cam yüzey — prototip `.glass`. YALNIZ alt çubukta ve harita çiplerinde kullanılır.
+/// Bulanıklık `BackdropFilter(ImageFilter.blur(sigmaX: bulaniklik/2 …))` ile çağıran tarafta verilir;
+/// bu sınıf yalnız boyamayı tanımlar.
+abstract final class SipCam {
+  /// CSS `blur(22px)` — Flutter'da sigma ≈ yarıçap / 2.
+  static const double bulaniklik = 22;
+
+  static BoxDecoration kutu(SipTokens t, BorderRadius yaricap) => BoxDecoration(
+        borderRadius: yaricap,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: t.koyu
+              ? const [Color(0xB822201D), Color(0x9922201D)]
+              : const [Color(0xB8FFFFFF), Color(0x85FFFFFF)],
+        ),
+        border: Border.all(
+          color: t.koyu ? const Color(0x14FFFFFF) : const Color(0xBFFFFFFF),
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x47281E0A),
+            offset: Offset(0, 14),
+            blurRadius: 34,
+            spreadRadius: -14,
+          ),
+        ],
+      );
+}
+
+/// Hareket — YALNIZ işlevsel geçişler (kullanıcı kararı 2026-12-03, ENVANTER F.3).
+/// Süs animasyonu (sayı kayması, nabız, ipucu, sallanma, parıltı) YOKTUR. Telefonda
+/// "animasyonları kaldır" açıksa ([azaltilmis]) geçişler de kapanır.
+abstract final class SipHareket {
+  /// Prototipin ortak eğrisi `cubic-bezier(.2,.85,.25,1)`.
+  static const Curve egri = Cubic(0.2, 0.85, 0.25, 1);
+
+  static const Duration basma = Duration(milliseconds: 180);
+  static const Duration cekmece = Duration(milliseconds: 340);
+  static const Duration sheet = Duration(milliseconds: 380);
+  static const Duration sayfa = Duration(milliseconds: 320);
+  static const Duration toast = Duration(milliseconds: 250);
+
+  /// Basılı ölçek: yuvarlak/hap düğmeler .95, geniş satırlar .985.
+  static const double basmaOlcek = 0.95;
+  static const double basmaOlcekGenis = 0.985;
+
+  static bool azaltilmis(BuildContext context) =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+  /// Azaltılmış harekette sıfır süre.
+  static Duration sure(BuildContext context, Duration d) =>
+      azaltilmis(context) ? Duration.zero : d;
 }
 
 /// `context.sip.accent` kısayolu. Tema uzantısı kayıtlı değilse AÇIK temaya düşer — böylece
