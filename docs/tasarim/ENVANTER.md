@@ -64,7 +64,7 @@ Uygulamanın "yüzeyler düz, gölge yok" kuralı kalkar.
 `mesh-bg`: paper üstünde üç radyal gradyan (butter .30 sol üst, beyaz .85 sağ üst, #FADEC4 .35 orta üst), 520 px. Durağan.
 Kenar boşluğu: ekran 20, sheet 24 (uygulama 18).
 Hareket: basma ölçeği .95 / .985, 180 ms; çekmece 340 ms; sheet 380 ms; sayfa 320 ms (%30 kayma); toast 250 ms. Prototipteki
-nabız, ipucu, parıltı ve dalga animasyonları taşınmaz (kullanıcı tercihi: yalnız işlevsel geçiş). Azaltılmış hareket ayarında hepsi kapanır.
+süs animasyonları taşınmaz; kalan işlevsel geçişlerin tam listesi F.3. Azaltılmış hareket ayarında hepsi kapanır.
 
 ### 0.2 Yazı tipi ve ölçek
 
@@ -107,7 +107,7 @@ Yeni kopya aile açılmaz; `theme/components/*` genişletilir.
 | Search | `SipArama` (`form.dart`) | FARKLI – davranış değişir | 56 px r20 + mikrofon | ui_olcu_test |
 | Amount | yok | YOK – yeni özellik | Büyük ₺ alanı (48/800); giriş kuralı kodda kalır (tam lira / kuruş ekrana göre) | ilgili sheet testleri |
 | SlideConfirm | yok | YOK – yeni özellik | %80 eşik; Enter/Space ve erişilebilirlik eylemiyle de onay; pasifken eksik olanı söyler | — |
-| Num | yok | YOK – yeni özellik | 650 ms sayı geçişi; azaltılmış harekette anında | — |
+| ~~Num~~ | — | TAŞINMAZ (F.3) | Sayı kayması süs animasyonudur | — |
 | Sheet | `sipSheet`, `_SheetUst` (`overlays.dart`) | FARKLI – davranış değişir | r32; alt başlık; sabit footer; tutamaç/başlıktan sürükleyip 110 px'te kapanma; kayınca üst ve alt ayraç; durum çubuğunun altına taşmaz | ui_sessiz_saatler_test, ui_siparis_test + bütün sheet testleri |
 | FGroup | `SipKart` (`yerlesim.dart`) | VAR – yeniden giydir | r22, ayraçlı satırlar, başlık ve not | — |
 | FRow | `SipFormEtiket` + `SipInput` | FARKLI – davranış değişir | Etiket satırın içinde; hata etiketin yerine geçer; önek; sondaki düğme | ui_temel_test |
@@ -138,7 +138,7 @@ A satırı prototip yüzeyinin uygulamadaki karşılığını, B satırı uygula
 | Drawer tek satır kırmızı uyarı | `shell/cekmece_parcalari.dart` `CekmeceDurumSeridi` | FARKLI – davranış değişir | Bekleyen sayısı, pil izni, `AccessLevel` | ui_kabuk_test | `#drawer=1` |
 | DrawerGroup / DrawerRow (Günlük, Raporlar, Yönetim, Hesap; alt bilgi; aktif vurgu) | `shell/cekmece_satirlari.dart` `_Bolum`, `_Satir` | FARKLI – davranış değişir | Satır sayımları (bkz. B.1) | ui_kabuk_test, ui_dilim4_test, ui_saha_listesi_test, ui_isletme_ayarlar_test, ui_rol_kapisi_test, ui_rehber_test | `#drawer=1&page=debtors` |
 | Tanımlamalar açılır grubu | `cekmece_satirlari.dart` `_KatlanirGrup` | VAR – yeniden giydir | Kategori ve muaf sayısı | ui_saha_listesi_test, ui_kabuk_test, ui_dilim4_test | `#drawer=1` |
-| Drawer ayağı (sürüm → Yenilikler, Destek) | `cekmece_satirlari.dart` `_AltCubuk`; `cekmece_parcalari.dart` `CekmeceAnahtarlari` | FARKLI – davranış değişir | Koyu tema ve arayan tanıma anahtarları Ayarlar'a taşınır | ui_kabuk_test | `#drawer=1` |
+| Drawer ayağı (sürüm → Yenilikler, Destek) | `cekmece_satirlari.dart` `_AltCubuk`; `cekmece_parcalari.dart` `CekmeceAnahtarlari` | FARKLI – davranış değişir | Koyu tema ve arayan tanıma anahtarları Ayarlar'a taşınır; destek satırı yalnız numara tanımlıysa görünür (F.2) | ui_kabuk_test | `#drawer=1` |
 | Kök yönlendirme (sekme değişince yığın sıfırlanır, çekmeceden gidiş yığını sıfırlar) | `home_shell.dart`, `home_shell_gezinme.dart`, `shell/sekme_yonlendirme.dart` | FARKLI – davranış değişir | Yok; kapılar yetki matrisinden | ui_saha_listesi_test, ui_dilim4_test, ui_kabuk_ana_test, ui_isletme_ayarlar_test, ui_cagri_eylem_test, ui_cagri_yon_test, ui_kabuk_senkron_araligi_test | — |
 | StatusBar | işletim sistemi çubuğu; `SipTheme.sistemCubuklari` | VAR – yeniden giydir | Yalnız ikon parlaklığı | — | — |
 
@@ -156,7 +156,6 @@ A satırı prototip yüzeyinin uygulamadaki karşılığını, B satırı uygula
 | Sheet sürükleyip kapatma + kayınca ayraç + sabit footer + alt başlık | Sheet | — | — | Hepsi | 110 px eşik; gövdeden sürükleme kaydırır |
 | Pasif ana düğmenin eksik olanı söylemesi | Pill, SlideConfirm | form doğrulaması | — | Hepsi | Pasifken ipucu, aktifken etiket |
 | Pencere açıkken toast'ın üstte çıkması | Toast | — | — | Hepsi | Sheet açıkken konum |
-| Sayı geçişi | Num | — | — | — | Azaltılmış harekette anında |
 | Bildirimler satırı çekmecede + okunmamış rozeti | Drawer | `BildirimKutusu` | Yerel | Hepsi | Rozet sayısı |
 
 ### A.2 Bugün (dilim 2)
@@ -328,7 +327,7 @@ Rol: patron (`gecmisHesapArsivi` kapısı); tek kişilik bayide Kuryeler kutusu 
 | Kurye: Toplam teslim, toplanan nakit, kurye başına teslim/nakit/günlük ort. | report:kurye | `deliveredByUserId`, nakit ödemelerin tahsil edeni, `users` | Yerel | Patron; tek kişilikte gizli | Atıf `siparisSahibiEsit` ile aynı |
 | Müşteri: Sipariş veren, Yeni müşteri, Tekrar alan, En çok alanlar | report:musteri | teslim edilmiş `orders` müşteriye göre; yeni müşteri UUIDv7 zamanı | Yerel | Patron | Tezgâh satışı hariç; tekrar oranı |
 | Tahsilat ve veresiye: Veresiyeye yazılan, Tahsil edilen, net alacak değişimi, çift çubuk, bugünkü toplam alacak | report:tahsilat | `GunVeresiyeRepository`, ödeme kayıtları, `borcDurumu` | Yerel | Patron | Sipariş bazlı net veresiye kuralı |
-| Raporu paylaş | ReportPage | Metin özeti (sistem paylaşım penceresi); PDF bekleyen karar (E) | Yerel | Patron | Paylaşılan metnin içeriği |
+| Raporu paylaş | ReportPage | PDF (`pdf` + `share_plus`, F.4) | Yerel | Patron | Paylaşılan metnin içeriği |
 
 ### A.8 Yönetim ve uygulama sayfaları (dilim 8)
 
@@ -349,14 +348,14 @@ Kurye izni kodda **14** (`KuryeIzinleri`, `tenant_settings.courierCan*`); protot
 | SettingsPage (tek aranabilir sayfa) | `isletme/ayarlar_ekrani.dart` `AyarlarEkrani` (4 satırlık hub) | FARKLI – davranış değişir | Arama, arayan tanıma kartı, "İlgilenmeniz gerekenler", 2×2 kısayol, 6 grup. "Tek kişilik işletme" ve "Teslimde konum al" (bkz. B.8) | ui_isletme_ayarlar_test, ui_arayan_ayari_test, ui_saha_listesi_test | `#page=settings` |
 | NotifSettingsPage | `isletme/ayarlar/bildirim_ayarlari_ekrani.dart`; `bildirim/bildirim_ayar_bolumu.dart` | FARKLI – davranış değişir | 3 kategoriye gruplama (istemcide), "Yönetici" rozeti; sessiz saat aralığı düzenlenebilir kalır | ui_sessiz_saatler_test, push_test | `#page=notifset` |
 | PaySettingsPage (Tahsilat) | `isletme/ayarlar/tahsilat_ayarlari_ekrani.dart`; `isletme/iban.dart` | VAR – yeniden giydir | Yok | ui_isletme_tahsilat_mesaj_test, isletme_kurallari_test | `#page=payset` |
-| AboutPage (Hakkında) | `isletme/ayarlar/hakkinda_ekrani.dart` `HakkindaEkrani` | VAR – yeniden giydir | Yok; "Türkiye'deki sunucularda" cümlesi taşınmaz (bkz. D) | isletme_kurallari_test, api_surumu_test, surum_notlari_test | `#page=about` |
-| CouriersPage (Kuryeler) | `isletme/kuryeler_ekrani.dart` `KuryelerEkrani`; `isletme/kurye_karti.dart` `KuryeKarti` | FARKLI – davranış değişir | 3'lü özet, durum (Sahada/Boşta/Pasif), nakit/devir; son görülme ve sürüm için ekip cihaz bilgisi: **API MINOR** | ui_isletme_ayarlar_test, ui_rol_kapisi_test, ui_kurye_kisisel_yetki_test | `#page=couriers` |
+| AboutPage (Hakkında) | `isletme/ayarlar/hakkinda_ekrani.dart` `HakkindaEkrani` | VAR – yeniden giydir | Yok; "Türkiye'deki sunucularda" cümlesi taşınır (E.2) | isletme_kurallari_test, api_surumu_test, surum_notlari_test | `#page=about` |
+| CouriersPage (Kuryeler) | `isletme/kuryeler_ekrani.dart` `KuryelerEkrani`; `isletme/kurye_karti.dart` `KuryeKarti` | FARKLI – davranış değişir | 3'lü özet, durum (Sahada/Boşta/Pasif), nakit/devir; son görülme canlı konum bildiriminden; sürüm taşınmaz (E.8) | ui_isletme_ayarlar_test, ui_rol_kapisi_test, ui_kurye_kisisel_yetki_test | `#page=couriers` |
 | CourierPage (kurye detayı) | yok (karta dokununca form açılıyor) | YOK – yeni özellik | Kurye kapsamlı nakit (`gun_kapsami`), elindeki siparişler, son 7 gün; "Bir kısmını al" (`araTahsilatSheet`), "Hepsini aldım" (mevcut yönetici devri) | — | `#page=courier:c1` |
 | CourierFormSheet | `isletme/kurye_formu.dart` `kuryeFormuAc` (yalnız düzenleme) | VAR – yeniden giydir | Mobilden kurye ekleme bekleyen karar (bkz. E) | isletme_kurallari_test, ui_saha_listesi_test | `#page=couriers&sheet=courierForm:c1` |
 | PermGroup | `isletme/atomlar/yetki_atomlari.dart` `YetkiKategoriKarti` | VAR – yeniden giydir | Yok | ui_kurye_kisisel_yetki_test | — |
 | PermsPage, tüm kuryeler | `isletme/kurye_yetkileri_ekrani.dart` `KuryeYetkileriEkrani`, `_HizliSablonlar` | FARKLI – davranış değişir | 4 şablon (Önerilen, Tam yetki, Kısıtlı saha, Yalnız teslimat), X/14 halkası, gruplar; yazma `kuryeIzinleriKaydet` | kurye_yetkileri_test, yetki_matrisi_test, ui_kurye_kisitlari_test, ui_rol_kapisi_test | `#page=perms` |
 | PermsPage, kişi kipi | `isletme/kurye_kisisel_yetkiler.dart` `KisiselYetkiGovdesi`, `UcDurumSecim` | VAR – yeniden giydir | 3 durumlu seçici → anahtar + "Özel" rozeti + "varsayılana dön" | kurye_kisisel_yetki_test, ui_kurye_kisisel_yetki_test | `#page=perms:c1` |
-| AccountPage (Hesap ve cihazlar) | `isletme/ayarlar/hesap_ekrani.dart` `HesapEkrani`; `ayarlar/cihazlar_ekrani.dart` | FARKLI – davranış değişir | Abonelik bölümü TAŞINMAZ; ekip cihazları ve uzaktan oturum kapatma bekleyen karar (bkz. E) | cihazlar_test, ui_isletme_ayarlar_test, isletme_kurallari_test | `#page=account` |
+| AccountPage (Hesap ve cihazlar) | `isletme/ayarlar/hesap_ekrani.dart` `HesapEkrani`; `ayarlar/cihazlar_ekrani.dart` | FARKLI – davranış değişir | Abonelik bölümü TAŞINMAZ; ekip cihazları ve uzaktan oturum kapatma yok (E.8) | cihazlar_test, ui_isletme_ayarlar_test, isletme_kurallari_test | `#page=account` |
 | SessionSheet (Oturumunuzun süresi doldu) | `main.dart` `_oturumKapandi` (doğrudan giriş ekranı) | FARKLI – davranış değişir | Outbox sayısı var | sync_dayaniklilik_test, oturum_dusurme_test | `#sheet=session` |
 | HelpPage (Yardım) | `rehber/nasil_yapilir_ekrani.dart` `NasilYapilirEkrani`; `rehber/rehber_nasil.dart` | FARKLI – davranış değişir | Kategori alanı, kategori çipleri, destek kartı; "Bana göster" ilgili sayfayı açar | rehber_test, ui_rehber_test | `#page=help` |
 
@@ -373,7 +372,7 @@ Kurye izni kodda **14** (`KuryeIzinleri`, `tenant_settings.courierCan*`); protot
 | Kategorili bildirim tercihleri + "Yönetici" rozeti | NotifSettingsPage | `BildirimKategori` | Yerel | Kuryede `yalnizYonetici` gizli | Gruplama; kuryede gizleme |
 | Çalışma günleri + dükkân konumu "Güncelle" | BusinessPage | `tenant_settings` JSON + **API MINOR** | Outbox | Patron | Doğrulama; haritada dükkân pini |
 | 4. şablon "Yalnız teslimat", etkin şablon işareti, X/14 halkası | PermsPage | `tenant_settings` | Outbox (LWW) | Patron | Her şablonun 14 alanı; etkin şablon tespiti |
-| Kuryeler özet şeridi + zengin kart | CouriersPage | users + orders + handovers; son görülme/sürüm için **API MINOR** (ekip cihaz özeti) | Cihaz bilgisi çevrimiçi, gerisi yerel | Patron (+tezgâh `YoneticiKapisi`) | Durum hesabı; eski sürüm uyarısı |
+| Kuryeler özet şeridi + zengin kart | CouriersPage | users + orders + handovers; son görülme `courier_locations` (canlı konum) | Son görülme çevrimiçi, gerisi yerel | Patron (+tezgâh `YoneticiKapisi`) | Durum hesabı; son görülme |
 | Kurye detay sayfası | CourierPage | `gun_kapsami`, `araTahsilatSheet`, `gunKapatmaSheet`, arşiv | Yerel; devir outbox'a | Patron (`gunuKapatma`) | Nakit dökümü; düğmelerin koşulu |
 | "Konum isteme" mesaj türü | TemplatesPage | `kMesajTurleri` | Outbox | Patron | Yalnız konumsuz müşteride sunulur |
 | Çağrı özeti (Gelen/Cevapsız/Siparişe dönen %), süzgeçler, "Geri aranmayı bekliyor", satır eylemleri | CallsPage | `call_logs` (`related_order_id`, `direction`) | Yerel | `cagriGunlugu` | Oran; geri arama eşleşmesi; muaf dışlanır |
@@ -420,7 +419,7 @@ Kurye izni kodda **14** (`KuryeIzinleri`, `tenant_settings.courierCan*`); protot
 | PushBanner (uygulama içi bildirim kartı) | `bildirim/push/push_servisi.dart` `onPlandaMesaj` (bugün sistem bildirimi) | FARKLI – davranış değişir | Uygulama açıkken üstten kart, 6 sn, dokununca hedef; `BildirimKutusu` var | push_test, bildirim_kutusu_test | Senaryo "Bildirim" |
 | InboxPage (Bildirimler) | `screens/bildirimler_ekrani.dart` `BildirimlerEkrani`; `repo/bildirim_kutusu.dart` | VAR – yeniden giydir | Bugün/Dün grupları, "Okundu say", "Bildirim ayarları" | bildirim_kutusu_test | `#page=inbox` |
 | NotesPage (Yenilikler) | `isletme/surum_notlari_ekrani.dart` `SurumNotlariEkrani`; `guncelleme/surum_notlari.dart` | VAR – yeniden giydir | Yok; veri uygulamanın `kSurumNotlari`'ndan | surum_notlari_test | `#page=notes` |
-| CallScreen (gelen arama ekranı) | `cagri/cagri_karti.dart` `CagriKarti`; `cagri_karti_baslik.dart`; `cagri_karti_govde.dart`; `cagri_model.dart` `CagriKisi`; `home_shell_cagri.dart`; native `android/.../CallerCard.kt`, `CallerCardViews.kt`, `CallerOverlay.kt` | FARKLI – davranış değişir | `CagriKisi` genişler: açık sipariş + kurye + telefonu, son ödeme, her zamanki kalemler + özel fiyat, son 3 hareket, bugünkü arama sayısı, kara liste. Native kart görsel uyarlanır, zengin bölümler uygulama içi ekranda (bkz. D) | ui_cagri_test, ui_cagri_eylem_test, ui_cagri_yon_test, ui_cagri_kart_bosluk_test, ui_isletme_ayarlar_test + `:app:compileSahaReleaseKotlin` | Senaryo "Kayıtlı müşteri arıyor" / "Siparişini soruyor" / "Yeni numara arıyor" |
+| CallScreen (gelen arama ekranı) | `cagri/cagri_karti.dart` `CagriKarti`; `cagri_karti_baslik.dart`; `cagri_karti_govde.dart`; `cagri_model.dart` `CagriKisi`; `home_shell_cagri.dart`; native `android/.../CallerCard.kt`, `CallerCardViews.kt`, `CallerOverlay.kt` | FARKLI – davranış değişir | `CagriKisi` genişler: açık sipariş + kurye + telefonu, son ödeme, her zamanki kalemler + özel fiyat, son 3 hareket, bugünkü arama sayısı, kara liste. Yerli kart görsel uyarlanır, zengin bölümler süre ölçümüne bağlı (F.5) | ui_cagri_test, ui_cagri_eylem_test, ui_cagri_yon_test, ui_cagri_kart_bosluk_test, ui_isletme_ayarlar_test + `:app:compileSahaReleaseKotlin` | Senaryo "Kayıtlı müşteri arıyor" / "Siparişini soruyor" / "Yeni numara arıyor" |
 
 ### B.10 Giriş, uyarılar, çağrı: yeni davranışlar
 
@@ -472,8 +471,8 @@ karantina → AlertSheet (A.10), müşteri konum seçici → LocSheet (A.5), oto
 | Haritada canlı kurye katmanı, gerçek yol çizgisi, pin özet penceresi, konumsuz bandı | `orders/harita_kurye_katmani.dart`, `harita_yol_cizgisi.dart`, `siparis_harita_ozet.dart`, `harita_isaretler.dart` | MapPage kurye işaretçisi, rota bandı, alt kart rayı, kapsül | ui_kurye_konumu_test, ui_siparis_harita_yol_test, ui_siparis_harita_test |
 | İşletme ayarları ara sayfası | `isletme/ayarlar/isletme_ayarlari_ekrani.dart` | SettingsPage "İşletme" grubuna katlanır | ui_isletme_ayarlar_test, ui_isletme_tahsilat_mesaj_test |
 | Uygulama ayarları (görünüm, arayan tanıma, rehber, veriyi baştan indir) | `isletme/ayarlar/uygulama_ayarlari_ekrani.dart`; `cagri/arayan_tanima_ayari.dart` | SettingsPage "Uygulama" grubu + indirme Sheet'i | ui_isletme_ayarlar_test, ui_arayan_ayari_test |
-| Bildirim izni satırı, anlık bildirim durumu, üstte gösterim ölçümü, "Bildirimi dene" | `bildirim/bildirim_ayar_bolumu.dart` | NotifSettingsPage SetGroup + SetRow | ui_sessiz_saatler_test, push_test, heads_up_olcumu_test |
-| Cihazlar sayfası, hesap kimlik satırları | `isletme/ayarlar/cihazlar_ekrani.dart`; `hesap_ekrani.dart` | AccountPage "Cihazlar" bölümü + koyu kimlik kartı | cihazlar_test, ui_isletme_ayarlar_test |
+| Bildirim izni satırı, anlık bildirim durumu, üstte gösterim ölçümü ("Bildirimi dene" kaldırılır, E.9) | `bildirim/bildirim_ayar_bolumu.dart` | NotifSettingsPage SetGroup + SetRow | ui_sessiz_saatler_test, push_test, heads_up_olcumu_test |
+| Cihazlar sayfası, hesap kimlik satırları | `isletme/ayarlar/cihazlar_ekrani.dart`; `hesap_ekrani.dart` | AccountPage "Bu cihaz" kartı + koyu kimlik kartı (ekip listesi yok, E.8) | cihazlar_test, ui_isletme_ayarlar_test |
 | Yetki matrisi kartı (Kuryeler sayfasında) | `isletme/kuryeler_ekrani.dart` `_YetkiMatrisiHeroKarti` | Kuryeler sayfasında SetRow "Kurye yetkileri" | ui_isletme_ayarlar_test, ui_kurye_kisisel_yetki_test |
 | Rol kapısı kapalı ekranı | `isletme/atomlar/rol_kapisi.dart` `YoneticiKapisi` | Empty bileşeni | ui_rol_kapisi_test |
 | Muaf ve gider kategorisi silme onayları | `isletme/muaf_ekrani.dart`, `gider_kategorileri_ekrani.dart` | TplEditSheet silme onayı dili | ui_isletme_ayarlar_test |
@@ -492,11 +491,11 @@ Uygulanan her karar dilim kapanışında DECISIONS.md'nin sonuna tek satır olar
 **Kabuk ve tasarım dili**
 1. Sekmeler Bugün · Sipariş · Müşteri · Kasa, FAB sağda. "Gün Özeti" adı (2026-08-06) "Kasa" olur; `gunSonu` enum anahtarı sözleşme olarak kalır. → prototip
 2. Mor `accent` ve "gölge yok" kuralı kalkar; ink + butter, soft/lift gölge. Koyu tema korunur, yeni jetonlardan türetilir. → prototip
-3. Çekmece açık zemin, aktif sayfa vurgusu geri gelir (2026-08-13'te kaldırılmıştı). Koyu tema ve arayan tanıma anahtarları Ayarlar'a taşınır, Çıkış Hesap'ta. → prototip
+3. Çekmece açık zemin, aktif sayfa vurgusu geri gelir (2026-08-13'te kaldırılmıştı). Koyu tema ve arayan tanıma anahtarları Ayarlar'a taşınır; destek satırı yalnız numara tanımlıysa görünür (F.2), Çıkış Hesap'ta. → prototip
 4. Tezgâh görünürlüğü: prototipin `BOSS_ONLY` listesi değil, koddaki `RolYetkileri` belirler (iş kuralı). Çekmece satırları yetki matrisinden süzülür. → kod
 5. Kurye ayrı kabuk alır (Teslimatlar / Kasam, menü alt pencere); 2026-07-26 "kurye aynı kabuk" kararı değişir. → prototip
 6. Para biçimi `₺1.234` (önekli); kuruş sıfır değilse `₺1.234,50`. Kuruş hiçbir yerde kaybolmaz. Tutar girişindeki tam lira/kuruş kuralları ekran ekran kodda kalır. → görünüm prototip, veri kod
-7. Prototipin süs animasyonları (nabız, ipucu, dalga, parıltı) taşınmaz; yalnız işlevsel geçişler. → kullanıcı tercihi
+7. Prototipin süs animasyonları taşınmaz; yalnız işlevsel geçişler (liste F.3). → kullanıcı kararı
 8. Prototipteki "13 izin" bayat değil (prototip de 14); bayat "13" kodun kendi metinlerinde, 14'e düzeltilir. → kod
 
 **Bugün**
@@ -559,20 +558,40 @@ Uygulanan her karar dilim kapanışında DECISIONS.md'nin sonuna tek satır olar
    kapsüldeki "Yenile", "Paket: Saha · aylık", havale/IBAN ödeme akışı. Gerekçe: BRIEF mağaza kuralı (Apple 3.1.3(f), Google Play
    ödeme politikası); mobilde fiyat, buton ve ödeme sitesine bağlantı yasak. Yerine nötr bilgi: "Bitiş: {tarih}", "Erişiminizi
    sürdürmek için işletme yöneticinizle görüşün". Drawer'daki "Deneme · N gün" rozeti nötr bilgi olarak kalır.
-2. **"Verileriniz Türkiye'deki sunucularda saklanır"** (Hakkında) — yanlış; sunucu yurt dışında, KVKK m.9 aktarımı (BRIEF 2026-09-01).
+2. ~~"Verileriniz Türkiye'deki sunucularda saklanır"~~ → **TAŞINIR** (kullanıcı 2026-12-03: sunucu Türkiye'ye taşındı).
+   Not: yedeklerin R2 kopyası Cloudflare'dedir; KVKK aydınlatma metni bunu ayrıca söyler (PLAN'daki açık iş).
 3. **Prototip araçları** — senaryo paneli, bildirim simülatörü, telefon çerçevesi, sahte durum çubuğu, `#…` kancaları, `?v=`,
    örnek veri, sabit "şimdi", "Bağlantıyı kes" anahtarı, "Prototipte dene" düğmeleri, sahte sistem izin diyaloğu.
 4. **Sahte haritalar** (CityMap, MiniMap) — Yandex kalır; kontroller, işaretçiler, cam çipler, alt kartlar uyarlanır.
 5. **Simüle işlevler** — mikrofon (`speech_to_text`), barkod (`mobile_scanner`), arama/WhatsApp/konum gerçek akışlarla.
 6. **Kuryenin kendi kasa devri** — devir yönetici sayımıyla yapılır (para kuralı, D.49).
-7. **Destek hattı numarası "0850 000 00 00"** — yer tutucu; gerçek numara yok (bkz. bekleyen 3).
+7. **Destek hattı yer tutucu numarası "0850 000 00 00"** — taşınmaz; destek hattının kendisi uzaktan açılır (F.2).
+8. **Ekip cihaz listesi, uzaktan "Oturumu kapat", "Tüm cihazlardan çıkış"** (AccountPage) — kullanıcı 2026-12-03: gerek yok.
+   Hesap sayfasında yalnız "Bu cihaz" kartı ve "Bu cihazdan çıkış" kalır. Kuryeler listesindeki uygulama sürümü ve "eski sürüm"
+   uyarısı da ekip cihaz bilgisi istediği için taşınmaz; "son görülme" mevcut canlı konum bildiriminden okunur (yeni API yok).
+9. **"Bildirimi dene" düğmesi** (Bildirim tercihleri, C tablosu) — kullanıcı 2026-12-03: gerek yok, kaldırılır.
+10. **Süs animasyonları** — bkz. F.3.
 
-**Karar bekleyen (gerekçeli; dilimler bunlarsız ilerler):**
-1. **Ekip cihaz listesi, uzaktan "Oturumu kapat", "Tüm cihazlardan çıkış"** (AccountPage) — sunucuda jeton–cihaz bağı yok ve
-   "tek hesap tek cihaz" kuralı var. Güvenlik işi, ayrı tasarım ister. Bu cihazın kartı ve "Bu cihazdan çıkış" taşınır.
-2. **Mobilden kurye ekleme** (CourierFormSheet "Kurye ekle") — sunucuda ekleme ucu yok, hesap açma bugün web'de ve kota oradadır.
-   Düzenleme taşınır, ekleme düğmesi web'e yönlendirmeden "Kuryeyi web panelinden ekleyin" bilgisi verir.
-3. **Destek hattı** — prototip telefonla arıyor, uygulama "Destek sohbeti yakında" diyor. Gerçek numara gelene kadar mevcut davranış kalır.
-4. **Rapor paylaşma PDF olarak** — dilim 7 metin özetini sistem paylaşım penceresiyle (`share_plus`) gönderir; PDF ayrı paket ister.
-5. **Çağrı ekranının zengin bölümleri telefondaki yerli kartta** (her zamanki sipariş, son 3 hareket) — yerli kartın 1 sn bütçesi var.
-   Yerli kart görsel olarak uyarlanır ve bugünkü veriyi gösterir; zengin bölümler uygulama içi çağrı ekranında (Flutter) yer alır.
+**Karar bekleyen (dilimler bunlarsız ilerler):**
+1. **Mobilden kurye ekleme** (CourierFormSheet "Kurye ekle") — sunucuda ekleme ucu yok, hesap açma bugün web'de ve kota oradadır.
+   Düzenleme taşınır, ekleme yerine "Kuryeyi web panelinden ekleyin" bilgisi verilir.
+
+---
+
+## F. Kullanıcı kararları (2026-12-03, plan onayı)
+
+1. Plan onaylandı. "Onaylarsanız değişecek eski kararlar" listesinin tamamı (D'deki prototip lehine kararlar) kabul edildi.
+2. **Destek hattı uzaktan açılır, uygulama güncellemesi gerekmez.** Numara sunucu ayarıdır (`SIPARIO_DESTEK_TELEFONU`), senkron
+   yanıtıyla telefona iner ve cihazda saklanır. Boşken destek satırları, "Yardım hattını ara" ve destek kartı hiç çizilmez; numara
+   tanımlanıp sunucu yeniden başlatılınca bir sonraki senkronda kendiliğinden görünür. API MINOR (isteğe bağlı yeni alan).
+3. **Animasyon: yalnız işlevsel geçişler.** Kalanlar: basma geri bildirimi (ölçek .95 / .985), alt pencerenin açılıp kapanması ve
+   parmağı izlemesi, sayfa geçişi, çekmecenin açılıp kapanması ve parmağı izlemesi, toast'ın belirmesi, kaydırarak onay düğmesinin
+   parmağı izlemesi ve bırakınca yerine dönmesi, gönderim sürerken bulut ikonunun dönmesi (yükleniyor göstergesi), uygulama içi
+   bildirim kartının yukarıdan inmesi. **Kaldırılanlar:** sayı kayması (Num), kaydırma düğmesinin boşta ipucu hareketi, dokununca
+   dürtme, mikrofonun nabzı, giriş hatasında sallanma, çubukların büyüyerek gelmesi, kart vurgusu (bump), nefes, dalga, akış,
+   parıltı. Azaltılmış hareket ayarında kalanlar da kapanır.
+4. **Rapor PDF olarak paylaşılır** (dilim 7): `pdf` + `share_plus`, Türkçe karakter için gömülü sabit ağırlıklı Plus Jakarta Sans;
+   paket eklendiği için APK kapısı zorunlu.
+5. **Telefondaki yerli çağrı kartı zengin bölümleri de gösterir, ölçüme bağlı** (dilim 10): her zamanki sipariş ve son hesap
+   hareketleri yerli karta eklenir, gerçek cihazda zil → kart süresi ölçülür (Faz 0 yöntemi, 20 arama). 1 sn'yi aşarsa zengin
+   bölümler yerli karttan çıkar, yalnız uygulama içi çağrı ekranında kalır.
