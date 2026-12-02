@@ -462,7 +462,7 @@ services:
       PGPASSWORD: ${DB_OWNER_PASSWORD}
       PGDATABASE: ${DB_DATABASE:-sipario}
       # Makine dışı kopya (Cloudflare R2). Biri boşsa yükleme atlanır, yerel yedek sürer.
-      # R2_PREFIX ortam başına ayrıdır (sipario/live, sipario/dev) — iki ortam aynı
+      # R2_PREFIX ortam başına ayrıdır (shogo-0/sipario-live, shogo-0/sipario-dev; Coolify kendi yedeklerini de shogo-0/<kaynak-adı>-<uuid> altına yazar) — iki ortam aynı
       # kovaya yazar, önek karışırsa saklama temizliği öbür ortamın yedeğini siler.
       R2_ENDPOINT: ${R2_ENDPOINT:-}
       R2_BUCKET: ${R2_BUCKET:-}

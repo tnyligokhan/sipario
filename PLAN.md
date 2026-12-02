@@ -270,7 +270,7 @@
 ## Güncel durum
 
 > **🗄️ R2 YEDEK (2026-12-02/3, DECISIONS aynı tarih).** `backup` sidecar artık her dökümü
-> Cloudflare R2'ye kopyalıyor (`coolify-backups/sipario/{live,dev}/…`). Coolify'da
+> Cloudflare R2'ye kopyalıyor (`coolify-backups/shogo-0/sipario-{live,dev}/…`). Coolify'da
 > `R2_ENDPOINT/R2_BUCKET/R2_PREFIX` iki uygulamaya da girildi. **Açık kalanlar:**
 > (1) `R2_ACCESS_KEY_ID` + `R2_SECRET_ACCESS_KEY` panelden elle girilecek (sır, MCP'den geçirilmedi);
 > girilmezse sidecar "Makine dışı kopya KAPALI" yazar ve yerel yedekle sürer.
@@ -278,6 +278,10 @@
 > (3) Coolify kendi DB yedeği (Settings → Backup) panelden R2'ye bağlanacak; API erişmiyor.
 > (4) KVKK aydınlatma tablosuna Cloudflare (yedek depolama) satırı eklenmeli.
 > Doğrulama: `docker logs <backup kabı>` → "☁️ R2'ye yüklendi" satırı.
+> **Coolify adları düzenlendi (aynı gün):** Sipario Dev artık Sipario projesinin `dev` ortamında
+> (Live `production`da). `mdb-postgres` → `BoardBankr DB`, `seans-app` → `Seans App`, `GiTRay` →
+> `GiTRay Web`, `BoardBankr` → `BoardBankr App`, servisler `Aspendos Telegram Bot` / `RustDesk Server`.
+> Kap adları UUID'den geldiği için çalışan hiçbir şey değişmedi.
 
 ### 🔻 VARDİYA DEVİR NOTU — 2026-12-01 (2) — **VERİ BÜTÜNLÜĞÜ PROGRAMI: 1. ADIM (BAYİ AYRIMI) YAZILDI** (mobil 1.17.0 → **1.18.0**, API 1.31.3 → **1.32.0**, şema **v33**)
 
