@@ -269,20 +269,20 @@
 >
 ## Güncel durum
 
-> **🗄️ R2 YEDEK (2026-12-02/3, DECISIONS aynı tarih).** `backup` sidecar artık her dökümü
-> Cloudflare R2'ye kopyalıyor (`coolify-backups/shogo-0/sipario-{live,dev}/…`). Coolify'da
-> `R2_ENDPOINT/R2_BUCKET/R2_PREFIX` iki uygulamaya da girildi. **Açık kalanlar:**
-> (1) `R2_ACCESS_KEY_ID` + `R2_SECRET_ACCESS_KEY` panelden elle girilecek (sır, MCP'den geçirilmedi);
-> girilmezse sidecar "Makine dışı kopya KAPALI" yazar ve yerel yedekle sürer.
-> (2) Canlı, yeni sidecar'ı ancak `main`'e çıkışta alır — o güne kadar canlı yedeği yalnız diskte.
-> (3) Coolify kendi DB yedeği (Settings → Backup) panelden R2'ye bağlanacak; API erişmiyor.
-> (4) KVKK aydınlatma tablosuna Cloudflare (yedek depolama) satırı eklenmeli.
-> Doğrulama: `docker logs <backup kabı>` → "☁️ R2'ye yüklendi" satırı.
-> **Ölçüm (02.12 01:05):** Live anahtarları doğru (sır 64 karakter); Dev'de `R2_SECRET_ACCESS_KEY` alanına
-> anahtar kimliği girilmiş, 403 SignatureDoesNotMatch. Live `main`'den kurulduğu için kabında rclone YOK.
-> İlk tam kopya elle alındı: Live 10 dosya/91 MB, Dev 15/26 MB (`rclone check` eşit), veritabanı dışı hacimler
-> `shogo-0/hacimler/` altına tar.gz (Shogo Bot, Aspendos ×2, RustDesk). Hacimlerin düzenli yedeği YOK.
-> Coolify kendi yüklemelerini `data/coolify/backups/…` altına yazar (yerel yolu aynen taşır).
+> **🗄️ YEDEK DÜZENİ (2026-12-02, DECISIONS 2026-12-02/3 ve /4) — HEPSİ CANLIDA, ÖLÇÜLDÜ.** Tek kova: R2 `coolify-backups`.
+> | Ne | Ne zaman (TR) | Nerede | Saklama |
+> |---|---|---|---|
+> | Coolify kendi DB | 00:00 | `data/coolify/backups/coolify/coolify-db-…` | yerel 7, R2 30 gün |
+> | Sipario Live / Dev DB | **01:00** | `shogo-0/sipario-{live,dev}/{daily,weekly,monthly}` | yerel 7/35/186, R2 30/120/400 gün |
+> | Hacimler (Shogo Bot, Aspendos ×2, RustDesk) | 02:00 | `shogo-0/hacimler/<ad>/{gunluk,aylik}` | 30 gün, aylık 365 |
+> | BoardBankr DB | 03:00 | `data/coolify/backups/databases/shogo-0/boardbankr-db-…` | yerel 7, R2 30 gün |
+> Sipario: `backup` kabı (docker/backup), PR #38 + #39 ile `main`e YALNIZ yedek dosyaları taşındı — `dev`deki veri
+> bütünlüğü programı canlıya ÇIKMADI. Hacim işi depo DIŞINDA: sunucuda `/opt/yedek/hacim-yedek.sh` +
+> `/etc/cron.d/hacim-yedek`, kimlik `/opt/yedek/r2.env` (600), günlük `/var/log/hacim-yedek.log`.
+> Aspendos Telegram botu kullanıcı kararıyla yedeklenmez. Coolify DB saklaması SQL ile ayarlandı (API erişmiyor).
+> Doğrulama: `docker logs <backup kabı>` → "☁️ R2'ye yüklendi"; hacimler için log dosyası.
+> **Açık:** KVKK aydınlatma tablosuna Cloudflare (yedek depolama) satırı eklenmeli; metin ayrıca hâlâ
+> "Hostinger / Frankfurt" diyor, sunucu 17.11'de değişti. Dökümler istemci tarafında şifrelenmez.
 > **Coolify adları düzenlendi (aynı gün):** Sipario Dev artık Sipario projesinin `dev` ortamında
 > (Live `production`da). `mdb-postgres` → `BoardBankr DB`, `seans-app` → `Seans App`, `GiTRay` →
 > `GiTRay Web`, `BoardBankr` → `BoardBankr App`, servisler `Aspendos Telegram Bot` / `RustDesk Server`.
