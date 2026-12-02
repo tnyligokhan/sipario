@@ -450,7 +450,7 @@ services:
     restart: unless-stopped
 
   # ── Yedekleme sidecar ─────────────────────────────────────────────────────
-  # Günlük pg_dump + sıkıştırma. Saklama: 7 günlük, 4 haftalık, 6 aylık.
+  # Her gün 01:00 (TR) pg_dump + R2 kopyası. Saklama yaşa göre: yerel 7/35/186, R2 30/120/400 gün.
   # Betik imajın içine gömülüdür (docker/backup/Dockerfile).
   backup:
     build:
@@ -461,6 +461,9 @@ services:
       PGUSER: ${DB_OWNER_USERNAME:-sipario_owner}
       PGPASSWORD: ${DB_OWNER_PASSWORD}
       PGDATABASE: ${DB_DATABASE:-sipario}
+      # Her gün bu saatte (TR) döküm alınır; saklama süreleri backup.sh başlığında.
+      TZ: Europe/Istanbul
+      YEDEK_SAATI: ${YEDEK_SAATI:-01:00}
       # Makine dışı kopya (Cloudflare R2). Biri boşsa yükleme atlanır, yerel yedek sürer.
       # R2_PREFIX ortam başına ayrıdır (shogo-0/sipario-live, shogo-0/sipario-dev; Coolify kendi yedeklerini de shogo-0/<kaynak-adı>-<uuid> altına yazar) — iki ortam aynı
       # kovaya yazar, önek karışırsa saklama temizliği öbür ortamın yedeğini siler.
