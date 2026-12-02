@@ -278,6 +278,11 @@
 > (3) Coolify kendi DB yedeği (Settings → Backup) panelden R2'ye bağlanacak; API erişmiyor.
 > (4) KVKK aydınlatma tablosuna Cloudflare (yedek depolama) satırı eklenmeli.
 > Doğrulama: `docker logs <backup kabı>` → "☁️ R2'ye yüklendi" satırı.
+> **Ölçüm (02.12 01:05):** Live anahtarları doğru (sır 64 karakter); Dev'de `R2_SECRET_ACCESS_KEY` alanına
+> anahtar kimliği girilmiş, 403 SignatureDoesNotMatch. Live `main`'den kurulduğu için kabında rclone YOK.
+> İlk tam kopya elle alındı: Live 10 dosya/91 MB, Dev 15/26 MB (`rclone check` eşit), veritabanı dışı hacimler
+> `shogo-0/hacimler/` altına tar.gz (Shogo Bot, Aspendos ×2, RustDesk). Hacimlerin düzenli yedeği YOK.
+> Coolify kendi yüklemelerini `data/coolify/backups/…` altına yazar (yerel yolu aynen taşır).
 > **Coolify adları düzenlendi (aynı gün):** Sipario Dev artık Sipario projesinin `dev` ortamında
 > (Live `production`da). `mdb-postgres` → `BoardBankr DB`, `seans-app` → `Seans App`, `GiTRay` →
 > `GiTRay Web`, `BoardBankr` → `BoardBankr App`, servisler `Aspendos Telegram Bot` / `RustDesk Server`.
