@@ -269,6 +269,16 @@
 >
 ## Güncel durum
 
+> **🗄️ R2 YEDEK (2026-12-02/3, DECISIONS aynı tarih).** `backup` sidecar artık her dökümü
+> Cloudflare R2'ye kopyalıyor (`coolify-backups/sipario/{live,dev}/…`). Coolify'da
+> `R2_ENDPOINT/R2_BUCKET/R2_PREFIX` iki uygulamaya da girildi. **Açık kalanlar:**
+> (1) `R2_ACCESS_KEY_ID` + `R2_SECRET_ACCESS_KEY` panelden elle girilecek (sır, MCP'den geçirilmedi);
+> girilmezse sidecar "Makine dışı kopya KAPALI" yazar ve yerel yedekle sürer.
+> (2) Canlı, yeni sidecar'ı ancak `main`'e çıkışta alır — o güne kadar canlı yedeği yalnız diskte.
+> (3) Coolify kendi DB yedeği (Settings → Backup) panelden R2'ye bağlanacak; API erişmiyor.
+> (4) KVKK aydınlatma tablosuna Cloudflare (yedek depolama) satırı eklenmeli.
+> Doğrulama: `docker logs <backup kabı>` → "☁️ R2'ye yüklendi" satırı.
+
 ### 🔻 VARDİYA DEVİR NOTU — 2026-12-01 (2) — **VERİ BÜTÜNLÜĞÜ PROGRAMI: 1. ADIM (BAYİ AYRIMI) YAZILDI** (mobil 1.17.0 → **1.18.0**, API 1.31.3 → **1.32.0**, şema **v33**)
 
 Gerekçeler DECISIONS.md 2026-12-01/2. Kullanıcı kararı: "müşteriye verileri sıfırla diyemeyiz", iki yönlü senkron veri kaybı ve karışıklık olmadan çalışmalı. Beş parçalı plan onaylandı.

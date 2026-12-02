@@ -461,6 +461,14 @@ services:
       PGUSER: ${DB_OWNER_USERNAME:-sipario_owner}
       PGPASSWORD: ${DB_OWNER_PASSWORD}
       PGDATABASE: ${DB_DATABASE:-sipario}
+      # Makine dışı kopya (Cloudflare R2). Biri boşsa yükleme atlanır, yerel yedek sürer.
+      # R2_PREFIX ortam başına ayrıdır (sipario/live, sipario/dev) — iki ortam aynı
+      # kovaya yazar, önek karışırsa saklama temizliği öbür ortamın yedeğini siler.
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_PREFIX: ${R2_PREFIX:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
     volumes:
       - sipario_backups:/backups
     depends_on:
