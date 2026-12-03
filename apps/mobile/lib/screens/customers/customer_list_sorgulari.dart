@@ -68,6 +68,10 @@ enum MusteriSirasi {
 
   /// Bakiyeye göre azalan: en çok borçlu üstte. Veresiye takibi için.
   bakiye,
+
+  /// En son sipariş veren üstte (yeni sipariş "Son sipariş verenler" listesi, 2026-12-03).
+  /// Hiç siparişi olmayan sona düşer (SQLite'ta DESC sıralamada NULL en sondadır).
+  sonSiparis,
 }
 
 /// Seçilen sıranın ORDER BY terimleri.
@@ -94,6 +98,12 @@ List<OrderClauseGenerator<$CustomersTable>> _siraTerimleri(MusteriSirasi sira) =
       MusteriSirasi.bakiye => [
           (t) => OrderingTerm.desc(t.balanceKurus),
           (t) => OrderingTerm.asc(t.rowId),
+        ],
+      MusteriSirasi.sonSiparis => [
+          (t) => OrderingTerm.desc(const CustomExpression<String>(
+              '(SELECT MAX(o.occurred_at) FROM orders o '
+              'WHERE o.customer_id = customers.id AND o.deleted_at IS NULL)')),
+          (t) => OrderingTerm.desc(t.rowId),
         ],
     };
 

@@ -35,6 +35,7 @@ HaritaIcerigi grupluIcerik({
   List<KuryeIsareti> kuryeler = const [],
   List<HaritaNoktasi>? yol,
   Map<String, List<HaritaNoktasi>> yollar = const {},
+  Color? Function(HaritaDuragi durak)? durakRengi,
 }) {
   HaritaNoktasi? basi(SiparisGrubu<HaritaDuragi> g) {
     if (g.kendi) return null; // cihaz — HaritaIcerigi.rotaBaslangici kendisi seçer
@@ -54,7 +55,11 @@ HaritaIcerigi grupluIcerik({
           ad: g.ogeler[i].baslik,
           // Tek grupta renk yalnız kuryeye odaklanıldıysa değişir ("Siz" temanın vurgusudur)
           // ve grup anahtarı boştur (`DurakIsareti.grup` sözleşmesi).
-          renk: g.kendi && gruplar.length == 1 ? null : renkler[g.anahtar],
+          // Yeni arayüz (2026-12-03, ENVANTER D.24): pin rengi DURUMDAN gelir (kuryesiz /
+          // kuryede / gecikmede); verilmezse eski kural (grup rengi). Yol çizgisi kişi renginde.
+          renk: durakRengi != null
+              ? durakRengi(g.ogeler[i])
+              : (g.kendi && gruplar.length == 1 ? null : renkler[g.anahtar]),
           grup: gruplar.length > 1 ? g.anahtar : '',
         ),
   ];

@@ -64,6 +64,9 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
   String _sorgu = '';
   Customer? _musteri;
 
+  /// Müşterisiz satış seçildi (adım 1'deki "Tezgâh satışı").
+  bool _tezgah = false;
+
   bool _kaydediyor = false;
   String? _uyari;
   int _uyariSayaci = 0;
@@ -109,7 +112,7 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
   /// Zorunluluk koşulsuz olsaydı bu iki kullanıcı HİÇ sipariş oluşturamazdı: seçemeyeceği bir
   /// alan yüzünden kaydı kapanırdı. Kural bu yüzden şöyle okunur: **atama YAPILABİLİYORSA
   /// zorunludur.**
-  bool get _kuryeGerekli => _atamaYetkisi && _kuryeId == null;
+  bool get _kuryeGerekli => _atamaYetkisi && _kuryeId == null && !_tezgah;
 
   /// Adım 1'e geri dönülebilir mi? Müşteri dışarıdan verilmişse (müşteri detayından "Sipariş
   /// oluştur") seçim adımı hiç gösterilmez.
@@ -320,12 +323,18 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SipUst(
-              baslik: 'Yeni Sipariş',
-              alt: _musteri?.name ?? 'Müşteri seçin',
-              onGeri: _geri,
-            ),
-            AdimGostergesi(adimlar: _adimlar, adim: _adim, onAdim: _adimaGit),
+            // Adım 1 prototip `Composer` başlığıdır: solda kapat, ortada "Yeni sipariş" ve iki
+            // çizgilik adım göstergesi. Sonraki adımlar dilim 4'ün devamında yenilenir.
+            if (_adim == 1)
+              YeniSiparisBasligi(onKapat: _geri)
+            else ...[
+              SipUst(
+                baslik: 'Yeni Sipariş',
+                alt: _musteri?.name ?? (_tezgah ? 'Tezgâh satışı' : 'Müşteri seçin'),
+                onGeri: _geri,
+              ),
+              AdimGostergesi(adimlar: _adimlar, adim: _adim, onAdim: _adimaGit),
+            ],
             // Salt-okunur uyarısı İLK adımdan itibaren durur. Yalnız son adımda göstermek,
             // kullanıcıya sepeti doldurttuktan sonra "kaydedemezsin" demek olurdu.
             if (!widget.writable)
@@ -428,7 +437,16 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
         }),
         onSec: _musteriSec,
         onYeniMusteri: widget.writable ? _yeniMusteri : null,
+        onTezgah: _tezgahSatisi,
       );
+
+  /// Müşterisiz (tezgâh) satış — prototip "Tezgâh satışı" kartı (ENVANTER D.19). Kurye
+  /// sorulmaz: mal dükkânda teslim edilir. Veresiye teslimde zaten kilitlidir (müşteri yok).
+  void _tezgahSatisi() => setState(() {
+        _musteri = null;
+        _tezgah = true;
+        _adim = 2;
+      });
 
   // ── Adım 2 — kalemler ───────────────────────────────────────────────────────────────────
   // Çizim `order_form_kalemler.dart`ta; DURUM (sepet, adetler, satır notları) burada kalır.

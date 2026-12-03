@@ -21,8 +21,8 @@
 | 0 | Tasarım sistemi (jetonlar, yazı tipi, ortak bileşenler) | ✅ 2026-12-03 | 1.22.0 | değişmedi |
 | 1 | Kabuk ve çekmece | ✅ 2026-12-03 (açıklar aşağıda) | 1.23.0 | değişmedi |
 | 2 | Bugün | ✅ 2026-12-03 (açıklar aşağıda) | 1.24.0 | değişmedi |
-| 3 | Siparişler, sipariş detayı, teslim, atama, harita | 🟡 3a–3c bitti, 3d harita başlığı bitti (2026-12-03); harita pinleri/kart rayı açık | 1.28.0 | değişmedi |
-| 4 | Yeni sipariş (Composer) | ⬜ | | |
+| 3 | Siparişler, sipariş detayı, teslim, atama, harita | 🟡 3a–3c bitti, 3d harita başlığı + durum renkleri bitti (2026-12-03); kart rayı açık | 1.29.0 | değişmedi |
+| 4 | Yeni sipariş (Composer) | 🟡 adım 1 "Kime gidiyor?" bitti (2026-12-03); katalog, tuş takımı, kontrol penceresi sırada | 1.29.0 | değişmedi |
 | 5 | Müşteriler | ⬜ | | |
 | 6 | Kasa ve gider | ⬜ | | |
 | 7 | Raporlar | ⬜ | | |
@@ -220,7 +220,7 @@ Okuma modeli tek yerde: `shell/bugun_ozeti.dart` `watchBugunOzeti` (eski `ana_oz
 | ✅ DeliverSheet (Teslim et) | `orders/delivery_sheet.dart` `teslimSheetAc`; `delivery_rules.dart`; `teslim_akisi.dart` `TeslimAkisi` | FARKLI – davranış değişir | Ödeme tipi seçimsiz başlar, "genelde" (en sık ödeme tipi sorgusu), Farklı tutar + hızlı çipler, Sonuç kutusu, kaydırarak onay; teslim konumu payload'ı (bkz. B) | ui_iskonto_test, ui_kismi_odeme_test, ui_siparis_teslim_test, ui_tahsilat_ekran_test, ui_siparis_test | `#sheet=deliver:o2`, `#sheet=deliver:o1` |
 | PickupSheet (Ara tahsilat) | `isletme/ara_tahsilat_sheet.dart` | VAR – yeniden giydir | Yok; iptal ters kayıtla kalır | ui_ara_tahsilat_test, ui_ara_tahsilat_iptal_test | `#tab=kasa` → Bir kısmını al |
 | SoldProducts | `isletme/gun_urun_bolumu.dart` | VAR – yeniden giydir | Yok | ui_gun_arsivi_test | `#tab=kasa` |
-| Composer adım 1: müşteri seçimi | `orders/order_form_screen.dart` `OrderFormScreen`; `order_form_parts.dart` `MusteriSecimAdimi`; `order_sd_parts.dart` `MusteriSecimSatiri` | FARKLI – davranış değişir | Son siparişe göre sıra, "N açık" işareti, adreste arama, Tezgâh satışı kartı, siparişle açılan yeni müşteri, "Onu seç" | ui_siparis_form_test, ui_saha_listesi_test, ui_kara_liste_test, ui_cagri_eylem_test, ui_dilim2_test, ui_musteri_form_test | `#composer=1` |
+| ✅ Composer adım 1: müşteri seçimi | `orders/order_form_screen.dart` `OrderFormScreen`; `order_form_parts.dart` `MusteriSecimAdimi`; `order_sd_parts.dart` `MusteriSecimSatiri` | FARKLI – davranış değişir | Son siparişe göre sıra, "N açık" işareti, adreste arama, Tezgâh satışı kartı, siparişle açılan yeni müşteri, "Onu seç" | ui_siparis_form_test, ui_saha_listesi_test, ui_kara_liste_test, ui_cagri_eylem_test, ui_dilim2_test, ui_musteri_form_test | `#composer=1` |
 | Composer adım 2: katalog, ProductRow, Stepper | `orders/order_form_kalemler.dart` `KalemlerAdimi`; `order_form_parts.dart` `FavoriSeridi`; `pos_catalog.dart`; `pos_karosu.dart`; `order_sepet_satiri.dart`; `order_alt_cubugu.dart`; `urun_secenek_secici.dart` | FARKLI – davranış değişir | Kategori çipleri (ürün kategorisi alanı yok: sunucu + göç), Çok satan (yerel `order_lines`), "Son siparişi ekle" | ui_pos_katalog_test, favori_ve_satir_notu_test, ui_siparis_form_test, ui_siparis_kurye_rota_test | `#composer=k1` |
 | Keypad (adet tuş takımı) | `orders/pos_adet_sheet.dart` `_AdetGovde` | FARKLI – davranış değişir | Yok; tuş takımı, 5/10/12/24 çipleri, "Sepetten çıkar" yeni | ui_pos_katalog_test | `#composer=k1` → adede dokun |
 | Composer "Siparişi kontrol et" penceresi | `order_form_parts.dart` `SiparisOzetiAdimi` (adım 3), `AltKuryeCipi`, `kuryeZorunluUyarisi`; `satir_notu.dart` | FARKLI – davranış değişir | 3. adım alt pencereye döner; 2×2 kurye seçimi + açık sipariş sayısı; düğme "Siparişi aç" | ui_siparis_form_test, ui_siparis_kurye_rota_test, favori_ve_satir_notu_test | `#composer=k1` → ürün → Sepete git |
@@ -250,9 +250,14 @@ Karar: ödeme tipi seçimsiz başlar (D.16, 2026-07-26 "nakit ön seçili" karar
 Yandex logosu (lisans gereği görünür) dikey 128 payla başlığın altına indi. Ölü kod silindi: `order_detail_basligi.dart`, `siparis_arac_seridi.dart`,
 `IptalButonu`/`iptalGerekcesiSor`, `SiparisBorcKutusu`, `NotBolumu`, `GecmisBolumu`, `SiparisListesiGovdesi`, `ElleBant`, `kuryeSuzgeciSec`, `siralamaSec`.
 
+**Dilim 4 adım 1 ("Kime gidiyor?") — 2026-12-03, mobil 1.29.0.** `orders/musteri_secim_adimi.dart` (`MusteriSecimAdimi`, `YeniSiparisBasligi`),
+`MusteriSirasi.sonSiparis` (`customer_list_sorgulari.dart`), `watchAcikSiparisSayilari` (`siparis_liste_sorgulari.dart`). Tezgâh satışı kartı geri geldi
+(D.19; kurye sorulmaz). Testler `test/yeni_siparis_adim1_test.dart`, golden `d4_kime_gidiyor.png`. Adım 2–3 (katalog, kategori çipleri, çok satan,
+"Son siparişi ekle", tuş takımı, kontrol penceresi) henüz ESKİ görünümde.
+
 **Dilim 3d açıkları (ayrı iş olarak sürer):**
-- Pinler prototipteki durum renkli kapsüller (Kuryesiz sarı / Kuryede siyah / Gecikmede kırmızı, seçilince beyaz halka) DEĞİL; hâlâ kişi renkli (2026-09-29/4). Değişiklik Yandex çizicisinde (`harita_yandex_cizici.dart`) ve D.24 kararıyla yapılacak.
-- Lejant çipleri yok (pin renkleri değişmeden eklenirse yanlış bilgi verir).
+- ✅ 2026-12-03 (1.29.0): pin rengi DURUMDAN (kuryesiz sarı, kuryede siyah, gecikmede kırmızı; `SiparisHaritaGorunumu._durumRengi`), açık pinde numara koyu, kurye işaretçisi tereyağı, lejant çipleri (`HaritaLejanti`). Yol çizgileri kişi renginde kaldı (D.24). Test: `test/harita_durum_rengi_test.dart`.
+- Pin biçimi hâlâ numaralı daire; prototipin "ikon + kod" kapsülü ve seçilince beyaz halka açık. Gecikme rengi ekran açılınca hesaplanır, harita açıkken 45 dakika dolarsa ancak veri değişince kırmızıya döner.
 - Altta pinle eşzamanlı kayan sipariş kartı rayı yok; pine dokununca mevcut özet penceresi açılıyor.
 - Üstteki "Oto sıralama" ve "Kuryeleri göster/gizle" yuvarlak düğmeleri yok; oto sıralama alttaki düğmede, kurye katmanı her zaman açık.
 - Harita golden'ı üretilemiyor (gerçek harita motoru testte çizilmez); karşılaştırma cihazda yapılmalı.

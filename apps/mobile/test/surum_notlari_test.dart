@@ -153,9 +153,21 @@ void main() {
       // ROZETE KAYDIRARAK ULAŞILIR: liste her yayında uzuyor ve işaretli kayıt zamanla test
       // ekranının dışına düşüyor (tembel liste onu HİÇ çizmiyor). Sabit viewport'a güvenen
       // iddia, rozet gayet doğru çalışırken "yok" diye kırılır — 2026-08-13'te tam bu oldu.
-      await tester.scrollUntilVisible(find.text('Sürüm 0.13.0'), 400,
-          scrollable: find.byType(Scrollable).first);
-      expect(find.text('Kullandığınız sürüm'), findsOneWidget);
+      // 2026-12-03: `scrollUntilVisible` liste uzayınca ortada kilitlendi (hafıza: tembel liste
+      // dersi); tek geçişli sürükleme taramasıyla kayda inilir, rozet orada sayılır.
+      final kaydirici = find.byType(Scrollable).first;
+      final konum = tester.state<ScrollableState>(kaydirici).position;
+      var rozet = 0;
+      for (var tur = 0; tur < 300; tur++) {
+        if (find.text('Sürüm 0.13.0').evaluate().isNotEmpty) {
+          rozet = find.text('Kullandığınız sürüm').evaluate().length;
+          break;
+        }
+        if (konum.pixels >= konum.maxScrollExtent) break;
+        await tester.drag(kaydirici, const Offset(0, -300));
+        await tester.pump();
+      }
+      expect(rozet, 1);
     });
 
     testWidgets('sürüm OKUNAMAZSA liste yine çizilir, yalnız rozet yoktur', (tester) async {

@@ -55,6 +55,18 @@ Stream<SekmeSayilari> watchSekmeSayilari(
   });
 }
 
+/// müşteri id → açık sipariş sayısı (yeni siparişte "1 açık" işareti).
+Stream<Map<String, int>> watchAcikSiparisSayilari(AppDatabase db) {
+  final sayi = db.orders.id.count();
+  final q = db.selectOnly(db.orders)
+    ..addColumns([db.orders.customerId, sayi])
+    ..where(db.orders.status.equals('open') &
+        db.orders.deletedAt.isNull() &
+        db.orders.customerId.isNotNull())
+    ..groupBy([db.orders.customerId]);
+  return q.watch().map((r) => {for (final s in r) s.read(db.orders.customerId)!: s.read(sayi)!});
+}
+
 /// sipariş id → teslim ya da iptal olayının zamanı (ISO). Kartın "Teslim 14:32" yazısı.
 ///
 /// Sipariş satırında teslim zamanı kolonu yok; zaman olay günlüğündedir ve tek doğru kaynak orası.

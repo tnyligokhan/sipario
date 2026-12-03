@@ -288,7 +288,7 @@
 > `GiTRay Web`, `BoardBankr` → `BoardBankr App`, servisler `Aspendos Telegram Bot` / `RustDesk Server`.
 > Kap adları UUID'den geldiği için çalışan hiçbir şey değişmedi.
 
-### 🔻 VARDİYA DEVİR NOTU — 2026-12-03 — **YENİ ARAYÜZ GEÇİŞİ: DİLİM 0–2, 3a–3c, 3d BAŞLIK BİTTİ** (mobil 1.28.0, API 1.36.0 değişmedi)
+### 🔻 VARDİYA DEVİR NOTU — 2026-12-03 — **YENİ ARAYÜZ GEÇİŞİ: DİLİM 0–2, 3a–3d, 4 ADIM 1** (mobil 1.29.0, API 1.36.0 değişmedi)
 
 Gerekçe DECISIONS.md 2026-12-03. Görev: onaylı prototipi uygulamaya birebir geçirmek ("prototipte ne görüyorsam uygulamada da aynısı").
 
@@ -313,7 +313,9 @@ Gerekçe DECISIONS.md 2026-12-03. Görev: onaylı prototipi uygulamaya birebir g
 
 **🟡 DİLİM 3d İLK KISIM (mobil 1.28.0):** harita tam ekran + yüzen cam başlık; dilim 3'ün ölü kodu silindi. Pinler/lejant/kart rayı açık (ENVANTER A.3 "Dilim 3d açıkları").
 
-**Sıradaki:** harita pinleri (Yandex çizicisi, durum renkleri) ya da dilim 4 (Yeni sipariş / Composer). (Eski not: 3c Kuryeye ver (toplu atama, öneri, geri al) ve Teslim et (ödeme seçimsiz başlar, farklı tutar çipleri, kaydırarak onay), 3d harita görsel dili. Sonra sıra: dilim 0 (jetonlar, Plus Jakarta Sans, ortak bileşenler) → 1 kabuk → 2 Bugün → 3 siparişler → 4 composer → 5 müşteriler → 6 kasa → 7 raporlar → 8 yönetim → 9 kurye → 10 giriş/uyarılar → 11 C tablosu. Her dilim: analyze + test (+ paket/native varsa APK), `test_golden/` golden'ı ile prototip çekimini yan yana göz kontrolü, ENVANTER satırına ✅, mobil sürüm en az MINOR + sürüm notu; API sözleşmesi değişirse API MINOR (planlanan alanların hepsi ekleme, MAJOR yok).
+**🟡 1.29.0:** harita durum renkleri + lejant; dilim 4 adım 1 ("Kime gidiyor?", tezgâh satışı geri geldi).
+
+**Sıradaki:** dilim 4 adım 2 (katalog: kategori çipleri, çok satanlar, "genelde bunları alıyor", Son siparişi ekle, tuş takımı) ve kontrol penceresi. (Eski not: 3c Kuryeye ver (toplu atama, öneri, geri al) ve Teslim et (ödeme seçimsiz başlar, farklı tutar çipleri, kaydırarak onay), 3d harita görsel dili. Sonra sıra: dilim 0 (jetonlar, Plus Jakarta Sans, ortak bileşenler) → 1 kabuk → 2 Bugün → 3 siparişler → 4 composer → 5 müşteriler → 6 kasa → 7 raporlar → 8 yönetim → 9 kurye → 10 giriş/uyarılar → 11 C tablosu. Her dilim: analyze + test (+ paket/native varsa APK), `test_golden/` golden'ı ile prototip çekimini yan yana göz kontrolü, ENVANTER satırına ✅, mobil sürüm en az MINOR + sürüm notu; API sözleşmesi değişirse API MINOR (planlanan alanların hepsi ekleme, MAJOR yok).
 
 ### (ÖNCEKİ) VARDİYA DEVİR NOTU — 2026-12-01 (2) — **VERİ BÜTÜNLÜĞÜ PROGRAMI: 1. ADIM (BAYİ AYRIMI) YAZILDI** (mobil 1.17.0 → **1.18.0**, API 1.31.3 → **1.32.0**, şema **v33**)
 

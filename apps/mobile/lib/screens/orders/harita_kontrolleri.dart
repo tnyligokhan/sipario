@@ -221,3 +221,43 @@ class HaritaBaslikCipi extends StatelessWidget {
     );
   }
 }
+
+/// Prototip `MapPage` lejantı: pin renklerinin anlamı — Kuryesiz (sarı), Kuryede (siyah),
+/// Gecikmede (kırmızı). Pin rengi `SiparisHaritaGorunumu._durumRengi` ile AYNI kuraldır.
+class HaritaLejanti extends StatelessWidget {
+  const HaritaLejanti({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    final ogeler = <(Color, String)>[
+      (t.butter, 'Kuryesiz'),
+      (const Color(0xFF181715), 'Kuryede'),
+      (t.danger, 'Gecikmede'),
+    ];
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final (renk, etiket) in ogeler)
+          Container(
+            height: 28,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: SipCam.kutu(t, SipRadius.brHap),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(color: renk, shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 6),
+                Text(etiket, style: SipText.metin(11.5, w: 700).copyWith(color: t.muted)),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}

@@ -5,6 +5,7 @@
 // adım 3'ün ÇİZİMİ buraya taşındı. Adım 2 ekranda kaldı: sepet satırları durumun kendisiyle
 // (adet, satır notu) iç içedir ve dışarı taşımak durumu iki dosyaya yayardı.
 
+export 'musteri_secim_adimi.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/app_database.dart';
@@ -15,7 +16,6 @@ import '../../theme/components/states.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
-import '../customers/customer_list_screen.dart' show CustomerRow, MusteriSirasi, watchCustomerRows;
 import 'order_parts.dart';
 import 'order_queries.dart';
 
@@ -208,122 +208,7 @@ class AltKuryeCipi extends StatelessWidget {
 // Adım 1 — müşteri seç
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 
-/// CSS `.ys-*` adım 1 gövdesi: arama + "Yeni müşteri ekle" + müşteri satırları.
-class MusteriSecimAdimi extends StatelessWidget {
-  const MusteriSecimAdimi({
-    super.key,
-    required this.db,
-    required this.arama,
-    required this.sorgu,
-    required this.onSorgu,
-    required this.onTemizle,
-    required this.onSec,
-    this.onYeniMusteri,
-  });
-
-  /// Listede en fazla bu kadar müşteri çizilir (kullanıcı şikâyeti 2026-09-26: "sipariş
-  /// aramada bütün veriyi getirdiği için program çok hantallaşıyor"). Eskiden 9.047 müşterinin
-  /// HEPSİ belleğe alınıp Dart'ta süzülüyor ve tembel olmayan listeye tek tek çiziliyordu;
-  /// üstüne her tuşta bütün telefon ve adres tabloları yeniden okunuyordu. Aranan müşteri
-  /// ilk ekranda çıkmıyorsa bayi yazmaya devam eder — 50'yi aşan liste kimsenin kaydırmadığı
-  /// bir listedir.
-  static const sinir = 50;
-
-  final AppDatabase db;
-  final TextEditingController arama;
-  final String sorgu;
-
-  final ValueChanged<String> onSorgu;
-  final VoidCallback onTemizle;
-  final ValueChanged<Customer> onSec;
-
-  /// null = salt-okunur kip (düğme pasif çizilir).
-  final VoidCallback? onYeniMusteri;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding:
-              const EdgeInsets.fromLTRB(SipSpace.govde, SipSpace.md, SipSpace.govde, SipSpace.xl),
-          child: SipArama(
-            controller: arama,
-            ipucu: 'Ad, telefon ya da kod ara',
-            onChanged: onSorgu,
-            onTemizle: onTemizle,
-            // Tasarımdaki `autoFocus` (s-siparisler.jsx:305). Bu adımın TEK işi müşteriyi
-            // bulmak ve iş telefon çalarken yapılıyor: klavyeyi getirmek için önce alana
-            // dokundurmak, sipariş girişinin en sıcak anına bir dokunuş ekliyordu.
-            otomatikOdak: true,
-          ),
-        ),
-        Expanded(
-          child: StreamBuilder<List<CustomerRow>>(
-            stream: watchCustomerRows(db, sorgu, sira: MusteriSirasi.ad, limit: sinir),
-            builder: (context, snap) {
-              final liste = snap.data;
-              return SipGovde(
-                altBosluk: SipSpace.x4,
-                children: [
-                  // Tasarım `.ys-ekle` + `YeniMusteri` (s-siparisler.jsx:311). Buradaki
-                  // "müşterisiz devam et (tezgâh satışı)" kapısı 2026-07-26'da kaldırıldı;
-                  // müşterisiz siparişin GÖRÜNTÜLENMESİ duruyor (senkronla gelebilir),
-                  // yalnız oluşturma yolu gitti.
-                  YsEkleDugmesi(
-                    etiket: 'Yeni müşteri ekle',
-                    ikon: SipIcons.userPlus,
-                    onTap: onYeniMusteri,
-                  ),
-                  const SizedBox(height: SipSpace.xl),
-                  if (liste == null)
-                    const SipIskelet(adet: 4)
-                  else if (liste.isEmpty)
-                    YsBosDurum(
-                      ikon: SipIcons.users,
-                      metin: sorgu.trim().isEmpty
-                          ? 'Henüz müşteri yok. Yukarıdan ekleyebilirsiniz'
-                          : '"$sorgu" için müşteri yok',
-                    )
-                  else ...[
-                    for (final r in liste)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 7),
-                        child: MusteriSecimSatiri(
-                          musteri: r.customer,
-                          telefon: r.phone,
-                          adres: _mrowAdres(r.adres),
-                          onTap: () => onSec(r.customer),
-                        ),
-                      ),
-                    // Sınır dolduysa listenin eksik olduğu SÖYLENİR: aranan müşteri görünmüyor
-                    // diye "kayıtlı değil" sanıp ikinci bir kayıt açmasın.
-                    if (liste.length >= sinir)
-                      Padding(
-                        padding: const EdgeInsets.only(top: SipSpace.md),
-                        child: Text(
-                          'Aradığınızı bulamadıysanız ad, telefon ya da kod yazın',
-                          textAlign: TextAlign.center,
-                          style: SipText.metin(12, w: 600).copyWith(color: context.sip.muted),
-                        ),
-                      ),
-                  ],
-                ],
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  static MrowAdres? _mrowAdres(CustomerAddressesData? a) {
-    if (a == null) return null;
-    final bilgi = AdresBilgi(metin: a.addressText, bolge: a.region, lat: a.lat, lng: a.lng);
-    return MrowAdres(metin: bilgi.tamMetin, konumVar: bilgi.konumVar);
-  }
-}
+// Adım 1 (2026-12-03) `musteri_secim_adimi.dart`ta: prototip "Kime gidiyor?".
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 // Adım 3 — özet

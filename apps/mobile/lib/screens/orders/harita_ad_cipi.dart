@@ -44,12 +44,13 @@ class DurakCipRenkleri {
 
   final Color vurgu, vurguUstu, yuzey, metin, cizgi, sonuk;
 
-  /// Aynı renkler, yalnız pinin rengi [renk] (grup rengi). null = değişmez.
+  /// Aynı renkler, yalnız pinin rengi [renk] (durum rengi). null = değişmez. Açık zeminde
+  /// (tereyağı) pinin üstündeki yazı koyu olur, yoksa beyaz numara okunmaz.
   DurakCipRenkleri pinRengiyle(Color? renk) => renk == null
       ? this
       : DurakCipRenkleri(
           vurgu: renk,
-          vurguUstu: vurguUstu,
+          vurguUstu: renk.computeLuminance() > 0.5 ? const Color(0xFF181715) : vurguUstu,
           yuzey: yuzey,
           metin: metin,
           cizgi: cizgi,

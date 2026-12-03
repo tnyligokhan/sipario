@@ -210,6 +210,11 @@ class _SiparisHaritaEkraniState extends State<SiparisHaritaEkrani> {
                             onGeri: () => Navigator.of(context).maybePop(),
                           ),
                         ),
+                        if (!hata && veri != null && veri.duraklar.isNotEmpty)
+                          const Padding(
+                            padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
+                            child: HaritaLejanti(),
+                          ),
                         if (!hata && veri != null && veri.konumsuz > 0)
                           KonumsuzBant(adet: veri.konumsuz),
                         if (!hata && veri != null && veri.gruplu)

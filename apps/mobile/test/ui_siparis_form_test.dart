@@ -25,10 +25,11 @@ void main() {
   // Yeni sipariş — sepet toplamı ve serbest satır
   // ═════════════════════════════════════════════════════════════════════════════════════════
 
-  testWidgets('adım 1: tezgâh kapısı YOK, "Yeni müşteri ekle" var; satırda telefon + adres',
+  testWidgets('adım 1 "Kime gidiyor?": Yeni müşteri + Tezgâh satışı kartları; satırda telefon + adres',
       (tester) async {
-    // Tezgâh satışı GİRİŞ KAPISI kaldırıldı (2026-07-26 kararı); müşterisiz siparişin
-    // görüntülenmesi duruyor. Yerini tasarımın `.ys-ekle` + `YeniMusteri` düğmesi aldı.
+    // Yeni arayüz (2026-12-03, prototip `Composer`, ENVANTER D.19): tezgâh satışı kartı GERİ
+    // GELDİ (2026-07-26'daki kaldırma kararı değişti); veresiye müşterisiz yazılamaz kuralı
+    // teslimde kalır.
     genisYuzey(tester);
     final db = AppDatabase(NativeDatabase.memory());
     await tester.runAsync(() async {
@@ -45,14 +46,22 @@ void main() {
     await tester.pumpWidget(sipKabuk(OrderFormScreen(db: db, writable: true)));
     await akisiBekle(tester);
 
-    expect(find.text('Müşterisiz devam et (tezgâh satışı)'), findsNothing);
-    expect(find.text('Yeni müşteri ekle'), findsOneWidget);
+    expect(find.text('Kime gidiyor?'), findsOneWidget);
+    expect(find.bySemanticsLabel('Yeni müşteri'), findsOneWidget);
+    expect(find.bySemanticsLabel('Tezgâh satışı'), findsOneWidget);
+    expect(find.text('Son sipariş verenler'), findsOneWidget);
     expect(find.text('Sipariş kaydedildikten sonra müşteri değiştirilemez.'), findsNothing,
         reason: 'tasarımda olmayan yardımcı metin kaldırıldı');
 
     // CSS `.mrow-tel` + `.mrow-adres` — ad tek başına yeterli değil (aynı adlı iki müşteri).
-    expect(find.text(sipTelefon('+905321234567')), findsOneWidget);
+    expect(find.textContaining(sipTelefon('+905321234567')), findsOneWidget);
     expect(find.text('Atatürk Cad. No:5, Merkez'), findsOneWidget);
+
+    // Tezgâh satışı kartı müşterisiz kalemler adımına geçer.
+    await tester.tap(find.bySemanticsLabel('Tezgâh satışı'));
+    await akisiBekle(tester);
+    expect(find.text('Tezgâh satışı'), findsWidgets, reason: 'başlık altı tezgâh satışını yazar');
+    expect(find.text('Kime gidiyor?'), findsNothing);
 
     await ekraniKapat(tester);
   });

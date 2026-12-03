@@ -16,6 +16,7 @@ import 'harita_kontrolleri.dart';
 import 'harita_kurye_katmani.dart';
 import 'harita_sorgulari.dart';
 import 'harita_tuvali.dart';
+import '../shell/bugun_ozeti.dart' show kGecikmeEsigi;
 import 'siparis_gruplari.dart';
 
 /// Haritanın kendisi — tuval (Yandex MapKit) + üstündeki kontroller ve "Oto Sırala".
@@ -103,8 +104,17 @@ class _SiparisHaritaGorunumuState extends State<SiparisHaritaGorunumu> {
 
   List<KuryeIsareti> get _kuryeIsaretleri => [
         for (final k in widget.kuryeler)
-          kuryeIsareti(k, renk: widget.kuryeRengi?.call(k.userId)),
+          // Prototip `MapPage`: kurye işaretçisi tereyağı daire (kişi rengi 2026-12-03'te kalktı).
+          kuryeIsareti(k, renk: context.sip.butter),
       ];
+
+  /// Pinin durum rengi (prototip lejantı): gecikmede kırmızı, kuryede siyah, kuryesiz sarı.
+  Color _durumRengi(HaritaDuragi d) {
+    final t = context.sip;
+    final z = DateTime.tryParse(d.occurredAt);
+    if (z != null && DateTime.now().difference(z) >= kGecikmeEsigi) return t.danger;
+    return d.atananId != null ? const Color(0xFF181715) : t.butter;
+  }
 
   HaritaIcerigi _icerik() {
     final gruplar = widget.gruplar;
@@ -116,6 +126,7 @@ class _SiparisHaritaGorunumuState extends State<SiparisHaritaGorunumu> {
         kuryeler: _kuryeIsaretleri,
         yol: widget.yol,
         yollar: widget.grupYollari,
+        durakRengi: _durumRengi,
       );
     }
     return _tekIcerik();
@@ -129,6 +140,7 @@ class _SiparisHaritaGorunumuState extends State<SiparisHaritaGorunumu> {
               no: i + 1,
               nokta: HaritaNoktasi(widget.duraklar[i].lat, widget.duraklar[i].lng),
               ad: widget.duraklar[i].baslik,
+              renk: _durumRengi(widget.duraklar[i]),
             ),
         ],
         cihaz: widget.cihaz,
