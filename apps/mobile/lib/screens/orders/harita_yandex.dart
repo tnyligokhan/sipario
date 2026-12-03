@@ -194,7 +194,9 @@ class _YandexTuvaliState extends State<YandexTuvali> {
     harita.logo
       ..setAlignment(const y.LogoAlignment(
           y.LogoHorizontalAlignment.Left, y.LogoVerticalAlignment.Top))
-      ..setPadding(const y.LogoPadding(horizontalPadding: 12, verticalPadding: 12));
+      // Dikey 128: başlık çipi ve kişi şeridi haritanın üstünde yüzer (2026-12-03); logo onların
+      // altında kalmalı ki görünür olsun.
+      ..setPadding(const y.LogoPadding(horizontalPadding: 12, verticalPadding: 128));
 
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final cizici = YandexCizici(

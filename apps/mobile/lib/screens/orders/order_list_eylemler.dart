@@ -12,10 +12,8 @@ import 'package:flutter/material.dart';
 import '../../data/app_database.dart';
 import '../../repo/order_repository.dart';
 import '../../theme/components/overlays.dart';
-import 'order_list_parts.dart';
 import 'order_queries.dart';
 import 'kuryeye_ver_sheet.dart';
-import 'order_sheets.dart';
 import 'siparis_detay_kartlari.dart' show yonelme;
 import 'siparis_harita.dart';
 
@@ -46,30 +44,6 @@ Future<bool> siparisHaritasiAc(
     ),
   );
   return otoYapildi == true;
-}
-
-/// "Kuryeye Göre" süzgeci (saha hatası 6 — patron hiçbir listede kuryeye göre süzemiyordu).
-///
-/// Aday listesi tek atış okunur: sheet açılırken bir akış tikini beklemek, dokunma ile ekran
-/// arasına gereksiz gecikme koyardı. Süzgeç yalnız GÖRÜNÜMÜ değiştirir, hiçbir kayıt yazmaz —
-/// bu yüzden salt-okunur kipte de çalışır.
-///
-/// null döner: vazgeçildi ya da süzülecek aday yok (ikisinde de mevcut süzgeç DEĞİŞMEZ).
-Future<KuryeSuzgecSecimi?> kuryeSuzgeciSec(
-  BuildContext context, {
-  required AppDatabase db,
-  required String? seciliId,
-}) async {
-  final adaylar = await watchKuryeSuzgecAdaylari(db).first;
-  if (!context.mounted) return null;
-  if (adaylar.isEmpty) {
-    SipToast.goster(context, 'Ekip listesi henüz güncellenmedi');
-    return null;
-  }
-  final secim = await kuryeSuzgecSheet(context, adaylar: adaylar, seciliId: seciliId);
-  if (secim == null || !context.mounted) return null;
-  final id = secim == kTumKuryeler ? null : secim;
-  return KuryeSuzgecSecimi(id: id, ad: id == null ? null : kuryeSuzgecEtiketi(id, adaylar));
 }
 
 /// Satırın kurye çipi: kapılar → sheet → atama → toast. Ekran durumu tutmaz; atama `assign`
@@ -115,22 +89,6 @@ Future<void> siparisKuryesiniDegistir(
         : '$adet${yonelme(ad.trim().split(RegExp(r'\s+')).first)} verildi',
   );
 }
-
-/// Sıralama sheet'i. Elle sıralama `sort_set` OLAYI yazar → salt-okunur kipte sunulmaz (yeni
-/// kayıt yasağı). "Rota sırası" için böyle bir kapı YOK: seçmek hiçbir şey yazmaz, kalıcı sırayı
-/// gösterir. null = vazgeçildi.
-Future<OrderSort?> siralamaSec(
-  BuildContext context, {
-  required OrderSort secili,
-  required bool writable,
-}) => siralamaSecSheet(
-  context,
-  secili: secili,
-  secenekler: [
-    for (final s in OrderSort.values)
-      if (writable || s != OrderSort.elle) s,
-  ],
-);
 
 /// Elle sıranın KALICI yazımı. Yazma yolu repo → olay → outbox; `sort_index` yalnız türetilmiş
 /// önbellektir. Yalnız DEĞİŞEN satırlar yazılır ([elleSiraYazimi]).

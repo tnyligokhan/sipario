@@ -176,3 +176,48 @@ class HaritaOtoDugmesi extends StatelessWidget {
     );
   }
 }
+
+/// Prototip `MapPage` üst satırı: beyaz yuvarlak geri düğmesi + cam başlık çipi
+/// ("Sipariş haritası · 6 açık"). Haritanın üstünde yüzer.
+class HaritaBaslikCipi extends StatelessWidget {
+  const HaritaBaslikCipi({
+    super.key,
+    required this.baslik,
+    required this.alt,
+    required this.onGeri,
+  });
+
+  final String baslik;
+  final String alt;
+  final VoidCallback onGeri;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return Row(
+      children: [
+        SipIkonButon(ikon: 'ChevronLeft', etiket: 'Geri', onTap: onGeri),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: SipCam.kutu(t, SipRadius.brHap),
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(baslik,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SipText.metin(15, w: 800).copyWith(color: t.ink)),
+                ),
+                const SizedBox(width: 8),
+                Text(alt, style: SipText.tutar(13, w: 600).copyWith(color: t.muted)),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

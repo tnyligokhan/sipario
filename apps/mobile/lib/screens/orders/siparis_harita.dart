@@ -180,31 +180,47 @@ class _SiparisHaritaEkraniState extends State<SiparisHaritaEkrani> {
               // iskeletinde donuyordu. Kullanıcı bekliyor, hiçbir şey gelmiyor, sebep hiçbir yerde
               // görünmüyor. Bu deponun defalarca bedel ödediği SESSİZ ARIZA sınıfının aynısı.
               final hata = snap.hasError;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              // Yeni arayüz (2026-12-03, prototip `MapPage`): harita ekranın tamamını kaplar,
+              // başlık üstünde yüzer — geri düğmesi + cam başlık çipi ("Sipariş haritası · 6
+              // açık"). Konumsuz bandı ve kişi şeridi çipin altında, yine haritanın üstünde.
+              final alt = hata
+                  ? 'Yüklenemedi'
+                  : veri == null
+                      ? 'Yükleniyor'
+                      : veri.gruplu
+                          ? '${veri.duraklar.length} açık, ${veri.gruplar.length} kişi'
+                          : '${veri.duraklar.length} açık';
+              return Stack(
                 children: [
-                  SipUst(
-                    baslik: 'Harita',
-                    alt: hata
-                        ? 'Yüklenemedi'
-                        : veri == null
-                            ? 'Yükleniyor'
-                            : veri.gruplu
-                                ? '${veri.duraklar.length} durak, ${veri.gruplar.length} kişi'
-                                : '${veri.duraklar.length} durak, rota sırasıyla',
-                    onGeri: () => Navigator.of(context).maybePop(),
-                  ),
-                  if (!hata && veri != null && veri.konumsuz > 0)
-                    KonumsuzBant(adet: veri.konumsuz),
-                  if (!hata && veri != null && veri.gruplu)
-                    HaritaGrupSeridi(
-                      gruplar: veri.gruplar,
-                      renkler: _grupRenkleri(veri),
-                      secili: _seciliGrup,
-                      onSec: (g) => setState(() => _seciliGrup = g),
-                    ),
-                  Expanded(
+                  Positioned.fill(
                     child: hata ? _hataGovdesi(snap.error) : _govde(veri),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                          child: HaritaBaslikCipi(
+                            baslik: 'Sipariş haritası',
+                            alt: alt,
+                            onGeri: () => Navigator.of(context).maybePop(),
+                          ),
+                        ),
+                        if (!hata && veri != null && veri.konumsuz > 0)
+                          KonumsuzBant(adet: veri.konumsuz),
+                        if (!hata && veri != null && veri.gruplu)
+                          HaritaGrupSeridi(
+                            gruplar: veri.gruplar,
+                            renkler: _grupRenkleri(veri),
+                            secili: _seciliGrup,
+                            onSec: (g) => setState(() => _seciliGrup = g),
+                          ),
+                      ],
+                    ),
                   ),
                 ],
               );

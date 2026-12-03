@@ -615,7 +615,7 @@ void main() {
         );
         await akisiBekle(tester);
 
-        expect(find.text('3 durak, 2 kişi'), findsOneWidget);
+        expect(find.text('3 açık, 2 kişi'), findsOneWidget);
         expect(find.byKey(const ValueKey('harita-grup-kendi')), findsOneWidget);
         expect(harita.grupDuragi('kendi', 1), findsOneWidget);
         expect(harita.grupDuragi('u-ali', 2), findsOneWidget);

@@ -81,7 +81,8 @@ class SiparisHaritaGorunumu extends StatefulWidget {
 
   /// Kadraja sığdırırken üstteki düğmelerin payı: sağda kontrol sütunu (12 + 40 çap), altta
   /// "Oto Sırala" ve gerekçesi. Pin bir düğmenin altında kalırsa dokunulamaz.
-  static const EdgeInsets kenarBoslugu = EdgeInsets.fromLTRB(48, 56, 72, 120);
+  /// Üst pay 140: başlık çipi ve kişi şeridi haritanın ÜSTÜNDE yüzer (2026-12-03), pinler altına girmesin.
+  static const EdgeInsets kenarBoslugu = EdgeInsets.fromLTRB(48, 140, 72, 120);
 
   /// Durak özetinin ekranın altından örttüğü pay (yaklaşık; sayfa içeriğe göre boylanır).
   /// Dokunulan pine yaklaşılırken pin bunun ÜSTÜNE oturtulur.

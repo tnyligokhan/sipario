@@ -60,7 +60,7 @@ void main() {
       expect(harita.durak(3), findsNothing,
           reason: 'teslim edilmiş sipariş rotada bir durak değildir');
       // Üst başlıkta durak sayısı — kullanıcı haritayı saymak zorunda kalmasın.
-      expect(find.text('2 durak, rota sırasıyla'), findsOneWidget);
+      expect(find.text('2 açık'), findsOneWidget);
       // Konumsuz sipariş yok → bant hiç çizilmez.
       expect(find.byType(KonumsuzBant), findsNothing);
 
@@ -305,7 +305,7 @@ void main() {
       expect(harita.icerik.cihaz, const HaritaNoktasi(36.8850, 30.7060));
       // Cihaz bir DURAK değildir: numara almaz, durak sayısını da değiştirmez.
       expect(harita.duraklar, findsOneWidget);
-      expect(find.text('1 durak, rota sırasıyla'), findsOneWidget);
+      expect(find.text('1 açık'), findsOneWidget);
       // Rota çizgisi CİHAZDAN başlar: oto sıralama da oradan başlıyor.
       expect(harita.icerik.rotaNoktalari, const [
         HaritaNoktasi(36.8850, 30.7060),

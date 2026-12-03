@@ -21,7 +21,7 @@
 | 0 | Tasarım sistemi (jetonlar, yazı tipi, ortak bileşenler) | ✅ 2026-12-03 | 1.22.0 | değişmedi |
 | 1 | Kabuk ve çekmece | ✅ 2026-12-03 (açıklar aşağıda) | 1.23.0 | değişmedi |
 | 2 | Bugün | ✅ 2026-12-03 (açıklar aşağıda) | 1.24.0 | değişmedi |
-| 3 | Siparişler, sipariş detayı, teslim, atama, harita | 🟡 3a liste, 3b detay, 3c atama ve teslim bitti (2026-12-03), harita sırada | 1.27.0 | değişmedi |
+| 3 | Siparişler, sipariş detayı, teslim, atama, harita | 🟡 3a–3c bitti, 3d harita başlığı bitti (2026-12-03); harita pinleri/kart rayı açık | 1.28.0 | değişmedi |
 | 4 | Yeni sipariş (Composer) | ⬜ | | |
 | 5 | Müşteriler | ⬜ | | |
 | 6 | Kasa ve gider | ⬜ | | |
@@ -245,6 +245,18 @@ birincil adresin bölgesi, öneri, kuryesiz diğerleri; `AtamaSecimi`), `order_l
 Testler: `test/kuryeye_ver_test.dart`, sürücü `test/support/teslim_penceresi.dart`. Golden `d3_kuryeye_ver.png`, `d3_teslim_et.png`.
 Karar: ödeme tipi seçimsiz başlar (D.16, 2026-07-26 "nakit ön seçili" kararı prototip lehine değişti).
 
+**Dilim 3d (harita, ilk kısım) — 2026-12-03, mobil 1.28.0.** Harita tam ekran, üstte yüzen geri düğmesi + cam başlık çipi
+(`harita_kontrolleri.dart` `HaritaBaslikCipi`, "Sipariş haritası · N açık"); konumsuz bandı ve kişi şeridi çipin altında. Kadraj üst payı 140,
+Yandex logosu (lisans gereği görünür) dikey 128 payla başlığın altına indi. Ölü kod silindi: `order_detail_basligi.dart`, `siparis_arac_seridi.dart`,
+`IptalButonu`/`iptalGerekcesiSor`, `SiparisBorcKutusu`, `NotBolumu`, `GecmisBolumu`, `SiparisListesiGovdesi`, `ElleBant`, `kuryeSuzgeciSec`, `siralamaSec`.
+
+**Dilim 3d açıkları (ayrı iş olarak sürer):**
+- Pinler prototipteki durum renkli kapsüller (Kuryesiz sarı / Kuryede siyah / Gecikmede kırmızı, seçilince beyaz halka) DEĞİL; hâlâ kişi renkli (2026-09-29/4). Değişiklik Yandex çizicisinde (`harita_yandex_cizici.dart`) ve D.24 kararıyla yapılacak.
+- Lejant çipleri yok (pin renkleri değişmeden eklenirse yanlış bilgi verir).
+- Altta pinle eşzamanlı kayan sipariş kartı rayı yok; pine dokununca mevcut özet penceresi açılıyor.
+- Üstteki "Oto sıralama" ve "Kuryeleri göster/gizle" yuvarlak düğmeleri yok; oto sıralama alttaki düğmede, kurye katmanı her zaman açık.
+- Harita golden'ı üretilemiyor (gerçek harita motoru testte çizilmez); karşılaştırma cihazda yapılmalı.
+
 **Dilim 3c açıkları:**
 - Teslim konumu kaydedilmiyor; prototipin "Konum teslimle kaydedilir" satırı bu yüzden taşınmadı. Gerçekleşmesi `delivered` yüküne konum ve sunucuda okuma ister (ayrı iş, API MINOR).
 - "Farklı tutar" alanı kuruşlu yazımı ("120,50") kabul eder; prototipin alanı yalnız tam lira.
@@ -253,7 +265,6 @@ Karar: ödeme tipi seçimsiz başlar (D.16, 2026-07-26 "nakit ön seçili" karar
 - "Aynısını tekrar aç" yok (Composer, dilim 4).
 - Bilgilendirme mesajı bölümü ve sipariş dışı borç tahsilatı düğmesi detayın sonunda eski biçimde duruyor; WhatsApp şablon penceresi (dilim 5 WaSheet) ve müşteri sayfasının tahsilatı gelince taşınır.
 - "Konum ekle" ve adres satırı mevcut konum bölümünü pencerede açar (cihaz konumu, güncelle, adresten bul); prototipin haritalı LocSheet'i dilim 5'te.
-- Ölü kod (dilim 3 sonunda silinir): `order_detail_basligi.dart`, `IptalButonu` / `iptalGerekcesiSor` (`iptal_onayi.dart`), `SiparisBorcKutusu`, `NotBolumu`, `GecmisBolumu`.
 - Kuryenin kendi kabuğundaki iptal isteği metni dilim 9'da.
 
 **Dilim 3a açıkları (3b–3e'de kapanır):**

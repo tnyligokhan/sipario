@@ -4146,9 +4146,9 @@
     "semantic_hash": "fed5a2f22c15a3c4f182e53780118efb"
   },
   "apps/mobile/lib/guncelleme/surum_notlari.dart": {
-    "mtime": 1796322352.6241598,
-    "seen": 1796322583.074532,
-    "ast_hash": "b7c37378a4accb0f62c6dde679517dd7",
+    "mtime": 1796322626.3532033,
+    "seen": 1796323272.9691195,
+    "ast_hash": "4b3ad92f00a3e11f1e514aa4a5d85fca",
     "semantic_hash": ""
   },
   "apps/mobile/lib/konum/cihaz_konumu.dart": {
@@ -4968,9 +4968,9 @@
     "semantic_hash": "e7871c0e8c2221f11e6d07ef5a598bf3"
   },
   "apps/mobile/lib/screens/orders/delivery_sheet.dart": {
-    "mtime": 1796322279.5293975,
-    "seen": 1796322583.0752852,
-    "ast_hash": "97cd6fda3b236ac082f56923edc855a3",
+    "mtime": 1796322719.1149185,
+    "seen": 1796323272.9694295,
+    "ast_hash": "ba5f1588dc153c5c316b7eb00c135c40",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/orders/gecen_sure_pili.dart": {
@@ -8610,9 +8610,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/orders/kuryeye_ver_sheet.dart": {
-    "mtime": 1796321823.4697492,
-    "seen": 1796322583.0753436,
-    "ast_hash": "27b36c66e398c022cc7365fbbdeaffa3",
+    "mtime": 1796323103.4736042,
+    "seen": 1796323272.9694605,
+    "ast_hash": "c80d96f83f93c427d35bbe03d2586acf",
     "semantic_hash": ""
   },
   "apps/mobile/test/kuryeye_ver_test.dart": {
@@ -8637,6 +8637,24 @@
     "mtime": 1796322320.205358,
     "seen": 1796322583.078778,
     "ast_hash": "eab9dac4716c91acf5df5b0ac979d234",
+    "semantic_hash": ""
+  },
+  "apps/mobile/lib/screens/orders/kuryeye_ver_satirlari.dart": {
+    "mtime": 1796323106.7798176,
+    "seen": 1796323272.969458,
+    "ast_hash": "5da7cd4cc78d2badc49748ca494ed11d",
+    "semantic_hash": ""
+  },
+  "apps/mobile/lib/screens/orders/kuryeye_ver_verisi.dart": {
+    "mtime": 1796322692.1053371,
+    "seen": 1796323272.9694626,
+    "ast_hash": "fc8c844ef6c22a29e8d9d3cc27447403",
+    "semantic_hash": ""
+  },
+  "apps/mobile/lib/screens/orders/teslim_formu.dart": {
+    "mtime": 1796322692.1296568,
+    "seen": 1796323272.9695642,
+    "ast_hash": "7ed12fceffb2b3888e1950755e4285ef",
     "semantic_hash": ""
   },
   "apps/api/package-lock.json": {

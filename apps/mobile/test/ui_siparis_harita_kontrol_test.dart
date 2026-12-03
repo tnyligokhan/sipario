@@ -84,7 +84,10 @@ void main() {
 
       final pay = harita.sonAyar!.kenarBoslugu;
       expect(pay.right, greaterThan(12 + 40));
-      expect(pay.bottom, greaterThan(pay.top));
+      // Altta "Oto Sırala" (alt pay 64 + düğme); üstte 2026-12-03'ten beri haritanın üstünde
+      // yüzen başlık çipi (12 + 44) ve kişi şeridi.
+      expect(pay.bottom, greaterThan(64 + 48));
+      expect(pay.top, greaterThan(12 + 44 + 48));
 
       await ekraniKapat(tester);
     });
