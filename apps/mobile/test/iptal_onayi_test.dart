@@ -18,7 +18,6 @@ import 'package:sipario/bildirim/bildirim_sozlesmesi.dart';
 import 'package:sipario/bildirim/push/push_sozlesmesi.dart';
 import 'package:sipario/data/app_database.dart';
 import 'package:sipario/repo/order_repository.dart';
-import 'package:sipario/screens/orders/iptal_onayi.dart';
 import 'package:sipario/screens/orders/order_detail_screen.dart';
 import 'package:sipario/screens/orders/order_queries.dart';
 
@@ -293,7 +292,9 @@ void main() {
   // ═════════════════════════════════════════════════════════════════════════════════════════
 
   group('sipariş detayı — düğme etiketi ve karar bandı', () {
-    testWidgets('KURYE "İptal İste" görür, "İptal Et" GÖRMEZ', (tester) async {
+    // Yeni arayüzde (2026-12-03, prototip `OrderSheet`) etiketler "İptal" (yönetici) ve
+    // "İptal iste" (kurye); ikisi de önce neden çiplerini açar (ENVANTER D.22).
+    testWidgets('KURYE "İptal iste" görür, yöneticinin "İptal"ini GÖRMEZ', (tester) async {
       genisYuzey(tester);
       final tezgah = IptalTezgahi();
       await tester.runAsync(() => tezgah.kur(oturumKullanicisi: 'k1'));
@@ -305,14 +306,15 @@ void main() {
       )));
       await akisiBekle(tester);
 
-      expect(find.text('İptal İste'), findsOneWidget);
-      expect(find.text('İptal Et'), findsNothing,
+      expect(find.text('İptal iste'), findsOneWidget);
+      expect(find.text('İptal'), findsNothing,
           reason: 'yapamayacağı işi vaat eden düğme, reddin kendisinden çok güven bozar');
 
       await ekraniKapat(tester);
     });
 
-    testWidgets('PATRON "İptal Et" görür', (tester) async {
+    testWidgets('PATRON "İptal" görür, neden seçip siparişi iptal eder ve neden YÜKE yazılır',
+        (tester) async {
       genisYuzey(tester);
       final tezgah = IptalTezgahi();
       await tester.runAsync(() async {
@@ -328,8 +330,32 @@ void main() {
       )));
       await akisiBekle(tester);
 
-      expect(find.text('İptal Et'), findsOneWidget);
-      expect(find.text('İptal İste'), findsNothing);
+      expect(find.text('İptal'), findsOneWidget);
+      expect(find.text('İptal iste'), findsNothing);
+
+      await tester.tap(find.text('İptal'));
+      await akisiBekle(tester);
+      // Neden seçilmeden onay pasif: dokunuş hiçbir şey yazmaz.
+      await tester.tap(find.text('Siparişi iptal et'));
+      await akisiBekle(tester);
+      late Order once;
+      await tester.runAsync(() async => once = await tezgah.siparis());
+      expect(once.status, 'open', reason: 'neden seçilmeden iptal yazılmaz');
+
+      await tester.tap(find.text('Adreste yok'));
+      await akisiBekle(tester);
+      await tester.tap(find.text('Siparişi iptal et'));
+      await akisiBekle(tester, ms: 300);
+
+      late Order sonra;
+      late List<OrderEvent> olaylar;
+      await tester.runAsync(() async {
+        sonra = await tezgah.siparis();
+        olaylar = await tezgah.db.select(tezgah.db.orderEvents).get();
+      });
+      expect(sonra.status, 'cancelled');
+      final iptal = olaylar.singleWhere((e) => e.eventType == 'cancelled');
+      expect(iptal.payload, contains('"reason":"Adreste yok"'));
 
       await ekraniKapat(tester);
     });
@@ -422,7 +448,7 @@ void main() {
       await ekraniKapat(tester);
     });
 
-    testWidgets('KURYE talep açar: sheet gerekçe sorar, talep yazılır', (tester) async {
+    testWidgets('KURYE talep açar: neden çipi seçilir, talep yazılır', (tester) async {
       genisYuzey(tester);
       final tezgah = IptalTezgahi();
       await tester.runAsync(() => tezgah.kur(oturumKullanicisi: 'k1'));
@@ -434,12 +460,12 @@ void main() {
       )));
       await akisiBekle(tester);
 
-      await tester.tap(find.text('İptal İste'));
+      await tester.tap(find.text('İptal iste'));
       await akisiBekle(tester);
-      expect(find.text(iptalTalebiBasligi), findsOneWidget);
-      expect(find.text('Sipariş şimdi iptal olmaz, onaya gönderilir'), findsOneWidget);
-
-      await tester.tap(find.text('Talebi Gönder'));
+      expect(find.text('Neden iptal ediliyor'), findsOneWidget);
+      await tester.tap(find.text('Müşteri vazgeçti'));
+      await akisiBekle(tester);
+      await tester.tap(find.text('İptal iste'));
       await akisiBekle(tester, ms: 300);
 
       late IptalTalebi? talep;

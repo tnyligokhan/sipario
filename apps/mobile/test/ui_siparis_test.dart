@@ -12,7 +12,6 @@ import 'package:sipario/data/app_database.dart';
 import 'package:sipario/repo/customer_repository.dart';
 import 'package:sipario/repo/order_repository.dart';
 import 'package:sipario/repo/product_repository.dart';
-import 'package:sipario/screens/orders/order_detail_screen.dart';
 import 'package:sipario/screens/orders/order_list_screen.dart';
 import 'package:sipario/theme/components/atoms.dart';
 
@@ -157,10 +156,10 @@ void main() {
   // Sipariş detayı sheet'i — CSS `.sheet-tut` / `.sheet-title` / `.sheet-x`
   // ═════════════════════════════════════════════════════════════════════════════════════════
 
-  testWidgets('detay sheet\'i MÜŞTERİ ADI başlığıyla ve KAPAT düğmesiyle açılır', (tester) async {
-    // Tasarım `<Sheet tam baslik={o.musteriAd}>` (s-siparisler.jsx:466). Başlık geçmediği
-    // sürece `sipSheet` üst şeridi hiç çizmiyor; tutamaç, başlık ve X birlikte kayboluyor ve
-    // kullanıcının sheet'i kapatacak GÖRÜNÜR bir düğmesi kalmıyordu.
+  testWidgets('detay penceresi "Sipariş" başlığıyla ve KAPAT düğmesiyle açılır', (tester) async {
+    // Yeni arayüz (2026-12-03, prototip `OrderSheet`): başlık "Sipariş #kod"; kod sunucudan
+    // gelir, yerel veritabanında yoktur → yalnız "Sipariş". Müşteri adı müşteri kartındadır.
+    // Başlık geçmediği sürece `sipSheet` üst şeridi (ve X) hiç çizilmez.
     genisYuzey(tester);
     final db = AppDatabase(NativeDatabase.memory());
     await tester.runAsync(() async {
@@ -175,79 +174,24 @@ void main() {
     await akisiBekle(tester);
     await tester.tap(find.text('Ayşe Yılmaz'));
     await akisiBekle(tester);
+    await akisiBekle(tester); // müşteri kartının akışları
 
-    // Liste satırı + sheet başlığı = ad iki kez görünür.
+    // Liste kartı + müşteri kartı = ad iki kez görünür.
     expect(find.text('Ayşe Yılmaz'), findsNWidgets(2));
-    expect(find.text('Sipariş Kalemleri'), findsOneWidget, reason: 'sheet gerçekten açık');
+    expect(find.text('Sipariş'), findsOneWidget);
+    expect(find.text('Ürünler'), findsOneWidget, reason: 'pencere gerçekten açık');
     expect(find.bySemanticsLabel('Kapat'), findsOneWidget);
 
     // KAPAT düğmesi işini yapar.
     await tester.tap(find.bySemanticsLabel('Kapat'));
     await akisiBekle(tester);
-    expect(find.text('Sipariş Kalemleri'), findsNothing);
+    expect(find.text('Ürünler'), findsNothing);
 
     await ekraniKapat(tester);
   });
 
-  testWidgets('geçmiş sipariş satırı KALEM DÖKÜMÜ + saat·ödeme·kurye yazar', (tester) async {
-    // Tasarım `.gec-t` = siparisOzet(g), `.gec-s` = saat · ödeme · kurye (:525-526). Önce tam
-    // tersi çiziliyordu (üstte saat·ödeme, altta not) — döküm ve kurye hiç görünmüyordu.
-    genisYuzey(tester);
-    final db = AppDatabase(NativeDatabase.memory());
-    late String acikId;
-    await tester.runAsync(() async {
-      await db.into(db.users).insert(UsersCompanion.insert(
-            id: 'k1',
-            name: 'Kurye Ali',
-            role: 'kurye',
-            status: 'active',
-          ));
-      // productId VERİLİR: döküm "×adet" YALNIZ katalog satırında yazılır — `serbestMi`
-      // productId null'ı serbest satır sayar ve adet düşer (satirOzeti sözleşmesi).
-      final urunler = ProductRepository(db);
-      final damacana =
-          await urunler.create(name: 'Damacana 19 L', unitPriceKurus: 4500, unit: 'adet');
-      final bardak =
-          await urunler.create(name: 'Bardak su', unitPriceKurus: 1250, unit: 'adet');
-      final m = await CustomerRepository(db).create(name: 'Ayşe Yılmaz');
-      final eski = await OrderRepository(db).create(customerId: m, note: 'Kapı kodu 1234', lines: [
-        LineInput(
-            productId: damacana,
-            productName: 'Damacana 19 L',
-            unitPriceKurus: 4500,
-            unit: 'adet',
-            qty: 2),
-      ]);
-      await OrderRepository(db).assign(eski, 'k1');
-      await OrderRepository(db).deliver(eski, paymentType: 'nakit');
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-      acikId = await OrderRepository(db).create(customerId: m, lines: [
-        LineInput(
-            productId: bardak,
-            productName: 'Bardak su',
-            unitPriceKurus: 1250,
-            unit: 'adet',
-            qty: 1),
-      ]);
-    });
+  // "geçmiş sipariş satırı" testi yeni arayüzle (2026-12-03) kalktı: müşterinin geçmiş
+  // siparişleri detayda değil, müşteri kartına dokununca açılan müşteri sayfasındadır.
 
-    await tester.pumpWidget(
-        sipKabuk(OrderDetailScreen(db: db, orderId: acikId, writable: true)));
-    // İKİ tur ŞART: detay ekranı iç içe DÖRT akış kullanıyor (sipariş · satırlar · ekip ·
-    // adresler). Tek tur "Geçmiş Siparişler" başlığını çizmeye yetiyor ama satır akışı henüz
-    // boş olduğu için döküm "—" kalıyor ve `×2` bulunamıyordu — kodda değil, beklemede hata.
-    await akisiBekle(tester);
-    await akisiBekle(tester);
-
-    expect(find.text('Geçmiş Siparişler'), findsOneWidget);
-    // Üst satır: kalem dökümü (tasarımın `siparisOzet`i).
-    expect(find.text('Damacana 19 L ×2'), findsOneWidget);
-    // Alt satır: kurye adı dökümün ALTINDA, not DEĞİL.
-    expect(find.textContaining('Nakit, Kurye Ali'), findsOneWidget);
-    expect(find.text('Kapı kodu 1234'), findsNothing,
-        reason: 'geçmiş satırında NOT yazmaz — yeri kurye adıdır');
-
-    await ekraniKapat(tester);
-  });
 
 }

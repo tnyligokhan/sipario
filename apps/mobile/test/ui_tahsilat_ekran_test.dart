@@ -251,7 +251,8 @@ void main() {
       expect(find.text('Tahsilat Al (200,00 ₺)'), findsOneWidget,
           reason: 'teslim edilmiş siparişte de görünür — tahsilat sipariş durumundan bağımsız');
       // Kalan borç ayrıca kutuda yazar (`.sd-odendi`nin borç eşi).
-      expect(find.text('Bu siparişten kalan borç 200,00 ₺'), findsOneWidget);
+      // Yeni arayüz (2026-12-03): kalan borç detayın bilgi kutusundaki ödeme satırında yazar.
+      expect(find.text('₺200 borca yazıldı'), findsOneWidget);
 
       await tester.tap(find.textContaining('Tahsilat Al'));
       await akisiBekle(tester, ms: 300);

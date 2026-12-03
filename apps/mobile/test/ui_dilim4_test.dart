@@ -290,7 +290,9 @@ void main() {
     // BEKLEME: çip `assignedUserId`yi EKİP AKIŞINDAN çözüyor ve ekran İÇ İÇE dört akış dinliyor
     // (sipariş · satırlar · ekip · adresler). Tek 150 ms turu ekip akışına yetmiyordu: çip
     // `kuryeAd == null` sanıp hiç çizilmiyordu. Paylaşılan `akislariBekle` (4×80 ms) kullanılıyor.
-    testWidgets('sipariş detayı: atanmamış + canAssign → "Kurye ata" çipi, seçim atamayı YAZAR',
+    // Yeni arayüzde (2026-12-03) atama girişi detayın alt bölümündeki "Kuryeye ver" /
+    // "Götüreni değiştir" düğmesidir (prototip `OrderSheet`).
+    testWidgets('sipariş detayı: atanmamış + canAssign → "Kuryeye ver", seçim atamayı YAZAR',
         (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       late String orderId;
@@ -310,10 +312,10 @@ void main() {
           home: OrderDetailScreen(db: db, orderId: orderId, writable: true, canAssign: true)));
       await akislariBekle(tester);
 
-      expect(find.text('Kurye ata'), findsOneWidget,
+      expect(find.text('Kuryeye ver'), findsOneWidget,
           reason: 'atanmamış açık siparişte atama girişi olmalı — form "sonra da atanabilir" diyor');
 
-      await tester.tap(find.text('Kurye ata'));
+      await tester.tap(find.text('Kuryeye ver'));
       // İKİ aşama: dokunuş önce GERÇEK drift sorgusunu bekler (watchAktifKuryeler.first) — sheet
       // ancak sheetAnimasyonu'nun runAsync turunda AÇILIR; kayma animasyonunu bitirmek için
       // AÇILIŞTAN SONRA ayrıca süreli pump gerekir, yoksa satır ağaçta var ama ekran dışında
@@ -337,7 +339,7 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
 
-    testWidgets('sipariş detayı: atanmamış + canAssign=false → "Kurye ata" çipi YOK',
+    testWidgets('sipariş detayı: atanmamış + canAssign=false → "Kuryeye ver" YOK',
         (tester) async {
       // Tek kişilik bayi / kurye rolü: atama yetkisi olmayana kurye kavramı hatırlatılmaz.
       final db = AppDatabase(NativeDatabase.memory());
@@ -352,13 +354,13 @@ void main() {
           home: OrderDetailScreen(db: db, orderId: orderId, writable: true, canAssign: false)));
       await akislariBekle(tester);
 
-      expect(find.text('Kurye ata'), findsNothing);
+      expect(find.text('Kuryeye ver'), findsNothing);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 5));
     });
 
-    testWidgets('sipariş detayı: atanmış + canAssign=true → çip DOKUNULABİLİR', (tester) async {
+    testWidgets('sipariş detayı: atanmış + canAssign=true → "Götüreni değiştir"', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       late String orderId;
       await tester.runAsync(() async {
@@ -373,11 +375,9 @@ void main() {
           home: OrderDetailScreen(db: db, orderId: orderId, writable: true, canAssign: true)));
       await akislariBekle(tester);
 
-      expect(find.text('Emre'), findsOneWidget, reason: 'çip atanan kuryenin adını taşır');
-      final cip = tester.widget<SipDokun>(
-        find.ancestor(of: find.text('Emre'), matching: find.byType(SipDokun)).first,
-      );
-      expect(cip.onTap, isNotNull, reason: 'yönetici çipten atamayı değiştirebilir');
+      expect(find.text('Emre'), findsOneWidget, reason: 'bilgi kutusu götüreni yazar');
+      expect(find.text('Götüreni değiştir'), findsOneWidget,
+          reason: 'yönetici atamayı alt bölümden değiştirebilir');
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 5));

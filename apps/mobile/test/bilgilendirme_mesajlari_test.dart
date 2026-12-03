@@ -359,8 +359,8 @@ void main() {
       await _detayiAc(tester, t);
 
       final mesaj = tester.getCenter(find.text(_dugme)).dy;
-      expect(mesaj, lessThan(tester.getCenter(find.text('Teslim Et')).dy));
-      expect(mesaj, greaterThan(tester.getCenter(find.text('Teslimat Adresi')).dy));
+      expect(mesaj, lessThan(tester.getCenter(find.text('Teslim et')).dy));
+      expect(mesaj, greaterThan(tester.getCenter(find.text('Toplam')).dy));
 
       await ekraniKapat(tester);
     });

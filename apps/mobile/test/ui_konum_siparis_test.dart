@@ -20,6 +20,14 @@ import 'package:sipario/screens/orders/order_detail_screen.dart';
 
 import 'support/siparis_yardimci.dart';
 
+/// Yeni arayüzde (2026-12-03) konum bölümü sipariş detayının müşteri kartındaki ADRES SATIRINA
+/// dokununca açılan pencerededir (prototip `OrderSheet`).
+Future<void> konumPenceresiniAc(WidgetTester tester) async {
+  final adres = find.textContaining('Sk.');
+  await tester.tap(adres.evaluate().isNotEmpty ? adres.first : find.text('Adres girilmemiş'));
+  await akisiBekle(tester);
+}
+
 void main() {
   /// Konum okuyucusunu sahteleyip eski hâline döndürür — `cihaz_konumu.dart` dikişi tam da
   /// bunun için var (widget testleri platform kanalına HİÇ uzanmaz).
@@ -55,6 +63,7 @@ void main() {
     genisYuzey(tester);
     await tester.pumpWidget(sipKabuk(OrderDetailScreen(db: db, orderId: oid, writable: true)));
     await akisiBekle(tester);
+    await konumPenceresiniAc(tester);
 
     expect(find.text('Bulunduğum Yeri Kaydet'), findsOneWidget);
     expect(find.text('Konum alınmamış'), findsOneWidget);
@@ -92,6 +101,7 @@ void main() {
     genisYuzey(tester);
     await tester.pumpWidget(sipKabuk(OrderDetailScreen(db: db, orderId: oid, writable: true)));
     await akisiBekle(tester);
+    await konumPenceresiniAc(tester);
 
     expect(find.text('Konum Güncelle'), findsOneWidget);
     expect(find.textContaining('Konum kayıtlı'), findsOneWidget);
@@ -118,6 +128,7 @@ void main() {
     genisYuzey(tester);
     await tester.pumpWidget(sipKabuk(OrderDetailScreen(db: db, orderId: oid, writable: false)));
     await akisiBekle(tester);
+    await konumPenceresiniAc(tester);
 
     // Düğme GİZLENMEZ (Dilim 3 kararı: ana eylemler görünür kalır, kilit sebebini söyler).
     expect(find.text('Bulunduğum Yeri Kaydet'), findsOneWidget);
@@ -150,6 +161,7 @@ void main() {
     genisYuzey(tester);
     await tester.pumpWidget(sipKabuk(OrderDetailScreen(db: db, orderId: oid, writable: true)));
     await akisiBekle(tester);
+    await konumPenceresiniAc(tester);
 
     await tester.tap(find.text('Bulunduğum Yeri Kaydet'));
     await akisiBekle(tester, ms: 300);
@@ -204,6 +216,7 @@ void main() {
       genisYuzey(tester);
       await tester.pumpWidget(sipKabuk(OrderDetailScreen(db: db, orderId: oid, writable: true)));
       await akisiBekle(tester);
+      await konumPenceresiniAc(tester);
 
       await tester.tap(find.text('Adresten Konum Bul'));
       await akisiBekle(tester, ms: 300);
@@ -234,6 +247,7 @@ void main() {
       genisYuzey(tester);
       await tester.pumpWidget(sipKabuk(OrderDetailScreen(db: db, orderId: oid, writable: true)));
       await akisiBekle(tester);
+      await konumPenceresiniAc(tester);
 
       await tester.tap(find.text('Adresten Konum Bul'));
       await akisiBekle(tester, ms: 300);
@@ -260,6 +274,7 @@ void main() {
       genisYuzey(tester);
       await tester.pumpWidget(sipKabuk(OrderDetailScreen(db: db, orderId: oid, writable: true)));
       await akisiBekle(tester);
+      await konumPenceresiniAc(tester);
 
       expect(find.text('Adresten Konum Bul'), findsNothing);
       expect(find.text('Konum Güncelle'), findsOneWidget);

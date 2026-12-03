@@ -93,4 +93,20 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 5));
   });
+
+  testWidgets('Sipariş detayı — kuryedeki sipariş', (tester) async {
+    final d = _SiparisDukkani(tester);
+    await d.tohumla();
+    final s = GoldenSahnesi(tester);
+    await s.hazirla();
+    await tester.pumpWidget(s.uygulama(d.ekran()));
+    await d.bekle();
+    await tester.tap(find.text('Kuzey Kafe'));
+    await d.bekle();
+    await d.bekle();
+    await tester.pump(const Duration(seconds: 1));
+    await s.karsilastir('d3_siparis_detay');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 5));
+  });
 }

@@ -182,10 +182,11 @@ void main() {
     // detayının müşteri bölümündedir (prototip `OrderSheet`).
     await tester.tap(find.text('Telefonsuz Müşteri'));
     await akisiBekle(tester);
+    await akisiBekle(tester); // müşteri kartının akışları
 
     expect(find.text('Ara'), findsOneWidget);
     expect(find.text('WhatsApp'), findsOneWidget);
-    expect(find.text('Konum'), findsOneWidget);
+    expect(find.text('Konum ekle'), findsOneWidget, reason: 'konum yokken üçüncü düğme');
 
     await tester.tap(find.text('Ara'));
     await akisiBekle(tester);

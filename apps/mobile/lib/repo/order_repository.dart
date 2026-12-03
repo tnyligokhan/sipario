@@ -211,8 +211,11 @@ class OrderRepository {
       _statusEvent(orderId, 'unassigned', {'order_id': orderId},
           assignedUserId: null, setAssignedFlag: true);
 
-  Future<void> cancel(String orderId) =>
-      _statusEvent(orderId, 'cancelled', {'order_id': orderId});
+  /// [neden]: prototipin dört çipinden biri (`kIptalNedenleri`). `cancelled` olayının yüküne
+  /// `reason` olarak yazılır; sunucu yükü olduğu gibi saklar ve olay öbür cihazlara da iner
+  /// (2026-12-03, ENVANTER D.22). Eski istemci alanı tanımaz, yok sayar.
+  Future<void> cancel(String orderId, {String? neden}) => _statusEvent(
+      orderId, 'cancelled', {'order_id': orderId, if (neden != null && neden.isNotEmpty) 'reason': neden});
 
   Future<void> setPayment(String orderId, String paymentType) =>
       _statusEvent(orderId, 'payment_set', {'order_id': orderId, 'payment_type': paymentType}, paymentType: paymentType);

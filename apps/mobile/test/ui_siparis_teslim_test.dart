@@ -45,7 +45,7 @@ void main() {
         sipKabuk(OrderDetailScreen(db: db, orderId: orderId, writable: true)));
     await akisiBekle(tester);
 
-    await tester.tap(find.text('Teslim Et'));
+    await tester.tap(find.text('Teslim et'));
     await akisiBekle(tester);
 
     expect(find.text('Önce ödeme tipi seçin.'), findsNothing,
@@ -79,7 +79,7 @@ void main() {
     await tester.pumpWidget(
         sipKabuk(OrderDetailScreen(db: db, orderId: orderId, writable: true)));
     await akisiBekle(tester);
-    await tester.tap(find.text('Teslim Et'));
+    await tester.tap(find.text('Teslim et'));
     await akisiBekle(tester);
 
     expect(find.text('Veresiye'), findsOneWidget, reason: 'karo YERİNDE durur');
@@ -120,7 +120,7 @@ void main() {
     await tester.pumpWidget(
         sipKabuk(OrderDetailScreen(db: db, orderId: orderId, writable: true)));
     await akisiBekle(tester);
-    await tester.tap(find.text('Teslim Et'));
+    await tester.tap(find.text('Teslim et'));
     await akisiBekle(tester);
 
     await tester.tap(find.text('Veresiye'));
