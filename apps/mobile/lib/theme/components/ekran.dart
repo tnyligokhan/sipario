@@ -11,12 +11,7 @@ import 'dokunma.dart';
 /// Prototip `Title` — sekme ekranının büyük başlığı: üstte sönük satır (tarih / sayı),
 /// altında 30/800 başlık, sağda eylemler (senkron düğmesi, zil, menü).
 class SipSekmeBaslik extends StatelessWidget {
-  const SipSekmeBaslik({
-    super.key,
-    required this.baslik,
-    this.ust,
-    this.sag = const [],
-  });
+  const SipSekmeBaslik({super.key, required this.baslik, this.ust, this.sag = const []});
 
   final String baslik;
 
@@ -38,8 +33,7 @@ class SipSekmeBaslik extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (ust != null)
-                  Text(ust!, style: SipText.selam.copyWith(color: t.muted)),
+                if (ust != null) Text(ust!, style: SipText.selam.copyWith(color: t.muted)),
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
@@ -52,11 +46,39 @@ class SipSekmeBaslik extends StatelessWidget {
               ],
             ),
           ),
-          for (var i = 0; i < sag.length; i++) ...[
-            SizedBox(width: i == 0 ? 12 : 8),
-            sag[i],
-          ],
+          for (var i = 0; i < sag.length; i++) ...[SizedBox(width: i == 0 ? 12 : 8), sag[i]],
         ],
+      ),
+    );
+  }
+}
+
+/// Prototip `MenuBtn` — sekme başlıklarındaki baş harfli siyah yuvarlak; çekmeceyi açar.
+class SipMenuDugmesi extends StatelessWidget {
+  const SipMenuDugmesi({super.key, required this.basHarf, required this.onTap});
+
+  final String basHarf;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return Semantics(
+      container: true,
+      button: true,
+      label: 'Menü',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: 44,
+          height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: t.hero, shape: BoxShape.circle),
+          child: ExcludeSemantics(
+            child: Text(basHarf, style: SipText.metin(13, w: 800).copyWith(color: t.butter)),
+          ),
+        ),
       ),
     );
   }
@@ -73,10 +95,7 @@ class SipMeshZemin extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.sip;
     if (t.koyu) return ColoredBox(color: t.bg, child: child);
-    return CustomPaint(
-      painter: _MeshBoya(t.bg, t.butter),
-      child: child,
-    );
+    return CustomPaint(painter: _MeshBoya(t.bg, t.butter), child: child);
   }
 }
 
@@ -170,7 +189,8 @@ class SipBento extends StatelessWidget {
         ),
       ],
     );
-    final icerik = govde ??
+    final icerik =
+        govde ??
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.end,
@@ -180,11 +200,10 @@ class SipBento extends StatelessWidget {
                 deger!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: SipText.tutar(21, w: 800).copyWith(
-                  color: murekkep,
-                  letterSpacing: 21 * -0.03,
-                  height: 1,
-                ),
+                style: SipText.tutar(
+                  21,
+                  w: 800,
+                ).copyWith(color: murekkep, letterSpacing: 21 * -0.03, height: 1),
               ),
             if (alt != null)
               Padding(
@@ -292,10 +311,12 @@ class SipKapsul extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
-                      child: SipIcon(ikon,
-                          boyut: 16,
-                          kalinlik: 2.3,
-                          renk: ikonRenk ?? (koyu ? t.butterInk : t.danger)),
+                      child: SipIcon(
+                        ikon,
+                        boyut: 16,
+                        kalinlik: 2.3,
+                        renk: ikonRenk ?? (koyu ? t.butterInk : t.danger),
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -308,14 +329,21 @@ class SipKapsul extends StatelessWidget {
                     ),
                     if (meta != null) ...[
                       const SizedBox(width: 8),
-                      Text(meta!,
-                          style: SipText.metin(12.5, w: 700).copyWith(
-                              color: metaRenk ?? (koyu ? t.butter : t.muted))),
+                      Text(
+                        meta!,
+                        style: SipText.metin(
+                          12.5,
+                          w: 700,
+                        ).copyWith(color: metaRenk ?? (koyu ? t.butter : t.muted)),
+                      ),
                     ],
                     const SizedBox(width: 4),
                     sag ??
-                        SipIcon('ChevronRight',
-                            boyut: 16, renk: koyu ? SipTokens.onHeroSoft : t.faint),
+                        SipIcon(
+                          'ChevronRight',
+                          boyut: 16,
+                          renk: koyu ? SipTokens.onHeroSoft : t.faint,
+                        ),
                   ],
                 ),
               ),

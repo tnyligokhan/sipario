@@ -200,7 +200,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('Ayşe Yılmaz'), findsOneWidget);
-      expect(find.text('90,00 ₺'), findsOneWidget);
+      expect(find.text('₺90'), findsWidgets); // kart tutarı + özet satırı (yeni arayüz para biçimi)
 
       // Ağacı boşalt + sahte saati ilerlet (bekleyen zamanlayıcılar sönsün). db BİLEREK kapatılmaz:
       // akış abonelikli drift db'sini widget-test zonunda kapatmak asılı kalıyor (Dilim 1 dersi).

@@ -70,43 +70,48 @@ const List<RehberAdim> siparislerTuru = [
         'ekranı yenilemen gerekmez',
     kitle: RehberKitle.kurye,
   ),
+  // 2026-12-03 (yeni arayüz, dilim 3): Borçlu/Tümü sekmeleri, kurye süzgeci ve Sırala penceresi
+  // kalktı; yerlerine arama, kuryeye göre gruplar ve grup başına elle sıralama geldi.
+  RehberAdim(
+    hedef: 'siparis.arama',
+    baslik: 'Sipariş arama',
+    metin: 'Müşterinin adını, telefonunu ya da sipariş numarasını yaz\n\n'
+        'Arama açık, teslim edilmiş ve iptal edilmiş siparişlerin hepsine bakar; '
+        'kartın üstünde siparişin durumu da yazar',
+  ),
   RehberAdim(
     hedef: 'siparis.filtre',
-    baslik: 'Durum süzgeci',
-    metin: 'Açık, Teslim, Borçlu ve Tümü arasında geçiş yapar\n\n'
-        'Gün boyunca en çok bakacağın yer Açık sekmesidir: teslim edilmeyi bekleyen işler\n\n'
-        'Teslim sekmesine geçtiğinde ayrıca hangi güne baktığını seçebilirsin',
+    baslik: 'Açık, Teslim, İptal',
+    metin: 'Üç sekme siparişleri durumuna göre ayırır, yanlarındaki rakam kaç sipariş olduğunu söyler\n\n'
+        'Gün boyunca en çok bakacağın yer Açık sekmesidir: teslim edilmeyi bekleyen işler',
     dene: 'Bir sekmeye dokunup listeyi değiştir',
   ),
   RehberAdim(
     hedef: 'siparis.liste',
-    baslik: 'Sipariş satırı nasıl okunur',
-    metin: 'Her satırda sipariş numarası, müşterinin adı, adresi ve tutarı yazar\n\n'
-        'Sağdaki renkli rozet siparişin durumudur; altındaki küçük yazı '
-        'siparişin üstünden ne kadar zaman geçtiğini söyler',
+    baslik: 'Kuryeye göre gruplar',
+    metin: 'Kuryen varsa açık siparişler Kuryesi yok, Sizde ve her kuryenin adıyla gruplanır\n\n'
+        'Kuryesi olmayan siparişte Kuryeye ver düğmesi çıkar; '
+        'grubun yanındaki ok düğmesiyle teslim sırasını parmağınla dizip kaydedersin',
+    kitle: RehberKitle.yonetici,
+  ),
+  RehberAdim(
+    hedef: 'siparis.liste',
+    baslik: 'Sipariş kartı nasıl okunur',
+    metin: 'Kartta müşterinin adı, tutar, ne aldığı ve adresi yazar\n\n'
+        'Alttaki saat siparişin ne kadardır beklediğini söyler; '
+        'kırk beş dakikayı geçince kırmızıya döner ve gecikti yazar',
   ),
   RehberAdim(
     hedef: 'siparis.liste',
     baslik: 'Siparişi açmak ve teslim etmek',
-    metin: 'Satıra dokununca sipariş kartı alttan açılır\n\n'
-        'Teslim etme, tahsilat alma ve iptal işlemlerinin hepsi orada yapılır',
+    metin: 'Karta dokununca sipariş alttan açılır, sağdaki onay düğmesi teslimi başlatır\n\n'
+        'Tahsilat ve iptal işlemleri sipariş kartının içinde yapılır',
   ),
   RehberAdim(
     hedef: 'siparis.arac',
-    baslik: 'Harita ve kurye süzgeci',
+    baslik: 'Harita ve geçmiş günler',
     metin: 'Harita düğmesi açık siparişlerin nerede olduğunu tek ekranda gösterir\n\n'
-        'Yanındaki kurye düğmesi listeyi tek bir kuryeye daraltır; '
-        'kime baktığını üst başlıkta da yazar',
-    kitle: RehberKitle.yonetici,
-  ),
-  RehberAdim(
-    hedef: 'siparis.sirala',
-    baslik: 'Sıralama ve elle dizme',
-    metin: 'Sırala düğmesi listeyi saate, tutara ya da adrese göre dizer\n\n'
-        'İçindeki elle sıralama kipinde satırları parmağınla sürükleyip '
-        'teslim sırasını kendin belirlersin; sıra kaydedilir ve kuryenin telefonunda da '
-        'aynı sırayla görünür',
-    kitle: RehberKitle.yonetici,
+        'Yanındaki takvim düğmesiyle önceki günlerin teslim ve iptallerine bakabilirsin',
   ),
   RehberAdim(
     hedef: 'nav.gunSonu',

@@ -174,9 +174,9 @@ void main() {
       await ekraniKapat(tester);
     });
 
-    testWidgets('sipariş listesinden "Harita" çipiyle açılır', (tester) async {
-      // Çip 2026-08-01'de başlıktaki çıplak pin ikonunun yerini aldı: etiketi olmayan bir düğme
-      // ancak dokunarak öğrenilirdi.
+    testWidgets('sipariş listesinden başlıktaki harita düğmesiyle açılır', (tester) async {
+      // Yeni arayüz (2026-12-03): harita başlıktaki yuvarlak düğmededir; erişilebilirlik etiketi
+      // "Sipariş haritası".
       genisYuzey(tester);
       final db = AppDatabase(NativeDatabase.memory());
       await tester.runAsync(() async {
@@ -186,7 +186,7 @@ void main() {
       await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true)));
       await akisiBekle(tester);
 
-      await tester.tap(find.text('Harita'));
+      await tester.tap(find.bySemanticsLabel('Sipariş haritası'));
       await akisiBekle(tester, ms: 400);
       await akisiBekle(tester, ms: 400);
 

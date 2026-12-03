@@ -220,10 +220,10 @@ void main() {
   });
 
   // ═════════════════════════════════════════════════════════════════════════════════════════
-  // B. ARAÇ ŞERİDİ — "Harita" ve kurye süzgeci çipleri (2026-08-01 yeniden yerleşimi)
+  // B. LİSTE BAŞLIĞI — harita ve gün seçimi (2026-12-03 yeni arayüz)
   // ═════════════════════════════════════════════════════════════════════════════════════════
 
-  group('Sipariş listesi araç şeridi', () {
+  group('Sipariş listesi başlığı', () {
     /// [acik] adet açık sipariş + bir aktif kurye. [rol] süzgeç çipinin görünürlüğünü belirler.
     Future<AppDatabase> kur({int acik = 2, String rol = 'patron'}) async {
       final db = AppDatabase(NativeDatabase.memory());
@@ -246,67 +246,37 @@ void main() {
       return db;
     }
 
-    testWidgets('patronda İKİ çip; süzgeç seçilince etiket kuryenin ADINI yazar',
+    // Yeni arayüzde (2026-12-03) araç şeridi kalktı: harita başlıktaki yuvarlak düğmededir, kurye
+    // süzgecinin yerini kuryeye göre gruplar aldı (bkz. ui_siparis_saha_test).
+    testWidgets('başlıkta Harita ve Gün seç düğmeleri her rolde durur, süzgeç çipi yoktur',
         (tester) async {
-      // Eski hâlde ikisi de başlıkta ÇIPLAK İKON düğmesiydi: ne yaptıklarını ancak dokunarak
-      // öğrenebiliyordunuz ve süzgecin açık olduğunu yalnız düğmenin rengi söylüyordu.
+      for (final rol in ['patron', 'kurye']) {
+        genisYuzey(tester);
+        late AppDatabase db;
+        await tester.runAsync(() async => db = await kur(rol: rol));
+        await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true)));
+        await akisiBekle(tester);
+
+        expect(find.bySemanticsLabel('Sipariş haritası'), findsOneWidget, reason: rol);
+        expect(find.bySemanticsLabel('Gün seç'), findsOneWidget, reason: rol);
+        expect(find.textContaining('Kurye:'), findsNothing, reason: rol);
+
+        await ekraniKapat(tester);
+      }
+    });
+
+    testWidgets('elle sıralama kipinde liste dışındaki başlık yerinde kalır', (tester) async {
       genisYuzey(tester);
       late AppDatabase db;
       await tester.runAsync(() async => db = await kur());
-
-      await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true)));
+      await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true, userId: 'p1')));
       await akisiBekle(tester);
 
-      expect(find.text('Harita'), findsOneWidget);
-      expect(find.text('Kurye: Tümü'), findsOneWidget);
-      // Başlıkta TEK eylem kaldı — eski ikon düğmeleri şeride indi.
-      expect(find.bySemanticsLabel('Haritada göster'), findsNothing);
-      expect(find.bySemanticsLabel('Kuryeye göre süz'), findsNothing);
-
-      await tester.tap(find.text('Kurye: Tümü'));
+      // Kurye var ama siparişler kuryesiz: tek grup, iki sipariş → grubun sırala düğmesi.
+      await tester.tap(find.bySemanticsLabel('Sırayı elle düzenle'));
       await akisiBekle(tester);
-      await tester.tap(find.text('Kurye Ali'));
-      await akisiBekle(tester);
-
-      // Süzgecin DEĞERİ etiketin içinde yazar; renk tek başına "hangi kurye" demiyordu.
-      expect(find.text('Kurye: Kurye Ali'), findsOneWidget);
-      expect(find.text('Kurye: Tümü'), findsNothing);
-
-      await ekraniKapat(tester);
-    });
-
-    testWidgets('KURYE rolünde süzgeç çipi çizilmez, "Harita" yine durur', (tester) async {
-      // Süzgeç yalnız patrona çıkar (kurye zaten kendi işini görür); harita HERKESİN işi.
-      genisYuzey(tester);
-      late AppDatabase db;
-      await tester.runAsync(() async => db = await kur(rol: 'kurye'));
-
-      await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true)));
-      await akisiBekle(tester);
-
-      expect(find.textContaining('Kurye:'), findsNothing);
-      expect(find.text('Harita'), findsOneWidget);
-
-      await ekraniKapat(tester);
-    });
-
-    testWidgets('elle sıralama kipinde şeridin TAMAMI gizlenir', (tester) async {
-      // Sıra yazılırken listenin altından küme değişmemeli — süzgecin eski gizlenme kuralı
-      // artık şeridin tamamına uygulanır.
-      genisYuzey(tester);
-      late AppDatabase db;
-      await tester.runAsync(() async => db = await kur());
-
-      await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true)));
-      await akisiBekle(tester);
-      await tester.tap(find.text('Sırala'));
-      await akisiBekle(tester);
-      await tester.tap(find.text(siralamaEtiketi(OrderSort.elle)));
-      await akisiBekle(tester);
-
-      expect(find.text('Harita'), findsNothing);
-      expect(find.text('Kurye: Tümü'), findsNothing);
-      expect(find.text('Bitti'), findsOneWidget, reason: 'elle kipi gerçekten açık');
+      expect(find.text('Sırayı kaydet'), findsOneWidget, reason: 'elle kipi gerçekten açık');
+      expect(find.bySemanticsLabel('Sipariş haritası'), findsOneWidget);
 
       await ekraniKapat(tester);
     });

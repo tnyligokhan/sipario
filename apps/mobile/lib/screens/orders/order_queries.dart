@@ -43,7 +43,7 @@ export 'order_musteri_sorgulari.dart';
 /// kullanmayan bayide boş bir sekme karşılıyordu. Sekme kalkınca sorgu dalının da tek çağıranı
 /// kalmadı; enum değerini "ileride gerekebilir" diye tutmak ERİŞİLEMEYEN KOD bırakmak olurdu
 /// (bu vardiyanın dersi). Kuryeye atanmış işler gerekirse `assignedTo` parametresi duruyor.
-enum OrderFilter { acik, teslim, borclu, tumu }
+enum OrderFilter { acik, teslim, borclu, tumu, iptal }
 
 /// Sıralama seçenekleri — s-siparisler.jsx `SIRALA_SECENEK` + `rota`.
 ///
@@ -123,6 +123,10 @@ Stream<List<OrderListItem>> watchOrders(
       q.where(db.orders.status.equals('open'));
     case OrderFilter.teslim:
       q.where(db.orders.status.equals('delivered'));
+    case OrderFilter.iptal:
+      // Yeni arayüzün üçüncü sekmesi (2026-12-03, ENVANTER D.14). Borçlu ve Tümü sekmeleri
+      // ekrandan kalktı; değerler Borçlular sayfası ve testler için sorguda duruyor.
+      q.where(db.orders.status.equals('cancelled'));
     case OrderFilter.borclu:
       // SAHA HATASI (2026-07-27): sekme yalnız "bakiyesi borçta" diyordu ve TESLİM EDİLMEMİŞ
       // siparişleri de listeliyordu. Teslim edilmemiş mal borç değildir — deftere borç teslim

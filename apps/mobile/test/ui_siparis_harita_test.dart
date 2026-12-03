@@ -23,7 +23,6 @@ import 'package:sipario/konum/cihaz_konumu.dart';
 import 'package:sipario/repo/customer_repository.dart';
 import 'package:sipario/repo/order_repository.dart';
 import 'package:sipario/screens/orders/order_list_screen.dart';
-import 'package:sipario/screens/orders/order_sheets.dart';
 import 'package:sipario/screens/orders/siparis_harita.dart';
 import 'package:sipario/sync/route_api.dart';
 
@@ -268,7 +267,7 @@ void main() {
       await ekraniKapat(tester);
     });
 
-    testWidgets('oto sıralamadan sonra LİSTE rota görünümüne geçer, elle kipi AÇILMAZ',
+    testWidgets('oto sıralamadan sonra LİSTE rota sırasını gösterir, elle kipi AÇILMAZ',
         (tester) async {
       // KULLANICI ŞİKÂYETİ (2026-08-01): "oto sıralamadan sonra tekrar elle sıralama alanı
       // geliyor, mantıksız". Sonucu görmek isteyen kullanıcı kendini tutamaçlı bir düzenleme
@@ -284,7 +283,7 @@ void main() {
 
       await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true)));
       await akisiBekle(tester);
-      await tester.tap(find.text('Harita'));
+      await tester.tap(find.bySemanticsLabel('Sipariş haritası'));
       await akisiBekle(tester, ms: 400);
 
       await otoSirala(tester);
@@ -298,22 +297,16 @@ void main() {
       await akisiBekle(tester, ms: 500);
 
       expect(find.byType(SiparisHaritaEkrani), findsNothing, reason: 'listeye dönüldü');
-      // Sıralama sheet'i seçili kipi işaretler — liste "Rota sırası"nda.
-      await tester.tap(find.text('Sırala'));
-      await akisiBekle(tester);
-      expect(
-        tester
-            .widget<SecimSatiri>(find.widgetWithText(SecimSatiri, 'Rota sırası'))
-            .secili,
-        isTrue,
-      );
-      await tester.tapAt(const Offset(10, 10)); // sheet'i kapat
-      await akisiBekle(tester, ms: 400);
+      // Yeni arayüzde (2026-12-03) açık liste kalıcı sırayı (sort_index) her zaman izler: rota
+      // sırası ayrıca seçilmez. Sunucu sırayı ters döndürdü → liste de ters.
+      final siparisler = (await tester.runAsync(() => db.select(db.orders).get()))!;
+      final sira = {for (final o in siparisler) o.id: o.sortIndex};
+      expect(sira.values, everyElement(isNotNull), reason: 'rota kalıcı yazıldı');
+      expect(sira[idler.last]!, lessThan(sira[idler.first]!), reason: 'sunucunun ters sırası');
 
-      // ASIL SÖZLEŞME: tutamaç ve elle bandı YOK.
+      // ASIL SÖZLEŞME: tutamaç ve elle kipi YOK.
       expect(find.byType(ReorderableDragStartListener), findsNothing);
-      expect(find.text('Bitti'), findsNothing);
-      expect(find.text('Tutamaçtan sürükleyip bırakın, bitince "Bitti"ye dokunun'), findsNothing);
+      expect(find.text('Sırayı kaydet'), findsNothing);
 
       await ekraniKapat(tester);
     });

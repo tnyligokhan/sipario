@@ -1,39 +1,42 @@
-// Siparişler ekranı — CSS `.segtab`, `.sliste`, `.srow*`, `.elle-bant`, `.ust-sirala`.
-// Kaynak: s-siparisler.jsx `SiparislerEkran`.
+// Siparişler ekranı — prototip `OrdersScreen` (docs/tasarim/sipario-v2.html, dilim 3).
 //
-// Üst: başlık + "Bugün N açık" + Sırala düğmesi (elle kipinde "Bitti").
-// Altında segment sekmeleri (Açık · Teslim · Borçlu · Tümü — tasarımın dördü),
-// sonra sipariş satırları. Elle sıralama kipinde satırlar sürüklenebilir hale gelir, adres/not/
-// eylem şeritleri gizlenir ve sıra `orders.sort_index` olarak KALICI yazılır.
+// Başlık: üstte "Bugün" (ya da seçilen geçmiş gün), "Siparişler", sağda takvim (gün seç),
+// harita ve baş harfli menü. Altında arama ("Müşteri, telefon ya da sipariş no"), Açık / Teslim /
+// İptal sekmeleri sayılarıyla, özet satırı ("6 açık · 1 gecikmede ... ₺2.900") ve liste.
 //
-// Satırın kendisi order_row.dart'ta, sorgular order_queries.dart'ta, liste/gövde/bant/süzgeç
-// parçaları order_list_parts.dart'ta, eylemler (harita · kurye süzgeci · kurye atama · sıralama
-// sheet'i) order_list_eylemler.dart'ta, seçim sheet'leri order_sheets.dart'ta. Bu dosya yalnız
-// DURUMU tutar: seçili sekme, sıralama kipi, kurye süzgeci, teslim günü.
-
-import 'dart:async';
+// Açık sekmede, kuryesi olan bayide liste kuryeye göre gruplanır ("Kuryesi yok", "Sizde", her
+// kurye). Her grubun sırası kendi sırala düğmesiyle elle düzenlenir ve toplu kaydedilir.
+// Aramada bütün durumlar birlikte aranır, kart durum pilini de çizer.
+//
+// KALDIRILANLAR (prototip lehine, ENVANTER D.14): Borçlu ve Tümü sekmeleri (borçlu takibi
+// Borçlular sayfasında), Sırala penceresi (saat / tutar / ad), kurye süzgeci (yerini gruplar
+// aldı), teslim sekmesindeki oklu gün şeridi (yerini takvim düğmesi aldı).
+//
+// YETKİ: `tumSiparisleriGorme` kapalıysa liste oturum kullanıcısına kilitlenir ve üst satır bunu
+// söyler ("Size atananlar"); `gecmisTeslimatlariGorme` kapalıysa takvim düğmesi çizilmez.
 
 import 'package:flutter/material.dart';
 
+import '../../data/app_database.dart';
+import '../../rehber/rehber_hedef.dart';
 import '../../rehber/rehber_modeli.dart';
 import '../../rehber/rehber_sahne.dart';
-
-import '../../rehber/rehber_hedef.dart';
-import '../../data/app_database.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
 import '../../theme/components/states.dart';
-import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../team.dart';
 import 'order_detail_screen.dart';
 import 'order_list_eylemler.dart';
-import 'order_list_parts.dart';
+import 'order_list_parts.dart' show tutamacSagdaTercihi;
 import 'order_queries.dart';
-import 'siparis_arac_seridi.dart';
-import 'siparis_tarih_seridi.dart';
+import 'siparis_gun_secimi.dart';
+import 'siparis_karti.dart';
+import 'siparis_liste_gruplari.dart';
+import 'siparis_liste_kaynagi.dart';
+import 'siparis_liste_parcalari.dart';
+import 'siparis_liste_sorgulari.dart';
 import 'teslim_akisi.dart';
-import 'tutamac_deposu.dart';
 
 // Sorgu/biçim yardımcıları bu ekranın YÜZEYİNDEN de erişilebilir olmalı: mevcut testler ve
 // başka ekranlar `order_list_screen.dart` üzerinden çağırıyor (sözleşme — imzalar değişmez).
@@ -70,424 +73,375 @@ class OrderListScreen extends StatefulWidget {
     this.yetki,
     this.canAssign = false,
     this.onMenu,
+    this.basHarf,
   });
 
   final AppDatabase db;
   final bool writable;
 
-  /// Oturumdaki kullanıcı.
-  ///
-  /// TARİHÇE — İKİ KEZ ANLAM DEĞİŞTİRDİ, İKİSİ DE BİLİNÇLİ:
-  ///  1. 2026-07-27: `watchOrders(assignedTo:)`e bağlıydı ama sorgu o parametreyi kullanmıyordu
-  ///     (sessiz ölü bağ). Bağ koparıldı ve `assignedTo` PATRONUN seçtiği bir süzgece dönüştü;
-  ///     gerekçe "oturum kullanıcısını oraya bağlamak kuryenin listesini HABER VERMEDEN
-  ///     daraltırdı" idi — yani sorun kısıtlamanın kendisi değil, SESSİZ olmasıydı.
-  ///  2. 2026-08-09 (kullanıcı isteği): kısıtlama geri geldi ama artık **yetkiye bağlı ve
-  ///     GÖRÜNÜR**. `yetki.tumSiparisleriGorme` kapalıysa liste bu kullanıcıya sabitlenir ve
-  ///     başlık bunu açıkça yazar ("yalnız size atanan"). Böylece 2026-07-27'nin itirazı
-  ///     karşılanmış olur: daraltma var, sessizlik yok.
+  /// Oturumdaki kullanıcı: "Sizde" grubu ve (yetki kapalıysa) liste kilidi bundan okunur.
   final String? userId;
 
-  /// Rol + kurye izinlerinden türeyen yetki kümesi (`yetkiler()`), kabuktan geçer.
-  ///
-  /// Verilmezse `null`: ekran o zaman kısıtlama uygulamaz. Bu, testlerin ve ekranı doğrudan
-  /// açan yolların davranışını değiştirmemek içindir — kısıtlamayı kabuk bilerek verir.
+  /// Rol + kurye izinlerinden türeyen yetki kümesi. Verilmezse kısıtlama uygulanmaz (testler,
+  /// ekranı doğrudan açan yollar) — kısıtlamayı kabuk bilerek verir.
   final RolYetkileri? yetki;
-  final bool canAssign; // kurye çipine dokununca kurye değiştirilebilir mi (K2)
 
-  /// Kabuk çekmecesini açar. Verilmezse üstte menü düğmesi çizilmez.
+  /// Kuryeye verme / kurye değiştirme yetkisi.
+  final bool canAssign;
+
+  /// Kabuk çekmecesini açar. Verilmezse menü düğmesi çizilmez.
   final VoidCallback? onMenu;
+
+  /// Menü düğmesindeki baş harfler.
+  final String? basHarf;
 
   @override
   State<OrderListScreen> createState() => _OrderListScreenState();
 }
 
 class _OrderListScreenState extends State<OrderListScreen> {
-  OrderFilter _filtre = OrderFilter.acik;
-  OrderSort _sirala = OrderSort.saat;
+  static const _sekmeler = [OrderFilter.acik, OrderFilter.teslim, OrderFilter.iptal];
+  static const _sekmeEtiketi = ['Açık', 'Teslim', 'İptal'];
+  static const _sozcuk = ['açık', 'teslim', 'iptal'];
 
-  /// Kurye süzgeci (saha hatası 6). null = süzme yok. Adı ayrıca tutulur: üst başlıkta seçili
-  /// kuryeyi göstermek için ekip listesini yeniden sorgulamaya değmez.
-  String? _kuryeId;
-  String? _kuryeAdi;
+  late final SiparisListeKaynagi _kaynak = SiparisListeKaynagi(widget.db);
+  final TextEditingController _arama = TextEditingController();
+  final DateTime _bugun = bugunTr();
 
-  /// Oturumdaki rol (`sync_meta.user_role`) — kurye süzgeci YALNIZ patrona görünür.
-  String? _rol;
+  OrderFilter _sekme = OrderFilter.acik;
 
-  /// Sürükle-bırak tutamacının tarafı (saha hatası 4). Varsayılan SAĞ.
-  bool _tutamacSagda = tutamacSagdaTercihi;
+  /// Elle sıralanan grubun kimliği (`'duz'` = gruplanmamış liste); null = sıralama kapalı.
+  String? _siralanan;
 
-  /// Sürükleme sırasındaki İYİMSER sıra (sipariş id'leri). Boşken kalıcı `sort_index` geçerlidir.
-  List<String> _elleSira = const [];
+  /// Seçilen geçmiş gün; null = bugün.
+  DateTime? _gecmisGun;
 
-  /// Sipariş akışı filtreye bağlı ama build'de YENİDEN KURULMAZ. `watchOrders` her çağrıda yeni
-  /// bir Stream nesnesi döndürür; build'in içinde çağrılırsa StreamBuilder her setState'te akışı
-  /// "değişmiş" sayar, aboneliği kopatıp `null` snapshot'a düşer ve liste bir kare iskelete iner.
-  /// Kontör/rol akışı tik attıkça bu oluyordu — ve o karede `_sonListe` bayat kalıyordu.
-  Stream<List<OrderListItem>>? _siparisAkisi;
-  OrderFilter? _akisFiltre;
-  String? _akisKurye;
-  DateTime? _akisGun;
+  // Akışlar build içinde KURULMAZ (her setState'te abonelik kopar, liste bir kare boşalırdı);
+  // kapsam değişince yeniden kurulur.
+  final Map<String, Stream<List<OrderListItem>>> _akislar = {};
+  Stream<SekmeSayilari>? _sayilar;
+  String? _sayiKapsami;
 
-  /// TESLİM sekmesinin gün süzgeci (kullanıcı isteği 2026-08-04). Yalnız o sekmede uygulanır —
-  /// gerekçesi `siparis_tarih_seridi.dart` başlığında. Sekmeler arasında gidip gelirken seçili
-  /// gün KORUNUR: bayi dünün teslimatına bakıp açık işlere göz atıp geri döndüğünde kendini
-  /// yeniden bugünde bulmamalı.
-  DateTime _teslimGunu = bugunTr();
-
-  /// Süzgecin gerçekten uygulanacağı gün; teslim dışı sekmelerde null (süzme yok).
-  DateTime? get _aktifGun => _filtre == OrderFilter.teslim ? _teslimGunu : null;
-
-  /// Kurye kendi siparişlerine KİLİTLİ Mİ (`yetkiler().tumSiparisleriGorme` kapalı).
-  ///
-  /// `userId` şart: kimliği bilinmeyen bir oturumu boş listeye kilitlemek, yetkiyi uygulamak
-  /// değil ekranı bozmaktır — o durumda kısıtlama uygulanmaz ve kapı yönetici tarafında kalır.
-  bool get _kendiSiparisleriyleSinirli =>
+  bool get _kilitli =>
       widget.yetki != null && !widget.yetki!.tumSiparisleriGorme && widget.userId != null;
+  String? get _kapsam => _kilitli ? widget.userId : null;
+  bool get _gecmiseGidebilir => widget.yetki?.gecmisTeslimatlariGorme ?? true;
+  String get _sorgu => _arama.text.trim();
 
-  /// Sorguya gidecek kurye kimliği. Kilitliyse oturum kullanıcısı, değilse patronun seçtiği süzgeç.
-  String? get _etkinKuryeId => _kendiSiparisleriyleSinirli ? widget.userId : _kuryeId;
-
-  /// Teslim sekmesinde geçmiş günlere gezinilebilir mi (`yetkiler().gecmisTeslimatlariGorme`).
-  /// Yetki verilmemişse (kabuk dışı açılış, testler) kısıtlama uygulanmaz.
-  bool get _gecmisGunlereGidebilir => widget.yetki?.gecmisTeslimatlariGorme ?? true;
-
-  Stream<List<OrderListItem>> _siparisleriIzle() {
-    final gun = _aktifGun;
-    final kurye = _etkinKuryeId;
-    if (_siparisAkisi == null ||
-        _akisFiltre != _filtre ||
-        _akisKurye != kurye ||
-        _akisGun != gun) {
-      _akisFiltre = _filtre;
-      _akisKurye = kurye;
-      _akisGun = gun;
-      _siparisAkisi = watchOrders(widget.db, _filtre, assignedTo: kurye, gun: gun);
-    }
-    return _siparisAkisi!;
+  Stream<List<OrderListItem>> _akis(OrderFilter f, {DateTime? gun}) {
+    final anahtar = '${f.name}|${gun?.toIso8601String()}|$_kapsam';
+    return _akislar[anahtar] ??= watchOrders(widget.db, f, assignedTo: _kapsam, gun: gun);
   }
 
-  /// Başlıktaki "Bugün N açık" sayacının akışı — LİSTEYLE AYNI KAPSAMDAN ([_etkinKuryeId])
-  /// beslenir ve kapsam değişince yeniden kurulur. Önbellekleme kuralı listeninkiyle aynı:
-  /// build'de her çağrıda yeni Stream üretilirse StreamBuilder her setState'te aboneliği koparıp
-  /// bir kare `initialData`ya (0) düşerdi.
-  ///
-  /// ⚠️ NEDEN `late final` DEĞİL (2026-08-09 saha bulgusu, ikinci raunt): alan hâlindeyken kapsam
-  /// İLK BUILD'de bir kez değerleniyordu — oysa kapsamı belirleyen iki girdi de kabuğa ASENKRON
-  /// iner (`home_shell`: `_kuryeIzin` sync_meta akışından, varsayılanı `tumSiparisler=false`;
-  /// `_userId` yine akıştan). İlk karede yetki/kimlik henüz yoktur, sayaç dükkân genelinde
-  /// DONAR ve veriler indiğinde liste kurye kapsamına süzülürken sayaç süzülmez: başlık
-  /// "Bugün 12 açık · yalnız size atananlar" derken listede 2 sipariş kalır. Kural aynı —
-  /// bir listeyi süzen kapı, o listenin SAYACINI da süzer — ama tek karelik değil KALICI olmalı.
-  Stream<int>? _sayacAkisi;
-  String? _sayacKapsam;
-
-  Stream<int> _acikSayisiniIzle() {
-    final kurye = _etkinKuryeId;
-    if (_sayacAkisi == null || _sayacKapsam != kurye) {
-      _sayacKapsam = kurye;
-      _sayacAkisi = watchAcikSiparisSayisi(widget.db, assignedTo: kurye);
+  Stream<SekmeSayilari> _sayiAkisi() {
+    if (_sayilar == null || _sayiKapsami != _kapsam) {
+      _sayiKapsami = _kapsam;
+      _sayilar = watchSekmeSayilari(widget.db, gun: _bugun, assignedTo: _kapsam);
     }
-    return _sayacAkisi!;
-  }
-
-  StreamSubscription<SyncMetaData>? _metaAbone;
-
-  @override
-  void initState() {
-    super.initState();
-    // Rol AKIŞTAN okunur, tek atış değil: `sync_meta.user_role` giriş yanıtı ile senkron
-    // arasında değişebilir ve tek atış okuma "rol yok" görüp kurye süzgecini sonsuza dek
-    // gizlerdi (sunucu sahipli alan kuralı).
-    _metaAbone = widget.db.watchSyncState().listen((meta) {
-      final rol = meta.userRole;
-      if (!mounted || rol == _rol) return;
-      setState(() => _rol = rol);
-    });
+    return _sayilar!;
   }
 
   @override
   void dispose() {
-    _metaAbone?.cancel();
+    _kaynak.dispose();
+    _arama.dispose();
     super.dispose();
   }
 
-  // Yardımcı akışlar (ekip · satırlar · tahsilatlar · kod tercihi · adres · telefon) artık
-  // `SiparisListesiGovdesi`nin içinde, orada bir kez kuruluyor — filtre değişince yeniden abone
-  // olup titremesinler. Açık sipariş SAYACI ise burada kalır: kapsama bağlı olduğu için liste
-  // akışıyla aynı yerde, aynı desenle kurulur (bkz. [_acikSayisiniIzle]).
-
-  bool get _elle => _sirala == OrderSort.elle;
-
-  /// Segment sekmeleri — tasarımın DÖRDÜ (s-siparisler.jsx `sekmeler`). Kurye oturumunda başa
-  /// eklenen "Benim" sekmesi 2026-07-26'da KALDIRILDI: tasarımda yoktu, atama kullanmayan
-  /// bayide boş karşılıyordu ve "Açık" sekmesi kuryenin işini zaten gösteriyor.
-  static const _sekmeler = [
-    OrderFilter.acik,
-    OrderFilter.teslim,
-    OrderFilter.borclu,
-    OrderFilter.tumu,
-  ];
-
-  static String _sekmeEtiketi(OrderFilter f) => switch (f) {
-        OrderFilter.acik => 'Açık',
-        OrderFilter.teslim => 'Teslim',
-        OrderFilter.borclu => 'Borçlu',
-        OrderFilter.tumu => 'Tümü',
-      };
-
   @override
   Widget build(BuildContext context) {
-    final t = context.sip;
-    const sekmeler = _sekmeler;
-
     return Scaffold(
-      backgroundColor: t.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            StreamBuilder<int>(
-              stream: _acikSayisiniIzle(),
-              initialData: 0,
-              builder: (context, snap) => SipUst(
-                baslik: 'Siparişler',
-                // Süzgeç açıkken kimin listesine bakıldığı BAŞLIKTA yazar: yoksa patron boş
-                // listeyi "sipariş yok" sanır, oysa yalnız o kuryede yoktur. RAKAM da o
-                // kapsamdan gelir ([_acikSayisiniIzle]): "Bugün 12 açık · Ahmet" cümlesinde
-                // sayı dükkân geneliyken adın Ahmet olması, kilitli kurye ekranındaki
-                // çelişkinin patron tarafındaki kopyası olurdu.
-                //
-                // KURYE KİLİDİ DE BURADA SÖYLENİR — bu pazarlıksız. Listeyi haber vermeden
-                // daraltmak 2026-07-27'de tam da bu yüzden geri alınmıştı; kısıtlama geri
-                // gelirken sessizliği geri gelmemeli. Kurye eksik listeyi "sipariş yok" sanıp
-                // teslimat kaçırmamalı, kendi kapsamına baktığını BİLMELİ.
-                alt: _kendiSiparisleriyleSinirli
-                    ? 'Size atanan ${snap.data ?? 0} açık sipariş'
-                    : 'Bugün ${snap.data ?? 0} açık'
-                        '${_kuryeId == null ? '' : ', ${_kuryeAdi ?? 'Kurye'}'}',
-                onMenu: widget.onMenu,
-                // Başlıkta TEK eylem kaldı (2026-08-01). Harita ile kurye süzgeci çıplak ikon
-                // düğmeleriydi; ne yaptıkları ancak dokununca anlaşılıyordu. İkisi de sekmelerin
-                // altındaki ETİKETLİ araç şeridine indi (`siparis_arac_seridi.dart`).
-                sag: [
-                  if (_elle)
-                    SipMetinButon(etiket: 'Bitti', onTap: _elleBitir)
-                  else
-                    RehberHedef(
-                      id: 'siparis.sirala',
-                      child: SipMetinButon(
-                        etiket: 'Sırala',
-                        ikon: SipIcons.sirala,
-                        zemin: t.surface,
-                        onTap: _siralamaAc,
-                      ),
+        child: ListenableBuilder(
+          listenable: _kaynak,
+          builder: (context, _) => ListView(
+            padding: const EdgeInsets.only(bottom: 32),
+            children: [
+              _baslik(),
+              const SizedBox(height: 16),
+              if (_gecmisGun != null)
+                _gecmis(_gecmisGun!)
+              else ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: SipSpace.govde),
+                  child: RehberHedef(
+                    id: 'siparis.arama',
+                    child: SipArama(
+                      controller: _arama,
+                      ipucu: 'Müşteri, telefon ya da sipariş no',
+                      onChanged: (_) => setState(() => _siralanan = null),
+                      onTemizle: _aramayiTemizle,
                     ),
-                  // Elle sıralama kipinde YARDIM ÇİZİLMEZ: o kip tek işlidir ("sırayı yaz,
-                  // Bitti'ye bas") ve şeridin ikinci bir düğmesi orada dikkati bölerdi.
-                  if (!_elle) const RehberYardimDugmesi(yuzey: RehberYuzey.siparisler),
-                ],
-              ),
-            ),
-
-            // ── .elle-bant ────────────────────────────────────────────────────────────────
-            if (_elle)
-              ElleBant(
-                tutamacSagda: _tutamacSagda,
-                onTarafDegis: _tutamacTarafiDegis,
-              ),
-
-            // ── .segtab ───────────────────────────────────────────────────────────────────
-            Padding(
-              padding: EdgeInsets.fromLTRB(SipSpace.govde, 0, SipSpace.govde,
-                  _elle ? SipSpace.xl : SipSpace.lg),
-              child: RehberHedef(
-                id: 'siparis.filtre',
-                child: SipSegment(
-                  secenekler: [for (final f in sekmeler) _sekmeEtiketi(f)],
-                  secili: sekmeler.indexOf(_filtre).clamp(0, sekmeler.length - 1),
-                  onSec: (i) => setState(() => _filtre = sekmeler[i]),
-                ),
-              ),
-            ),
-
-            // ── Gün gezinmesi — YALNIZ "Teslim" sekmesinde ────────────────────────────────
-            // Elle sıralama kipinde gizlenir (araç şeridiyle aynı gerekçe: sıra yazılırken
-            // listenin altından küme değişmemeli). Teslim sekmesinde elle sıralama zaten
-            // anlamsız ama kapı burada da kapalı tutulur — kip kararı tek yerde okunmalı.
-            //
-            // GEÇMİŞ GÜNLERE GEZİNME YETKİYE BAĞLI (`gecmisTeslimatlariGorme`, 2026-08-09):
-            // yetki kapalıysa şerit HİÇ çizilmez ve sekme bugüne sabit kalır. Şeridi çizip
-            // dokunuşta reddetmek yerine gizlemek doğrudur — yetki kalıcı olarak kapalıdır ve
-            // her dokunuşta aynı reddi okutmak gürültüdür (kurye yetkileri deseninin aynısı).
-            // Kurye kendi BUGÜNKÜ teslimatlarını görmeye devam eder; kapanan şey geçmiş gündür.
-            if (!_elle && _filtre == OrderFilter.teslim && _gecmisGunlereGidebilir)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                    SipSpace.govde, 0, SipSpace.govde, SipSpace.xl),
-                child: SiparisTarihSeridi(
-                  gun: _teslimGunu,
-                  onDegis: (g) => setState(() => _teslimGunu = g),
-                ),
-              ),
-
-            // ── Araç şeridi — "Harita" + kurye süzgeci ────────────────────────────────────
-            // Elle kipinde TAMAMEN gizlenir: sıra yazılırken listenin altından küme
-            // değişmemeli (kurye süzgecinin eski gizlenme kuralının aynısı).
-            if (!_elle)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                    SipSpace.govde, 0, SipSpace.govde, SipSpace.xl),
-                child: RehberHedef(
-                  id: 'siparis.arac',
-                  child: SiparisAracSeridi(
-                  onHarita: _haritaAc,
-                  // Süzgeç yalnız PATRONA çıkar (K2 dışı bir GÖRÜNÜM kapısı; kurye kendi işini
-                  // görür, ona süzgeç gürültüdür).
-                  onKurye: kuryeSuzgeciGorunur(_rol) ? _kuryeSuzgeciAc : null,
-                  kuryeAdi: _kuryeId == null ? null : (_kuryeAdi ?? 'Kurye'),
                   ),
                 ),
-              ),
-
-            Expanded(child: RehberHedef(id: 'siparis.liste', child: _govde())),
-          ],
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: SipSpace.govde),
+                  child: RehberHedef(id: 'siparis.filtre', child: _durumSekmeleri()),
+                ),
+                const SizedBox(height: 16),
+                RehberHedef(id: 'siparis.liste', child: _liste()),
+              ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  // ── Gövde — akışların birleşimi `order_list_parts.dart`ta ───────────────────────────────
-  // `assignedTo` artık KURYE SÜZGECİDİR (saha hatası 6). Önceden oturumdaki kullanıcı
-  // geçiliyordu ama sorgu bu parametreyi hiç kullanmıyordu — sessiz ölü koddu. Kurye kendi
-  // işini "Açık" sekmesinde zaten görür.
-  Widget _govde() => SiparisListesiGovdesi(
-        db: widget.db,
-        siparisler: _siparisleriIzle(),
-        sirala: (ham) => siparisleriSirala(ham, _sirala, elleSira: _elleSira),
-        bos: _bos(),
-        elle: _elle,
-        tutamacSagda: _tutamacSagda,
-        onAc: _detayAc,
-        // Salt-okunur kipte de GEÇİLİR: çipe dokunan kullanıcı sessizlik değil gerekçe duyar
-        // (`_kuryeAc` kapıları tek yerde tutar).
-        onKuryeAc: widget.canAssign ? _kuryeAc : null,
-        onBildir: (m) => SipToast.goster(context, m),
-        onSirala: _yenidenSirala,
-        onTekrar: () => setState(() => _siparisAkisi = null),
-        // Salt-okunur kipte GEÇİLMEZ: teslim bir YAZMADIR, kurye çipi gibi "dokun ve gerekçeyi
-        // duy" davranışı buraya uymaz — abonelik kapalıyken hiçbir teslim yazılamaz ve bunu
-        // sipariş detayı zaten tek yerde söylüyor.
-        onTeslim: widget.writable ? _teslimEt : null,
-      );
+  Widget _baslik() => SipSekmeBaslik(
+    ust: _gecmisGun != null
+        ? gunEtiketi(_gecmisGun!, _bugun)
+        : (_kilitli ? 'Size atananlar' : 'Bugün'),
+    baslik: 'Siparişler',
+    sag: [
+      if (_gecmiseGidebilir)
+        SipIkonButon(
+          ikon: 'CalendarDays',
+          etiket: 'Gün seç',
+          tur: _gecmisGun != null ? SipYuvarlakTur.murekkep : SipYuvarlakTur.beyaz,
+          onTap: _gunSec,
+        ),
+      RehberHedef(
+        id: 'siparis.arac',
+        child: SipIkonButon(ikon: 'Map', etiket: 'Sipariş haritası', onTap: _haritaAc),
+      ),
+      if (widget.onMenu != null)
+        SipMenuDugmesi(basHarf: widget.basHarf ?? '', onTap: widget.onMenu)
+      else
+        const RehberYardimDugmesi(yuzey: RehberYuzey.siparisler),
+    ],
+  );
 
-  /// Liste kartındaki "Teslim" düğmesi — detaydaki "Teslim Et" ile AYNI akış ([TeslimAkisi]).
-  ///
-  /// Kalemler satırın elinde YOK (liste onları `SiparisListesi` katmanında tutuyor); tutar
-  /// siparişin kendi `totalKurus` alanından okunur. İkisi aynı sayıdır — `deliver` da onu
-  /// esas alır — ama burada okumak, teslim anında kalem akışının inmiş olmasına bağımlılığı
-  /// da kaldırır: akış geç gelirse tutar 0 görünürdü ve sheet sıfır tahsilatla açılırdı.
-  Future<void> _teslimEt(OrderListItem item) async {
-    await TeslimAkisi(
-      db: widget.db,
-      siparisId: item.order.id,
-      toplamKurus: item.order.totalKurus,
-      musteriId: item.order.customerId,
-    ).calistir(context, onBildir: (m) => SipToast.goster(context, m));
+  Widget _durumSekmeleri() => StreamBuilder<SekmeSayilari>(
+    stream: _sayiAkisi(),
+    builder: (context, snap) {
+      final s = snap.data ?? const SekmeSayilari();
+      return SiparisDurumSekmeleri(
+        etiketler: _sekmeEtiketi,
+        sayilar: [s.acik, s.teslim, s.iptal],
+        secili: _sorgu.isNotEmpty ? -1 : _sekmeler.indexOf(_sekme),
+        onSec: (i) => setState(() {
+          _sekme = _sekmeler[i];
+          _siralanan = null;
+          _arama.clear();
+        }),
+      );
+    },
+  );
+
+  Widget _liste() {
+    final aranan = _sorgu.isNotEmpty;
+    final akis = aranan
+        ? _akis(OrderFilter.tumu)
+        : _akis(_sekme, gun: _sekme == OrderFilter.acik ? null : _bugun);
+    return StreamBuilder<List<OrderListItem>>(
+      stream: akis,
+      builder: (context, snap) {
+        if (snap.hasError) {
+          return SipHataEkran(onTekrar: () => setState(_akislar.clear));
+        }
+        final ham = snap.data;
+        if (ham == null) return const SipIskelet(adet: 4);
+        final liste = aranan
+            ? [
+                for (final o in ham)
+                  if (_kaynak.eslesir(o, _sorgu)) o,
+              ].take(50).toList()
+            : (_sekme == OrderFilter.acik ? acikSirasi(ham) : ham);
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: SipSpace.govde),
+          child: _govde(liste, aranan: aranan),
+        );
+      },
+    );
   }
 
-  /// Boş durum — tasarımda İKİ metin var (s-siparisler.jsx:116): "Açık" sekmesi kullanıcıya ne
-  /// yapacağını söyler, kalan sekmeler tek nötr cümleyi paylaşır.
-  Widget _bos() => SipBosDurum(
-        ikon: SipIcons.list,
-        baslik: 'Sipariş yok',
-        // Süzgeç açıkken metin SÜZGECİ söyler: "sipariş yok" demek patronu yanıltırdı
-        // (sipariş var, o kuryede yok).
-        aciklama: _kuryeId != null
-            ? '${_kuryeAdi ?? 'Seçili kurye'} için bu filtrede sipariş yok.'
-            : _filtre == OrderFilter.acik
-                ? 'Yeni sipariş eklemek için alttaki ekle düğmesini kullanın'
-                : 'Bu filtrede sipariş bulunmuyor',
+  Widget _govde(List<OrderListItem> liste, {required bool aranan}) {
+    if (liste.isEmpty) return _bos(aranan);
+    final acik = !aranan && _sekme == OrderFilter.acik;
+    final kuryeler = _kaynak.aktifKuryeler;
+    final gruplu = acik && !_kilitli && kuryeler.isNotEmpty;
+    final simdi = DateTime.now();
+    final gecikmede = liste
+        .where((o) => o.order.status == 'open' && siparisGecikti(o.order.occurredAt, simdi))
+        .length;
+    final ozet = SiparisOzetSatiri(
+      metin: aranan
+          ? '${liste.length} sonuç'
+          : '${liste.length} ${_sozcuk[_sekmeler.indexOf(_sekme)]}',
+      gecikmede: gecikmede,
+      toplamKurus: liste.fold(0, (s, o) => s + o.order.totalKurus),
+      onSirala: widget.writable && acik && !gruplu && liste.length > 1 && _siralanan != 'duz'
+          ? () => setState(() => _siralanan = 'duz')
+          : null,
+    );
+    final govde = <Widget>[ozet, const SizedBox(height: 12)];
+    if (gruplu) {
+      final gruplar = kuryeGruplari(
+        acik: liste,
+        kuryeler: kuryeler,
+        ekip: _kaynak.ekip,
+        benId: widget.userId,
       );
+      for (final (i, g) in gruplar.indexed) {
+        if (i > 0) govde.add(const SizedBox(height: 20));
+        govde
+          ..add(
+            SiparisGrupBasligi(
+              grup: g,
+              onHepsiniVer: null,
+              onSirala: widget.writable && g.siparisler.length > 1 && _siralanan != g.id
+                  ? () => setState(() => _siralanan = g.id)
+                  : null,
+            ),
+          )
+          ..add(const SizedBox(height: 8))
+          ..addAll(_kartlar(g.siparisler, grupId: g.id, kuryeGoster: false));
+      }
+    } else {
+      govde.addAll(
+        _kartlar(liste, grupId: 'duz', kuryeGoster: kuryeler.isNotEmpty, durumGoster: aranan),
+      );
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: govde);
+  }
+
+  List<Widget> _kartlar(
+    List<OrderListItem> liste, {
+    required String grupId,
+    required bool kuryeGoster,
+    bool durumGoster = false,
+  }) {
+    if (liste.isEmpty) return const [];
+    if (_siralanan == grupId) {
+      return [
+        ElleSiraListesi(
+          key: ValueKey('sira-$grupId'),
+          siparisler: liste,
+          altSatir: _kaynak.siraAltSatiri,
+          tutamacSagda: tutamacSagdaTercihi,
+          onKaydet: _sirayiKaydet,
+          onVazgec: () => setState(() => _siralanan = null),
+        ),
+      ];
+    }
+    return [
+      for (final (i, o) in liste.indexed) ...[
+        if (i > 0) const SizedBox(height: 10),
+        SiparisKarti(
+          key: ValueKey(o.order.id),
+          veri: _kaynak.kart(o, kuryeGoster: kuryeGoster),
+          durumGoster: durumGoster,
+          onAc: () => _detayAc(o),
+          onKuryeyeVer: widget.canAssign && _kaynak.aktifKuryeler.isNotEmpty
+              ? () => _kuryeyeVer(o)
+              : null,
+          onTeslim: widget.writable ? () => _teslimEt(o) : null,
+        ),
+      ],
+    ];
+  }
+
+  Widget _bos(bool aranan) {
+    final (baslik, aciklama) = aranan
+        ? ('Eşleşen sipariş yok', 'İsim, telefon ya da sipariş numarasını kontrol edin')
+        : switch (_sekme) {
+            OrderFilter.acik => (
+              'Açık sipariş yok',
+              'Yeni sipariş için sarı artı düğmesine dokunun',
+            ),
+            OrderFilter.teslim => ('Bugün henüz teslim yok', null),
+            _ => ('İptal edilen sipariş yok', null),
+          };
+    return SipKart(
+      child: SipBosDurum(
+        ikon: aranan ? 'Search' : 'ClipboardList',
+        baslik: baslik,
+        aciklama: aciklama,
+        aksiyon: aranan ? 'Aramayı temizle' : null,
+        onAksiyon: aranan ? _aramayiTemizle : null,
+      ),
+    );
+  }
+
+  Widget _gecmis(DateTime gun) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: SipSpace.govde),
+    child: StreamBuilder<List<OrderListItem>>(
+      stream: _akis(OrderFilter.tumu, gun: gun),
+      builder: (context, snap) {
+        final liste = [
+          for (final o in snap.data ?? const <OrderListItem>[])
+            if (o.order.status != 'open') o,
+        ];
+        return GecmisGunListesi(
+          etiket: gunEtiketi(gun, _bugun),
+          siparisler: liste,
+          kalemler: _kaynak.kalemler,
+          kuryeAdi: (o) => _kaynak.kisaAd(o.order.deliveredByUserId ?? o.order.assignedUserId),
+          onBugune: () => setState(() => _gecmisGun = null),
+          onAc: _detayAc,
+        );
+      },
+    ),
+  );
 
   // ── Eylemler ────────────────────────────────────────────────────────────────────────────
 
-  Future<void> _detayAc(OrderListItem item) => siparisDetaySheetAc(
-        context,
-        db: widget.db,
-        orderId: item.order.id,
-        writable: widget.writable,
-        canAssign: widget.canAssign,
-        // Başlık zaten elimizde — sheet açılmadan önce ikinci bir sorgu atılmasın.
-        baslik: item.customerName ?? 'Tezgâh satışı',
-      );
+  void _aramayiTemizle() => setState(() {
+    _arama.clear();
+    _siralanan = null;
+  });
 
-  /// Harita ekranı. Dönen `true`, orada rota sırası yazıldığını söyler → liste `rota` kipine
-  /// geçer (ELLE kipine DEĞİL — gerekçe `siparisHaritasiAc` başlığında).
+  Future<void> _gunSec() async {
+    final secim = await gunSecimiAc(
+      context,
+      db: widget.db,
+      bugun: _bugun,
+      secili: _gecmisGun ?? _bugun,
+      assignedTo: _kapsam,
+    );
+    if (secim == null || !mounted) return;
+    setState(() {
+      _gecmisGun = DateUtils.isSameDay(secim, _bugun) ? null : secim;
+      _siralanan = null;
+    });
+  }
+
+  Future<void> _detayAc(OrderListItem item) => siparisDetaySheetAc(
+    context,
+    db: widget.db,
+    orderId: item.order.id,
+    writable: widget.writable,
+    canAssign: widget.canAssign,
+    baslik: item.customerName ?? 'Tezgâh satışı',
+  );
+
   Future<void> _haritaAc() async {
-    final otoYapildi = await siparisHaritasiAc(
+    await siparisHaritasiAc(
       context,
       db: widget.db,
       writable: widget.writable,
       canAssign: widget.canAssign,
     );
-    if (!otoYapildi || !mounted) return;
-    setState(() {
-      _sirala = OrderSort.rota;
-      _elleSira = const [];
-    });
   }
 
-  Future<void> _kuryeSuzgeciAc() async {
-    final secim = await kuryeSuzgeciSec(context, db: widget.db, seciliId: _kuryeId);
-    if (secim == null || !mounted) return;
-    setState(() {
-      _kuryeId = secim.id;
-      _kuryeAdi = secim.ad;
-    });
-  }
+  Future<void> _kuryeyeVer(OrderListItem item) =>
+      siparisKuryesiniDegistir(context, db: widget.db, item: item, writable: widget.writable);
 
-  Future<void> _kuryeAc(OrderListItem item) => siparisKuryesiniDegistir(
-        context,
-        db: widget.db,
-        item: item,
-        writable: widget.writable,
-      );
+  /// Kartın onay düğmesi — detaydaki "Teslim et" ile AYNI akış ([TeslimAkisi]). Tutar siparişin
+  /// kendi `totalKurus` alanından okunur (kalem akışı geç inse de sıfır tahsilat açılmasın).
+  Future<void> _teslimEt(OrderListItem item) => TeslimAkisi(
+    db: widget.db,
+    siparisId: item.order.id,
+    toplamKurus: item.order.totalKurus,
+    musteriId: item.order.customerId,
+  ).calistir(context, onBildir: (m) => SipToast.goster(context, m));
 
-  Future<void> _siralamaAc() async {
-    final secim = await siralamaSec(context, secili: _sirala, writable: widget.writable);
-    if (secim == null || !mounted) return;
-    setState(() {
-      _sirala = secim;
-      if (secim != OrderSort.elle) _elleSira = const [];
-    });
-    if (secim == OrderSort.elle) {
-      SipToast.goster(context, 'Elle sıralama açık, tutamaçtan sürükleyin');
-    }
-  }
-
-  /// Tutamaç tarafı değişti: ekran ANINDA döner, disk yazımı arkadan gelir (beklemek dokunmaya
-  /// gereksiz gecikme koyardı; depo hata yutar, yazamasa bile tercih oturum içinde geçerli kalır).
-  void _tutamacTarafiDegis(bool sagda) {
-    setState(() {
-      _tutamacSagda = sagda;
-      tutamacSagdaTercihi = sagda; // diğer ekranlar/sonraki açılışlar aynı değeri okur
-    });
-    tutamacDeposu.yaz(sagda);
-  }
-
-  /// Elle kipinden çıkış. Sıralama SAAT'e değil ROTAYA döner (2026-08-01): kullanıcı az önce
-  /// bir sıra kurmuştu; "Bitti"ye basınca listenin zaman sırasına atlaması, yaptığı işi gözünün
-  /// önünde bozmak olurdu. "Rota sırası" aynı sırayı tutamaçsız gösterir.
-  void _elleBitir() => setState(() {
-        _sirala = OrderSort.rota;
-        _elleSira = const [];
-      });
-
-  /// Sürükle-bırak sonrası: önce İYİMSER sıra (ekran anında oturur), sonra kalıcı yazım.
-  Future<void> _yenidenSirala(List<OrderListItem> yeniSira) async {
-    setState(() => _elleSira = [for (final e in yeniSira) e.order.id]);
+  Future<void> _sirayiKaydet(List<OrderListItem> yeniSira) async {
+    setState(() => _siralanan = null);
     if (!widget.writable) {
       SipToast.goster(context, 'Aboneliğiniz sona erdiği için sıra kaydedilmedi');
       return;
@@ -495,4 +449,3 @@ class _OrderListScreenState extends State<OrderListScreen> {
     await elleSirayiYaz(widget.db, yeniSira);
   }
 }
-

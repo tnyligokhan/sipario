@@ -146,6 +146,11 @@ void main() {
 
     await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true)));
     await akisiBekle(tester);
+    // Yeni arayüzde (2026-12-03) Ara/WhatsApp/Konum sipariş kartında değil, sipariş
+    // detayının müşteri bölümündedir (prototip `OrderSheet`).
+    await tester.tap(find.text('Ayşe Yılmaz'));
+    await akisiBekle(tester);
+    await akisiBekle(tester); // detayın telefon akışı
 
     await tester.tap(find.text('Ara'));
     await akisiBekle(tester);
@@ -172,6 +177,10 @@ void main() {
     });
 
     await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true)));
+    await akisiBekle(tester);
+    // Yeni arayüzde (2026-12-03) Ara/WhatsApp/Konum sipariş kartında değil, sipariş
+    // detayının müşteri bölümündedir (prototip `OrderSheet`).
+    await tester.tap(find.text('Telefonsuz Müşteri'));
     await akisiBekle(tester);
 
     expect(find.text('Ara'), findsOneWidget);
@@ -320,41 +329,45 @@ void main() {
     });
   });
 
-  testWidgets('süzgeç düğmesi PATRONA çıkar, kuryede çıkmaz', (tester) async {
+  testWidgets('açık siparişler KURYEYE GÖRE gruplanır (kurye süzgecinin yerini aldı)',
+      (tester) async {
+    // Yeni arayüz (2026-12-03, prototip `OrdersScreen`): süzgeç çipi kalktı; liste "Kuryesi
+    // yok", her kurye (elinde iş olmasa da) diye bölünür, patron kimin ne taşıdığını tek bakışta
+    // görür.
     genisYuzey(tester);
     final db = AppDatabase(NativeDatabase.memory());
     await tester.runAsync(() async {
-      await db.into(db.users).insert(UsersCompanion.insert(
-          id: 'k1', name: 'Kurye Ali', role: 'kurye', status: 'active'));
+      for (final (id, ad) in [('k1', 'Kurye Ali'), ('k2', 'Kurye Veli')]) {
+        await db.into(db.users).insert(
+            UsersCompanion.insert(id: id, name: ad, role: 'kurye', status: 'active'));
+      }
       final m = await CustomerRepository(db).create(name: 'Ayşe Yılmaz');
+      final m2 = await CustomerRepository(db).create(name: 'Mehmet Demir');
       await OrderRepository(db).create(customerId: m, lines: [
         LineInput(productName: 'Damacana', unitPriceKurus: 4500, qty: 1),
       ]);
-      await (db.update(db.syncMeta)..where((t) => t.id.equals(1)))
-          .write(const SyncMetaCompanion(userRole: Value('kurye')));
+      final atanan = await OrderRepository(db).create(customerId: m2, lines: [
+        LineInput(productName: 'Damacana', unitPriceKurus: 4500, qty: 1),
+      ]);
+      await OrderRepository(db).assign(atanan, 'k1');
     });
 
-    await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true)));
-    await akisiBekle(tester);
-    // Süzgeç artık başlıkta ikon değil, araç şeridinde ETİKETLİ çip (2026-08-01).
-    expect(find.text('Kurye: Tümü'), findsNothing);
-
-    // Rol PATRONA döner (senkron yazar) — çip belirir.
-    await tester.runAsync(() async {
-      await (db.update(db.syncMeta)..where((t) => t.id.equals(1)))
-          .write(const SyncMetaCompanion(userRole: Value('patron')));
-    });
-    await akisiBekle(tester);
-    expect(find.text('Kurye: Tümü'), findsOneWidget);
-
-    // Süzgeci seç: listede yalnız o kuryenin işi kalır (burada hiç → boş durum süzgeci söyler).
-    await tester.tap(find.text('Kurye: Tümü'));
-    await akisiBekle(tester);
-    await tester.tap(find.text('Kurye Ali'));
+    await tester.pumpWidget(sipKabuk(
+        OrderListScreen(db: db, writable: true, canAssign: true, userId: 'p1')));
     await akisiBekle(tester);
 
-    expect(find.text('Ayşe Yılmaz'), findsNothing);
-    expect(find.text('Kurye Ali için bu filtrede sipariş yok.'), findsOneWidget);
+    expect(find.text('Kurye: Tümü'), findsNothing, reason: 'süzgeç çipi kalktı');
+    for (final grup in ['Kuryesi yok', 'Kurye Ali', 'Kurye Veli']) {
+      expect(find.text(grup), findsOneWidget, reason: '$grup grubu');
+    }
+    expect(find.text('Elinde sipariş yok'), findsOneWidget, reason: 'boş kurye de görünür');
+    // Kuryesiz grubun siparişi Ayşe'ninki, Ali'nin grubunda Mehmet.
+    expect(tester.getCenter(find.text('Ayşe Yılmaz')).dy,
+        lessThan(tester.getCenter(find.text('Kurye Ali')).dy));
+    expect(tester.getCenter(find.text('Mehmet Demir')).dy,
+        greaterThan(tester.getCenter(find.text('Kurye Ali')).dy));
+    // Kuryesiz kartta "Kuryeye ver", kuryeli kartta yok.
+    expect(find.text('Kuryeye ver'), findsOneWidget);
 
     await ekraniKapat(tester);
   });
@@ -387,7 +400,7 @@ void main() {
     });
   });
 
-  testWidgets('tutamaç VARSAYILAN SAĞDA, tercihle sola alınır ve KALICILANIR', (tester) async {
+  testWidgets('tutamaç VARSAYILAN SAĞDA, tercih sola alınınca SOLDA çizilir', (tester) async {
     genisYuzey(tester);
     addTearDown(() => tutamacSagdaTercihi = true);
     // Disk yerine bellek deposu: test deterministik olsun, gerçek cihaz dosyasına dokunmasın.
@@ -408,29 +421,27 @@ void main() {
 
     await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true)));
     await akisiBekle(tester);
-    await tester.tap(find.text('Sırala'));
-    await akisiBekle(tester);
-    await tester.tap(find.text(siralamaEtiketi(OrderSort.elle)));
+    await tester.tap(find.bySemanticsLabel('Sırayı elle düzenle'));
     await akisiBekle(tester);
 
     // Tutamaç, müşteri adının SAĞINDA (aynı satırda, daha büyük x).
     final adX = tester.getCenter(find.text('Ayşe Yılmaz').first).dx;
-    final tutamacX =
-        tester.getCenter(find.byType(ReorderableDragStartListener).first).dx;
-    expect(tutamacX, greaterThan(adX), reason: 'varsayılan SAĞ (sağ el başparmağı)');
+    expect(tester.getCenter(find.byType(ReorderableDragStartListener).first).dx,
+        greaterThan(adX), reason: 'varsayılan SAĞ (sağ el başparmağı)');
+    expect(find.textContaining('Tutamaç sağda'), findsOneWidget);
 
-    // Sol elini kullanan bayi karşı tarafa alır.
-    expect(find.text('Tutamaç sağda'), findsOneWidget);
-    await tester.tap(find.text('Tutamaç sağda'));
+    // Tercih Ayarlar'dan (Uygulama → "Tutamaç sağda") değişir; kalıcılığı depo testinde.
+    // Sol tercihle aynı liste tutamacı adın SOLUNA alır.
+    await depo.yaz(false);
+    await depo.yukle();
+    await tester.tap(find.text('Vazgeç'));
     await akisiBekle(tester);
-
-    expect(find.text('Tutamaç solda'), findsOneWidget);
-    final yeniTutamacX =
-        tester.getCenter(find.byType(ReorderableDragStartListener).first).dx;
-    expect(yeniTutamacX, lessThan(adX), reason: 'tercih sola alındı');
-
-    // Tercih DİSKE de gitti — uygulama yeniden açıldığında sol kalır.
-    expect(await depo.sagdaMi(), isFalse, reason: 'tercih kalıcılanmadı');
+    await tester.tap(find.bySemanticsLabel('Sırayı elle düzenle'));
+    await akisiBekle(tester);
+    expect(tester.getCenter(find.byType(ReorderableDragStartListener).first).dx,
+        lessThan(tester.getCenter(find.text('Ayşe Yılmaz').first).dx),
+        reason: 'tercih sola alındı');
+    expect(find.textContaining('Tutamaç solda'), findsOneWidget);
 
     await ekraniKapat(tester);
   });

@@ -288,7 +288,7 @@
 > `GiTRay Web`, `BoardBankr` → `BoardBankr App`, servisler `Aspendos Telegram Bot` / `RustDesk Server`.
 > Kap adları UUID'den geldiği için çalışan hiçbir şey değişmedi.
 
-### 🔻 VARDİYA DEVİR NOTU — 2026-12-03 — **YENİ ARAYÜZ GEÇİŞİ: DİLİM 0–2 BİTTİ** (mobil 1.24.0, API 1.36.0 değişmedi)
+### 🔻 VARDİYA DEVİR NOTU — 2026-12-03 — **YENİ ARAYÜZ GEÇİŞİ: DİLİM 0–2 VE 3a BİTTİ** (mobil 1.25.0, API 1.36.0 değişmedi)
 
 Gerekçe DECISIONS.md 2026-12-03. Görev: onaylı prototipi uygulamaya birebir geçirmek ("prototipte ne görüyorsam uygulamada da aynısı").
 
@@ -305,7 +305,9 @@ Gerekçe DECISIONS.md 2026-12-03. Görev: onaylı prototipi uygulamaya birebir g
 
 **✅ DİLİM 2 BİTTİ (mobil 1.24.0):** Bugün ekranı prototipteki gibi: üst satır (tarih, bulut → "Bağlantı" penceresi `shell/senkron_penceresi.dart`, zil, baş harfli menü), "Merhaba, {ad}", siyah İlk adımlar kartı, "Kim arıyor?" araması, cevapsız arama satırı, dört kutu (siyah Açık sipariş + Kasadaki nakit, Bugünkü ciro, Alacak), gider şeridi, kuryeler kartı, son arama kartı, yatay aktif sipariş kartları (dokun → sipariş, ✓ → teslim, Kuryeye ver). Tek okuma modeli `shell/bugun_ozeti.dart`. Rehber turunun ana adımları yeni hedeflere göre yeniden yazıldı. Golden `d2_bugun.png`, `d2_ilk_adimlar.png`. ⚠️ Arama kutusu ağaca Flutter'ın yaşam döngüsü dinleyicisini getirdi: testlerde "paused → resumed" gibi atlama assert'e düşer, `ui_kabuk_senkron_araligi_test` artık gerçek zinciri yürütür. Açıkları ENVANTER A.2/B.2 altında.
 
-**Sıradaki:** dilim 3 (siparişler, sipariş detayı, teslim, atama, harita). Sonra sıra: dilim 0 (jetonlar, Plus Jakarta Sans, ortak bileşenler) → 1 kabuk → 2 Bugün → 3 siparişler → 4 composer → 5 müşteriler → 6 kasa → 7 raporlar → 8 yönetim → 9 kurye → 10 giriş/uyarılar → 11 C tablosu. Her dilim: analyze + test (+ paket/native varsa APK), `test_golden/` golden'ı ile prototip çekimini yan yana göz kontrolü, ENVANTER satırına ✅, mobil sürüm en az MINOR + sürüm notu; API sözleşmesi değişirse API MINOR (planlanan alanların hepsi ekleme, MAJOR yok).
+**🟡 DİLİM 3a BİTTİ (mobil 1.25.0):** sipariş listesi prototipteki gibi (arama, Açık/Teslim/İptal sayaçlı, kuryeye göre gruplar, grup başına elle sıralama ve "Sırayı kaydet", gecikti kırmızısı, takvimle geçmiş gün). Ara/WhatsApp/Konum detaya taşındı (geçici biçim). Açıkları ENVANTER A.3 altında.
+
+**Sıradaki:** dilim 3b sipariş detayı (OrderSheet + Tracker + müşteri kartı + iptal nedeni çipleri — iptal nedeni API MINOR ister), 3c Kuryeye ver (toplu atama, öneri, geri al) ve Teslim et (ödeme seçimsiz başlar, farklı tutar çipleri, kaydırarak onay), 3d harita görsel dili. Sonra sıra: dilim 0 (jetonlar, Plus Jakarta Sans, ortak bileşenler) → 1 kabuk → 2 Bugün → 3 siparişler → 4 composer → 5 müşteriler → 6 kasa → 7 raporlar → 8 yönetim → 9 kurye → 10 giriş/uyarılar → 11 C tablosu. Her dilim: analyze + test (+ paket/native varsa APK), `test_golden/` golden'ı ile prototip çekimini yan yana göz kontrolü, ENVANTER satırına ✅, mobil sürüm en az MINOR + sürüm notu; API sözleşmesi değişirse API MINOR (planlanan alanların hepsi ekleme, MAJOR yok).
 
 ### (ÖNCEKİ) VARDİYA DEVİR NOTU — 2026-12-01 (2) — **VERİ BÜTÜNLÜĞÜ PROGRAMI: 1. ADIM (BAYİ AYRIMI) YAZILDI** (mobil 1.17.0 → **1.18.0**, API 1.31.3 → **1.32.0**, şema **v33**)
 

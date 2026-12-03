@@ -17,11 +17,9 @@ import 'package:sipario/repo/customer_repository.dart';
 import 'package:sipario/repo/ledger_repository.dart';
 import 'package:sipario/repo/order_repository.dart';
 import 'package:sipario/screens/customers/borclular_ekrani.dart';
-import 'package:sipario/screens/orders/order_list_screen.dart';
 import 'package:sipario/screens/orders/order_queries.dart';
 
 import 'support/kabuk_yardimcilari.dart';
-import 'support/siparis_yardimci.dart';
 import 'support/yetki_yardimcilari.dart';
 
 void main() {
@@ -127,55 +125,8 @@ void main() {
     });
   });
 
-  group('Sipariş listesi — kalan borç pili', () {
-    testWidgets('veresiye teslim edilmiş siparişte borç TUTARI satırda yazar', (tester) async {
-      final db = AppDatabase(NativeDatabase.memory());
-      await tester.runAsync(() async {
-        final cid = await CustomerRepository(db).create(name: 'Veresiyeli');
-        final oid = await OrderRepository(db).create(
-          customerId: cid,
-          lines: [LineInput(productName: 'Damacana', unitPriceKurus: 20000, qty: 1)],
-        );
-        await OrderRepository(db).deliver(oid, paymentType: 'veresiye');
-      });
-
-      genisYuzey(tester);
-      await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true)));
-      await akisiBekle(tester);
-
-      await tester.tap(find.text('Borçlu'));
-      await akisiBekle(tester);
-
-      expect(find.text('Borç 200,00 ₺'), findsOneWidget,
-          reason: 'teslimden sonra borç rakamı satırda görünmeli (saha şikâyeti)');
-
-      await ekraniKapat(tester);
-    });
-
-    testWidgets('kısmi ödemede pil SİPARİŞ TUTARINI değil kalanı yazar', (tester) async {
-      final db = AppDatabase(NativeDatabase.memory());
-      await tester.runAsync(() async {
-        final cid = await CustomerRepository(db).create(name: 'Yarım Ödeyen');
-        final oid = await OrderRepository(db).create(
-          customerId: cid,
-          lines: [LineInput(productName: 'Damacana', unitPriceKurus: 20000, qty: 1)],
-        );
-        await OrderRepository(db).deliver(oid, paymentType: 'nakit', tahsilKurus: 12000);
-      });
-
-      genisYuzey(tester);
-      await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true)));
-      await akisiBekle(tester);
-      await tester.tap(find.text('Borçlu'));
-      await akisiBekle(tester);
-
-      expect(find.text('Borç 80,00 ₺'), findsOneWidget);
-      expect(find.text('Borç 200,00 ₺'), findsNothing,
-          reason: 'sipariş tutarı ile borç ayrı büyüklüklerdir');
-
-      await ekraniKapat(tester);
-    });
-  });
+  // "Sipariş listesi — kalan borç pili" grubu yeni arayüzle (2026-12-03, ENVANTER D.14) kalktı:
+  // sipariş listesinde Borçlu sekmesi yok, borç takibi Borçlular sayfasındadır (üstteki gruplar).
 
   group('Borçlular ekranı', () {
     testWidgets('yalnız borçlu müşteriler ve ödenmemiş siparişleri listelenir', (tester) async {

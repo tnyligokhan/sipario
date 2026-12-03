@@ -27,6 +27,7 @@ import '../../theme/typography.dart';
 import '../customers/customer_form_screen.dart' show musteriDuzenleSheet;
 import 'bilgilendirme_mesaji.dart';
 import 'iptal_onayi.dart';
+import 'musteri_eylemleri.dart' show MusteriEylemSeridi;
 import 'order_detail_basligi.dart';
 import 'order_detail_eylemler.dart';
 import 'order_detail_parts.dart';
@@ -205,6 +206,10 @@ class _Govde extends StatelessWidget {
         // BANT EN ÜSTTE: bildirime dokunup gelen patronun karar düğmesini araması gerekmez.
         IptalTalebiBandi(db: db, order: order, writable: writable),
 
+        // ── Ara / WhatsApp / Konum (2026-12-03) ────────────────────────────────────────────
+        // Prototipte bu üçlü sipariş detayının müşteri kartındadır; yeni sipariş kartında yok.
+        if (musteriId != null) _MusteriEylemleri(db: db, musteriId: musteriId),
+
         // ── Kalemler ──────────────────────────────────────────────────────────────────────
         SdxSec(
           'Sipariş Kalemleri',
@@ -382,4 +387,45 @@ class _Govde extends StatelessWidget {
   // `_iptalEt` BURADAN KALKTI (2026-08-22) → `iptal_onayi.dart` → [IptalButonu]. Yetki kapısı
   // artık DÜĞMENİN ETİKETİNDE de yaşıyor: yapamayacağı işi vaat eden bir düğmeye dokunup
   // reddi okumak, kuryeye "uygulama bozuk" dedirtiyordu.
+}
+
+/// Detaydaki Ara / WhatsApp / Konum şeridi — müşterinin adı, birincil telefonu ve adresiyle.
+class _MusteriEylemleri extends StatefulWidget {
+  const _MusteriEylemleri({required this.db, required this.musteriId});
+
+  final AppDatabase db;
+  final String musteriId;
+
+  @override
+  State<_MusteriEylemleri> createState() => _MusteriEylemleriState();
+}
+
+class _MusteriEylemleriState extends State<_MusteriEylemleri> {
+  late final Stream<Customer?> _musteri = (widget.db.select(widget.db.customers)
+        ..where((t) => t.id.equals(widget.musteriId)))
+      .watchSingleOrNull();
+  late final Stream<Map<String, String>> _telefon =
+      watchBirincilTelefonlar(widget.db, musteriId: widget.musteriId);
+  late final Stream<Map<String, AdresBilgi>> _adres =
+      watchBirincilAdresler(widget.db, musteriId: widget.musteriId);
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<Customer?>(
+        stream: _musteri,
+        builder: (context, m) => StreamBuilder<Map<String, String>>(
+          stream: _telefon,
+          builder: (context, tel) => StreamBuilder<Map<String, AdresBilgi>>(
+            stream: _adres,
+            builder: (context, adres) => Padding(
+              padding: const EdgeInsets.only(top: SipSpace.lg),
+              child: MusteriEylemSeridi(
+                musteriAd: m.data?.name ?? '',
+                telefon: tel.data?[widget.musteriId],
+                adres: adres.data?[widget.musteriId],
+                onBildir: (mesaj) => SipToast.goster(context, mesaj),
+              ),
+            ),
+          ),
+        ),
+      );
 }

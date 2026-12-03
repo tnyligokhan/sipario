@@ -14,7 +14,6 @@ import 'package:sipario/repo/customer_repository.dart';
 import 'package:sipario/repo/order_repository.dart';
 import 'package:sipario/screens/orders/order_detail_screen.dart';
 import 'package:sipario/screens/orders/order_list_screen.dart';
-import 'package:sipario/screens/orders/order_row.dart';
 
 import 'support/siparis_yardimci.dart';
 
@@ -225,45 +224,31 @@ void main() {
       );
     });
 
-    testWidgets('sürükle-bırak sonrası sıra orders.sortIndex olarak KALICI yazılır',
-        (tester) async {
-      genisYuzey(tester);
+    // Yeni arayüzde (2026-12-03, prototip `ArrangeList`) Sırala penceresi kalktı: grubun (ya da
+    // gruplanmamış listenin) "Sırayı elle düzenle" düğmesi satırları sürüklenebilir yapar, sıra
+    // "Sırayı kaydet" ile TOPLU yazılır, "Vazgeç" hiçbir şey yazmaz.
+    Future<(AppDatabase, String, String)> ikiSiparis(WidgetTester tester) async {
       final db = AppDatabase(NativeDatabase.memory());
-      late String birinci;
-      late String ikinci;
+      late String eski;
+      late String yeni;
       await tester.runAsync(() async {
         final m1 = await CustomerRepository(db).create(name: 'Ayşe Yılmaz');
         final m2 = await CustomerRepository(db).create(name: 'Mehmet Demir');
-        ikinci = await OrderRepository(db).create(customerId: m2, lines: [
+        eski = await OrderRepository(db).create(customerId: m2, lines: [
           LineInput(productName: 'Damacana', unitPriceKurus: 4500, qty: 1),
         ]);
         await Future<void>.delayed(const Duration(milliseconds: 5));
-        // En yeni önce → başlangıçta birinci üstte.
-        birinci = await OrderRepository(db).create(customerId: m1, lines: [
+        yeni = await OrderRepository(db).create(customerId: m1, lines: [
           LineInput(productName: 'Damacana', unitPriceKurus: 4500, qty: 1),
         ]);
       });
+      return (db, eski, yeni);
+    }
 
-      await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true)));
-      await akisiBekle(tester);
-
-      // Sırala → Elle sırala.
-      await tester.tap(find.text('Sırala'));
-      await akisiBekle(tester);
-      await tester.tap(find.text(siralamaEtiketi(OrderSort.elle)));
-      await akisiBekle(tester);
-
-      // `.elle-bant` göründü, tutamaçlar çizildi. (Tutamaç semantik etiketi satırın birleşik
-      // düğümüne karışıyor; sürükleme tanıyıcısının TİPİ üzerinden aranır.)
-      expect(find.text('Tutamaçtan sürükleyip bırakın, bitince "Bitti"ye dokunun'), findsOneWidget);
-      expect(find.byType(ReorderableDragStartListener), findsNWidgets(2));
-
-      // İlk satırı ikincinin ALTINA sürükle. `ReorderableListView` hedefi her pointer olayında
-      // yeniden hesaplar — tek sıçrayışlı `moveBy` yerine kademeli hareket gerekir.
-      final satirlar = find.byType(SiparisSatiri);
-      final baslangic = tester.getCenter(find.byType(ReorderableDragStartListener).first);
-      final hedefY = tester.getCenter(satirlar.at(1)).dy + 20;
-
+    Future<void> ilkiAltaSurukle(WidgetTester tester) async {
+      final tutamaclar = find.byType(ReorderableDragStartListener);
+      final baslangic = tester.getCenter(tutamaclar.first);
+      final hedefY = tester.getCenter(tutamaclar.at(1)).dy + 40;
       final hareket = await tester.startGesture(baslangic);
       await tester.pump(const Duration(milliseconds: 300));
       final adim = (hedefY - baslangic.dy) / 10;
@@ -272,99 +257,82 @@ void main() {
         await tester.pump(const Duration(milliseconds: 40));
       }
       await hareket.up();
-      await akisiBekle(tester, ms: 600);
+      await akisiBekle(tester, ms: 300);
+    }
+
+    testWidgets('sürükle ve "Sırayı kaydet" sırayı orders.sortIndex olarak KALICI yazar',
+        (tester) async {
+      genisYuzey(tester);
+      final (db, eski, yeni) = await ikiSiparis(tester);
+      await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true)));
+      await akisiBekle(tester);
+
+      // Açık liste EN ESKİ ÜSTTE (prototip): Mehmet (eski) önce.
+      expect(tester.getCenter(find.text('Mehmet Demir')).dy,
+          lessThan(tester.getCenter(find.text('Ayşe Yılmaz')).dy));
+
+      await tester.tap(find.bySemanticsLabel('Sırayı elle düzenle'));
+      await akisiBekle(tester);
+      expect(find.byType(ReorderableDragStartListener), findsNWidgets(2));
+      await ilkiAltaSurukle(tester);
+      await tester.tap(find.text('Sırayı kaydet'));
+      await akisiBekle(tester, ms: 300);
 
       late List<Order> siparisler;
-      await tester.runAsync(() async {
-        siparisler = await db.select(db.orders).get();
-      });
+      await tester.runAsync(() async => siparisler = await db.select(db.orders).get());
       final sira = {for (final o in siparisler) o.id: o.sortIndex};
-      expect(sira[ikinci], 0, reason: 'sürüklenen satır alta indi → diğeri başa geçti');
-      expect(sira[birinci], 10);
+      expect(sira[yeni], 0, reason: 'sürüklenen satır alta indi, diğeri başa geçti');
+      expect(sira[eski], 10);
+      expect(find.byType(ReorderableDragStartListener), findsNothing, reason: 'kip kapandı');
+      expect(tester.getCenter(find.text('Ayşe Yılmaz')).dy,
+          lessThan(tester.getCenter(find.text('Mehmet Demir')).dy),
+          reason: 'kalıcı sıra listeye yansır');
 
-      // Sıra kalıcı: yeniden okunan listede sort_index sırası geçerli.
-      late List<OrderListItem> yeniden;
-      await tester.runAsync(() async {
-        yeniden = await watchOrders(db, OrderFilter.acik).first;
-      });
-      expect(siparisleriSirala(yeniden, OrderSort.elle).map((i) => i.order.id),
-          [ikinci, birinci]);
+      await ekraniKapat(tester);
+    });
+
+    testWidgets('"Vazgeç" sürüklenen sırayı YAZMAZ', (tester) async {
+      genisYuzey(tester);
+      final (db, _, _) = await ikiSiparis(tester);
+      await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true)));
+      await akisiBekle(tester);
+      await tester.tap(find.bySemanticsLabel('Sırayı elle düzenle'));
+      await akisiBekle(tester);
+      await ilkiAltaSurukle(tester);
+      await tester.tap(find.text('Vazgeç'));
+      await akisiBekle(tester);
+
+      late List<Order> siparisler;
+      await tester.runAsync(() async => siparisler = await db.select(db.orders).get());
+      expect(siparisler.every((o) => o.sortIndex == null), isTrue);
 
       await ekraniKapat(tester);
     });
 
     testWidgets('salt-okunur kipte elle sıralama hiç sunulmaz', (tester) async {
       genisYuzey(tester);
-      final db = AppDatabase(NativeDatabase.memory());
-      await tester.runAsync(() async {
-        final m = await CustomerRepository(db).create(name: 'Ayşe Yılmaz');
-        await OrderRepository(db).create(customerId: m, lines: [
-          LineInput(productName: 'Damacana', unitPriceKurus: 4500, qty: 1),
-        ]);
-      });
-
+      final (db, _, _) = await ikiSiparis(tester);
       await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: false)));
       await akisiBekle(tester);
-      await tester.tap(find.text('Sırala'));
-      await akisiBekle(tester);
-
-      expect(find.text(siralamaEtiketi(OrderSort.saat)), findsOneWidget);
-      expect(find.text(siralamaEtiketi(OrderSort.elle)), findsNothing,
+      expect(find.bySemanticsLabel('Sırayı elle düzenle'), findsNothing,
           reason: 'elle sıralama sort_set OLAYI yazar — salt-okunur kipte yasak');
-      // "Rota sırası" salt-okunur kipte de SUNULUR: seçmek hiçbir şey yazmaz, yalnız kalıcı
-      // sırayı gösterir. Elle kipinin kapısını ona da uygulamak, yazmayan bir görünümü
-      // gereksiz yere kilitlemek olurdu.
-      expect(find.text(siralamaEtiketi(OrderSort.rota)), findsOneWidget);
-      // Oto sıralama düğmesi ARTIK BU SHEET'TE DEĞİL (2026-08-01: haritaya taşındı).
-      expect(find.textContaining('Oto Sırala'), findsNothing);
-
       await ekraniKapat(tester);
     });
 
-    testWidgets('"Rota sırası" kalıcı sort_index sırasını TUTAMAÇSIZ gösterir',
-        (tester) async {
-      // Oto sıralamadan sonra ekran ELLE kipine düşüyordu; kullanıcı sonucu görmek isterken
-      // kendini bir düzenleme kipinde buluyordu ("oto sıralamadan sonra tekrar elle sıralama
-      // alanı geliyor, mantıksız"). "Rota sırası" aynı sırayı gösterir, hiçbir şey yazmaz.
+    testWidgets('kalıcı sort_index açık listenin sırasıdır, tutamaç çizilmez', (tester) async {
+      // Oto sıralama ya da elle kaydedilen sıra listede düzenleme kipi açmadan görünür.
       genisYuzey(tester);
-      final db = AppDatabase(NativeDatabase.memory());
+      final (db, eski, yeni) = await ikiSiparis(tester);
       await tester.runAsync(() async {
-        final repo = OrderRepository(db);
-        // Yazılma sırası: Ayşe önce, Mehmet sonra → saat sırasında Mehmet üstte.
-        final m1 = await CustomerRepository(db).create(name: 'Ayşe Yılmaz');
-        final ilk = await repo.create(customerId: m1, lines: [
-          LineInput(productName: 'Damacana', unitPriceKurus: 4500, qty: 1),
-        ]);
-        await Future<void>.delayed(const Duration(milliseconds: 5));
-        final m2 = await CustomerRepository(db).create(name: 'Mehmet Demir');
-        final ikinci = await repo.create(customerId: m2, lines: [
-          LineInput(productName: 'Damacana', unitPriceKurus: 4500, qty: 1),
-        ]);
-        // Rota sırası saat sırasının TERSİ olsun ki gerçekten sort_index okunduğu görülsün.
-        await repo.setSortIndex(ilk, 0);
-        await repo.setSortIndex(ikinci, 10);
+        await OrderRepository(db).setSortIndex(yeni, 0);
+        await OrderRepository(db).setSortIndex(eski, 10);
       });
-
       await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true)));
       await akisiBekle(tester);
 
-      // Saat sırasında en yeni (Mehmet) üstte.
-      expect(tester.getCenter(find.text('Mehmet Demir')).dy,
-          lessThan(tester.getCenter(find.text('Ayşe Yılmaz')).dy));
-
-      await tester.tap(find.text('Sırala'));
-      await akisiBekle(tester);
-      await tester.tap(find.text(siralamaEtiketi(OrderSort.rota)));
-      await akisiBekle(tester);
-
-      // Rota sırasında sort_index geçerli → Ayşe üstte.
       expect(tester.getCenter(find.text('Ayşe Yılmaz')).dy,
           lessThan(tester.getCenter(find.text('Mehmet Demir')).dy));
-      // ASIL SÖZLEŞME: bu bir GÖRÜNÜM, düzenleme kipi değil.
-      expect(find.byType(ReorderableDragStartListener), findsNothing,
-          reason: 'rota görünümünde tutamaç YOKTUR — kullanıcı düzenlemek istemedi');
-      expect(find.text('Tutamaçtan sürükleyip bırakın, bitince "Bitti"ye dokunun'), findsNothing);
-      expect(find.text('Bitti'), findsNothing, reason: 'elle kipi açılmadı');
+      expect(find.byType(ReorderableDragStartListener), findsNothing);
 
       await ekraniKapat(tester);
     });
@@ -410,36 +378,34 @@ void main() {
 /// olarak bu boşluk bir kez ödendi: kapının kendi testleri yeşilken ekranın ona bağlanmayı
 /// unutması sahada yetki arızası olarak göründü (`ui_rol_kapisi_test.dart`).
 void _kartUzerindenTeslim() {
-  group('liste kartı — "Teslim Et" düğmesi', () {
-    testWidgets('AÇIK siparişte şeridin EN SAĞINDA çizilir ve teslim sheet\'ini açar',
-        (tester) async {
-      genisYuzey(tester);
+  group('liste kartı — onay (teslim) düğmesi', () {
+    Future<(AppDatabase, String)> tekSiparis(WidgetTester tester, {bool musteri = true}) async {
       final db = AppDatabase(NativeDatabase.memory());
       late String orderId;
       await tester.runAsync(() async {
-        final musteriId = await CustomerRepository(db).create(name: 'Ayşe Yılmaz');
+        final musteriId =
+            musteri ? await CustomerRepository(db).create(name: 'Ayşe Yılmaz') : null;
         orderId = await OrderRepository(db).create(customerId: musteriId, lines: [
           LineInput(productName: 'Damacana', unitPriceKurus: 4500, qty: 2),
         ]);
       });
+      return (db, orderId);
+    }
 
+    testWidgets('AÇIK siparişte kartın EN SAĞINDA çizilir ve teslim penceresini açar',
+        (tester) async {
+      genisYuzey(tester);
+      final (db, orderId) = await tekSiparis(tester);
       await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true)));
       await akisiBekle(tester);
 
-      // EN SAĞDA olmak sözleşmenin parçası (kullanıcı isteği: "WhatsApp/Ara butonları gibi
-      // teslim et butonu en sağ"). Sıra, düğmelerin ekrandaki yatay konumuyla doğrulanır —
-      // widget ağacındaki sıra Row içinde de olsa yeterli kanıt değildir.
-      final teslimX = tester.getCenter(find.text('Teslim Et')).dx;
-      for (final onceki in ['Ara', 'WhatsApp', 'Konum']) {
-        expect(tester.getCenter(find.text(onceki)).dx, lessThan(teslimX),
-            reason: '"$onceki" teslim düğmesinin SOLUNDA kalmalı');
-      }
+      final onay = find.bySemanticsLabel(RegExp('teslim et'));
+      expect(tester.getCenter(onay).dx,
+          greaterThan(tester.getCenter(find.textContaining('Damacana')).dx));
 
-      await tester.tap(find.text('Teslim Et'));
+      await tester.tap(onay);
       await akisiBekle(tester);
-      // Sheet açıldı: kaydetme düğmesi ancak orada var.
       expect(find.text('Teslim Et ve Kaydet'), findsOneWidget);
-
       await tester.tap(find.text('Teslim Et ve Kaydet'));
       await akisiBekle(tester, ms: 300);
 
@@ -454,76 +420,44 @@ void _kartUzerindenTeslim() {
       await ekraniKapat(tester);
     });
 
-    testWidgets('SALT-OKUNUR kipte düğme HİÇ çizilmez, diğer üçü kalır', (tester) async {
-      // Teslim bir YAZMADIR; abonelik kapalıyken hiçbir teslim kaydedilemez. Düğmeyi çizip
-      // dokunuşta reddetmek, gerekçeyi zaten söyleyen sipariş detayının işini tekrarlardı.
-      // Ara/WhatsApp/Konum ise okuma değil HARİCİ eylemdir — onlar kalmalı.
+    testWidgets('SALT-OKUNUR kipte düğme HİÇ çizilmez', (tester) async {
+      // Teslim bir YAZMADIR; abonelik kapalıyken hiçbir teslim kaydedilemez.
       genisYuzey(tester);
-      final db = AppDatabase(NativeDatabase.memory());
-      await tester.runAsync(() async {
-        final musteriId = await CustomerRepository(db).create(name: 'Ayşe Yılmaz');
-        await OrderRepository(db).create(customerId: musteriId, lines: [
-          LineInput(productName: 'Damacana', unitPriceKurus: 4500, qty: 1),
-        ]);
-      });
-
+      final (db, _) = await tekSiparis(tester);
       await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: false)));
       await akisiBekle(tester);
-
-      expect(find.text('Teslim Et'), findsNothing);
-      expect(find.text('Ara'), findsOneWidget);
-      expect(find.text('WhatsApp'), findsOneWidget);
-
+      expect(find.bySemanticsLabel(RegExp('teslim et')), findsNothing);
+      expect(find.text('Ayşe Yılmaz'), findsOneWidget);
       await ekraniKapat(tester);
     });
 
-    testWidgets('360 dp telefonda DÖRT düğme yan yana TAŞMAZ', (tester) async {
-      // Şerit üçten dörde çıktı ve en dar yaygın Android telefonda düğme başına ~68 px kalıyor.
-      // `_EylemDugmesi.sikisik` ikonu, arayı ve puntoyu tam bu yüzden küçültüyor; ölçü yanlışsa
-      // `RenderFlex overflow` burada HATA olarak yükselir.
-      //
+    testWidgets('360 dp telefonda "Kuryeye ver" ile onay yan yana TAŞMAZ', (tester) async {
       // ⚠️ WIDGET TEST FONTU GERÇEK CİHAZDAN ~1.8 KAT GENİŞ çizer, yani bu sınama sahadakinden
-      // AĞIRDIR: geçtiği takdirde gerçek telefonda da geçer. Tersi doğru değildir — burada
-      // etiketin üç noktaya düşmesi tek başına cihaz kanıtı sayılmaz.
+      // AĞIRDIR: geçtiği takdirde gerçek telefonda da geçer.
       tester.view.physicalSize = const Size(360, 760);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
-
-      final db = AppDatabase(NativeDatabase.memory());
-      await tester.runAsync(() async {
-        final musteriId = await CustomerRepository(db).create(name: 'Ayşe Yılmaz');
-        await OrderRepository(db).create(customerId: musteriId, lines: [
-          LineInput(productName: 'Damacana', unitPriceKurus: 4500, qty: 1),
-        ]);
-      });
-
-      await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true)));
+      final (db, _) = await tekSiparis(tester);
+      await tester.runAsync(() => db.into(db.users).insert(
+          UsersCompanion.insert(id: 'k1', name: 'Mert Aydın', role: 'kurye', status: 'active')));
+      await tester.pumpWidget(
+          sipKabuk(OrderListScreen(db: db, writable: true, canAssign: true)));
       await akisiBekle(tester);
 
-      expect(find.text('Teslim Et'), findsOneWidget);
-      expect(tester.takeException(), isNull, reason: 'dört düğme 360 dp\'de taşmamalı');
+      expect(find.text('Kuryeye ver'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('teslim et')), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: 'kartın alt satırı 360 dp\'de taşmamalı');
 
       await ekraniKapat(tester);
     });
 
-    testWidgets('MÜŞTERİSİZ (tezgâh) siparişte tek başına çizilir', (tester) async {
-      // Eylem şeridi müşterisiz siparişte HİÇ çizilmez (aranacak kimse yok) — ama teslimin
-      // müşteriyle işi yoktur. Şeridi çizip üç düğmeyi pasifleştirmek, asla dolmayacak üç boş
-      // kutu göstermek olurdu.
+    testWidgets('MÜŞTERİSİZ (tezgâh) siparişte de çizilir', (tester) async {
       genisYuzey(tester);
-      final db = AppDatabase(NativeDatabase.memory());
-      await tester.runAsync(() async {
-        await OrderRepository(db).create(lines: [
-          LineInput(productName: 'Damacana', unitPriceKurus: 4500, qty: 1),
-        ]);
-      });
-
+      final (db, _) = await tekSiparis(tester, musteri: false);
       await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true)));
       await akisiBekle(tester);
-
-      expect(find.text('Teslim Et'), findsOneWidget);
-      expect(find.text('Ara'), findsNothing, reason: 'aranacak müşteri yok');
-
+      expect(find.text('Tezgâh satışı'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('teslim et')), findsOneWidget);
       await ekraniKapat(tester);
     });
   });

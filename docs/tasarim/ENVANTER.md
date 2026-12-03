@@ -21,7 +21,7 @@
 | 0 | Tasarım sistemi (jetonlar, yazı tipi, ortak bileşenler) | ✅ 2026-12-03 | 1.22.0 | değişmedi |
 | 1 | Kabuk ve çekmece | ✅ 2026-12-03 (açıklar aşağıda) | 1.23.0 | değişmedi |
 | 2 | Bugün | ✅ 2026-12-03 (açıklar aşağıda) | 1.24.0 | değişmedi |
-| 3 | Siparişler, sipariş detayı, teslim, atama, harita | ⬜ | | |
+| 3 | Siparişler, sipariş detayı, teslim, atama, harita | 🟡 3a liste bitti (2026-12-03), detay/teslim/atama/harita sırada | 1.25.0 | değişmedi |
 | 4 | Yeni sipariş (Composer) | ⬜ | | |
 | 5 | Müşteriler | ⬜ | | |
 | 6 | Kasa ve gider | ⬜ | | |
@@ -208,10 +208,10 @@ Okuma modeli tek yerde: `shell/bugun_ozeti.dart` `watchBugunOzeti` (eski `ana_oz
 
 | Prototip bileşeni | Uygulamadaki dosya | Durum | Veri / API değişikliği | Etkilenen testler | Kanca |
 |---|---|---|---|---|---|
-| OrdersScreen: başlık, arama, Açık/Teslim/İptal sekmeleri, kuryeye göre gruplu liste, özet satırı | `orders/order_list_screen.dart` `OrderListScreen`; `order_list_parts.dart` `SiparisListesiGovdesi`, `SiparisListesi`; `siparis_arac_seridi.dart` `SiparisAracSeridi` | FARKLI – davranış değişir | Sekmeler bugün `OrderFilter{acik,teslim,borclu,tumu}`; İptal sekmesi, arama, sekme sayaçları, kuryeye göre gruplama, gecikme eşiği yok. Hepsi yerel sorgu | ui_siparis_test, ui_siparis_saha_test, ui_kurye_kisitlari_test, ui_borclular_test, ui_siparis_teslim_test, ui_kodlar_test, ui_dilim2_test, ui_dilim3_test, ui_isletme_test, ui_temel_test, islem_atfi_test, ui_siparis_kurye_rota_test | `#tab=orders` |
-| OrdersScreen gün seçimi: takvim düğmesi, PastDaySheet, PastDayList | `orders/siparis_tarih_seridi.dart` `SiparisTarihSeridi` (yalnız Teslim sekmesinde, oklu) | FARKLI – davranış değişir | 13 günlük sipariş sayısı için yerel sorgu; `watchOrders(gun:)` var | ui_gun_arsivi_test | `#tab=orders` → takvim |
-| OrderCard | `orders/order_row.dart` `SiparisSatiri` (+`_KuryeCipi`, `_KuryeAtaCipi`, `GecenSurePili`, `MusteriEylemSeridi`, `TeslimSeridi`) | FARKLI – davranış değişir | Gecikme (`occurredAt`+45 dk), iptal nedeni (yeni alan), satır başına bekleyen kayıt (`outbox.entityId`, `pending`) | ui_siparis_test, ui_siparis_saha_test, ui_kodlar_test, ui_siparis_teslim_test | `#tab=orders` |
-| ArrangeList (elle sıralama) | `order_list_parts.dart` `ElleBant`, `SiparisListesi` (ReorderableListView); `tutamac_deposu.dart` `TutamacDeposu` | FARKLI – davranış değişir | Prototip: grup başına sırala düğmesi, toplu "Sırayı kaydet / Vazgeç", tutamaç tarafı Ayarlar'da. Uygulama her sürüklemede `setSortIndex` yazar | ui_siparis_saha_test, ui_siparis_kurye_rota_test | `#tab=orders` → sırala |
+| ✅ OrdersScreen: başlık, arama, Açık/Teslim/İptal sekmeleri, kuryeye göre gruplu liste, özet satırı | `orders/order_list_screen.dart` `OrderListScreen`; `order_list_parts.dart` `SiparisListesiGovdesi`, `SiparisListesi`; `siparis_arac_seridi.dart` `SiparisAracSeridi` | FARKLI – davranış değişir | Sekmeler bugün `OrderFilter{acik,teslim,borclu,tumu}`; İptal sekmesi, arama, sekme sayaçları, kuryeye göre gruplama, gecikme eşiği yok. Hepsi yerel sorgu | ui_siparis_test, ui_siparis_saha_test, ui_kurye_kisitlari_test, ui_borclular_test, ui_siparis_teslim_test, ui_kodlar_test, ui_dilim2_test, ui_dilim3_test, ui_isletme_test, ui_temel_test, islem_atfi_test, ui_siparis_kurye_rota_test | `#tab=orders` |
+| ✅ OrdersScreen gün seçimi: takvim düğmesi, PastDaySheet, PastDayList | `orders/siparis_tarih_seridi.dart` `SiparisTarihSeridi` (yalnız Teslim sekmesinde, oklu) | FARKLI – davranış değişir | 13 günlük sipariş sayısı için yerel sorgu; `watchOrders(gun:)` var | ui_gun_arsivi_test | `#tab=orders` → takvim |
+| ✅ OrderCard | `orders/order_row.dart` `SiparisSatiri` (+`_KuryeCipi`, `_KuryeAtaCipi`, `GecenSurePili`, `MusteriEylemSeridi`, `TeslimSeridi`) | FARKLI – davranış değişir | Gecikme (`occurredAt`+45 dk), iptal nedeni (yeni alan), satır başına bekleyen kayıt (`outbox.entityId`, `pending`) | ui_siparis_test, ui_siparis_saha_test, ui_kodlar_test, ui_siparis_teslim_test | `#tab=orders` |
+| ✅ ArrangeList (elle sıralama) | `order_list_parts.dart` `ElleBant`, `SiparisListesi` (ReorderableListView); `tutamac_deposu.dart` `TutamacDeposu` | FARKLI – davranış değişir | Prototip: grup başına sırala düğmesi, toplu "Sırayı kaydet / Vazgeç", tutamaç tarafı Ayarlar'da. Uygulama her sürüklemede `setSortIndex` yazar | ui_siparis_saha_test, ui_siparis_kurye_rota_test | `#tab=orders` → sırala |
 | OrderSheet (sipariş detayı) | `orders/order_detail_screen.dart` `siparisDetaySheetAc`, `SiparisDetayGovde`; `order_detail_basligi.dart`; `order_detail_parts.dart` `NotBolumu`, `AdresBolumu`, `GecmisBolumu`; `order_detail_eylemler.dart`; `iptal_onayi.dart`; `bilgilendirme_mesaji.dart` | FARKLI – davranış değişir | Başlık "Sipariş #kod"; müşteri kartı (no, tel, borç, Ara/WhatsApp/Yol tarifi ya da Konum ekle), kurye notu, ödeme özeti, iptal nedeni, Aynısını tekrar aç | ui_siparis_teslim_test, ui_konum_siparis_test, iptal_onayi_test, bilgilendirme_mesajlari_test, ui_dilim4_test, ui_tahsilat_ekran_test, ui_siparis_test, ui_siparis_harita_ekran_test, bildirim_altyapi_test | `#sheet=order:o2` / `:o1` / `:o5` / `:o7` / `:o10` |
 | Tracker (Alındı, verildi, Teslim) | yok (`GecmisBolumu` müşterinin geçmiş siparişleridir) | YOK – yeni özellik | Yerel `order_events` (`created`/`assigned`/`delivered`/`cancelled`) | — | `#sheet=order:o2` |
 | OrderEditSheet | `orders/order_edit_sheet.dart` `siparisDuzenleSheetAc`, `DuzenSatiri`; `pos_catalog.dart` | VAR – yeniden giydir | Yok | doğrudan test yok | `#sheet=edit:o2` |
@@ -227,14 +227,27 @@ Okuma modeli tek yerde: `shell/bugun_ozeti.dart` `watchBugunOzeti` (eski `ana_oz
 | MapPage (Sipariş haritası) | `orders/siparis_harita.dart` `SiparisHaritaEkrani`; `siparis_harita_gorunumu.dart`; `harita_yandex*.dart`; `harita_kontrolleri.dart`; `harita_gruplari.dart`; `harita_kurye_katmani.dart`; `siparis_harita_ozet.dart`; `oto_siralama.dart`; `harita_isaretler.dart` | FARKLI – davranış değişir | Cam başlık çipi, yuvarlak düğmeler, lejant çipleri, rota bandı, pinle eşzamanlı alt kart rayı, kurye başına "Sırala". Zemin Yandex kalır | ui_siparis_harita_ekran/kontrol/_/veri/yol_test, harita_kisi_gruplari_test, harita_ad_cipi_test, harita_icerigi_test, harita_yasami_test, ui_kurye_konumu_test, ui_siparis_kurye_rota_test | `#page=map`, `#page=map&role=kurye` |
 | CityMap işaretçi, kontrol ve çip dili | `orders/harita_ad_cipi.dart` `PinCipi`, `DurakAdCipi`, `KuryeAdCipi`; `harita_yandex_cizici.dart` `YandexIkonlar` | FARKLI – davranış değişir | Kapsül pin (ikon + kod, durum rengi, seçilince beyaz halka); kurye işaretçisi sarı daire + ad çipi; dükkân pini için işletme konumu (doğrulanmadı) | harita_ad_cipi_test, harita_icerigi_test | `#page=map` |
 
+**Dilim 3a (sipariş listesi) yapıldı — 2026-12-03, mobil 1.25.0.** Dosyalar: `orders/order_list_screen.dart` (durum),
+`siparis_karti.dart` (OrderCard), `siparis_liste_gruplari.dart` (kuryeye göre gruplar + ArrangeList), `siparis_gun_secimi.dart`
+(PastDaySheet + PastDayList), `siparis_liste_kaynagi.dart` (kartın yardımcı verisi), `siparis_liste_sorgulari.dart` (sekme sayıları,
+kapanış saatleri, gönderilmemiş siparişler, gün sayıları). Golden `test_golden/siparisler_golden_test.dart` → `d3_siparisler.png`.
+Kabuk gövdesi artık prototipin mesh zemininde (`home_shell.dart`); sekme başlıkları için `SipMenuDugmesi` (`theme/components/ekran.dart`).
+
+**Dilim 3a açıkları (3b–3e'de kapanır):**
+- Kuryesiz grupta "Hepsini ver" yok: toplu atama AssignSheet ile (3c).
+- Ara / WhatsApp / Konum şeridi geçici olarak eski biçimiyle sipariş detayının başında; prototipteki müşteri kartı (no, telefon, borç, kurye notu, Yol tarifi / Konum ekle) 3b'de.
+- Grup başlığında "Rota sıralı" etiketi yok (sıranın oto sıralamadan mı elle mi geldiği ayrı tutulmuyor).
+- Eski satır parçaları (`order_row.dart` `SiparisSatiri`, `order_list_parts.dart` `SiparisListesi`) müşteri detayı ve borçlular sayfasında hâlâ kullanılıyor; dilim 5'te kalkar. `siparis_arac_seridi.dart` ve `ElleBant` artık hiçbir ekranda yok, dilim 3 sonunda silinir.
+- Arama bütün geçmişte en yeni 50 siparişe bakar (prototip yalnız bugünü arar).
+
 ### B.3 Siparişler ve Yeni sipariş: yeni davranışlar
 
 Roller: prototipte "tezgâh" = kodda `operator`. Yetki alanları `screens/team_yetkileri.dart` `RolYetkileri`.
 
 | Özellik | Prototip bileşeni | Veri kaynağı | Çevrimdışı davranış | Rol ve yetki | Test planı |
 |---|---|---|---|---|---|
-| Açık/Teslim/İptal sekmeleri + sayaçlar, arama (ad, tel, #kod), "Kuryesi yok / Sizde / kurye" grupları, "Hepsini ver", "N gecikmede" | OrdersScreen | Yerel Drift: `watchOrders`, `status='cancelled'`, `customers.nameFolded`, `customer_phones.phoneLast10`, `orders.code`, `assignedUserId` | Tamamen yerel | Gruplar ve "Hepsini ver" yalnız `atama` yetkisiyle; kurye kendi kapsamında; tek kişilik bayide gruplar gizli | Saf sorgu testi (sayaç, arama, gruplama) + widget testi (sekme sayaçları, boş durumlar) |
-| Gecikme (45 dk): kartta "· gecikti", detayda kırmızı süre, haritada "Gecikmede" | OrderCard, OrderSheet, MapPage | `orders.occurredAt`, sabit 45 dk | Yerel, `SureTikleyici` ile tazelenir | Hepsi | Sahte saatle eşik testi |
+| ✅ Açık/Teslim/İptal sekmeleri + sayaçlar, arama (ad, tel, #kod), "Kuryesi yok / Sizde / kurye" grupları, "Hepsini ver", "N gecikmede" | OrdersScreen | Yerel Drift: `watchOrders`, `status='cancelled'`, `customers.nameFolded`, `customer_phones.phoneLast10`, `orders.code`, `assignedUserId` | Tamamen yerel | Gruplar ve "Hepsini ver" yalnız `atama` yetkisiyle; kurye kendi kapsamında; tek kişilik bayide gruplar gizli | Saf sorgu testi (sayaç, arama, gruplama) + widget testi (sekme sayaçları, boş durumlar) |
+| ✅ Gecikme (45 dk): kartta "· gecikti", detayda kırmızı süre, haritada "Gecikmede" | OrderCard, OrderSheet, MapPage | `orders.occurredAt`, sabit 45 dk | Yerel, `SureTikleyici` ile tazelenir | Hepsi | Sahte saatle eşik testi |
 | Tracker zaman çizelgesi | OrderSheet | Yerel `order_events` | Yerel | Hepsi; tek kişilik bayide 2 adım | Olay sırası ve saat testi |
 | Detayda müşteri kartı (no, tel, adres, borç) + Ara / WhatsApp / Yol tarifi ya da Konum ekle | OrderSheet | `customer_phones`, `customer_addresses` lat/lng, `customers.balanceKurus`; eylemler `musteri_eylemleri.dart` | Ara/WA/Yol tarifi dış uygulama; adresten konum çevrimiçi, GPS yerel | Hepsi; kuryede telefon maskeleme korunur | Widget testi + `uriAcici` taklidi |
 | Kurye notu (müşteri notu) ile sipariş notu ayrı etiket | OrderSheet, kontrol penceresi | `customers.note`, `orders.note` | Yerel | Hepsi | Widget testi |

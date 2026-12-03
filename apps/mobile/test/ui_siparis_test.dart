@@ -12,7 +12,6 @@ import 'package:sipario/data/app_database.dart';
 import 'package:sipario/repo/customer_repository.dart';
 import 'package:sipario/repo/order_repository.dart';
 import 'package:sipario/repo/product_repository.dart';
-import 'package:sipario/screens/orders/gecen_sure_pili.dart';
 import 'package:sipario/screens/orders/order_detail_screen.dart';
 import 'package:sipario/screens/orders/order_list_screen.dart';
 import 'package:sipario/theme/components/atoms.dart';
@@ -52,20 +51,13 @@ void main() {
     await tester.pumpWidget(sipKabuk(OrderListScreen(db: db, writable: true)));
     await akisiBekle(tester);
 
+    // Yeni arayüzde (2026-12-03, prototip `OrderCard`) kart: ad · tutar; kalemler · kod; adres;
+    // alt satırda bekleme süresi. Kod yerel veritabanında YOKTUR → çizilmez (uydurma numara yok).
     expect(find.text('Ayşe Yılmaz'), findsOneWidget);
-    // `.srow-kod` — kod rozeti. 2026-07-29'a kadar burada UUID'den türetilmiş sahte bir
-    // "M-007" vardı; artık gerçek sıra kodu SUNUCUDAN gelir ve bu test yerel bir veritabanına
-    // koştuğu için kod YOKTUR → rozet hiç çizilmez (uydurma numara basılmaz kuralı).
-    expect(find.textContaining('M-'), findsNothing);
-    // `.srow-urunler` — madde madde döküm, başlığıyla.
-    expect(find.text('SİPARİŞ KALEMLERİ'), findsOneWidget);
-    expect(find.text('Damacana 19 L ×2'), findsOneWidget);
-    expect(find.text('Bardak su ×1'), findsOneWidget);
-    // `.srow-amt` — sipariş toplamı.
-    expect(find.text(sipTutar(2 * 4500 + 1250)), findsOneWidget);
-    // `.srow-alt` — AÇIK siparişte durum pili yerine BEKLEME SÜRESİ pili (kullanıcı isteği
-    // 2026-07-29). "Açık" bilgisi zaten sekmenin adında; satırda merak edilen bekleme süresidir.
-    expect(find.byType(GecenSurePili), findsOneWidget);
+    expect(find.textContaining('#'), findsNothing);
+    expect(find.text('2 × Damacana 19 L, 1 × Bardak su'), findsOneWidget);
+    expect(find.text(sipPara(2 * 4500 + 1250)), findsWidgets);
+    // AÇIK siparişte durum pili yok, bekleme süresi var ("Açık" zaten sekmenin adı).
     expect(find.text('yeni'), findsOneWidget, reason: 'yeni açılan sipariş 1 dk altındadır');
     expect(find.byType(SipDurumPili), findsNothing);
     // Sekme etiketi olarak "Açık" hâlâ vardır — satırda yoktur.
@@ -74,9 +66,9 @@ void main() {
     await ekraniKapat(tester);
   });
 
-  testWidgets('segment şeridi tasarımın DÖRT sekmesidir — "Benim" yok', (tester) async {
-    // "Benim" tasarımda hiç yoktu; atama kullanmayan bayide boş bir sekme karşılıyordu ve
-    // kuryenin işini "Açık" sekmesi zaten gösteriyor (2026-07-26 kararı).
+  testWidgets('durum sekmeleri prototipin ÜÇÜDÜR — Açık, Teslim, İptal', (tester) async {
+    // "Benim" 2026-07-26'da, Borçlu ve Tümü yeni arayüzle (2026-12-03, ENVANTER D.14) kalktı:
+    // borçlu takibi Borçlular sayfasındadır.
     genisYuzey(tester);
     final db = AppDatabase(NativeDatabase.memory());
     await tester.runAsync(() async {
@@ -92,48 +84,40 @@ void main() {
         sipKabuk(OrderListScreen(db: db, writable: true, userId: 'k1')));
     await akisiBekle(tester);
 
-    expect(find.text('Benim'), findsNothing);
-    for (final etiket in ['Açık', 'Teslim', 'Borçlu', 'Tümü']) {
+    for (final yok in ['Benim', 'Borçlu', 'Tümü']) {
+      expect(find.text(yok), findsNothing, reason: '$yok sekmesi kalktı');
+    }
+    for (final etiket in ['Açık', 'Teslim', 'İptal']) {
       expect(find.text(etiket), findsWidgets, reason: '$etiket sekmesi durmalı');
     }
 
     await ekraniKapat(tester);
   });
 
-  testWidgets('KAPALI siparişte kurye çipi dokunuşu yutmaz, gerekçe bildirir', (tester) async {
-    // Tasarım s-siparisler.jsx:24. Çip tıklanamaz yapıldığında `order_list_screen`deki
-    // "Kapalı siparişte kurye değiştirilemez" kontrolü ÖLÜ KODdu; kullanıcı dokunuyor,
-    // hiçbir şey olmuyordu.
+  testWidgets('KAPALI siparişin kartı teslim saatini ve ödemeyi yazar, düğme çizmez', (tester) async {
+    // Prototip `OrderCard`: kapalı siparişte bekleme süresi yerine "Teslim 14:32", ödeme tipi;
+    // onay ve "Kuryeye ver" yalnız açık siparişte. (Eski satırdaki dokunulabilir kurye çipi
+    // kalktı: kurye değişikliği sipariş detayındadır.)
     genisYuzey(tester);
     final db = AppDatabase(NativeDatabase.memory());
     await tester.runAsync(() async {
-      await db.into(db.users).insert(UsersCompanion.insert(
-            id: 'k1',
-            name: 'Kurye Ali',
-            role: 'kurye',
-            status: 'active',
-          ));
       final m = await CustomerRepository(db).create(name: 'Ayşe Yılmaz');
       final id = await OrderRepository(db).create(customerId: m, lines: [
         LineInput(productName: 'Damacana', unitPriceKurus: 4500, qty: 1),
       ]);
-      await OrderRepository(db).assign(id, 'k1');
       await OrderRepository(db).deliver(id, paymentType: 'nakit');
     });
 
     await tester.pumpWidget(sipKabuk(
         OrderListScreen(db: db, writable: true, canAssign: true)));
     await akisiBekle(tester);
-
     await tester.tap(find.text('Teslim'));
     await akisiBekle(tester);
 
-    await tester.tap(find.text('Kurye Ali'));
-    await akisiBekle(tester);
-
-    expect(find.text('Kapalı siparişte kurye değiştirilemez'), findsOneWidget);
-    // Sheet başlığı "Kurye Seç · <müşteri>" olurdu — tam eşleşme yerine içerik aranır.
-    expect(find.textContaining('Kurye Seç'), findsNothing, reason: 'sheet AÇILMAZ');
+    expect(find.textContaining(RegExp(r'^Teslim \d\d:\d\d$')), findsOneWidget);
+    expect(find.text('Nakit'), findsOneWidget);
+    expect(find.text('Kuryeye ver'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('teslim et')), findsNothing);
 
     await ekraniKapat(tester);
   });

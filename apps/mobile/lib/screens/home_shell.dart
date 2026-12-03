@@ -86,7 +86,7 @@ import 'shell/bugun_ozeti.dart' show BugunSiparis;
 import 'shell/senkron_penceresi.dart';
 import 'orders/teslim_akisi.dart';
 import 'orders/order_list_eylemler.dart' show siparisKuryesiniDegistir;
-import '../theme/components/atoms.dart' show SipAvatar;
+import '../theme/components/atoms.dart' show SipAvatar, SipMeshZemin;
 import '../guncelleme/surum_notlari.dart' show kSurumNotlari;
 import 'shell/sekme_yonlendirme.dart';
 import 'sihirbaz/izin_sihirbazi.dart';
@@ -444,7 +444,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         },
         child: Scaffold(
         backgroundColor: t.bg,
-        body: Stack(
+        // Prototipin `mesh-bg` zemini bütün sekmelerin arkasındadır; sekme ekranları saydam çizer.
+        body: SipMeshZemin(
+        child: Stack(
           children: [
             Column(
               children: [
@@ -481,6 +483,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               ],
             ),
           ],
+        ),
         ),
       ),
       ),

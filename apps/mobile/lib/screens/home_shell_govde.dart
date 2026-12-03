@@ -101,6 +101,7 @@ extension _GovdeYuzeyi on _HomeShellState {
           yetki: yetki,
           canAssign: yetki.atama,
           onMenu: () => _durumDegisti(() => _cekmece = true),
+          basHarf: SipAvatar.basHarfler(_userName ?? _isletmeAdi),
         ),
       ),
       SipSekme.gunSonu => RehberSahne(
