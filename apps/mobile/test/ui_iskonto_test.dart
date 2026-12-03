@@ -30,6 +30,7 @@ import 'package:sipario/screens/orders/delivery_sheet.dart';
 import 'package:sipario/screens/orders/order_queries.dart';
 
 import 'support/ekran_yardimcilari.dart';
+import 'support/teslim_penceresi.dart';
 
 /// Kullanıcının verdiği örnek: 420 ₺lik sipariş, 400 ₺ tahsilat, 20 ₺ iskonto.
 const _siparis = 42000;
@@ -315,26 +316,27 @@ void main() {
   // 4) Ekran — anahtarın metni SÖZLEŞMEDİR
   // ═════════════════════════════════════════════════════════════════════════════════════════
 
-  group('teslim sheet — "Kalanı borç yazma (iskonto)"', () {
+  // Yeni teslim penceresi (2026-12-03, prototip `DeliverSheet`): ödeme seçimsiz başlar, eksik
+  // tutar "Farklı tutar"dan yazılır, anahtarın adı "Kalanı iskonto yap", onay kaydırarak.
+  group('teslim penceresi — "Kalanı iskonto yap"', () {
     testWidgets('tutar düşürülünce anahtar belirir; işaretlenince sonuç iskonto taşır',
         (tester) async {
       TeslimSonucu? sonuc;
       await _sheetiAc(tester, (s) => sonuc = s);
+      final p = TeslimPenceresi(tester);
+      await p.odeme('Nakit');
 
-      expect(find.text('Kalanı borç yazma (iskonto)'), findsNothing,
-          reason: 'tam tahsilatta soru sorulmaz — teslimlerin çoğu tamdır');
+      expect(p.iskontoGorunur, isFalse, reason: 'tam tahsilatta soru sorulmaz');
+      await p.farkliTutar('400');
+      expect(p.iskontoGorunur, isTrue);
+      expect(p.onayMetni, '₺400 al, ₺20 borca yaz');
 
-      await tester.enterText(find.byType(TextField).first, '400');
-      await akislariBekle(tester);
-      expect(find.text('Kalanı borç yazma (iskonto)'), findsOneWidget);
+      await p.iskontoAc();
+      expect(find.textContaining('borç yazılmaz'), findsOneWidget,
+          reason: 'ne kaydedileceği anahtarın altında YAZILI olmalı');
+      expect(p.onayMetni, '₺400 al, ₺20 iskonto');
 
-      await dokun(tester, find.text('Kalanı borç yazma (iskonto)'));
-      expect(find.textContaining('borç yazılmayacak'), findsOneWidget,
-          reason: 'ne kaydedileceği alanın altında YAZILI olmalı');
-
-      await dokun(tester, find.text('Teslim Et ve Kaydet'));
-      await sheetAnimasyonu(tester);
-
+      await p.onayla();
       expect(sonuc!.tahsilKurus, _tahsil);
       expect(sonuc!.iskontoKurus, _iskonto);
       expect(sonuc!.odemeTipi, 'nakit');
@@ -345,15 +347,13 @@ void main() {
         (tester) async {
       TeslimSonucu? sonuc;
       await _sheetiAc(tester, (s) => sonuc = s);
+      final p = TeslimPenceresi(tester);
+      await p.odeme('Nakit');
+      await p.farkliTutar('400');
+      expect(find.text('Borca yazılan'), findsOneWidget,
+          reason: 'anahtar kapalıyken sonuç kutusu KALAN BORCU anlatır');
 
-      await tester.enterText(find.byType(TextField).first, '400');
-      await akislariBekle(tester);
-      expect(find.textContaining('borcuna yazılacak'), findsOneWidget,
-          reason: 'anahtar kapalıyken şerit hâlâ KALAN BORCU anlatır');
-
-      await dokun(tester, find.text('Teslim Et ve Kaydet'));
-      await sheetAnimasyonu(tester);
-
+      await p.onayla();
       expect(sonuc!.iskontoKurus, 0);
       await kapat(tester);
     });
@@ -363,33 +363,28 @@ void main() {
       // Sessiz-yazma koruması: ekranda görünmeyen bir işaret deftere kayıt düşürmemeli.
       TeslimSonucu? sonuc;
       await _sheetiAc(tester, (s) => sonuc = s);
+      final p = TeslimPenceresi(tester);
+      await p.odeme('Nakit');
+      await p.farkliTutar('400');
+      await p.iskontoAc();
+      await p.farkliTutar('420');
+      expect(p.iskontoGorunur, isFalse);
 
-      await tester.enterText(find.byType(TextField).first, '400');
-      await akislariBekle(tester);
-      await dokun(tester, find.text('Kalanı borç yazma (iskonto)'));
-
-      await tester.enterText(find.byType(TextField).first, '420');
-      await akislariBekle(tester);
-      expect(find.text('Kalanı borç yazma (iskonto)'), findsNothing);
-
-      await dokun(tester, find.text('Teslim Et ve Kaydet'));
-      await sheetAnimasyonu(tester);
-
+      await p.onayla();
       expect(sonuc!.iskontoKurus, 0);
       expect(sonuc!.tahsilKurus, _siparis);
       await kapat(tester);
     });
 
     testWidgets('VERESİYE karosunda anahtar HİÇ çıkmaz', (tester) async {
-      // "Tamamı borç" ile "kalanı borç yazma" birbirinin zıddıdır; orada tutar 0`a kilitli
-      // olduğu için anahtar tek dokunuşla siparişin TAMAMINI kıran bir yol açardı.
       await _sheetiAc(tester, (_) {});
-
-      await dokun(tester, find.text('Veresiye'));
-      expect(find.text('Kalanı borç yazma (iskonto)'), findsNothing);
+      final p = TeslimPenceresi(tester);
+      await p.odeme('Veresiye');
+      expect(p.iskontoGorunur, isFalse);
       await kapat(tester);
     });
   });
+
 
   group('gün sonu ekranı — iskonto satırı', () {
     testWidgets('iskonto varsa "İskonto (kasaya girmedi)" yazar, kasa toplamı şişmez',

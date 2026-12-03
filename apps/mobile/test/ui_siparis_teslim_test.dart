@@ -16,6 +16,7 @@ import 'package:sipario/screens/orders/order_detail_screen.dart';
 import 'package:sipario/screens/orders/order_list_screen.dart';
 
 import 'support/siparis_yardimci.dart';
+import 'support/teslim_penceresi.dart';
 
 /// SİPARİŞ — TESLİM/ÖDEME · adres metni · ELLE SIRALAMA.
 ///
@@ -27,10 +28,10 @@ void main() {
   // Teslim & ödeme sheet'i — CSS `.odeme-grid`, `.teslim-uyari`
   // ═════════════════════════════════════════════════════════════════════════════════════════
 
-  testWidgets('ödeme tipi NAKİT ön-seçili gelir ve tek dokunuşla teslim yazılır', (tester) async {
-    // Tasarım `useState('nakit')` (s-siparisler.jsx:443). Bir dönem "hiçbiri seçili değil +
-    // düğme pasif" denendi; nakit teslimlerin ezici çoğunluğu olduğu için her teslime fazladan
-    // bir dokunuş bindiriyordu. Tutar ekranda yazılı ve defterde düzeltme yolu var.
+  testWidgets('ödeme tipi SEÇİMSİZ başlar; seçilmeden onay olmaz, seçilince yazılır', (tester) async {
+    // Yeni arayüz (2026-12-03, ENVANTER D.16, prototip `DeliverSheet`): 2026-07-26'daki "nakit
+    // ön seçili" kararı değişti. Kaydırma "Önce ödeme tipini seçin" der; müşterinin sık tipi
+    // "genelde" etiketiyle görünür.
     genisYuzey(tester);
     final db = AppDatabase(NativeDatabase.memory());
     late String orderId;
@@ -48,17 +49,25 @@ void main() {
     await tester.tap(find.text('Teslim et'));
     await akisiBekle(tester);
 
-    expect(find.text('Önce ödeme tipi seçin.'), findsNothing,
-        reason: 'ön-seçim varken bu uyarı gereksiz — kaldırıldı');
-    await tester.tap(find.text('Teslim Et ve Kaydet'));
-    await akisiBekle(tester, ms: 300);
+    final p = TeslimPenceresi(tester);
+    expect(find.text('Önce ödeme tipini seçin'), findsOneWidget);
+    await p.onayla();
+    late Order once;
+    await tester.runAsync(() async {
+      once = await (db.select(db.orders)..where((t) => t.id.equals(orderId))).getSingle();
+    });
+    expect(once.status, 'open', reason: 'ödeme seçilmeden kaydırma hiçbir şey yazmaz');
+
+    await p.odeme('Kart');
+    expect(p.onayMetni, '₺90 kart ile teslim et');
+    await p.onayla();
 
     late Order siparis;
     await tester.runAsync(() async {
       siparis = await (db.select(db.orders)..where((t) => t.id.equals(orderId))).getSingle();
     });
     expect(siparis.status, 'delivered');
-    expect(siparis.paymentType, 'nakit', reason: 'ön-seçili tip nakittir');
+    expect(siparis.paymentType, 'kart');
 
     await ekraniKapat(tester);
   });
@@ -82,18 +91,16 @@ void main() {
     await tester.tap(find.text('Teslim et'));
     await akisiBekle(tester);
 
+    final p = TeslimPenceresi(tester);
     expect(find.text('Veresiye'), findsOneWidget, reason: 'karo YERİNDE durur');
-    expect(
-        find.text('Tezgâh satışında veresiye yazılamaz, kayıtlı müşteri gerekir'),
-        findsOneWidget);
+    expect(find.text('Tezgâh satışında veresiye yazılamaz'), findsOneWidget);
 
-    // Dokunuş YUTULUR: uyarı şeridi çıkmaz, seçim nakitte kalır.
-    await tester.tap(find.text('Veresiye'));
-    await tester.pump();
-    expect(find.text('Tutar müşterinin borcuna eklenecek'), findsNothing);
+    // Dokunuş YUTULUR: seçim olmaz, kaydırma hâlâ ödeme tipi ister.
+    await p.odeme('Veresiye');
+    expect(find.text('Önce ödeme tipini seçin'), findsOneWidget);
 
-    await tester.tap(find.text('Teslim Et ve Kaydet'));
-    await akisiBekle(tester, ms: 300);
+    await p.odeme('Nakit');
+    await p.onayla();
 
     late Order siparis;
     await tester.runAsync(() async {
@@ -123,14 +130,12 @@ void main() {
     await tester.tap(find.text('Teslim et'));
     await akisiBekle(tester);
 
-    await tester.tap(find.text('Veresiye'));
-    await tester.pump();
-    // `.teslim-uyari`
-    expect(find.text('Tutar müşterinin borcuna eklenecek'), findsOneWidget);
-    expect(find.text('Önce ödeme tipi seçin.'), findsNothing);
-
-    await tester.tap(find.text('Teslim Et ve Kaydet'));
-    await akisiBekle(tester, ms: 300);
+    final p = TeslimPenceresi(tester);
+    await p.odeme('Veresiye');
+    // Sonuç kutusu borcun nasıl değişeceğini yazar.
+    expect(find.text('Borca yazılan'), findsOneWidget);
+    expect(p.onayMetni, '₺90 veresiye yaz');
+    await p.onayla();
 
     late List<LedgerEntry> defter;
     late Customer musteri;
@@ -405,9 +410,9 @@ void _kartUzerindenTeslim() {
 
       await tester.tap(onay);
       await akisiBekle(tester);
-      expect(find.text('Teslim Et ve Kaydet'), findsOneWidget);
-      await tester.tap(find.text('Teslim Et ve Kaydet'));
-      await akisiBekle(tester, ms: 300);
+      final p = TeslimPenceresi(tester);
+      await p.odeme('Nakit');
+      await p.onayla();
 
       late Order siparis;
       await tester.runAsync(() async {

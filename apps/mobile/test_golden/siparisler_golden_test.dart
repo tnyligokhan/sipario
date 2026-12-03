@@ -109,4 +109,28 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 5));
   });
+
+  Future<void> pencere(WidgetTester tester, Finder dokun, String ad) async {
+    final d = _SiparisDukkani(tester);
+    await d.tohumla();
+    final s = GoldenSahnesi(tester);
+    await s.hazirla();
+    await tester.pumpWidget(s.uygulama(d.ekran()));
+    await d.bekle();
+    await tester.tap(dokun);
+    await d.bekle();
+    await d.bekle();
+    await tester.pump(const Duration(seconds: 1));
+    await s.karsilastir(ad);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 5));
+  }
+
+  testWidgets('Kuryeye ver penceresi', (tester) async {
+    await pencere(tester, find.text('Kuryeye ver'), 'd3_kuryeye_ver');
+  });
+
+  testWidgets('Teslim et penceresi', (tester) async {
+    await pencere(tester, find.bySemanticsLabel(RegExp('teslim et')).first, 'd3_teslim_et');
+  });
 }

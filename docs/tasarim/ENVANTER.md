@@ -21,7 +21,7 @@
 | 0 | Tasarım sistemi (jetonlar, yazı tipi, ortak bileşenler) | ✅ 2026-12-03 | 1.22.0 | değişmedi |
 | 1 | Kabuk ve çekmece | ✅ 2026-12-03 (açıklar aşağıda) | 1.23.0 | değişmedi |
 | 2 | Bugün | ✅ 2026-12-03 (açıklar aşağıda) | 1.24.0 | değişmedi |
-| 3 | Siparişler, sipariş detayı, teslim, atama, harita | 🟡 3a liste + 3b detay bitti (2026-12-03), teslim/atama/harita sırada | 1.26.0 | değişmedi |
+| 3 | Siparişler, sipariş detayı, teslim, atama, harita | 🟡 3a liste, 3b detay, 3c atama ve teslim bitti (2026-12-03), harita sırada | 1.27.0 | değişmedi |
 | 4 | Yeni sipariş (Composer) | ⬜ | | |
 | 5 | Müşteriler | ⬜ | | |
 | 6 | Kasa ve gider | ⬜ | | |
@@ -216,8 +216,8 @@ Okuma modeli tek yerde: `shell/bugun_ozeti.dart` `watchBugunOzeti` (eski `ana_oz
 | ✅ Tracker (Alındı, verildi, Teslim) | yok (`GecmisBolumu` müşterinin geçmiş siparişleridir) | YOK – yeni özellik | Yerel `order_events` (`created`/`assigned`/`delivered`/`cancelled`) | — | `#sheet=order:o2` |
 | OrderEditSheet | `orders/order_edit_sheet.dart` `siparisDuzenleSheetAc`, `DuzenSatiri`; `pos_catalog.dart` | VAR – yeniden giydir | Yok | doğrudan test yok | `#sheet=edit:o2` |
 | GuardSheet (açık sipariş uyarısı) | `orders/siparis_kapisi.dart` `siparisAcmadanOnceDogrula` | FARKLI – davranış değişir | Uyarı kaydetme anına taşınır; kara liste sert engeli müşteri seçiminde kalır | ui_siparis_kapisi_test, ui_kara_liste_test | `#composer=k4` → ürün → Sepete git → Siparişi aç |
-| AssignSheet (Kuryeye ver) | `orders/order_sheets.dart` `kuryeSecSheet`; `order_list_eylemler.dart`; `order_detail_basligi.dart`; `team.dart` `watchAtamaHedefleri` | FARKLI – davranış değişir | Kurye başına açık sipariş sayısı + semt (`assignedUserId` ⨝ birincil `customer_addresses.region`), "Öneri", toplu atama, "Kuryeden geri al" (`repo.unassign` var, arayüzde yok) | ui_dilim4_test, ui_siparis_kurye_rota_test, ui_kurye_kisitlari_test | `#sheet=assign:o1`, `#sheet=assign:o2` |
-| DeliverSheet (Teslim et) | `orders/delivery_sheet.dart` `teslimSheetAc`; `delivery_rules.dart`; `teslim_akisi.dart` `TeslimAkisi` | FARKLI – davranış değişir | Ödeme tipi seçimsiz başlar, "genelde" (en sık ödeme tipi sorgusu), Farklı tutar + hızlı çipler, Sonuç kutusu, kaydırarak onay; teslim konumu payload'ı (bkz. B) | ui_iskonto_test, ui_kismi_odeme_test, ui_siparis_teslim_test, ui_tahsilat_ekran_test, ui_siparis_test | `#sheet=deliver:o2`, `#sheet=deliver:o1` |
+| ✅ AssignSheet (Kuryeye ver) | `orders/order_sheets.dart` `kuryeSecSheet`; `order_list_eylemler.dart`; `order_detail_basligi.dart`; `team.dart` `watchAtamaHedefleri` | FARKLI – davranış değişir | Kurye başına açık sipariş sayısı + semt (`assignedUserId` ⨝ birincil `customer_addresses.region`), "Öneri", toplu atama, "Kuryeden geri al" (`repo.unassign` var, arayüzde yok) | ui_dilim4_test, ui_siparis_kurye_rota_test, ui_kurye_kisitlari_test | `#sheet=assign:o1`, `#sheet=assign:o2` |
+| ✅ DeliverSheet (Teslim et) | `orders/delivery_sheet.dart` `teslimSheetAc`; `delivery_rules.dart`; `teslim_akisi.dart` `TeslimAkisi` | FARKLI – davranış değişir | Ödeme tipi seçimsiz başlar, "genelde" (en sık ödeme tipi sorgusu), Farklı tutar + hızlı çipler, Sonuç kutusu, kaydırarak onay; teslim konumu payload'ı (bkz. B) | ui_iskonto_test, ui_kismi_odeme_test, ui_siparis_teslim_test, ui_tahsilat_ekran_test, ui_siparis_test | `#sheet=deliver:o2`, `#sheet=deliver:o1` |
 | PickupSheet (Ara tahsilat) | `isletme/ara_tahsilat_sheet.dart` | VAR – yeniden giydir | Yok; iptal ters kayıtla kalır | ui_ara_tahsilat_test, ui_ara_tahsilat_iptal_test | `#tab=kasa` → Bir kısmını al |
 | SoldProducts | `isletme/gun_urun_bolumu.dart` | VAR – yeniden giydir | Yok | ui_gun_arsivi_test | `#tab=kasa` |
 | Composer adım 1: müşteri seçimi | `orders/order_form_screen.dart` `OrderFormScreen`; `order_form_parts.dart` `MusteriSecimAdimi`; `order_sd_parts.dart` `MusteriSecimSatiri` | FARKLI – davranış değişir | Son siparişe göre sıra, "N açık" işareti, adreste arama, Tezgâh satışı kartı, siparişle açılan yeni müşteri, "Onu seç" | ui_siparis_form_test, ui_saha_listesi_test, ui_kara_liste_test, ui_cagri_eylem_test, ui_dilim2_test, ui_musteri_form_test | `#composer=1` |
@@ -239,6 +239,16 @@ Kabuk gövdesi artık prototipin mesh zemininde (`home_shell.dart`); sekme başl
 **İptal nedeni API değişikliği GEREKTİRMEDİ:** neden `cancelled` olayının yüküne `reason` olarak yazılır; sunucu yükü olduğu gibi saklar
 (`OrderChangeApplier::appendOrderEvent`) ve olay öbür cihazlara iner (`sync_cekme.dart`). Eski istemci alanı yok sayar. API sürümü değişmedi.
 
+**Dilim 3c (Kuryeye ver + Teslim et) yapıldı — 2026-12-03, mobil 1.27.0.** `orders/kuryeye_ver_sheet.dart` (`AtamaVerisi`: semt =
+birincil adresin bölgesi, öneri, kuryesiz diğerleri; `AtamaSecimi`), `order_list_eylemler.dart` `siparisKuryesiniDegistir(onceden:)` ("Hepsini ver"),
+`delivery_sheet.dart` (`TeslimFormu`; defter kuralları `delivery_rules.dart`ta değişmedi), `teslim_akisi.dart` (alt başlık + "genelde" sorgusu).
+Testler: `test/kuryeye_ver_test.dart`, sürücü `test/support/teslim_penceresi.dart`. Golden `d3_kuryeye_ver.png`, `d3_teslim_et.png`.
+Karar: ödeme tipi seçimsiz başlar (D.16, 2026-07-26 "nakit ön seçili" kararı prototip lehine değişti).
+
+**Dilim 3c açıkları:**
+- Teslim konumu kaydedilmiyor; prototipin "Konum teslimle kaydedilir" satırı bu yüzden taşınmadı. Gerçekleşmesi `delivered` yüküne konum ve sunucuda okuma ister (ayrı iş, API MINOR).
+- "Farklı tutar" alanı kuruşlu yazımı ("120,50") kabul eder; prototipin alanı yalnız tam lira.
+
 **Dilim 3b açıkları:**
 - "Aynısını tekrar aç" yok (Composer, dilim 4).
 - Bilgilendirme mesajı bölümü ve sipariş dışı borç tahsilatı düğmesi detayın sonunda eski biçimde duruyor; WhatsApp şablon penceresi (dilim 5 WaSheet) ve müşteri sayfasının tahsilatı gelince taşınır.
@@ -247,7 +257,6 @@ Kabuk gövdesi artık prototipin mesh zemininde (`home_shell.dart`); sekme başl
 - Kuryenin kendi kabuğundaki iptal isteği metni dilim 9'da.
 
 **Dilim 3a açıkları (3b–3e'de kapanır):**
-- Kuryesiz grupta "Hepsini ver" yok: toplu atama AssignSheet ile (3c).
 - Grup başlığında "Rota sıralı" etiketi yok (sıranın oto sıralamadan mı elle mi geldiği ayrı tutulmuyor).
 - Eski satır parçaları (`order_row.dart` `SiparisSatiri`, `order_list_parts.dart` `SiparisListesi`) müşteri detayı ve borçlular sayfasında hâlâ kullanılıyor; dilim 5'te kalkar. `siparis_arac_seridi.dart` ve `ElleBant` artık hiçbir ekranda yok, dilim 3 sonunda silinir.
 - Arama bütün geçmişte en yeni 50 siparişe bakar (prototip yalnız bugünü arar).
@@ -268,10 +277,10 @@ Roller: prototipte "tezgâh" = kodda `operator`. Yetki alanları `screens/team_y
 | Aynısını tekrar aç | OrderSheet | `order_lines` → Composer başlangıç sepeti | Yerel | `siparisAcma` | Composer dolu sepetle açılır, açık sipariş uyarısı yine çalışır |
 | ✅ İptal nedeni çipleri (Müşteri vazgeçti / Adreste yok / Yanlış sipariş / Stok yok) | OrderSheet, OrderCard, Tracker | `cancelled` olay payload'ına `reason` + yerel önbellek kolonu: **API MINOR + şema göçü** | Outbox'a yazılır | `siparisIptal`; kurye "İptal iste" akışında kalır | Repo testi + iptal_onayi_test |
 | ✅ Sipariş başına "Cihazda, internet gelince gönderilecek" ikonu | OrderCard, OrderSheet | Yerel `outbox` (`entityId`, `pending`) | Asıl hedef bu durum | Hepsi | Outbox kaydı varken görünür, ack sonrası kaybolur |
-| Kuryeye ver: kurye başına "N açık sipariş · aynı semtte", "Öneri", "Ben götürürüm", toplu seçim, "Kuryeden geri al / Üzerimden al" | AssignSheet | Yerel: açık siparişler ⨝ birincil adres `region`; `repo.unassign` | Olaylar outbox'a; atama bildirimi senkronla | Yalnız `atama` | Öneri sıralaması saf fonksiyon testi; toplu atamada N `assigned` olayı; geri alma widget testi |
-| Teslimde "genelde" işareti | DeliverSheet | Yerel: müşterinin teslim edilmiş siparişlerinde en sık `payment_type` | Yerel | Hepsi | Saf sorgu testi (eşitlik, hiç sipariş yok) |
-| Teslimde "Farklı tutar" + Tam tutar / Borcu da kapat / Yuvarla çipleri + Sonuç kutusu ("₺A → ₺B") | DeliverSheet | `TeslimAkisi.oncekiBakiyeKurus`, `delivery_rules.dart` | Yerel | `tahsilat`; iskonto satırı yalnız `iskonto` yetkisiyle | Çip değerleri saf test; mevcut uyarı metin sözleşmeleri yeniden yazılır |
-| Kaydırarak onay ("₺800 al, ₺100 borca yaz", "₺X veresiye yaz") | DeliverSheet (+ Kasa günü kapatma) | Yalnız arayüz: ortak `SipKaydirOnay` | Yerel | Hepsi | Ortak bileşen testi (sürükleme, Enter/erişilebilirlik eylemi) |
+| ✅ Kuryeye ver: kurye başına "N açık sipariş · aynı semtte", "Öneri", "Ben götürürüm", toplu seçim, "Kuryeden geri al / Üzerimden al" | AssignSheet | Yerel: açık siparişler ⨝ birincil adres `region`; `repo.unassign` | Olaylar outbox'a; atama bildirimi senkronla | Yalnız `atama` | Öneri sıralaması saf fonksiyon testi; toplu atamada N `assigned` olayı; geri alma widget testi |
+| ✅ Teslimde "genelde" işareti | DeliverSheet | Yerel: müşterinin teslim edilmiş siparişlerinde en sık `payment_type` | Yerel | Hepsi | Saf sorgu testi (eşitlik, hiç sipariş yok) |
+| ✅ Teslimde "Farklı tutar" + Tam tutar / Borcu da kapat / Yuvarla çipleri + Sonuç kutusu ("₺A → ₺B") | DeliverSheet | `TeslimAkisi.oncekiBakiyeKurus`, `delivery_rules.dart` | Yerel | `tahsilat`; iskonto satırı yalnız `iskonto` yetkisiyle | Çip değerleri saf test; mevcut uyarı metin sözleşmeleri yeniden yazılır |
+| ✅ Kaydırarak onay ("₺800 al, ₺100 borca yaz", "₺X veresiye yaz") | DeliverSheet (+ Kasa günü kapatma) | Yalnız arayüz: ortak `SipKaydirOnay` | Yerel | Hepsi | Ortak bileşen testi (sürükleme, Enter/erişilebilirlik eylemi) |
 | Teslim konumu kaydı ("Konum teslimle kaydedilir, alınamazsa teslim yine geçer") | DeliverSheet | `delivered` payload'ına lat/lng: **API MINOR + göç** (doğrulanacak: payload bugün konum taşıyor mu) | Konum alınamazsa teslim yine yazılır | Hepsi | Repo testi + konum hatasında teslimin engellenmemesi |
 | Composer müşteri listesi son siparişe göre + "N açık" | Composer 1 | Yerel: müşteri başına `MAX(orders.occurredAt)`, açık sayısı; 9 bin müşteride ölçülür | Yerel | `siparisAcma` | Sorgu testi + büyük veride süre ölçümü |
 | Composer araması adreste de | Composer 1 | `customer_addresses.addressText` katlanmış arama | Yerel | Kurye kapsamı korunur | `MusteriAramasi` birim testi |

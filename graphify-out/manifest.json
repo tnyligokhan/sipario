@@ -4146,9 +4146,9 @@
     "semantic_hash": "fed5a2f22c15a3c4f182e53780118efb"
   },
   "apps/mobile/lib/guncelleme/surum_notlari.dart": {
-    "mtime": 1796300387.8097532,
-    "seen": 1796300440.344875,
-    "ast_hash": "d962b26b08a19233da4b66d2433a7b57",
+    "mtime": 1796322626.3532033,
+    "seen": 1796323272.9691195,
+    "ast_hash": "4b3ad92f00a3e11f1e514aa4a5d85fca",
     "semantic_hash": ""
   },
   "apps/mobile/lib/konum/cihaz_konumu.dart": {
@@ -4968,10 +4968,10 @@
     "semantic_hash": "e7871c0e8c2221f11e6d07ef5a598bf3"
   },
   "apps/mobile/lib/screens/orders/delivery_sheet.dart": {
-    "mtime": 1793985995.3289177,
-    "seen": 1794073070.8711853,
-    "ast_hash": "fcbb74422d94852108a44057d140d82b",
-    "semantic_hash": "fcbb74422d94852108a44057d140d82b"
+    "mtime": 1796322719.1149185,
+    "seen": 1796323272.9694295,
+    "ast_hash": "ba5f1588dc153c5c316b7eb00c135c40",
+    "semantic_hash": ""
   },
   "apps/mobile/lib/screens/orders/gecen_sure_pili.dart": {
     "mtime": 1786080057.4804916,
@@ -5136,10 +5136,10 @@
     "semantic_hash": "e340680cfa89e2ce2309a8ce6d84f424"
   },
   "apps/mobile/lib/screens/orders/order_list_eylemler.dart": {
-    "mtime": 1793985995.3933408,
-    "seen": 1794073070.8712366,
-    "ast_hash": "ba61d2157c1dc56a6cbc54ab72cb3f10",
-    "semantic_hash": "ba61d2157c1dc56a6cbc54ab72cb3f10"
+    "mtime": 1796320847.8227663,
+    "seen": 1796322583.0753946,
+    "ast_hash": "67871c359eed822810e0d12d0ffe60d1",
+    "semantic_hash": ""
   },
   "apps/mobile/lib/screens/orders/order_list_parts.dart": {
     "mtime": 1793985995.3958516,
@@ -5148,9 +5148,9 @@
     "semantic_hash": "24e5f22e044ef3ad8ae272ccf7c9ed43"
   },
   "apps/mobile/lib/screens/orders/order_list_screen.dart": {
-    "mtime": 1796296234.9659584,
-    "seen": 1796297103.757652,
-    "ast_hash": "5a384d6617e90b880d2f399c3518d904",
+    "mtime": 1796320879.2585547,
+    "seen": 1796322583.0754027,
+    "ast_hash": "ffc4eb579458f190a068b7579d365c4d",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/orders/order_musteri_sorgulari.dart": {
@@ -5268,10 +5268,10 @@
     "semantic_hash": "39fa4e0b1e7ac7393f1950a81098490a"
   },
   "apps/mobile/lib/screens/orders/teslim_akisi.dart": {
-    "mtime": 1793985995.4578643,
-    "seen": 1794073070.8712766,
-    "ast_hash": "f901153478b7399219b1c8e042dde5e7",
-    "semantic_hash": "f901153478b7399219b1c8e042dde5e7"
+    "mtime": 1796321402.021471,
+    "seen": 1796322583.0755742,
+    "ast_hash": "fd6d145c003d0ec5e2aff264c12d635a",
+    "semantic_hash": ""
   },
   "apps/mobile/lib/screens/orders/tutamac_deposu.dart": {
     "mtime": 1786080057.507148,
@@ -5556,9 +5556,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/pubspec.yaml": {
-    "mtime": 1796300329.5669086,
-    "seen": 1796300440.3454504,
-    "ast_hash": "0547a52ecd29d67fd86c5fd71f2ef175",
+    "mtime": 1796322352.6267533,
+    "seen": 1796322583.0758476,
+    "ast_hash": "8eb3093bc94c9e30104452dc28b1a6c8",
     "semantic_hash": ""
   },
   "apps/mobile/test/api_hata_metni_test.dart": {
@@ -6210,9 +6210,9 @@
     "semantic_hash": "97eeb807a4f8a38cdfd58555beca0e71"
   },
   "apps/mobile/test/ui_dilim4_test.dart": {
-    "mtime": 1796299986.229715,
-    "seen": 1796300440.3457453,
-    "ast_hash": "5a9e84accbebe21d608901aa27e87a5b",
+    "mtime": 1796321201.350971,
+    "seen": 1796322583.0771687,
+    "ast_hash": "ac75feb40876f931f8e67e74859ea1f4",
     "semantic_hash": ""
   },
   "apps/mobile/test/ui_gider_test.dart": {
@@ -6240,10 +6240,10 @@
     "semantic_hash": "c7c31b1cff212769b262b6b5f8eba8f9"
   },
   "apps/mobile/test/ui_iskonto_test.dart": {
-    "mtime": 1787317903.0792713,
-    "seen": 1794073070.8715663,
-    "ast_hash": "e75cdfa6a1f45366e9feba925586d04d",
-    "semantic_hash": "e75cdfa6a1f45366e9feba925586d04d"
+    "mtime": 1796321729.4196932,
+    "seen": 1796322583.077189,
+    "ast_hash": "aee61093c50033e8a778caaba1a1bb1d",
+    "semantic_hash": ""
   },
   "apps/mobile/test/ui_isletme_ayarlar_test.dart": {
     "mtime": 1793985996.1466873,
@@ -6474,9 +6474,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/test/ui_siparis_teslim_test.dart": {
-    "mtime": 1796299871.8872933,
-    "seen": 1796300440.3458912,
-    "ast_hash": "5aa6702278d31ac8d5ae8b16cfad4dde",
+    "mtime": 1796321920.5055828,
+    "seen": 1796322583.0773406,
+    "ast_hash": "f42d7522faa2e6b5a0a74d8aa7ee5871",
     "semantic_hash": ""
   },
   "apps/mobile/test/ui_siparis_test.dart": {
@@ -6486,9 +6486,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/test/ui_tahsilat_ekran_test.dart": {
-    "mtime": 1796299909.4740326,
-    "seen": 1796300440.345898,
-    "ast_hash": "de414568132aff4464255d1ff09e33d6",
+    "mtime": 1796321867.1366265,
+    "seen": 1796322583.077349,
+    "ast_hash": "8723fed17d0a485d18fc3f5c67f1c8e8",
     "semantic_hash": ""
   },
   "apps/mobile/test/ui_temel_test.dart": {
@@ -7944,9 +7944,9 @@
     "semantic_hash": ""
   },
   "DECISIONS.md": {
-    "mtime": 1796300329.6178768,
-    "seen": 1796300440.3464563,
-    "ast_hash": "8315102fc3ffa96501a4d0a3f45da188",
+    "mtime": 1796322352.654228,
+    "seen": 1796322583.0783315,
+    "ast_hash": "aaa5c3aedd4c92972fc4992b883a1ba7",
     "semantic_hash": ""
   },
   "DESIGN_SYSTEM.md": {
@@ -7956,9 +7956,9 @@
     "semantic_hash": ""
   },
   "PLAN.md": {
-    "mtime": 1796300329.649577,
-    "seen": 1796300440.3464599,
-    "ast_hash": "b100451b1c8b81d237b16ef027a82f09",
+    "mtime": 1796322352.669021,
+    "seen": 1796322583.0783398,
+    "ast_hash": "4f8b25ba311799970a745ca009982390",
     "semantic_hash": ""
   },
   "README.md": {
@@ -8346,9 +8346,9 @@
     "semantic_hash": ""
   },
   "docs/tasarim/ENVANTER.md": {
-    "mtime": 1796300329.5791345,
-    "seen": 1796300440.346494,
-    "ast_hash": "2234c9534071e61c0a596f2bd0ae9ca5",
+    "mtime": 1796322352.6325204,
+    "seen": 1796322583.0784578,
+    "ast_hash": "9db5766b9a841b8c8030a02801ac8fa1",
     "semantic_hash": ""
   },
   "apps/mobile/lib/theme/components/ekran.dart": {
@@ -8574,14 +8574,14 @@
     "semantic_hash": ""
   },
   "apps/mobile/test_golden/siparisler_golden_test.dart": {
-    "mtime": 1796300275.2694705,
-    "seen": 1796300440.345951,
-    "ast_hash": "4397e4bd3592e683c591b4248b6eab09",
+    "mtime": 1796322242.032215,
+    "seen": 1796322583.0773988,
+    "ast_hash": "6014692e7ab5bab80493400b56cd2d63",
     "semantic_hash": ""
   },
   "apps/mobile/test_golden/goldens/d3_siparisler.png": {
-    "mtime": 1796300285.8777585,
-    "seen": 1796300440.3465834,
+    "mtime": 1796322254.6911302,
+    "seen": 1796322583.0787745,
     "ast_hash": "92f24b85471f5603d9d82fe349c36a09",
     "semantic_hash": ""
   },
@@ -8604,9 +8604,57 @@
     "semantic_hash": ""
   },
   "apps/mobile/test_golden/goldens/d3_siparis_detay.png": {
-    "mtime": 1796300288.2669382,
-    "seen": 1796300440.346581,
-    "ast_hash": "74a38479162127a2340e63166c76d57b",
+    "mtime": 1796322256.816023,
+    "seen": 1796322583.0787709,
+    "ast_hash": "4ae43570afb15cdba413bb6664549374",
+    "semantic_hash": ""
+  },
+  "apps/mobile/lib/screens/orders/kuryeye_ver_sheet.dart": {
+    "mtime": 1796323103.4736042,
+    "seen": 1796323272.9694605,
+    "ast_hash": "c80d96f83f93c427d35bbe03d2586acf",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test/kuryeye_ver_test.dart": {
+    "mtime": 1796321252.0944495,
+    "seen": 1796322583.0760784,
+    "ast_hash": "466a7cfc5470e23fbabf2d4c078c8213",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test/support/teslim_penceresi.dart": {
+    "mtime": 1796321709.2141705,
+    "seen": 1796322583.076365,
+    "ast_hash": "0d33840a72a845fa0d9203b4137b21a0",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/goldens/d3_kuryeye_ver.png": {
+    "mtime": 1796322258.6341586,
+    "seen": 1796322583.0787668,
+    "ast_hash": "536908cd575852e2801b749a7c91ad38",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/goldens/d3_teslim_et.png": {
+    "mtime": 1796322320.205358,
+    "seen": 1796322583.078778,
+    "ast_hash": "eab9dac4716c91acf5df5b0ac979d234",
+    "semantic_hash": ""
+  },
+  "apps/mobile/lib/screens/orders/kuryeye_ver_satirlari.dart": {
+    "mtime": 1796323106.7798176,
+    "seen": 1796323272.969458,
+    "ast_hash": "5da7cd4cc78d2badc49748ca494ed11d",
+    "semantic_hash": ""
+  },
+  "apps/mobile/lib/screens/orders/kuryeye_ver_verisi.dart": {
+    "mtime": 1796322692.1053371,
+    "seen": 1796323272.9694626,
+    "ast_hash": "fc8c844ef6c22a29e8d9d3cc27447403",
+    "semantic_hash": ""
+  },
+  "apps/mobile/lib/screens/orders/teslim_formu.dart": {
+    "mtime": 1796322692.1296568,
+    "seen": 1796323272.9695642,
+    "ast_hash": "7ed12fceffb2b3888e1950755e4285ef",
     "semantic_hash": ""
   },
   "apps/api/package-lock.json": {

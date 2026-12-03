@@ -12,10 +12,11 @@ import 'package:flutter/material.dart';
 import '../../data/app_database.dart';
 import '../../repo/order_repository.dart';
 import '../../theme/components/overlays.dart';
-import '../team.dart';
 import 'order_list_parts.dart';
 import 'order_queries.dart';
+import 'kuryeye_ver_sheet.dart';
 import 'order_sheets.dart';
+import 'siparis_detay_kartlari.dart' show yonelme;
 import 'siparis_harita.dart';
 
 /// Kurye süzgecinin seçimi: [id] null = "tümü" (süzme yok). [ad] üst başlıkta yazılır ve
@@ -39,13 +40,11 @@ Future<bool> siparisHaritasiAc(
   required bool writable,
   required bool canAssign,
 }) async {
-  final otoYapildi = await Navigator.of(context).push<bool>(MaterialPageRoute<bool>(
-    builder: (_) => SiparisHaritaEkrani(
-      db: db,
-      writable: writable,
-      canAssign: canAssign,
+  final otoYapildi = await Navigator.of(context).push<bool>(
+    MaterialPageRoute<bool>(
+      builder: (_) => SiparisHaritaEkrani(db: db, writable: writable, canAssign: canAssign),
     ),
-  ));
+  );
   return otoYapildi == true;
 }
 
@@ -83,6 +82,9 @@ Future<void> siparisKuryesiniDegistir(
   required AppDatabase db,
   required OrderListItem item,
   required bool writable,
+
+  /// "Hepsini ver": pencerede önceden işaretli gelen diğer kuryesiz siparişler.
+  Set<String> onceden = const {},
 }) async {
   if (item.order.status != 'open') {
     SipToast.goster(context, 'Kapalı siparişte kurye değiştirilemez');
@@ -93,24 +95,25 @@ Future<void> siparisKuryesiniDegistir(
     return;
   }
   // ATAMA HEDEFLERİ: kuryeler değil TÜM aktif personel (2026-08-20; gerekçe `team.dart`).
-  final hedefler = await watchAtamaHedefleri(db).first;
-  final benimId = (await db.syncState()).userId;
+  // Pencere prototip `AssignSheet` (2026-12-03): semt önerisi, toplu seçim, geri alma.
+  final veri = await AtamaVerisi.oku(db, item);
   if (!context.mounted) return;
-  if (hedefler.isEmpty) {
+  if (veri.kisiler.isEmpty) {
     SipToast.goster(context, 'Atanacak aktif personel yok');
     return;
   }
-  final secili = await kuryeSecSheet(
+  final sonuc = await kuryeyeVerSheetAc(context, db: db, veri: veri, onceden: onceden);
+  if (sonuc == null || !context.mounted) return;
+  final ad = sonuc.ad;
+  final adet = sonuc.adet > 1 ? '${sonuc.adet} sipariş ' : '';
+  SipToast.goster(
     context,
-    kuryeler: hedefler,
-    seciliId: item.order.assignedUserId,
-    baslik: '${item.customerName ?? 'Tezgâh satışı'} için görevli seç',
-    benimId: benimId,
+    ad == null
+        ? 'Sipariş geri alındı'
+        : ad == 'Siz'
+        ? '${adet.isEmpty ? 'Sipariş ' : adet}sizde'
+        : '$adet${yonelme(ad.trim().split(RegExp(r'\s+')).first)} verildi',
   );
-  if (secili == null || secili == item.order.assignedUserId || !context.mounted) return;
-  await OrderRepository(db).assign(item.order.id, secili);
-  if (!context.mounted) return;
-  SipToast.goster(context, 'Görevli değiştirildi: ${kullaniciAdi(hedefler, secili) ?? ''}');
 }
 
 /// Sıralama sheet'i. Elle sıralama `sort_set` OLAYI yazar → salt-okunur kipte sunulmaz (yeni
@@ -120,15 +123,14 @@ Future<OrderSort?> siralamaSec(
   BuildContext context, {
   required OrderSort secili,
   required bool writable,
-}) =>
-    siralamaSecSheet(
-      context,
-      secili: secili,
-      secenekler: [
-        for (final s in OrderSort.values)
-          if (writable || s != OrderSort.elle) s,
-      ],
-    );
+}) => siralamaSecSheet(
+  context,
+  secili: secili,
+  secenekler: [
+    for (final s in OrderSort.values)
+      if (writable || s != OrderSort.elle) s,
+  ],
+);
 
 /// Elle sıranın KALICI yazımı. Yazma yolu repo → olay → outbox; `sort_index` yalnız türetilmiş
 /// önbellektir. Yalnız DEĞİŞEN satırlar yazılır ([elleSiraYazimi]).

@@ -14,6 +14,7 @@
 // (`teslimBorcFarki`, `teslimOdemeTipi`), yazma `OrderRepository.deliver`da. Burası yalnız
 // SIRAYI tutar: bakiyeyi oku → yetkiyi oku → sheet'i aç → yaz → sonucu duyur.
 
+import 'package:drift/drift.dart' show Variable;
 import 'package:flutter/material.dart';
 
 import '../../data/app_database.dart';
@@ -70,6 +71,8 @@ class TeslimAkisi {
     // İskonto yetkisi EYLEM ANINDA okunur (2026-08-04): sheet kabuktan bağımsız açılıyor ve
     // yetkileri taşımıyor; patron ayarı az önce kapatmış olabilir.
     final yetki = await oturumYetkileri(db);
+    final baslik = await _altBaslik();
+    final genelde = id == null ? null : await _sikOdeme(id);
     if (!context.mounted) return false;
 
     final sonuc = await teslimSheetAc(
@@ -78,6 +81,8 @@ class TeslimAkisi {
       musteriVar: id != null,
       oncekiBakiyeKurus: oncekiBakiye,
       iskontoYetkisi: yetki.iskonto,
+      altBaslik: baslik,
+      genelde: genelde,
     );
     if (sonuc == null || !context.mounted) return false;
 
@@ -96,6 +101,31 @@ class TeslimAkisi {
       SipToast.goster(context, mesaj);
     }
     return true;
+  }
+
+  /// "Kuzey Kafe, 6 × Damacana" — pencere başlığının altı (prototip `DeliverSheet`).
+  Future<String?> _altBaslik() async {
+    final id = musteriId;
+    if (id == null) return null;
+    final ad = (await musteriOku(db, id))?.name;
+    final satirlar = await watchOrderLines(db, siparisId).first;
+    final kalemler = satirlar
+        .map((l) => serbestMi(l) ? l.productName : '${l.qty} × ${l.productName}')
+        .join(', ');
+    return [?ad, if (kalemler.isNotEmpty) kalemler].join(', ');
+  }
+
+  /// Müşterinin teslim edilmiş siparişlerinde en sık ödeme tipi — "genelde" etiketi.
+  Future<String?> _sikOdeme(String musteriId) async {
+    final r = await db.customSelect(
+      '''SELECT payment_type AS tip, COUNT(*) AS n FROM orders
+         WHERE customer_id = ? AND status = 'delivered' AND deleted_at IS NULL
+           AND payment_type IS NOT NULL
+         GROUP BY payment_type ORDER BY n DESC LIMIT 1''',
+      variables: [Variable<String>(musteriId)],
+      readsFrom: {db.orders},
+    ).getSingleOrNull();
+    return r?.read<String>('tip');
   }
 
   /// Bayi teslim anında en çok "borç kaldı mı" diye merak eder — kısmi teslimde özet onu söyler.

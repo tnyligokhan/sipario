@@ -322,12 +322,18 @@ void main() {
       // kalır ve dokunuş sessizce ıskalar (ölçüldü: hedef y=2490 > 2400).
       await sheetAnimasyonu(tester);
       await tester.pump(const Duration(milliseconds: 600));
-      // SATIRDA ROL DE YAZAR (2026-08-20): liste artık kuryelerle sınırlı değil, tüm aktif
-      // personeli içeriyor — "Emre" ile "Mehmet"i ayıran şey ad değil görevdir.
-      expect(find.text('Emre (Kurye)'), findsOneWidget,
-          reason: 'seçim sheet\'i aktif personeli rolüyle listeler');
+      // Yeni pencere (2026-12-03, prototip `AssignSheet`): "Kim götürecek" altında aktif
+      // personel, elindeki açık sipariş sayısıyla; alt düğme "Emre'ye ver".
+      // Pencere açılmadan önce beş yerel okuma yapar (kişiler, açık siparişler, adresler,
+      // kalemler, oturum): her biri gerçek zamanda bir tur ister.
+      await sheetAnimasyonu(tester);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('Emre'), findsOneWidget, reason: 'aktif personel listelenir');
+      expect(find.text('Elinde sipariş yok'), findsOneWidget);
 
-      await tester.tap(find.text('Emre (Kurye)'));
+      await tester.tap(find.text('Emre'));
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel("Emre'ye ver"));
       await sheetAnimasyonu(tester);
 
       final atanmis = await tester.runAsync(

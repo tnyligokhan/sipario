@@ -1,41 +1,21 @@
-// Teslim & Ödeme sheet'i — CSS `.teslim`, `.teslim-tut`, `.odeme-grid`, `.odeme-b`,
-// `.teslim-uyari`. Kaynak: s-siparisler.jsx `SiparisDetay` içindeki "Teslim & Ödeme" sheet'i.
+// TESLİM ET — prototip `DeliverSheet` (docs/tasarim/sipario-v2.html, dilim 3c).
 //
-// ÖDEME TİPİ 'nakit' ÖN-SEÇİLİ başlar (tasarım s-siparisler.jsx:443). Bir süre "hiçbiri seçili
-// değil + düğme pasif" denendi; 2026-07-26'da tasarıma dönüldü: nakit teslimlerin ezici
-// çoğunluğudur, her teslimde fazladan bir dokunuş istemek işi yavaşlatıyordu. Yanlış tipe karşı
-// koruma kaydın kendisinde: tutar ekranda yazılı, defter append-only ve düzeltme yolu var.
+// Başlık "Teslim et", altında "Kuzey Kafe, 6 × Damacana". Sipariş tutarı büyük, yanında müşterinin
+// önceki borcu. "Nasıl ödedi": Nakit · Kart · Havale · Veresiye; müşterinin en sık kullandığı
+// tipte "genelde" etiketi. Alınan tutar varsayılan tamamıdır, "Farklı tutar" ile değişir (Tam
+// tutar · Borcu da kapat · Yuvarla çipleri). Eksik alınırsa "Kalanı iskonto yap" anahtarı çıkar
+// (yetkiye bağlı). "Sonuç" kutusu müşterinin borcunun nasıl değişeceğini yazar. Onay kaydırarak.
 //
-// Veresiye karosu müşterisiz siparişte GİZLENMEZ, PASİF çizilir (tasarım `disabled` + `opacity
-// .45`) — altındaki açıklama neden kapalı olduğunu söyler.
+// ÖDEME TİPİ SEÇİMSİZ BAŞLAR (ENVANTER D.16, prototip): kaydırma "Önce ödeme tipini seçin" der.
+// 2026-07-26'daki "nakit ön seçili" kararı prototip lehine değişti; "genelde" etiketi sık tipi
+// tek bakışta gösterir.
 //
-// TAHSİL EDİLEN TUTAR DÜZENLENEBİLİR (2026-07-27, saha eksiği 7): tasarım tutarı salt-okunur
-// gösteriyordu ve teslim "ya tamamı peşin ya tamamı veresiye" ikilisine sıkışmıştı. Sahada
-// müşteri 200 ₺'lik teslimatın 120 ₺'sini verip gerisini borca yazdırıyor; bayi bunu ancak
-// "peşin" deyip sonra elle bakiye düzeltmesiyle telafi edebiliyordu — ki `correction` KASAYA
-// girmez, kasa özeti yanlış çıkardı. Artık tek gerçek yazılır: ne alındıysa o.
+// DEFTER KURALLARI DEĞİŞMEDİ (ENVANTER D.17): debit(+tutar), payment(−alınan, ödeme tipiyle),
+// discount(−kırılan, ödeme tipsiz, kasaya dokunmaz). Saf kurallar `delivery_rules.dart`ta;
+// bu dosya hiçbir şey yazmaz, [TeslimSonucu] döner, yazmayı çağıran yapar.
 //
-// KAPIDA İSKONTO (kullanıcı isteği 2026-07-30: *"420 liralık siparişte 400 lira ödeme alınabilir;
-// 'borçlu gösterme' kutusu olması gerekiyor"*). Kısmi tahsilat zaten yazılabiliyordu ama TEK bir
-// anlamı vardı: kalan BORÇTUR. Sahada ikinci bir anlam var — bayi kapıda 20 ₺ kırıyor ve o 20 ₺
-// tahsil edilmeyecek, İSKONTODUR. İkisi aynı ekrandan doğduğu için ayrımı kullanıcı yapar:
-// tutar sipariş tutarının altına düşünce "Kalanı borç yazma (iskonto)" anahtarı belirir.
-//
-// İSKONTO NEDEN "TAHSİLAT" DEĞİL: kasa sayımı 400 ₺ görmeli, 420 değil. Kırılan 20 ₺ kasaya hiç
-// girmedi; onu `payment` yazmak gün sonunda sayılan nakitle defteri çeliştirirdi (bayi 20 ₺ eksik
-// sayar ve fark KANIT olarak kapanışa geçerdi — hem de her iskontoda). Bu yüzden iskonto AYRI bir
-// defter tipidir ve `payment_type` TAŞIMAZ: kasanın değişmezi zaten "payment_type taşıyan kayıt
-// kasaya dokundu"dur (DECISIONS Faz 3), yani kasa kodu TEK SATIR değişmeden doğru kalır.
-//
-// DEFTERE NE DÜŞER (mevcut çift-satır modelinin GENELLEMESİ):
-//   debit(+sipariş tutarı)   — satış her hâlükârda borç doğurur,
-//   payment(−tahsil edilen)  — yalnız para alındıysa (tahsil > 0), ödeme tipiyle,
-//   discount(−iskonto)       — yalnız kutu işaretliyse; ödeme tipi YOK, kasaya dokunmaz.
-// Kalan fark AYRI BİR KAYIT DEĞİLDİR: ödenmemiş `debit`in kendisi borçtur, bakiye zaten
-// `SUM(amount_kurus)`. Veresiye = tahsil 0 (yalnız debit), peşin = tahsil tutarın tamamı — ikisi
-// de bu kuralın uç noktası. İskonto da bakiyeyi kendi satırıyla kapatır, `debit`i DÜZELTMEZ:
-// append-only (kırmızı çizgi #2) hiçbir noktada esnetilmiyor — sipariş 420 ₺ satıldı, 400 ₺
-// tahsil edildi, 20 ₺ kırıldı; üçü de defterde ayrı ayrı okunur.
+// Prototipteki "Konum teslimle kaydedilir" satırı taşınmadı: teslim konumu henüz kaydedilmiyor
+// (ENVANTER A.3 açıkları); yapılmayan bir şeyi söylemek yanlış olur.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -45,413 +25,448 @@ import '../../theme/components/overlays.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
-import '../money.dart';
-import 'delivery_rules.dart';
 import 'order_queries.dart';
+import 'teslim_formu.dart';
 
-// Saf kurallar (teslimOdemeTipi · teslimBorcFarki · teslimTahsilatHatasi · teslimIskonto*) ayrı
-// dosyada yaşar ama BURADAN da görünür: mevcut testler ve çağıranlar tek import'la çalışıyordu,
-// dosya 500 satır sınırı için bölünürken o sözleşme kırılmasın.
 export 'delivery_rules.dart';
+export 'teslim_formu.dart';
 
-/// Teslim sheet'inin sonucu: hangi ödeme tipiyle, NE KADAR tahsil edildi.
-///
-/// İkisi ayrı bilgidir — "nakit" tipi tutarın tamamının alındığı anlamına GELMEZ (kısmi ödeme).
+/// Teslim penceresinin sonucu: hangi ödeme tipiyle, NE KADAR tahsil edildi, ne kadar kırıldı.
 class TeslimSonucu {
-  const TeslimSonucu({
-    required this.odemeTipi,
-    required this.tahsilKurus,
-    this.iskontoKurus = 0,
-  });
+  const TeslimSonucu({required this.odemeTipi, required this.tahsilKurus, this.iskontoKurus = 0});
 
-  /// 'nakit' | 'kart' | 'havale' | 'veresiye'. Hiç para alınmadıysa DAİMA 'veresiye'
-  /// (bkz. [teslimOdemeTipi]) — sipariş kaydı "nakit" deyip kasaya sıfır girmesin.
+  /// 'nakit' | 'kart' | 'havale' | 'veresiye'. Hiç para alınmadıysa DAİMA 'veresiye'.
   final String odemeTipi;
 
-  /// Tahsil edilen tutar (int kuruş, ≥ 0). 0 = tamamı veresiye.
+  /// Tahsil edilen tutar (kuruş, ≥ 0). 0 = tamamı veresiye.
   final int tahsilKurus;
 
-  /// Kırılan (borç YAZILMAYAN) tutar — pozitif kuruş, 0 = iskonto yok. [tahsilKurus] ile
-  /// KARIŞTIRILMAZ: biri kasaya giren para, diğeri hiç girmeyen ve borç da doğurmayan tutardır.
+  /// Kırılan (borç YAZILMAYAN) tutar — pozitif kuruş, 0 = iskonto yok.
   final int iskontoKurus;
 }
 
-/// Teslim sheet'ini açar; kullanıcı onaylarsa [TeslimSonucu] döner, `null` = vazgeçildi.
-/// ÇAĞIRAN TARAF teslim işini `OrderRepository.deliver` ile yapar — bu dosya hiçbir yazma yapmaz
-/// (defter/olay yazımı tek yerden geçsin).
+/// Teslim penceresini açar; onaylanırsa [TeslimSonucu], vazgeçilirse `null`.
 ///
-/// [oncekiBakiyeKurus] müşterinin teslimden ÖNCEKİ defter bakiyesidir (imzalı: + borç). Yalnız
-/// uyarı metnini zenginleştirir; verilmezse akış aynen çalışır.
-/// [iskontoYetkisi] false ise "Kalanı borç yazma (iskonto)" anahtarı HİÇ çizilmez ve deftere
-/// iskonto düşemez (kullanıcı isteği 2026-08-04 — bayi kuryenin para kırmasını kapatabilmeli).
-/// Kısmi tahsilat yine yapılabilir: eksik kalan tutar BORÇ olur, kırılmaz. İkisi ayrı kararlardır
-/// ve kuryenin para tahsil etme yeteneğini kısmak bu anahtarın işi değildir.
+/// [altBaslik] "Kuzey Kafe, 6 × Damacana". [genelde] müşterinin en sık ödeme tipi (etiket).
+/// [iskontoYetkisi] false ise "Kalanı iskonto yap" hiç çıkmaz (2026-08-04 kullanıcı isteği).
 Future<TeslimSonucu?> teslimSheetAc(
   BuildContext context, {
   required int toplamKurus,
   required bool musteriVar,
   int oncekiBakiyeKurus = 0,
   bool iskontoYetkisi = true,
-}) =>
-    sipSheet<TeslimSonucu>(
-      context,
-      baslik: 'Teslim ve Ödeme',
-      govde: (ctx) => _TeslimGovde(
-        toplamKurus: toplamKurus,
-        musteriVar: musteriVar,
-        oncekiBakiyeKurus: oncekiBakiyeKurus,
-        iskontoYetkisi: iskontoYetkisi,
+  String? altBaslik,
+  String? genelde,
+}) async {
+  final form = TeslimFormu(
+    toplamKurus: toplamKurus,
+    musteriVar: musteriVar,
+    oncekiBakiyeKurus: oncekiBakiyeKurus,
+    iskontoYetkisi: iskontoYetkisi,
+  );
+  final sonuc = await sipSheet<TeslimSonucu>(
+    context,
+    baslik: 'Teslim et',
+    alt: altBaslik ?? (musteriVar ? null : 'Tezgâh satışı'),
+    govde: (ctx) => ListenableBuilder(
+      listenable: form,
+      builder: (ctx, _) => _Govde(form: form, genelde: genelde),
+    ),
+    altBolum: (ctx) => ListenableBuilder(
+      listenable: form,
+      builder: (ctx, _) => SipKaydirOnay(
+        etiket: form.onayEtiketi,
+        ipucu: 'Önce ödeme tipini seçin',
+        pasif: form.sonuc == null,
+        onOnay: () {
+          final s = form.sonuc;
+          if (s != null) Navigator.of(ctx).pop(s);
+        },
       ),
-    );
-
-// ═══════════════════════════════════════════════════════════════════════════════════════════
-// Sheet gövdesi
-// ═══════════════════════════════════════════════════════════════════════════════════════════
-
-class _TeslimGovde extends StatefulWidget {
-  const _TeslimGovde({
-    required this.toplamKurus,
-    required this.musteriVar,
-    required this.oncekiBakiyeKurus,
-    required this.iskontoYetkisi,
-  });
-
-  final int toplamKurus;
-  final bool musteriVar;
-  final int oncekiBakiyeKurus;
-  final bool iskontoYetkisi;
-
-  @override
-  State<_TeslimGovde> createState() => _TeslimGovdeState();
+    ),
+  );
+  // Form BURADA ATILMAZ: pencere kapanma animasyonu sürerken gövde hâlâ çizilir ve formu dinler;
+  // erken dispose "used after being disposed" hatası verir (testte yakalandı). Nesne pencereyle
+  // birlikte erişilmez olur ve çöpe gider.
+  return sonuc;
 }
 
-class _TeslimGovdeState extends State<_TeslimGovde> {
-  /// Tasarım `React.useState('nakit')` — ön-seçili gelir.
-  String _odeme = 'nakit';
+const Map<String, String> _odemeIkonu = {
+  'nakit': 'Banknote',
+  'kart': 'CreditCard',
+  'havale': 'Landmark',
+  'veresiye': 'NotebookPen',
+};
 
-  /// Ön dolgu sipariş tutarının TAMAMI: teslimlerin çoğu tam tahsilattır, kısmi olan istisnadır.
-  /// İstisnayı yazmak bir alan düzenlemesi, kuralı yazmak sıfır dokunuş.
-  late final TextEditingController _tutar =
-      TextEditingController(text: teslimTutarGirdisi(widget.toplamKurus));
+class _Govde extends StatelessWidget {
+  const _Govde({required this.form, this.genelde});
 
-  String? _hata;
-
-  /// "Kalanı borç yazma (iskonto)" — KAPALI başlar. Varsayılanın kapalı olması pazarlıksızdır:
-  /// açık gelseydi, kısmi ödemeyi bugünkü anlamıyla (kalan borç) yazan bayi tek dokunuşla
-  /// müşterisinin borcunu SİLMİŞ olurdu ve bunu ancak ay sonu hesabında fark ederdi.
-  bool _borcYazma = false;
-
-  @override
-  void dispose() {
-    _tutar.dispose();
-    super.dispose();
-  }
-
-  /// Veresiye seçiliyken tahsilat alanı kilitlidir (veresiye = hiç para alınmadı) ve müşterisiz
-  /// siparişte de kilitlidir (tek geçerli değer sipariş tutarıdır — [teslimTahsilatHatasi]).
-  bool get _tutarDuzenlenebilir => _odeme != 'veresiye' && widget.musteriVar;
-
-  void _odemeSec(String tip) {
-    setState(() {
-      final oncekiVeresiye = _odeme == 'veresiye';
-      _odeme = tip;
-      _hata = null;
-      // Ödeme tipi değişince iskonto niyeti SIFIRLANIR: karo değiştirmek tutarı da değiştiriyor
-      // (veresiyeye geçişte 0, dönüşte tam tutar) ve önceki tutara verilmiş "kırdım" kararının
-      // yeni tutara sessizce taşınması, kullanıcının görmediği bir iskonto yazardı.
-      _borcYazma = false;
-      if (tip == 'veresiye') {
-        _tutar.text = teslimTutarGirdisi(0);
-      } else if (oncekiVeresiye) {
-        // Veresiyeden dönüşte alan tam tutara sıfırlanır: 0 kalsaydı "nakit" karosu seçili
-        // görünürken kayıt yine veresiye düşerdi (teslimOdemeTipi), kullanıcı bunu görmezdi.
-        _tutar.text = teslimTutarGirdisi(widget.toplamKurus);
-      }
-    });
-  }
-
-  void _kaydet() {
-    final tahsil = parseKurus(_tutar.text);
-    final hata = teslimTahsilatHatasi(
-      tahsilKurus: tahsil,
-      toplamKurus: widget.toplamKurus,
-      musteriVar: widget.musteriVar,
-    );
-    if (hata != null) {
-      setState(() => _hata = hata);
-      return;
-    }
-    Navigator.of(context).pop(TeslimSonucu(
-      odemeTipi: teslimOdemeTipi(_odeme, tahsil!),
-      tahsilKurus: tahsil,
-      iskontoKurus: _iskonto(tahsil),
-    ));
-  }
-
-  /// Anahtar GÖRÜNMÜYORSA iskonto da yoktur — görünürlük koşulu ile yazma koşulu TEK yerden
-  /// çıkar ki ekranda olmayan bir işaret deftere kayıt düşüremesin.
-  int _iskonto(int tahsil) => _iskontoSorulur(tahsil)
-      ? teslimIskontoKurus(
-          toplamKurus: widget.toplamKurus, tahsilKurus: tahsil, borcYazma: _borcYazma)
-      : 0;
-
-  /// Veresiye karosunda anahtar HİÇ çıkmaz: "tamamı borç" ile "kalanı borç yazma" birbirinin
-  /// zıddıdır ve orada tutar alanı 0'a kilitli olduğu için anahtar, tek dokunuşla siparişin
-  /// TAMAMINI kıran bir yol açardı.
-  /// Yetki kapalıysa anahtar hiç sorulmaz — ve yukarıdaki `_iskonto` "görünmüyorsa yazılmaz"
-  /// kuralı sayesinde deftere de düşemez. Tek kapı, iki sonuç.
-  bool _iskontoSorulur(int? tahsil) =>
-      widget.iskontoYetkisi &&
-      _odeme != 'veresiye' &&
-      teslimIskontoSorulur(tahsilKurus: tahsil, toplamKurus: widget.toplamKurus);
+  final TeslimFormu form;
+  final String? genelde;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    final tahsil = parseKurus(_tutar.text);
-    final fark = tahsil == null
-        ? 0
-        : teslimBorcFarki(toplamKurus: widget.toplamKurus, tahsilKurus: tahsil);
-    final iskontoSorulur = _iskontoSorulur(tahsil);
-    final iskonto = tahsil == null ? 0 : _iskonto(tahsil);
-
+    final f = form;
+    final bakiye = f.oncekiBakiyeKurus;
+    final sonucGoster =
+        f.odeme != null && f.musteriVar && (f.odeme == 'veresiye' || f.fark != 0 || bakiye > 0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // .teslim-tut — siparişin tutarı: tahsilatın karşılaştırıldığı SABİT büyüklük.
         Padding(
-          padding: const EdgeInsets.fromLTRB(2, SipSpace.xs, 2, SipSpace.md),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
-                child: Text('Sipariş tutarı',
-                    style: SipText.gsSatirEtiket.copyWith(color: t.ink2)),
-              ),
-              Text(sipTutar(widget.toplamKurus),
-                  style: SipText.tutar22.copyWith(color: t.ink)),
-            ],
-          ),
-        ),
-        const SipFormEtiket('Ödeme tipi'),
-        // .odeme-grid — 3 sütun; karo yüksekliği CSS'te SABİT 44 px (_sayfa.html:645).
-        // `childAspectRatio` kullanılırsa yükseklik cihaz genişliğine göre kayar (dar telefonda
-        // 44, geniş ekranda 55) — `mainAxisExtent` ölçüyü sabitler.
-        GridView(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            mainAxisSpacing: 7,
-            crossAxisSpacing: 7,
-            mainAxisExtent: 44,
-          ),
-          children: [
-            for (final tip in odemeTipleri)
-              _OdemeKarosu(
-                etiket: odemeTipiEtiketi(tip),
-                secili: _odeme == tip,
-                // Pasif karo DOKUNMAYI YUTAR (tasarım `disabled`): veresiye müşterisiz
-                // siparişte seçilemez — borç yazılacak müşteri yoktur.
-                onTap: odemeTipiSecilebilir(tip, musteriVar: widget.musteriVar)
-                    ? () => _odemeSec(tip)
-                    : null,
-              ),
-          ],
-        ),
-        if (!widget.musteriVar) ...[
-          const SizedBox(height: SipSpace.md),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 1),
-                child: SipIcon(SipIcons.info, boyut: 13, kalinlik: 2.2, renk: t.muted),
-              ),
-              const SizedBox(width: 5),
-              Expanded(
-                // METİN SÖZLEŞMEDİR (ui_siparis_test.dart): kısmi ödeme geldiğinde bu cümleye
-                // "ve eksik tahsilat" eklemiştim — mevcut testi kırdı ve gereksizdi. Alanın
-                // müşterisizken kilitli olması zaten hemen altında görünüyor.
-                child: Text(
-                  'Tezgâh satışında veresiye yazılamaz, kayıtlı müşteri gerekir',
-                  style: SipText.metin(12, w: 600).copyWith(color: t.muted),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Sipariş tutarı',
+                      style: SipText.metin(12.5, w: 600).copyWith(color: t.muted),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      sipPara(f.toplamKurus),
+                      style: SipText.tutar(34, w: 800).copyWith(color: t.ink, height: 1),
+                    ),
+                  ],
                 ),
               ),
+              if (bakiye > 0)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      'Önceki borç',
+                      style: SipText.metin(11.5, w: 600).copyWith(color: t.muted),
+                    ),
+                    Text(
+                      sipPara(bakiye),
+                      style: SipText.tutar(15, w: 800).copyWith(color: t.danger),
+                    ),
+                  ],
+                ),
             ],
           ),
-        ],
-        const SipFormEtiket('Tahsil edilen tutar (₺)'),
-        SipInput(
-          controller: _tutar,
-          aktif: _tutarDuzenlenebilir,
-          // Rakam + ayraç: sipariş tutarı kuruşlu olabilir (120,50) ve tam tahsilat da kısmi
-          // tahsilat da kuruşu yazılabilmeden doğru girilemez. TR yazımını `parseKurus` çözer;
-          // çözemezse SESSİZ YUVARLAMA yapmadan null döner ve kullanıcı hatayı görür.
-          klavye: const TextInputType.numberWithOptions(decimal: true),
-          girdiFiltreleri: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]'))],
-          ipucu: '0',
-          stil: SipText.tutar(22),
-          yukseklik: 56,
-          hata: _hata != null,
-          onChanged: (_) => setState(() => _hata = null),
         ),
-        // Hata da `_Uyari` şeridiyle çizilir: `SipHataSatiri` müşteri ekranlarının dosyasında
-        // yaşıyor ve sipariş ekranları oradan sembol almıyor (order_queries.dart sözleşmesi).
-        if (_hata != null) ...[
-          const SizedBox(height: SipSpace.sm),
-          _Uyari(metin: _hata!, renk: t.danger, zemin: t.dangerSoft, ikon: SipIcons.alert),
+        const SizedBox(height: 20),
+        _baslik(context, 'Nasıl ödedi'),
+        const SizedBox(height: 8),
+        Semantics(
+          container: true,
+          label: 'Ödeme tipi',
+          child: Row(
+            children: [
+              for (final (i, tip) in odemeTipleri.indexed) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: _OdemeKarosu(
+                    tip: tip,
+                    secili: f.odeme == tip,
+                    genelde: genelde == tip && f.odeme != tip,
+                    kapali: !odemeTipiSecilebilir(tip, musteriVar: f.musteriVar),
+                    onTap: () => f.odemeSec(tip),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (!f.musteriVar)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+            child: Text(
+              'Tezgâh satışında veresiye yazılamaz',
+              style: SipText.metin(12, w: 500).copyWith(color: t.muted),
+            ),
+          ),
+        if (f.odeme != null && f.odeme != 'veresiye' && f.musteriVar) ...[
+          const SizedBox(height: 20),
+          if (f.farkliTutar) _FarkliTutar(form: f) else _TamTutar(form: f),
         ],
-        if (iskontoSorulur) ...[
-          const SizedBox(height: SipSpace.md),
-          // METİN SÖZLEŞMEDİR (ui_iskonto_test.dart): kullanıcının istediği kutu budur ve
-          // "iskonto" kelimesi parantez içinde DURUR — bayi kırma işlemini o adla biliyor,
-          // "borç yazma" ise ne olacağını anlatır. İkisi birden yazılmazsa kutu ya muhasebe
-          // terimi ya da belirsiz bir emir olurdu.
-          SipToggle(
-            etiket: 'Kalanı borç yazma (iskonto)',
-            altEtiket: 'İşaretlenirse ${sipTutar(fark)} kırılır; müşteri borçlu görünmez',
-            acik: _borcYazma,
-            onDegis: (v) => setState(() => _borcYazma = v),
+        if (f.iskontoSorulur && f.fark < 0) ...[
+          const SizedBox(height: 12),
+          Container(
+            decoration: BoxDecoration(
+              color: t.bg,
+              borderRadius: const BorderRadius.all(Radius.circular(22)),
+              border: Border.all(color: t.line),
+            ),
+            child: SipToggle(
+              ikon: 'Percent',
+              etiket: 'Kalanı iskonto yap',
+              altEtiket: '${sipPara(-f.fark)} borç yazılmaz, sipariş kapanır',
+              acik: f.iskonto,
+              onDegis: f.iskontoDegistir,
+            ),
           ),
         ],
-        ..._uyarilar(t, tahsil: tahsil, fark: fark, iskonto: iskonto),
-        const SizedBox(height: 18),
-        SipButon(
-          etiket: 'Teslim Et ve Kaydet',
-          ikon: SipIcons.check,
-          onTap: _kaydet,
-        ),
+        if (f.hata != null) ...[
+          const SizedBox(height: 8),
+          Text(f.hata!, style: SipText.metin(12.5, w: 600).copyWith(color: t.danger)),
+        ],
+        if (sonucGoster) ...[
+          const SizedBox(height: 20),
+          _baslik(context, 'Sonuç'),
+          const SizedBox(height: 8),
+          _SonucKutusu(form: f),
+        ],
       ],
     );
   }
 
-  /// Tutarın sonucunu SÖZLE anlatan şerit. Kısmi/fazla/veresiye üç ayrı gerçektir; hepsi aynı
-  /// alandan doğduğu için kullanıcı ne kaydedeceğini alanın altında okur.
-  List<Widget> _uyarilar(
-    SipTokens t, {
-    required int? tahsil,
-    required int fark,
-    required int iskonto,
-  }) {
-    if (tahsil == null) return const [];
-    // İskonto varken kalan borç YOKTUR: şerit borcu değil KIRILAN tutarı anlatır, yoksa aynı
-    // ekranda "kalan borca yazılacak" ile "borç yazılmayacak" yan yana durur ve bayi hangisinin
-    // kaydedileceğini ekrandan okuyamaz.
-    if (iskonto > 0) {
-      return [
-        const SizedBox(height: SipSpace.xl),
-        _Uyari(
-          metin: 'Kalan ${sipTutar(iskonto)} borç yazılmayacak, sipariş kapanacak',
-          renk: t.accent,
-          zemin: t.accentSoft,
-          ikon: SipIcons.check,
-        ),
-      ];
-    }
-    final sonrakiBakiye = widget.oncekiBakiyeKurus + fark;
-
-    if (tahsil == 0) {
-      // METİN SÖZLEŞMEDİR (ui_siparis_test.dart `.teslim-uyari`): tutarı cümleye gömmüştüm,
-      // mevcut testi kırdı. Tutar zaten hemen üstteki "Sipariş tutarı" satırında yazılı.
-      return [
-        const SizedBox(height: SipSpace.xl),
-        _Uyari(
-          metin: 'Tutar müşterinin borcuna eklenecek',
-          renk: t.danger,
-          zemin: t.dangerSoft,
-          ikon: SipIcons.alert,
-        ),
-      ];
-    }
-    if (fark > 0) {
-      return [
-        const SizedBox(height: SipSpace.xl),
-        _Uyari(
-          metin: 'Kalan ${sipTutar(fark)} müşterinin borcuna yazılacak',
-          renk: t.warn,
-          zemin: t.warnSoft,
-          ikon: SipIcons.alert,
-        ),
-      ];
-    }
-    if (fark < 0) {
-      // Fazla ödeme: önce varsa önceki borcu kapatır, artarsa müşteri alacaklı kalır.
-      final metin = sonrakiBakiye < 0
-          ? 'Önceki borç kapanıyor, müşteri ${sipTutar(-sonrakiBakiye)} alacaklı duruma '
-              'geçecek.'
-          : 'Aradaki ${sipTutar(-fark)} müşterinin önceki borcundan düşülecek';
-      return [
-        const SizedBox(height: SipSpace.xl),
-        _Uyari(metin: metin, renk: t.accent, zemin: t.accentSoft, ikon: SipIcons.info),
-      ];
-    }
-    return const [];
-  }
+  Widget _baslik(BuildContext context, String metin) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 4),
+    child: Text(metin, style: SipText.metin(12.5, w: 700).copyWith(color: context.sip.muted)),
+  );
 }
 
-/// CSS `.odeme-b` — seçilince accent kenarlık + accent-soft zemin. [onTap] null ise tasarımdaki
-/// `disabled` karo: `opacity: .45` ile soluk çizilir ama YERİNDE DURUR (kullanıcı seçeneğin var
-/// olduğunu ve neden kapalı olduğunu görsün).
 class _OdemeKarosu extends StatelessWidget {
-  const _OdemeKarosu({required this.etiket, required this.secili, required this.onTap});
+  const _OdemeKarosu({
+    required this.tip,
+    required this.secili,
+    required this.genelde,
+    required this.kapali,
+    required this.onTap,
+  });
 
-  final String etiket;
+  final String tip;
   final bool secili;
-  final VoidCallback? onTap;
+  final bool genelde;
+  final bool kapali;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    return Opacity(
-      opacity: onTap == null ? 0.45 : 1,
+    final karo = Semantics(
+      button: true,
+      selected: secili,
+      enabled: !kapali,
       child: SipDokun(
-        onTap: onTap,
-        zemin: secili ? t.accentSoft : t.surface2,
-        basiliZemin: secili ? t.accentSoft : t.line,
-        radius: SipRadius.br2,
-        kenarlik: Border.all(
-          color: secili ? t.accent : Colors.transparent,
-          width: 1.5,
-        ),
-        child: Center(
-          child: Text(
-            etiket,
-            style: SipText.metin(13, w: secili ? 700 : 600)
-                .copyWith(color: secili ? t.accent : t.ink2),
+        onTap: kapali ? null : onTap,
+        zemin: secili ? t.hero : t.bg,
+        radius: const BorderRadius.all(Radius.circular(22)),
+        kenarlik: secili ? null : Border.all(color: t.line),
+        olcekle: true,
+        child: SizedBox(
+          height: 80,
+          width: double.infinity,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: secili ? t.butter : t.surface,
+                  shape: BoxShape.circle,
+                ),
+                child: SipIcon(_odemeIkonu[tip]!, boyut: 17, renk: secili ? t.butterInk : t.ink),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                odemeTipiEtiketi(tip),
+                style: SipText.metin(12.5, w: 700).copyWith(color: secili ? Colors.white : t.ink),
+              ),
+            ],
           ),
         ),
+      ),
+    );
+    return Opacity(
+      opacity: kapali ? 0.35 : 1,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.topCenter,
+        children: [
+          karo,
+          if (genelde)
+            Positioned(
+              top: -7,
+              child: IgnorePointer(
+                child: SipPil(etiket: 'genelde', renk: t.butterInk, zemin: t.butter),
+              ),
+            ),
+        ],
       ),
     );
   }
 }
 
-/// CSS `.teslim-uyari` — tek satırlık renkli uyarı şeridi.
-class _Uyari extends StatelessWidget {
-  const _Uyari({
-    required this.metin,
-    required this.renk,
-    required this.zemin,
-    required this.ikon,
-  });
+class _TamTutar extends StatelessWidget {
+  const _TamTutar({required this.form});
 
-  final String metin;
-  final Color renk;
-  final Color zemin;
-  final String ikon;
+  final TeslimFormu form;
 
   @override
   Widget build(BuildContext context) {
+    final t = context.sip;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: SipSpace.xl, vertical: SipSpace.lg),
-      decoration: BoxDecoration(color: zemin, borderRadius: SipRadius.br1),
+      height: 60,
+      padding: const EdgeInsets.fromLTRB(16, 0, 6, 0),
+      decoration: BoxDecoration(
+        color: t.bg,
+        borderRadius: const BorderRadius.all(Radius.circular(22)),
+        border: Border.all(color: t.line),
+      ),
       child: Row(
         children: [
-          SipIcon(ikon, boyut: 15, kalinlik: 2.2, renk: renk),
-          const SizedBox(width: 7),
           Expanded(
-            child: Text(metin, style: SipText.metin(12, w: 700).copyWith(color: renk)),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Alınan tutar', style: SipText.metin(11.5, w: 600).copyWith(color: t.muted)),
+                Text(
+                  '${sipPara(form.toplamKurus)}, tamamı',
+                  style: SipText.tutar(16, w: 800).copyWith(color: t.ink),
+                ),
+              ],
+            ),
+          ),
+          SipButon(
+            etiket: 'Farklı tutar',
+            tur: SipButonTuru.beyaz,
+            yukseklik: SipButonBoy.kucuk,
+            genisle: false,
+            yatayPadding: 14,
+            onTap: form.farkliTutarAc,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FarkliTutar extends StatelessWidget {
+  const _FarkliTutar({required this.form});
+
+  final TeslimFormu form;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    final f = form;
+    final bakiye = f.oncekiBakiyeKurus;
+    final hizli = <(String, int)>[
+      ('Tam tutar', f.toplamKurus),
+      if (bakiye > 0) ('Borcu da kapat', f.toplamKurus + bakiye),
+      if (f.toplamKurus % 5000 != 0 && f.toplamKurus > 5000)
+        ('Yuvarla', (f.toplamKurus ~/ 5000) * 5000),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SipTutarAlani(
+          controller: f.tutar,
+          etiket: 'Alınan tutar',
+          otomatikOdak: true,
+          klavye: const TextInputType.numberWithOptions(decimal: true),
+          girdiFiltreleri: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,]'))],
+          onChanged: (_) => f.tutarDegisti(),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (etiket, kurus) in hizli)
+              SipDokun(
+                onTap: () => f.tutarYaz(kurus),
+                zemin: f.alinan == kurus ? t.hero : t.bg,
+                radius: SipRadius.brHap,
+                kenarlik: f.alinan == kurus ? null : Border.all(color: t.line),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: '$etiket '),
+                      TextSpan(
+                        text: sipPara(kurus),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                  style: SipText.tutar(
+                    12.5,
+                    w: 700,
+                  ).copyWith(color: f.alinan == kurus ? Colors.white : t.ink),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _SonucKutusu extends StatelessWidget {
+  const _SonucKutusu({required this.form});
+
+  final TeslimFormu form;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    final f = form;
+    final bakiye = f.oncekiBakiyeKurus;
+    final yeni = f.yeniBakiye;
+    final fark = f.fark;
+    final iskontoMu = f.iskonto && f.iskontoSorulur;
+    final borcMetni = yeni > 0 && yeni == bakiye
+        ? '${sipPara(bakiye)}, değişmez'
+        : yeni > 0
+        ? '${sipPara(bakiye)} → ${sipPara(yeni)}'
+        : yeni < 0
+        ? '${sipPara(-yeni)} alacaklı'
+        : (bakiye > 0 ? '${sipPara(bakiye)} → kapandı' : 'Borcu yok');
+    Widget satir(String etiket, String deger, {Color? renk}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(etiket, style: SipText.metin(13.5, w: 600).copyWith(color: t.muted)),
+          ),
+          Text(deger, style: SipText.tutar(14.5, w: 700).copyWith(color: renk ?? t.ink)),
+        ],
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        color: t.bg,
+        borderRadius: const BorderRadius.all(Radius.circular(22)),
+        border: Border.all(color: t.line),
+      ),
+      child: Column(
+        children: [
+          if (f.odeme == 'veresiye')
+            satir('Borca yazılan', sipPara(f.toplamKurus), renk: t.danger)
+          else ...[
+            satir('Alınan, ${odemeTipiEtiketi(f.odeme!).toLowerCase()}', sipPara(f.alinan ?? 0)),
+            if (fark < 0)
+              satir(
+                iskontoMu ? 'İskonto' : 'Borca yazılan',
+                sipPara(-fark),
+                renk: iskontoMu ? null : t.danger,
+              )
+            else if (fark > 0)
+              satir('Önceki borçtan düşülen', sipPara(fark), renk: t.ok),
+          ],
+          Container(
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: t.line)),
+            ),
+            child: satir(
+              'Müşterinin borcu',
+              borcMetni,
+              renk: yeni > bakiye ? t.danger : (yeni < bakiye ? t.ok : null),
+            ),
           ),
         ],
       ),

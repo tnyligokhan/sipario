@@ -22,6 +22,7 @@ import 'package:sipario/screens/orders/order_detail_screen.dart';
 
 import 'support/ekran_yardimcilari.dart';
 import 'support/siparis_yardimci.dart';
+import 'support/teslim_penceresi.dart';
 
 Future<Customer> _musteri(AppDatabase db, String id) =>
     (db.select(db.customers)..where((t) => t.id.equals(id))).getSingle();
@@ -57,16 +58,17 @@ void main() {
       await dokun(tester, find.text('teslim-ac'));
       await sheetAnimasyonu(tester);
 
-      // Ön dolgu tam tutardır: teslimlerin çoğu tam tahsilat, kısmi olan istisnadır.
-      expect(find.widgetWithText(TextField, '200,00'), findsOneWidget);
+      // Yeni pencere (2026-12-03): ödeme seçilince alınan tutar varsayılan TAMAMIDIR; kısmi
+      // tahsilat "Farklı tutar"dan yazılır.
+      final p = TeslimPenceresi(tester);
+      await p.odeme('Nakit');
+      expect(find.text('₺200, tamamı'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextField).first, '120');
-      await akislariBekle(tester);
-      expect(find.textContaining('borcuna yazılacak'), findsOneWidget,
+      await p.farkliTutar('120');
+      expect(find.text('Borca yazılan'), findsOneWidget,
           reason: 'kısmi tahsilatta kalanın borca yazılacağı kullanıcıya söylenir');
 
-      await dokun(tester, find.text('Teslim Et ve Kaydet'));
-      await sheetAnimasyonu(tester);
+      await p.onayla();
 
       expect(sonuc, isNotNull);
       expect(sonuc!.odemeTipi, 'nakit');
@@ -95,10 +97,10 @@ void main() {
 
       await dokun(tester, find.text('teslim-ac'));
       await sheetAnimasyonu(tester);
-      await tester.enterText(find.byType(TextField).first, '0');
-      await akislariBekle(tester);
-      await dokun(tester, find.text('Teslim Et ve Kaydet'));
-      await sheetAnimasyonu(tester);
+      final p = TeslimPenceresi(tester);
+      await p.odeme('Nakit');
+      await p.farkliTutar('0');
+      await p.onayla();
 
       expect(sonuc!.tahsilKurus, 0);
       expect(sonuc!.odemeTipi, 'veresiye',
@@ -106,7 +108,7 @@ void main() {
       await kapat(tester);
     });
 
-    testWidgets('tezgâh satışında (müşterisiz) tahsilat alanı kilitlidir', (tester) async {
+    testWidgets('tezgâh satışında (müşterisiz) tutar değiştirilemez, veresiye kapalı', (tester) async {
       await ekranaKoy(
         tester,
         Scaffold(
@@ -124,9 +126,11 @@ void main() {
       await dokun(tester, find.text('teslim-ac'));
       await sheetAnimasyonu(tester);
 
-      final alan = tester.widget<TextField>(find.byType(TextField).first);
-      expect(alan.enabled, isFalse,
+      final p = TeslimPenceresi(tester);
+      await p.odeme('Nakit');
+      expect(find.text('Farklı tutar'), findsNothing,
           reason: 'eksiğini yazacak da fazlasını alacak yazacak bir cari yok');
+      expect(find.text('Tezgâh satışında veresiye yazılamaz'), findsOneWidget);
       await kapat(tester);
     });
   });

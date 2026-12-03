@@ -292,7 +292,13 @@ class _OrderListScreenState extends State<OrderListScreen> {
           ..add(
             SiparisGrupBasligi(
               grup: g,
-              onHepsiniVer: null,
+              onHepsiniVer: widget.canAssign &&
+                      widget.writable &&
+                      g.tur == KuryeGrupTuru.kuryesiz &&
+                      g.siparisler.length > 1
+                  ? () => _kuryeyeVer(g.siparisler.first,
+                      onceden: {for (final o in g.siparisler) o.order.id})
+                  : null,
               onSirala: widget.writable && g.siparisler.length > 1 && _siralanan != g.id
                   ? () => setState(() => _siralanan = g.id)
                   : null,
@@ -428,8 +434,9 @@ class _OrderListScreenState extends State<OrderListScreen> {
     );
   }
 
-  Future<void> _kuryeyeVer(OrderListItem item) =>
-      siparisKuryesiniDegistir(context, db: widget.db, item: item, writable: widget.writable);
+  Future<void> _kuryeyeVer(OrderListItem item, {Set<String> onceden = const {}}) =>
+      siparisKuryesiniDegistir(context,
+          db: widget.db, item: item, writable: widget.writable, onceden: onceden);
 
   /// Kartın onay düğmesi — detaydaki "Teslim et" ile AYNI akış ([TeslimAkisi]). Tutar siparişin
   /// kendi `totalKurus` alanından okunur (kalem akışı geç inse de sıfır tahsilat açılmasın).
