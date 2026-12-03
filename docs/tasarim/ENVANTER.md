@@ -19,8 +19,8 @@
 | Dilim | Kapsam | Durum | Mobil sürüm | API sürümü |
 |---|---|---|---|---|
 | 0 | Tasarım sistemi (jetonlar, yazı tipi, ortak bileşenler) | ✅ 2026-12-03 | 1.22.0 | değişmedi |
-| 1 | Kabuk ve çekmece | ⬜ | | |
-| 2 | Bugün | ⬜ | | |
+| 1 | Kabuk ve çekmece | ✅ 2026-12-03 (açıklar aşağıda) | 1.23.0 | değişmedi |
+| 2 | Bugün | ✅ 2026-12-03 (açıklar aşağıda) | 1.24.0 | değişmedi |
 | 3 | Siparişler, sipariş detayı, teslim, atama, harita | ⬜ | | |
 | 4 | Yeni sipariş (Composer) | ⬜ | | |
 | 5 | Müşteriler | ⬜ | | |
@@ -128,60 +128,80 @@ A satırı prototip yüzeyinin uygulamadaki karşılığını, B satırı uygula
 
 | Prototip bileşeni | Uygulamadaki dosya | Durum | Veri / API değişikliği | Etkilenen testler | Kanca |
 |---|---|---|---|---|---|
-| TabBar (4 sekme + ayrı FAB, glass, sipariş noktası) | `shell/alt_nav.dart` `SipAltNav`, `SipSekme`, `_Fab` | FARKLI – davranış değişir | Sıra Bugün · Sipariş · Müşteri · Kasa; FAB sağda 66 px butter; açık sipariş varken kırmızı nokta (`ana_ozet.dart`) | ui_kabuk_test, ui_kabuk_ana_test, ui_yenileme_test, ui_dilim3_test, ui_dilim4_test, ui_ara_tahsilat_test, ui_saha_listesi_test | `#tab=home` … `#tab=kasa` |
-| FAB hızlı menüsü (Gider / Müşteri / Sipariş, yüzen haplar) | `home_shell_gezinme.dart` `_ekleMenusu` | FARKLI – davranış değişir | Yok; abonelik bitince toast | ui_kabuk_test, ui_temel_test, ui_gider_test, ui_saha_listesi_test | `+` düğmesi |
-| MenuBtn (baş harfli menü düğmesi) | `ana_ekran_parcalari.dart`; `states.dart` `SipUst.onMenu` | FARKLI – davranış değişir | İşletme baş harfleri; 32 `SipUst` çağrısının hepsine menü | ui_kabuk_test, ui_dilim4_test | `#tab=orders` |
-| SyncButton (bulut + renkli nokta) | `ana_ekran_parcalari.dart` `_SyncCipi` | FARKLI – davranış değişir | Bekleyen sayısı kabuğa taşınır | ui_kabuk_ana_test, ui_kabuk_test | `#tab=home` |
-| Drawer kabuğu (açık zemin, %86, r36, sola sürükleyince kapanır) | `shell/cekmece.dart` `SipCekmece`, `_Panel` | FARKLI – davranış değişir | Yok | ui_kabuk_test, ui_dilim4_test, ui_saha_listesi_test, bilgilendirme_mesajlari_test | `#drawer=1` |
-| Drawer başlığı (baş harf, işletme, kişi · rol, patronda sarı Ayarlar) | `cekmece.dart` `_Baslik` | FARKLI – davranış değişir | Çıkış yerine Ayarlar; tezgâhta düğme yok | ui_kabuk_test, ui_saha_listesi_test | `#drawer=1`, `#drawer=1&role=tezgah` |
-| Drawer rozetleri ("Deneme · 12 gün", "Oto sıralama 4/50") | `shell/cekmece_istatistik.dart` `CekmeceIstatistikleri` | FARKLI – davranış değişir | `subscriptionStatus`, `validUntilIso`, `routeCredits`, `routeCreditsMonthly` (var); plan adı ve fiyat gösterilmez | ui_kabuk_test | `#drawer=1` |
-| Drawer tek satır kırmızı uyarı | `shell/cekmece_parcalari.dart` `CekmeceDurumSeridi` | FARKLI – davranış değişir | Bekleyen sayısı, pil izni, `AccessLevel` | ui_kabuk_test | `#drawer=1` |
-| DrawerGroup / DrawerRow (Günlük, Raporlar, Yönetim, Hesap; alt bilgi; aktif vurgu) | `shell/cekmece_satirlari.dart` `_Bolum`, `_Satir` | FARKLI – davranış değişir | Satır sayımları (bkz. B.1) | ui_kabuk_test, ui_dilim4_test, ui_saha_listesi_test, ui_isletme_ayarlar_test, ui_rol_kapisi_test, ui_rehber_test | `#drawer=1&page=debtors` |
-| Tanımlamalar açılır grubu | `cekmece_satirlari.dart` `_KatlanirGrup` | VAR – yeniden giydir | Kategori ve muaf sayısı | ui_saha_listesi_test, ui_kabuk_test, ui_dilim4_test | `#drawer=1` |
-| Drawer ayağı (sürüm → Yenilikler, Destek) | `cekmece_satirlari.dart` `_AltCubuk`; `cekmece_parcalari.dart` `CekmeceAnahtarlari` | FARKLI – davranış değişir | Koyu tema ve arayan tanıma anahtarları Ayarlar'a taşınır; destek satırı yalnız numara tanımlıysa görünür (F.2) | ui_kabuk_test | `#drawer=1` |
-| Kök yönlendirme (sekme değişince yığın sıfırlanır, çekmeceden gidiş yığını sıfırlar) | `home_shell.dart`, `home_shell_gezinme.dart`, `shell/sekme_yonlendirme.dart` | FARKLI – davranış değişir | Yok; kapılar yetki matrisinden | ui_saha_listesi_test, ui_dilim4_test, ui_kabuk_ana_test, ui_isletme_ayarlar_test, ui_cagri_eylem_test, ui_cagri_yon_test, ui_kabuk_senkron_araligi_test | — |
-| StatusBar | işletim sistemi çubuğu; `SipTheme.sistemCubuklari` | VAR – yeniden giydir | Yalnız ikon parlaklığı | — | — |
+| ✅ TabBar (4 sekme + ayrı FAB, glass, sipariş noktası) | `shell/alt_nav.dart` `SipAltNav`, `SipSekme`, `_Fab` | FARKLI – davranış değişir | Sıra Bugün · Sipariş · Müşteri · Kasa; FAB sağda 66 px butter; açık sipariş varken kırmızı nokta (`ana_ozet.dart`) | ui_kabuk_test, ui_kabuk_ana_test, ui_yenileme_test, ui_dilim3_test, ui_dilim4_test, ui_ara_tahsilat_test, ui_saha_listesi_test | `#tab=home` … `#tab=kasa` |
+| ✅ FAB hızlı menüsü (Gider / Müşteri / Sipariş, yüzen haplar) | `home_shell_gezinme.dart` `_ekleMenusu` | FARKLI – davranış değişir | Yok; abonelik bitince toast | ui_kabuk_test, ui_temel_test, ui_gider_test, ui_saha_listesi_test | `+` düğmesi |
+| ✅ MenuBtn (baş harfli menü düğmesi) | `ana_ekran_parcalari.dart`; `states.dart` `SipUst.onMenu` | FARKLI – davranış değişir | İşletme baş harfleri; 32 `SipUst` çağrısının hepsine menü | ui_kabuk_test, ui_dilim4_test | `#tab=orders` |
+| ✅ SyncButton (bulut + renkli nokta) | `ana_ekran_parcalari.dart` `_SyncCipi` | FARKLI – davranış değişir | Bekleyen sayısı kabuğa taşınır | ui_kabuk_ana_test, ui_kabuk_test | `#tab=home` |
+| ✅ Drawer kabuğu (açık zemin, %86, r36, sola sürükleyince kapanır) | `shell/cekmece.dart` `SipCekmece`, `_Panel` | FARKLI – davranış değişir | Yok | ui_kabuk_test, ui_dilim4_test, ui_saha_listesi_test, bilgilendirme_mesajlari_test | `#drawer=1` |
+| ✅ Drawer başlığı (baş harf, işletme, kişi · rol, patronda sarı Ayarlar) | `cekmece.dart` `_Baslik` | FARKLI – davranış değişir | Çıkış yerine Ayarlar; tezgâhta düğme yok | ui_kabuk_test, ui_saha_listesi_test | `#drawer=1`, `#drawer=1&role=tezgah` |
+| ✅ Drawer rozetleri ("Deneme · 12 gün", "Oto sıralama 4/50") | `shell/cekmece_istatistik.dart` `CekmeceIstatistikleri` | FARKLI – davranış değişir | `subscriptionStatus`, `validUntilIso`, `routeCredits`, `routeCreditsMonthly` (var); plan adı ve fiyat gösterilmez | ui_kabuk_test | `#drawer=1` |
+| ✅ Drawer tek satır kırmızı uyarı | `shell/cekmece_parcalari.dart` `CekmeceDurumSeridi` | FARKLI – davranış değişir | Bekleyen sayısı, pil izni, `AccessLevel` | ui_kabuk_test | `#drawer=1` |
+| ✅ DrawerGroup / DrawerRow (Günlük, Raporlar, Yönetim, Hesap; alt bilgi; aktif vurgu) | `shell/cekmece_satirlari.dart` `_Bolum`, `_Satir` | FARKLI – davranış değişir | Satır sayımları (bkz. B.1) | ui_kabuk_test, ui_dilim4_test, ui_saha_listesi_test, ui_isletme_ayarlar_test, ui_rol_kapisi_test, ui_rehber_test | `#drawer=1&page=debtors` |
+| ✅ Tanımlamalar açılır grubu | `cekmece_satirlari.dart` `_KatlanirGrup` | VAR – yeniden giydir | Kategori ve muaf sayısı | ui_saha_listesi_test, ui_kabuk_test, ui_dilim4_test | `#drawer=1` |
+| ✅ Drawer ayağı (sürüm → Yenilikler, Destek) | `cekmece_satirlari.dart` `_AltCubuk`; `cekmece_parcalari.dart` `CekmeceAnahtarlari` | FARKLI – davranış değişir | Koyu tema ve arayan tanıma anahtarları Ayarlar'a taşınır; destek satırı yalnız numara tanımlıysa görünür (F.2) | ui_kabuk_test | `#drawer=1` |
+| ✅ Kök yönlendirme (sekme değişince yığın sıfırlanır, çekmeceden gidiş yığını sıfırlar) | `home_shell.dart`, `home_shell_gezinme.dart`, `shell/sekme_yonlendirme.dart` | FARKLI – davranış değişir | Yok; kapılar yetki matrisinden | ui_saha_listesi_test, ui_dilim4_test, ui_kabuk_ana_test, ui_isletme_ayarlar_test, ui_cagri_eylem_test, ui_cagri_yon_test, ui_kabuk_senkron_araligi_test | — |
+| ✅ StatusBar | işletim sistemi çubuğu; `SipTheme.sistemCubuklari` | VAR – yeniden giydir | Yalnız ikon parlaklığı | — | — |
 
 ### B.1 Kabuk: yeni davranışlar
 
 | Özellik | Prototip bileşeni | Veri kaynağı | Çevrimdışı davranış | Rol ve yetki | Test planı |
 |---|---|---|---|---|---|
-| Abonelik rozeti "Deneme · N gün" / "Abonelik" / "Süre doldu"; 3 gün ve altında kırmızı; dokununca Hesap | Drawer | `sync_meta.subscriptionStatus`, `validUntilIso` | Son bilinen değer | Patron (tezgâh ve kurye görmez) | 3/4. gün eşiği; tezgâh/kuryede yok. **Fiyat, plan adı, yenile düğmesi yok** |
-| "Oto sıralama r/N" rozeti, 3 ve altında kırmızı | Drawer | `routeCredits`, `routeCreditsMonthly` | Son bilinen değer | Patron | Aylık 0 iken çizilmez |
-| Tek satır kırmızı uyarı: çevrimdışı (+N) > bekleyen > pil > abonelik; dokununca ilgili yer | Drawer | SyncService, outbox, pil izni, `AccessLevel` | Bu kipte görünür | Hepsi | Her öncelik dalı için widget testi |
-| Sola sürükleyerek kapatma (80 px) | Drawer | — | — | Hepsi | Eşik altı geri yaylanır, üstü kapanır |
-| Satır alt bilgileri: borçlu sayısı/toplamı, cevapsız, açık sipariş, okunmamış bildirim, bugünkü gider, ürün sayısı, kurye, kategori, muaf | DrawerRow | Drift read-model'leri | Yerel | Kuryede borçlular yok | Read-model `watch` testleri |
-| Aktif sayfa vurgusu | DrawerRow | kabuk yığınının tepesi | — | Hepsi | `selected` semantiği |
-| Her sayfa başlığında menü düğmesi | Page, MenuBtn | — | — | Kuryede menü alt pencere | 32 çağrı yeri; çekmece gidişi yığını sıfırlar |
+| ✅ Abonelik rozeti "Deneme · N gün" / "Abonelik" / "Süre doldu"; 3 gün ve altında kırmızı; dokununca Hesap | Drawer | `sync_meta.subscriptionStatus`, `validUntilIso` | Son bilinen değer | Patron (tezgâh ve kurye görmez) | 3/4. gün eşiği; tezgâh/kuryede yok. **Fiyat, plan adı, yenile düğmesi yok** |
+| ✅ "Oto sıralama r/N" rozeti, 3 ve altında kırmızı | Drawer | `routeCredits`, `routeCreditsMonthly` | Son bilinen değer | Patron | Aylık 0 iken çizilmez |
+| ✅ Tek satır kırmızı uyarı: çevrimdışı (+N) > bekleyen > pil > abonelik; dokununca ilgili yer | Drawer | SyncService, outbox, pil izni, `AccessLevel` | Bu kipte görünür | Hepsi | Her öncelik dalı için widget testi |
+| ✅ Sola sürükleyerek kapatma (80 px) | Drawer | — | — | Hepsi | Eşik altı geri yaylanır, üstü kapanır |
+| ✅ Satır alt bilgileri: borçlu sayısı/toplamı, cevapsız, açık sipariş, okunmamış bildirim, bugünkü gider, ürün sayısı, kurye, kategori, muaf | DrawerRow | Drift read-model'leri | Yerel | Kuryede borçlular yok | Read-model `watch` testleri |
+| ✅ Aktif sayfa vurgusu | DrawerRow | kabuk yığınının tepesi | — | Hepsi | `selected` semantiği |
+| ✅ Her sayfa başlığında menü düğmesi | Page, MenuBtn | — | — | Kuryede menü alt pencere | 32 çağrı yeri; çekmece gidişi yığını sıfırlar |
 | Sheet sürükleyip kapatma + kayınca ayraç + sabit footer + alt başlık | Sheet | — | — | Hepsi | 110 px eşik; gövdeden sürükleme kaydırır |
 | Pasif ana düğmenin eksik olanı söylemesi | Pill, SlideConfirm | form doğrulaması | — | Hepsi | Pasifken ipucu, aktifken etiket |
 | Pencere açıkken toast'ın üstte çıkması | Toast | — | — | Hepsi | Sheet açıkken konum |
-| Bildirimler satırı çekmecede + okunmamış rozeti | Drawer | `BildirimKutusu` | Yerel | Hepsi | Rozet sayısı |
+| ✅ Bildirimler satırı çekmecede + okunmamış rozeti | Drawer | `BildirimKutusu` | Yerel | Hepsi | Rozet sayısı |
+
+
+**Dilim 1 açıkları (bilinçli, kendi dilimlerinde kapanır):**
+- Alt çubuk içeriğin ÜSTÜNDE yüzmüyor, altında duruyor: dört sekme ekranı yüzen çubuk için alt boşluk bırakacak şekilde dilim 2, 3, 5, 6'da yeniden yazılınca yüzer hâle geçer.
+- Sekme başlıklarındaki baş harfli menü düğmesi (MenuBtn) o ekranların dilimlerinde gelir; iç sayfaların başlığında menü düğmesi (SipGezinme) çalışıyor.
+- Çekmecede Raporlar grubu (Raporlar, Giderler) yok: ekranlar dilim 6 ve 7'de.
+- Çekmece uyarısında pil maddesi yok (izin denetimi zaman uyumsuz, dilim 10).
+- Destek düğmesi numara sunucuda tanımlanınca görünür (F.2, sunucu alanı dilim 8).
+- Çekmece bir sayfanın üstünde açıkken Android geri tuşu çekmeceyi değil sayfayı kapatır.
+- "Tek kişilik" etiketi ve Kuryeler satırının gizlenmesi açık ayara bağlı (B.8); ayar gelene kadar Kuryeler satırı görünür.
 
 ### A.2 Bugün (dilim 2)
 
 | Prototip bileşeni | Uygulamadaki dosya | Durum | Veri / API değişikliği | Etkilenen testler | Kanca |
 |---|---|---|---|---|---|
-| HomeScreen iskeleti (tarih, bulut, zil, menü düğmesi, "Merhaba, {ad}", arama, bento, gider şeridi, kuryeler kartı, cevapsız satırı, son arama, aktif sipariş şeridi) | `screens/ana_ekran.dart` `AnaEkran`; `ana_ekran_parcalari.dart` `_Hero`, `_ZilButonu`, `_SyncCipi`, `_SurumCipi`, `_Cta`; `shell/ana_bento.dart` `AnaBento`; `shell/ana_ozet.dart` `AnaOzet`, `watchAnaOzet`; `home_shell_govde.dart` | FARKLI – davranış değişir | `AnaOzet` genişler (bkz. B.2). "Ekip Çağrıları" düğmesi, saate göre selam, "Son aktivite", "Sürüm güncel" çipi kalkar | ui_kabuk_ana_test, ui_gun_siniri_test, ui_yenileme_test, kurye_sayac_test, ui_borclular_test, ui_dilim4_test, yetki_matrisi_test, ui_kabuk_test | `#tab=home` |
-| DeliveryCard (aktif sipariş kartı) | yok | YOK – yeni özellik | `watchOrders` yeterli | — | `#tab=home` (aşağı kaydır) |
-| StartCard (İlk adımlar) | `rehber/gorev_karti.dart` `GorevKarti`; `rehber/gorev_ilerlemesi.dart`; `rehber/rehber_modeli.dart` `RehberGorev` | FARKLI – davranış değişir | 4 madde; "Arama kartını deneyin" çağrı kaydı varsa biter (`call_logs` sayısı) | rehber_test, ui_rehber_test | Senaryo "İlk açılış" |
-| SyncSheet (Bağlantı) + bulut düğmesi + "Çevrimdışı · N kayıt sırada" hapı | yok (`_SyncCipi` dokunulmaz; çekmecede durum şeridi var) | YOK – yeni özellik | `watchBekleyenSayisi`, `SenkronTazeligi` var; yalnız arayüz | ui_kabuk_ana_test, ui_senkron_tazeligi_test | `#sheet=sync` |
+| ✅ HomeScreen iskeleti (tarih, bulut, zil, menü düğmesi, "Merhaba, {ad}", arama, bento, gider şeridi, kuryeler kartı, cevapsız satırı, son arama, aktif sipariş şeridi) | `screens/ana_ekran.dart` `AnaEkran`; `ana_ekran_parcalari.dart` `_Hero`, `_ZilButonu`, `_SyncCipi`, `_SurumCipi`, `_Cta`; `shell/ana_bento.dart` `AnaBento`; `shell/ana_ozet.dart` `AnaOzet`, `watchAnaOzet`; `home_shell_govde.dart` | FARKLI – davranış değişir | `AnaOzet` genişler (bkz. B.2). "Ekip Çağrıları" düğmesi, saate göre selam, "Son aktivite", "Sürüm güncel" çipi kalkar | ui_kabuk_ana_test, ui_gun_siniri_test, ui_yenileme_test, kurye_sayac_test, ui_borclular_test, ui_dilim4_test, yetki_matrisi_test, ui_kabuk_test | `#tab=home` |
+| ✅ DeliveryCard (aktif sipariş kartı) | `ana_ekran_parcalari.dart` `_TeslimKarti` (önceden yok) | YOK – yeni özellik | `watchOrders` yeterli | — | `#tab=home` (aşağı kaydır) |
+| ✅ StartCard (İlk adımlar) | `rehber/gorev_karti.dart` `GorevKarti`; `rehber/gorev_ilerlemesi.dart`; `rehber/rehber_modeli.dart` `RehberGorev` | FARKLI – görünüm değişti | Siyah kart, halka sayaç, ikonlu satırlar, prototip metinleri ve sırası. **Madde kümesi kodda kaldı (iş kuralı):** prototipin "Arama kartını deneyin" maddesi deneme çağrısı ister, uygulamada deneme çağrısı yok; yerine gerçek kurulum adımı "Arayan tanımayı açın" durur. İsteğe bağlı "Kuryenizi ekleyin" korunur. Kapat düğmesi korunur (Ayarlar'daki "Rehberi baştan göster" kapatılabilirliği varsayar) | rehber_test, ui_rehber_test | Senaryo "İlk açılış" |
+| ✅ SyncSheet (Bağlantı) + bulut düğmesi + "Çevrimdışı · N kayıt sırada" hapı | `shell/senkron_penceresi.dart` `senkronPenceresiAc`; bulut `ana_ekran_parcalari.dart` `_Ust` | YOK – yeni özellik | `watchBekleyenSayisi`, `SenkronTazeligi` var; yalnız arayüz | ui_kabuk_ana_test, ui_senkron_tazeligi_test | `#sheet=sync` |
 
 ### B.2 Bugün: yeni davranışlar
 
 | Özellik | Prototip bileşeni | Veri kaynağı | Çevrimdışı davranış | Rol ve yetki | Test planı |
 |---|---|---|---|---|---|
-| "Kim arıyor?" araması + bulunamazsa yeni müşteriyle sipariş | HomeScreen | `customer_list_sorgulari.dart` `watchCustomerRows` | Yerel | Patron/tezgâh; kurye kendi kabuğunda | 2 karakter altında liste yok; ad, #no, telefon; sonuçsuzda yeni müşteriyle sipariş |
-| Açık sipariş siyah kutusu: sayı, tutar, en uzun bekleyen, gecikmede, kuryesiz | HomeScreen | `AnaOzet.acikSiparis` var; tutar, en eski sipariş, kuryesiz (`assigned_user_id IS NULL`) `_watchGun`'e eklenir; gecikme 45 dk | Yerel | Patron/tezgâh; tek kişilik bayide kuryesiz gizli | 44/45 dk sınırı; kuryesiz sayımı; "Bekleyen yok" / "Hepsi yolunda" |
-| Kasadaki nakit + "₺X kuryelerde" | HomeScreen | `DayEndRepository.kasaOzeti().netNakit` + `CashHandoverRepository.kuryelerinGunlukNetDegisimi`; canlı akışa sarılır | Yerel | `gunSonu` | Gider düşülmüş tutar, kuryedeki para, gün sınırı |
-| Bugünkü ciro + "N teslim · dün ₺X" | HomeScreen | Yeni yerel sorgu: bugün teslim edilen siparişlerin tutarı; dün için aynı sorgu | Yerel | Patron/tezgâh | Ciro ≠ tahsilat; veresiye dahil; ilk gün "dün" yazılmaz |
-| Alacak + "bugün ₺X alındı" | HomeScreen | `acikVeresiyeKurus`, `borcluMusteri`, `DayEndRepository.eskiBorcTahsilati` | Yerel | `toplamBorclulariGorme` | "bugün … alındı" / "N müşteride" / "Borçlu yok" |
-| Bugünkü gider şeridi | HomeScreen | `GiderRepository.gunGiderleri` | Yerel | Görme patron/tezgâh; ekleme `sahaGideri` | İptal edilen gider düşer; kayıt yoksa "yok" |
-| Kuryeler kartı (kurye başına çubuk: teslim + açık, "N sahada") | HomeScreen | Yeni yerel sorgu: `assigned_user_id`, `delivered_by_user_id`, `status` ⨝ `watchAktifKuryeler` | Yerel | Patron/tezgâh; tek kişilik bayide gizli | Çubuk oranları; pasif kurye yok |
-| Cevapsız arama satırı ("N cevapsız arama geri aranmayı bekliyor") | HomeScreen | `call_logs`; "geri arandı" aynı numaraya sonraki arama/sipariş ile türetilir (yeni alan yok) | Yerel | `cagriGunlugu` | Geri aranan numara sayıdan düşer |
-| Son arama kartı + "Sipariş aç" | HomeScreen | `cagri_gunlugu.dart` `sonAramaAkisi` | Yerel | Patron/tezgâh | Kayıtlıda müşteriyle, kayıtsızda numara dolu formla açılır |
-| Aktif siparişler kayan şeridi (noktalı) + kartta "Kuryeye ver" / teslim | HomeScreen, DeliveryCard | `watchOrders` | Yerel | Görme patron/tezgâh; "Kuryeye ver" `atama` | Kaydırınca nokta değişir; gecikmiş kart; boş durum |
-| "Gün HH:MM'de kapandı" bandı | HomeScreen | `DayClosingRepository.kapaliMi` (akışa sarılır) | Yerel | Hepsi | Kapanış geri alınınca kalkar |
+| ✅ "Kim arıyor?" araması + bulunamazsa yeni müşteriyle sipariş | HomeScreen | `customer_list_sorgulari.dart` `watchCustomerRows` | Yerel | Patron/tezgâh; kurye kendi kabuğunda | 2 karakter altında liste yok; ad, #no, telefon; sonuçsuzda yeni müşteriyle sipariş |
+| ✅ Açık sipariş siyah kutusu: sayı, tutar, en uzun bekleyen, gecikmede, kuryesiz | HomeScreen | `AnaOzet.acikSiparis` var; tutar, en eski sipariş, kuryesiz (`assigned_user_id IS NULL`) `_watchGun`'e eklenir; gecikme 45 dk | Yerel | Patron/tezgâh; tek kişilik bayide kuryesiz gizli | 44/45 dk sınırı; kuryesiz sayımı; "Bekleyen yok" / "Hepsi yolunda" |
+| ✅ Kasadaki nakit + "₺X kuryelerde" | HomeScreen | `DayEndRepository.kasaOzeti().netNakit` + `CashHandoverRepository.kuryelerinGunlukNetDegisimi`; canlı akışa sarılır | Yerel | `gunSonu` | Gider düşülmüş tutar, kuryedeki para, gün sınırı |
+| ✅ Bugünkü ciro + "N teslim · dün ₺X" | HomeScreen | Yeni yerel sorgu: bugün teslim edilen siparişlerin tutarı; dün için aynı sorgu | Yerel | Patron/tezgâh | Ciro ≠ tahsilat; veresiye dahil; ilk gün "dün" yazılmaz |
+| ✅ Alacak + "bugün ₺X alındı" | HomeScreen | `acikVeresiyeKurus`, `borcluMusteri`, `DayEndRepository.eskiBorcTahsilati` | Yerel | `toplamBorclulariGorme` | "bugün … alındı" / "N müşteride" / "Borçlu yok" |
+| ✅ Bugünkü gider şeridi | HomeScreen | `GiderRepository.gunGiderleri` | Yerel | Görme patron/tezgâh; ekleme `sahaGideri` | İptal edilen gider düşer; kayıt yoksa "yok" |
+| ✅ Kuryeler kartı (kurye başına çubuk: teslim + açık, "N sahada") | HomeScreen | Yeni yerel sorgu: `assigned_user_id`, `delivered_by_user_id`, `status` ⨝ `watchAktifKuryeler` | Yerel | Patron/tezgâh; tek kişilik bayide gizli | Çubuk oranları; pasif kurye yok |
+| ✅ Cevapsız arama satırı ("N cevapsız arama geri aranmayı bekliyor") | HomeScreen | `call_logs`; "geri arandı" aynı numaraya sonraki arama/sipariş ile türetilir (yeni alan yok) | Yerel | `cagriGunlugu` | Geri aranan numara sayıdan düşer |
+| ✅ Son arama kartı + "Sipariş aç" | HomeScreen | `cagri_gunlugu.dart` `sonAramaAkisi` | Yerel | Patron/tezgâh | Kayıtlıda müşteriyle, kayıtsızda numara dolu formla açılır |
+| ✅ Aktif siparişler kayan şeridi (noktalı) + kartta "Kuryeye ver" / teslim | HomeScreen, DeliveryCard | `watchOrders` | Yerel | Görme patron/tezgâh; "Kuryeye ver" `atama` | Kaydırınca nokta değişir; gecikmiş kart; boş durum |
+| ✅ "Gün HH:MM'de kapandı" bandı | HomeScreen | `DayClosingRepository.kapaliMi` (akışa sarılır) | Yerel | Hepsi | Kapanış geri alınınca kalkar |
+
+Okuma modeli tek yerde: `shell/bugun_ozeti.dart` `watchBugunOzeti` (eski `ana_ozet.dart` yalnız gün sınırı yardımcısı ve kurye sayacı testi için duruyor). Golden: `test_golden/bugun_golden_test.dart` → `d2_bugun.png` (`#tab=home` ile), `d2_ilk_adimlar.png` (senaryo "İlk açılış" ile).
+
+**Dilim 2 açıkları (bilinçli, kendi dilimlerinde kapanır):**
+- Aramada bulunamayan isim/numara ve kayıtsız son arama boş sipariş formunu açar; adı/numarayı dolu getiren yeni sipariş ekranı (Composer) dilim 4'te.
+- Arama sonuçları prototipteki gibi kutunun üstünde yüzen liste değil, kutunun altında açılan liste.
+- Kasadaki nakit ve Bugünkü ciro kutuları Kasa sekmesine gider; prototipteki kasa ve rapor sayfaları dilim 6 ve 7'de.
+- Bulut düğmesi bekleyen kayıt varken döner ok ikonu gösterir ama dönmez (süs animasyonu, F.3).
+- Kart şeridinde "gecikmede" sınırı 45 dakika (prototip sabiti); işletme ayarı yok.
+- Rehber turunun ana ekran adımları yeni ekrana göre yeniden yazıldı (hedefler: arama, dört kutu tek tek, son arama, aktif siparişler, bulut, zil, menü).
 
 
 ### A.3 Siparişler, sipariş detayı, teslim, atama, harita (dilim 3) ve Yeni sipariş (dilim 4)

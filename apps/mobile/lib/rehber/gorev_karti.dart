@@ -88,27 +88,17 @@ class _GorevKartiState extends State<GorevKarti> {
         // VERİ GELMEDEN ÇİZİLMEZ: yarım saniyelik de olsa "0/5 hiçbir şey yapmadın" göstermek,
         // dolu bir dükkânın ana ekranında yanlış bir cümledir.
         if (d == null || d.tamamlandi || d.kitle.isEmpty) return const SizedBox.shrink();
-        return RehberHedef(
-          id: 'ana.gorev',
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: SipSpace.xl),
-            child: SipKart(
-              padding: const EdgeInsets.fromLTRB(
-                  SipSpace.x2, SipSpace.x2, SipSpace.md, SipSpace.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _Baslik(durum: d, onKapat: _kapat),
-                  const SizedBox(height: SipSpace.md),
-                  for (final g in d.kitle)
-                    _Satir(
-                      gorev: g,
-                      bitti: d.bittiMi(g),
-                      onTap: () => widget.onGorev(g),
-                    ),
-                ],
-              ),
+        // Prototipte bölümler arası 28 boşluk: üstteki boşluk kartın kendisindedir ki kart
+        // çizilmediğinde selamla arama arasında çift boşluk kalmasın.
+        return Padding(
+          padding: const EdgeInsets.only(top: 28),
+          child: RehberHedef(
+            id: 'ana.gorev',
+            child: _Kart(
+              durum: d,
+              baslik: widget.kuryeMi ? 'İlk gününü tamamla' : 'İşletmenizi hazırlayalım',
+              onKapat: _kapat,
+              onGorev: widget.onGorev,
             ),
           ),
         );
@@ -117,54 +107,127 @@ class _GorevKartiState extends State<GorevKarti> {
   }
 }
 
-/// Başlık şeridi: ad · ilerleme sayacı · kapat.
-class _Baslik extends StatelessWidget {
-  const _Baslik({required this.durum, required this.onKapat});
+/// Prototip `StartCard`: siyah kart, halka sayaç, ikonlu satırlar.
+class _Kart extends StatelessWidget {
+  const _Kart({
+    required this.durum,
+    required this.baslik,
+    required this.onKapat,
+    required this.onGorev,
+  });
 
   final GorevDurumu durum;
+  final String baslik;
   final VoidCallback onKapat;
+  final ValueChanged<RehberGorev> onGorev;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    return Row(
-      children: [
-        SipIkonKutu(
-          ikon: SipIcons.bolt,
-          cap: 30,
-          ikonBoyut: 15,
-          kalinlik: 2.4,
-          zemin: t.accentSoft,
-          renk: t.accent,
-        ),
-        const SizedBox(width: SipSpace.lg),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: t.hero, borderRadius: BorderRadius.circular(30)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
             children: [
-              Text('İlk adımlar', style: SipText.metin(14, w: 700).copyWith(color: t.ink)),
-              const SizedBox(height: 1),
-              Text(
-                '${durum.sayac}/${durum.toplam} tamam',
-                style: SipText.metin(11.5).copyWith(color: t.muted),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('İlk adımlar',
+                        style: SipText.metin(12.5, w: 700)
+                            .copyWith(color: Colors.white.withValues(alpha: 0.5))),
+                    Text(baslik,
+                        style: SipText.metin(20, w: 800).copyWith(
+                            color: Colors.white, letterSpacing: -0.4, height: 1.25)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              _Halka(sayac: durum.sayac, toplam: durum.toplam),
+              const SizedBox(width: 6),
+              // Kapatma prototipte görünmez ama Ayarlar'daki "Rehberi baştan göster" onu
+              // varsayar ("ilk adımlar geri gelir"); bayi kartı erken kapatabilmeli.
+              SipIkonButon(
+                ikon: SipIcons.x,
+                cap: 36,
+                ikonBoyut: 16,
+                tur: SipYuvarlakTur.murekkep,
+                renk: Colors.white.withValues(alpha: 0.5),
+                etiket: 'İlk adımlar listesini kapat',
+                onTap: onKapat,
               ),
             ],
           ),
-        ),
-        SipIkonButon(
-          ikon: SipIcons.x,
-          ikonBoyut: 18,
-          renk: t.muted,
-          etiket: 'İlk adımlar listesini kapat',
-          onTap: onKapat,
-        ),
-      ],
+          const SizedBox(height: 16),
+          for (final g in durum.kitle) ...[
+            _Satir(gorev: g, bitti: durum.bittiMi(g), onTap: () => onGorev(g)),
+            if (g != durum.kitle.last) const SizedBox(height: 6),
+          ],
+        ],
+      ),
     );
   }
 }
 
-/// Tek madde: durum yuvarlağı · başlık + alt başlık · ok.
+/// İlerleme halkası: butter yay, ortada "n/m".
+class _Halka extends StatelessWidget {
+  const _Halka({required this.sayac, required this.toplam});
+
+  final int sayac;
+  final int toplam;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return Semantics(
+      label: '$sayac/$toplam tamam',
+      excludeSemantics: true,
+      child: SizedBox(
+        width: 56,
+        height: 56,
+        child: CustomPaint(
+          painter: _HalkaBoya(oran: toplam == 0 ? 0 : sayac / toplam, renk: t.butter),
+          child: Center(
+            child: Text('$sayac/$toplam',
+                style: SipText.tutar(14, w: 800).copyWith(color: Colors.white)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HalkaBoya extends CustomPainter {
+  _HalkaBoya({required this.oran, required this.renk});
+
+  final double oran;
+  final Color renk;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Prototip: viewBox 36, r 15, çizgi 3.5 — ölçü orantılı büyütülür.
+    final k = size.width / 36;
+    final merkez = size.center(Offset.zero);
+    final r = 15 * k;
+    final kalem = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.5 * k
+      ..strokeCap = StrokeCap.round;
+    canvas.drawCircle(merkez, r, kalem..color = Colors.white.withValues(alpha: 0.12));
+    if (oran <= 0) return;
+    canvas.drawArc(Rect.fromCircle(center: merkez, radius: r), -1.5707963, 6.2831853 * oran,
+        false, kalem..color = renk);
+  }
+
+  @override
+  bool shouldRepaint(_HalkaBoya eski) => eski.oran != oran || eski.renk != renk;
+}
+
+/// Tek madde: ikon yuvarlağı · başlık + alt başlık · ok.
 class _Satir extends StatelessWidget {
   const _Satir({required this.gorev, required this.bitti, required this.onTap});
 
@@ -175,16 +238,28 @@ class _Satir extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    return SipDokun(
+    final satir = SipDokun(
       // BİTMİŞ MADDE DE DOKUNULABİLİR KALIR: "ürünlerini ekle" bitmiş olsa da bayi oraya
       // gitmek isteyebilir; bitmiş satırı pasifleştirmek listeyi bir engele çevirirdi.
       onTap: onTap,
-      radius: SipRadius.br2,
-      padding: const EdgeInsets.symmetric(horizontal: SipSpace.md, vertical: SipSpace.lg),
+      zemin: bitti ? Colors.transparent : Colors.white.withValues(alpha: 0.07),
+      basiliZemin: Colors.white.withValues(alpha: 0.11),
+      radius: BorderRadius.circular(20),
+      padding: const EdgeInsets.all(12),
       child: Row(
         children: [
-          _Yuvarlak(bitti: bitti),
-          const SizedBox(width: SipSpace.xl),
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: bitti ? t.butter : Colors.white.withValues(alpha: 0.10),
+              shape: BoxShape.circle,
+            ),
+            child: SipIcon(bitti ? 'Check' : gorev.ikon,
+                boyut: 18, kalinlik: bitti ? 2.6 : 2, renk: bitti ? t.butterInk : Colors.white),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -192,59 +267,30 @@ class _Satir extends StatelessWidget {
               children: [
                 Text(
                   gorev.baslik,
-                  style: SipText.metin(13.5, w: bitti ? 500 : 700).copyWith(
-                    color: bitti ? t.muted : t.ink,
-                    // Bitmiş madde üstü çizili: sayaçtan bağımsız olarak, listeye bakan göz
-                    // "neyin kaldığını" tek bakışta ayırsın.
+                  style: SipText.metin(14.5, w: 700).copyWith(
+                    color: Colors.white,
                     decoration: bitti ? TextDecoration.lineThrough : null,
-                    decorationColor: t.muted,
+                    decorationColor: Colors.white,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 1),
                 Text(
                   gorev.istegeBagli ? '${gorev.altBaslik} · isteğe bağlı' : gorev.altBaslik,
-                  style: SipText.metin(11.5).copyWith(color: t.muted),
+                  style: SipText.metin(12).copyWith(color: Colors.white.withValues(alpha: 0.5)),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
-          const SizedBox(width: SipSpace.md),
-          SipIcon(SipIcons.chevR, boyut: 16, kalinlik: 2.2, renk: t.muted),
+          if (!bitti) ...[
+            const SizedBox(width: 8),
+            SipIcon('ChevronRight', boyut: 17, renk: Colors.white.withValues(alpha: 0.4)),
+          ],
         ],
       ),
     );
-  }
-}
-
-class _Yuvarlak extends StatelessWidget {
-  const _Yuvarlak({required this.bitti});
-
-  final bool bitti;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    if (bitti) {
-      return SipIkonKutu(
-        ikon: SipIcons.check,
-        cap: 24,
-        ikonBoyut: 13,
-        kalinlik: 2.8,
-        zemin: t.okSoft,
-        renk: t.ok,
-      );
-    }
-    return Container(
-      width: 24,
-      height: 24,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: t.line2, width: 2),
-      ),
-    );
+    return bitti ? Opacity(opacity: 0.55, child: satir) : satir;
   }
 }

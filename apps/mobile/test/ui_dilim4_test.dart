@@ -471,8 +471,8 @@ void main() {
       // Sekmelere METİNLE dokunulamaz: tasarımda yalnız SEÇİLİ sekmenin etiketi görünür
       // (CSS `.altnav-b span { display: none }`), diğerleri sadece ikon. Erişilebilirlik
       // etiketi ise her zaman var — dokunuş oradan.
-      for (final sekme in ['Ana', 'Müşteri', 'Sipariş', 'Gün Özeti']) {
-        if (sekme != 'Ana') {
+      for (final sekme in ['Bugün', 'Müşteri', 'Sipariş', 'Kasa']) {
+        if (sekme != 'Bugün') {
           await tester.tap(find.bySemanticsLabel(sekme).last);
           await tester.pump();
           await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
@@ -504,9 +504,11 @@ void main() {
       await pumpShell(tester, db);
       await tanimlamalariAc(tester);
 
-      for (final giris in ['Ürünler', 'Kuryeler', 'Muaf Numaralar', 'Ayarlar']) {
+      for (final giris in ['Ürünler', 'Kuryeler', 'Muaf numaralar']) {
         expect(find.text(giris), findsOneWidget, reason: '$giris çekmecede yok');
       }
+      // Ayarlar artık başlıktaki sarı yuvarlak düğme (prototip): metni yok, etiketi var.
+      expect(find.bySemanticsLabel('Ayarlar'), findsWidgets);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 5));
@@ -531,9 +533,9 @@ void main() {
 
       expect(find.text('Ürünler'), findsNothing);
       expect(find.text('Kuryeler'), findsNothing);
-      expect(find.text('Sipariş Haritası'), findsOneWidget,
+      expect(find.text('Sipariş haritası'), findsOneWidget,
           reason: 'kuryenin kendi iş ekranı — YÖNETİM kapısıyla ilgisi yok');
-      expect(find.text('Hesap'), findsOneWidget);
+      expect(find.text('Hesap ve cihazlar'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 5));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
@@ -553,7 +555,8 @@ void main() {
       // İKİ TANE olması DOĞRUDUR ve bilinçlidir: biri ana ekrandaki bento kutusu (bir RAKAM
       // gösterir, rakama dokunmak doğal), diğeri çekmece satırı (hangi sekmede olursan ol
       // ulaşılabilir). İkisi kabukta AYNI fonksiyonu çağırır, yani tek yetki kapısından geçer.
-      expect(find.text('Borçlular'), findsNWidgets(2),
+      expect(find.text('Alacak'), findsOneWidget); // bento kutusu (prototip adı)
+      expect(find.text('Borçlular'), findsOneWidget,
           reason: 'tek kişilik bayide de günlük iş ekranları menüden ulaşılabilir');
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 5));
@@ -576,7 +579,8 @@ void main() {
 
       await tanimlamalariAc(tester);
       expect(find.text('Ürünler'), findsOneWidget);
-      expect(find.text('Borçlular'), findsNWidgets(2)); // bento kutusu + çekmece satırı
+      expect(find.text('Alacak'), findsOneWidget); // bento kutusu (prototip adı)
+      expect(find.text('Borçlular'), findsOneWidget); // çekmece satırı
       expect(find.text('Kuryeler'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 5));

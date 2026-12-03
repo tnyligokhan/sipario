@@ -140,31 +140,39 @@ class NasilYapilir {
 /// çıktı' anını yaşamazsa uygulamayı bırakır").
 enum RehberGorev {
   // ── Yönetici (patron/operatör) ───────────────────────────────────────────────────────
-  arayanTanima(
-    baslik: 'Arayan tanımayı aç',
-    altBaslik: 'Telefon çaldığında müşteri ekranda çıksın',
-    kitle: RehberKitle.yonetici,
-  ),
+  // 2026-12-03 (yeni arayüz, dilim 2): sıra ve metinler prototip `StartCard`ına göre. Prototipin
+  // dördüncü maddesi ("Arama kartını deneyin") deneme çağrısı ister; uygulamada deneme çağrısı
+  // yok, o yere gerçek kurulum adımı (arayan tanıma) konur. Kurye maddesi isteğe bağlı kalır.
   urun(
-    baslik: 'Ürünlerini ekle',
-    altBaslik: 'Sattığın kalemler ve fiyatları',
+    baslik: 'Ürünlerinizi ekleyin',
+    altBaslik: 'Damacana, tüp gibi sattıklarınız',
     kitle: RehberKitle.yonetici,
+    ikon: 'Package',
   ),
   musteri(
-    baslik: 'İlk müşterini kaydet',
-    altBaslik: 'Adı, telefonu ve adresi',
+    baslik: 'İlk müşterinizi kaydedin',
+    altBaslik: 'Ya da telefon çaldığında kaydedin',
     kitle: RehberKitle.yonetici,
+    ikon: 'UserPlus',
   ),
   siparis(
-    baslik: 'İlk siparişini gir',
-    altBaslik: 'Müşteri seç, ürün ekle, kaydet',
+    baslik: 'İlk siparişi oluşturun',
+    altBaslik: 'Ürün ve müşteri hazırsa iki dokunuş',
     kitle: RehberKitle.yonetici,
+    ikon: 'ClipboardPlus',
+  ),
+  arayanTanima(
+    baslik: 'Arayan tanımayı açın',
+    altBaslik: 'Telefon çaldığında müşteri ekranda çıksın',
+    kitle: RehberKitle.yonetici,
+    ikon: 'PhoneIncoming',
   ),
   kurye(
-    baslik: 'Kuryeni ekle',
-    altBaslik: 'Tek başına çalışıyorsan gerekmez',
+    baslik: 'Kuryenizi ekleyin',
+    altBaslik: 'Tek başınıza çalışıyorsanız gerekmez',
     kitle: RehberKitle.yonetici,
     istegeBagli: true,
+    ikon: 'Moped',
   ),
 
   // ── Kurye ────────────────────────────────────────────────────────────────────────────
@@ -176,26 +184,33 @@ enum RehberGorev {
     baslik: 'İlk teslimatını kapat',
     altBaslik: 'Siparişi aç, teslim edildi işaretle',
     kitle: RehberKitle.kurye,
+    ikon: 'CircleCheck',
   ),
   tahsilat(
     baslik: 'Kapıda tahsilat al',
     altBaslik: 'Nakit, kart veya veresiye yaz',
     kitle: RehberKitle.kurye,
+    ikon: 'Banknote',
   ),
   kasaDevri(
     baslik: 'Kasanı devret',
     altBaslik: 'Gün sonunda patrona teslim',
     kitle: RehberKitle.kurye,
+    ikon: 'HandCoins',
   );
 
   const RehberGorev({
     required this.baslik,
     required this.altBaslik,
     required this.kitle,
+    required this.ikon,
     this.istegeBagli = false,
   });
 
   final String baslik;
+
+  /// Satırdaki yuvarlağın ikonu (Lucide adı); bitince onay işaretine döner.
+  final String ikon;
   final String altBaslik;
   final RehberKitle kitle;
 

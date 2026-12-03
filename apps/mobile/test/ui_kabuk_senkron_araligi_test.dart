@@ -72,6 +72,33 @@ Future<_KayitliSync> _kabuguKur(WidgetTester tester) async {
   return sync;
 }
 
+/// Yaşam döngüsünü GERÇEK CİHAZIN izlediği zincirle taşır: resumed ⇄ inactive ⇄ hidden ⇄
+/// paused ⇄ detached (detached'tan resumed'a doğrudan dönülebilir).
+///
+/// ⚠️ NEDEN (2026-12-03): Bugün ekranına arama kutusu gelince ağaçta Flutter'ın kendi
+/// `AppLifecycleListener`ı da var (yazı alanı) ve o, "paused → resumed" gibi cihazda hiç
+/// olmayan atlamaları assert ile reddediyor. Test eskiden durumu tek adımda atlatıyordu.
+void _gec(WidgetTester tester, AppLifecycleState hedef) {
+  const zincir = [
+    AppLifecycleState.resumed,
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.detached,
+  ];
+  final simdi = tester.binding.lifecycleState ?? AppLifecycleState.resumed;
+  if (simdi == AppLifecycleState.detached && hedef == AppLifecycleState.resumed) {
+    tester.binding.handleAppLifecycleStateChanged(hedef);
+    return;
+  }
+  var i = zincir.indexOf(simdi);
+  final j = zincir.indexOf(hedef);
+  while (i != j) {
+    i += j > i ? 1 : -1;
+    tester.binding.handleAppLifecycleStateChanged(zincir[i]);
+  }
+}
+
 /// Testi ÖN PLANDA bitirir — kapanıştan hemen önce çağrılır.
 ///
 /// ⚠️ NEDEN GEREKLİ (üç test bunsuz "Timer is still pending" ile düştü): testi
@@ -81,7 +108,7 @@ Future<_KayitliSync> _kabuguKur(WidgetTester tester) async {
 /// doğrulanmış oluyor, bu satır yalnız cihazın gerçekte yaptığı şeyi taklit ediyor: kullanıcı
 /// uygulamayı arka planda sonsuza dek bırakmaz, geri döner.
 Future<void> _onPlanaDondur(WidgetTester tester) async {
-  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  _gec(tester, AppLifecycleState.resumed);
   await tester.pump();
 }
 
@@ -90,7 +117,7 @@ void main() {
     testWidgets('paused ARKA PLAN aralığına gevşetir', (tester) async {
       final sync = await _kabuguKur(tester);
 
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      _gec(tester, AppLifecycleState.paused);
       await tester.pump();
 
       expect(sync.aralikCagrilari, contains(SyncService.arkaPlanAralik),
@@ -105,12 +132,12 @@ void main() {
     testWidgets('hidden ve detached da arka plandır', (tester) async {
       final sync = await _kabuguKur(tester);
 
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      _gec(tester, AppLifecycleState.hidden);
       await tester.pump();
       expect(sync.aralikCagrilari, contains(SyncService.arkaPlanAralik));
 
       sync.aralikCagrilari.clear();
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.detached);
+      _gec(tester, AppLifecycleState.detached);
       await tester.pump();
       expect(sync.aralikCagrilari, contains(SyncService.arkaPlanAralik),
           reason: 'üç durum da "kullanıcı ekrana bakmıyor" demektir');
@@ -122,11 +149,11 @@ void main() {
     testWidgets('resumed ÖN PLAN aralığına döner ve tek tur atar', (tester) async {
       final sync = await _kabuguKur(tester);
 
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      _gec(tester, AppLifecycleState.paused);
       await tester.pump();
       sync.aralikCagrilari.clear();
 
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      _gec(tester, AppLifecycleState.resumed);
       await tester.pump();
 
       expect(sync.aralikCagrilari, contains(SyncService.onPlanAralik),
@@ -142,7 +169,7 @@ void main() {
     testWidgets('inactive arka plan SAYILMAZ (bildirim perdesi / izin diyaloğu)', (tester) async {
       final sync = await _kabuguKur(tester);
 
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      _gec(tester, AppLifecycleState.inactive);
       await tester.pump();
 
       expect(sync.aralikCagrilari, isEmpty,
@@ -157,14 +184,20 @@ void main() {
     testWidgets('arka plan ⇄ ön plan gidiş gelişi aralığı doğru sırada taşır', (tester) async {
       final sync = await _kabuguKur(tester);
 
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      _gec(tester, AppLifecycleState.paused);
       await tester.pump();
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      _gec(tester, AppLifecycleState.resumed);
       await tester.pump();
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      _gec(tester, AppLifecycleState.paused);
       await tester.pump();
 
-      expect(sync.aralikCagrilari, [
+      // Gerçek zincirde hidden ve paused İKİSİ de arka plan çağrısı yapar; `aralikDegistir`
+      // aynı değerde hiçbir şey yapmadığı için ardışık tekrarlar tek geçiş sayılır.
+      final gecisler = <Duration>[];
+      for (final a in sync.aralikCagrilari) {
+        if (gecisler.isEmpty || gecisler.last != a) gecisler.add(a);
+      }
+      expect(gecisler, [
         SyncService.arkaPlanAralik,
         SyncService.onPlanAralik,
         SyncService.arkaPlanAralik,

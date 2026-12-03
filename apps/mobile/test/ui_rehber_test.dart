@@ -39,9 +39,9 @@ void main() {
       await ekranaKoy(tester, _KartOrtami(db: db));
 
       expect(find.text('İlk adımlar'), findsOneWidget);
-      expect(find.text('0/5 tamam'), findsOneWidget);
-      expect(find.text('Arayan tanımayı aç'), findsOneWidget);
-      expect(find.text('İlk müşterini kaydet'), findsOneWidget);
+      expect(find.bySemanticsLabel('0/5 tamam'), findsOneWidget);
+      expect(find.text('Arayan tanımayı açın'), findsOneWidget);
+      expect(find.text('İlk müşterinizi kaydedin'), findsOneWidget);
       // İsteğe bağlı satır GİZLENMEZ, etiketiyle söylenir (BRIEF: tek kişilik bayi çoktur).
       expect(find.textContaining('isteğe bağlı'), findsOneWidget);
 
@@ -60,7 +60,7 @@ void main() {
           ));
       await ekranaKoy(tester, _KartOrtami(db: db));
 
-      expect(find.text('1/5 tamam'), findsOneWidget);
+      expect(find.bySemanticsLabel('1/5 tamam'), findsOneWidget);
       await kapat(tester);
     });
 
@@ -107,7 +107,7 @@ void main() {
       RehberGorev? secilen;
       await ekranaKoy(tester, _KartOrtami(db: db, onGorev: (g) => secilen = g));
 
-      await tester.tap(find.text('Ürünlerini ekle'));
+      await tester.tap(find.text('Ürünlerinizi ekleyin'));
       await akislariBekle(tester);
 
       expect(secilen, RehberGorev.urun);
@@ -118,9 +118,9 @@ void main() {
       final db = AppDatabase(NativeDatabase.memory());
       await ekranaKoy(tester, _KartOrtami(db: db, kuryeMi: true, kullaniciId: 'ben'));
 
-      expect(find.text('0/3 tamam'), findsOneWidget);
+      expect(find.bySemanticsLabel('0/3 tamam'), findsOneWidget);
       expect(find.text('Kasanı devret'), findsOneWidget);
-      expect(find.text('Ürünlerini ekle'), findsNothing);
+      expect(find.text('Ürünlerinizi ekleyin'), findsNothing);
       await kapat(tester);
     });
   });
@@ -199,7 +199,7 @@ void main() {
       // Rol ve özellik görünürlüğü filtresi bu davranıştan BEDAVA gelir: kuryede çizilmeyen
       // kutuyu anlatan adım kendiliğinden düşer. Turda ayrıca rol koşulu yazmak gerekmez.
       //
-      // Burada `ana.cta` monte EDİLMİYOR: ana turundan yalnız giriş + bento kalır.
+      // Burada `ana.arama` monte EDİLMİYOR: ana turundan yalnız giriş + bento kalır.
       await _turuKoy(tester, ctaCiz: false);
 
       expect(find.text('1/2'), findsOneWidget);
@@ -413,7 +413,7 @@ class _KartOrtami extends StatelessWidget {
 /// Ana ekranın GERÇEK turunu, seçilen hedefleri monte ederek kurar.
 ///
 /// Ana tur on altı adımdır; hedefi ağaçta olmayan adım elendiği için testin gördüğü tur
-/// yalnız burada monte edilen kutulardan oluşur. Varsayılan (`ana.bento` + `ana.cta`) üç
+/// yalnız burada monte edilen kutulardan oluşur. Varsayılan (`ana.bento` + `ana.arama`) üç
 /// adım verir: giriş (bağsız) → "Günün dört rakamı" → "Dükkânı kim aradı".
 Future<void> _turuKoy(
   WidgetTester tester, {
@@ -489,7 +489,7 @@ class _TurOrtami extends StatelessWidget {
               const SizedBox(height: 40),
               if (ctaCiz)
                 const RehberHedef(
-                  id: 'ana.cta',
+                  id: 'ana.arama',
                   child: SizedBox(width: 200, height: 50),
                 ),
               const SizedBox(height: 40),

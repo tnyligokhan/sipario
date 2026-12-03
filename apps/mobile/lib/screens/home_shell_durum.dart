@@ -60,6 +60,8 @@ extension _DurumYuzeyi on _HomeShellState {
       rehberKuryeKipi = meta.userRole == 'kurye';
       _tenantName = meta.tenantName;
       _userName = meta.userName;
+      _abonelikDurumu = meta.subscriptionStatus;
+      _sunucuSimdi = now;
       _validUntil = gecerli;
       // Çekmecedeki "Oto sıralama bakiyesi" kartı (tasarım `.lst-kart`). Kota 0 ise sunucu
       // henüz bildirmemiş demektir → kart çizilmez (oran hesaplanamaz, uydurma çubuk çizmeyiz).

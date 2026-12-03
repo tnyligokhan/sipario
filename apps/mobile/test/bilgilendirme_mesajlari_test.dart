@@ -588,8 +588,6 @@ void main() {
           isletmeAdi: 'Merkez Su',
           rol: 'patron',
           onGiris: gidilen.add,
-          onCikis: () {},
-          onDestek: () {},
           isletmeGorunur: isletmeGorunur,
         ),
       );
@@ -600,11 +598,11 @@ void main() {
       final gidilen = await kur(tester, isletmeGorunur: true);
 
       final yonetimY = tester.getTopLeft(find.text('YÖNETİM')).dy;
-      expect(tester.getTopLeft(find.text('İşletme')).dy, greaterThan(yonetimY));
-      expect(tester.getTopLeft(find.text('Mesajlar')).dy, greaterThan(yonetimY));
+      expect(tester.getTopLeft(find.text('İşletme kimliği')).dy, greaterThan(yonetimY));
+      expect(tester.getTopLeft(find.text('Mesaj şablonları')).dy, greaterThan(yonetimY));
 
-      await tester.tap(find.text('İşletme'));
-      await tester.tap(find.text('Mesajlar'));
+      await tester.tap(find.text('İşletme kimliği'));
+      await tester.tap(find.text('Mesaj şablonları'));
       expect(gidilen, [CekmeceGiris.isletme, CekmeceGiris.mesajlar]);
 
       await ekran.kapat(tester);
@@ -613,8 +611,8 @@ void main() {
     testWidgets('ölçüt kapalıyken ikisi de çizilmez', (tester) async {
       await kur(tester, isletmeGorunur: false);
 
-      expect(find.text('İşletme'), findsNothing);
-      expect(find.text('Mesajlar'), findsNothing);
+      expect(find.text('İşletme kimliği'), findsNothing);
+      expect(find.text('Mesaj şablonları'), findsNothing);
 
       await ekran.kapat(tester);
     });

@@ -21,6 +21,24 @@ String sipTutar(int kurus, {bool simge = true}) {
   return buf.toString();
 }
 
+/// Yeni arayüzün para biçimi (prototip `fmt`): simge ÖNDE, kuruş sıfırsa yazılmaz —
+/// "₺1.234", "₺1.234,50", "−₺60". Kuruş hiçbir zaman yuvarlanmaz (ENVANTER D.6).
+/// Ekranlar dilim dilim [sipTutar]'dan buna geçer.
+String sipPara(int kurus) {
+  final eksi = kurus < 0;
+  final mutlak = kurus.abs();
+  final kurusKismi = mutlak % 100;
+  final buf = StringBuffer();
+  if (eksi) buf.write('−');
+  buf.write('₺');
+  buf.write(_binlik(mutlak ~/ 100));
+  if (kurusKismi != 0) {
+    buf.write(',');
+    buf.write(kurusKismi.toString().padLeft(2, '0'));
+  }
+  return buf.toString();
+}
+
 /// Tamsayıyı binlik ayraçlı yazar (tr-TR: nokta).
 String sipSayi(int n) => (n < 0 ? '−' : '') + _binlik(n.abs());
 

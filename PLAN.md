@@ -288,7 +288,7 @@
 > `GiTRay Web`, `BoardBankr` → `BoardBankr App`, servisler `Aspendos Telegram Bot` / `RustDesk Server`.
 > Kap adları UUID'den geldiği için çalışan hiçbir şey değişmedi.
 
-### 🔻 VARDİYA DEVİR NOTU — 2026-12-03 — **YENİ ARAYÜZ GEÇİŞİ BAŞLADI: ENVANTER ÇIKTI, PLAN ONAY BEKLİYOR** (mobil 1.21.1 ve API 1.36.0 değişmedi)
+### 🔻 VARDİYA DEVİR NOTU — 2026-12-03 — **YENİ ARAYÜZ GEÇİŞİ: DİLİM 0–2 BİTTİ** (mobil 1.24.0, API 1.36.0 değişmedi)
 
 Gerekçe DECISIONS.md 2026-12-03. Görev: onaylı prototipi uygulamaya birebir geçirmek ("prototipte ne görüyorsam uygulamada da aynısı").
 
@@ -301,7 +301,11 @@ Gerekçe DECISIONS.md 2026-12-03. Görev: onaylı prototipi uygulamaya birebir g
 
 **✅ DİLİM 0 BİTTİ (mobil 1.22.0):** jetonlar (kâğıt/mürekkep/tereyağı, mor yok, koyu tema türetildi), Plus Jakarta Sans, Lucide üreticisi (`node scripts/lucide-ikonlari.mjs`), SipButon/SipIkonButon/SipInput/SipArama/sipSheet/SipToast/SipKnob/SipToggle/SipPil/SipAvatar/SipKart/SipBolumBaslik/SipUst/SipBosDurum yeniden giydirildi; yeni: SipFormGrubu, SipFormSatiri, SipSecenekler, SipCip (müşteri ekranından taşındı), SipSekmeBaslik, SipMeshZemin, SipBento, SipKapsul, SipKaydirOnay, SipTutarAlani. Dikte motoru `lib/theme/components/sesli_giris.dart`. Golden: `cd apps/mobile && flutter test test_golden --update-goldens` (varsayılan takım dışı), prototip tarafı `node scripts/prototip-cek.mjs`. Davranış testleri: `test/ui_tasarim_sistemi_test.dart` + fikstür `test/support/tasarim_sahnesi.dart`. Ekranlar henüz ESKİ YERLEŞİMDE ama yeni renk/yazı/bileşenle çiziliyor; ekran yerleşimleri dilim 1'den itibaren gelir.
 
-**Sıradaki:** dilim 1 (kabuk ve çekmece). Sonra sıra: dilim 0 (jetonlar, Plus Jakarta Sans, ortak bileşenler) → 1 kabuk → 2 Bugün → 3 siparişler → 4 composer → 5 müşteriler → 6 kasa → 7 raporlar → 8 yönetim → 9 kurye → 10 giriş/uyarılar → 11 C tablosu. Her dilim: analyze + test (+ paket/native varsa APK), `test_golden/` golden'ı ile prototip çekimini yan yana göz kontrolü, ENVANTER satırına ✅, mobil sürüm en az MINOR + sürüm notu; API sözleşmesi değişirse API MINOR (planlanan alanların hepsi ekleme, MAJOR yok).
+**✅ DİLİM 1 BİTTİ (mobil 1.23.0):** yeni alt çubuk (Bugün · Sipariş · Müşteri · Kasa + sarı artı, cam zemin, açık sipariş noktası), yüzen artı menüsü (`shell/yeni_kayit_menusu.dart`), yeni çekmece (`shell/cekmece.dart` + canlı özet `shell/cekmece_ozeti.dart`), çekmece kök katmanda ve her sayfa başlığında menü (`SipGezinme.menuAc`). Açıkları ENVANTER A.1 altında. Prototip çekim betiğinde çekmeceyi gizleyen CSS hatası düzeltildi.
+
+**✅ DİLİM 2 BİTTİ (mobil 1.24.0):** Bugün ekranı prototipteki gibi: üst satır (tarih, bulut → "Bağlantı" penceresi `shell/senkron_penceresi.dart`, zil, baş harfli menü), "Merhaba, {ad}", siyah İlk adımlar kartı, "Kim arıyor?" araması, cevapsız arama satırı, dört kutu (siyah Açık sipariş + Kasadaki nakit, Bugünkü ciro, Alacak), gider şeridi, kuryeler kartı, son arama kartı, yatay aktif sipariş kartları (dokun → sipariş, ✓ → teslim, Kuryeye ver). Tek okuma modeli `shell/bugun_ozeti.dart`. Rehber turunun ana adımları yeni hedeflere göre yeniden yazıldı. Golden `d2_bugun.png`, `d2_ilk_adimlar.png`. ⚠️ Arama kutusu ağaca Flutter'ın yaşam döngüsü dinleyicisini getirdi: testlerde "paused → resumed" gibi atlama assert'e düşer, `ui_kabuk_senkron_araligi_test` artık gerçek zinciri yürütür. Açıkları ENVANTER A.2/B.2 altında.
+
+**Sıradaki:** dilim 3 (siparişler, sipariş detayı, teslim, atama, harita). Sonra sıra: dilim 0 (jetonlar, Plus Jakarta Sans, ortak bileşenler) → 1 kabuk → 2 Bugün → 3 siparişler → 4 composer → 5 müşteriler → 6 kasa → 7 raporlar → 8 yönetim → 9 kurye → 10 giriş/uyarılar → 11 C tablosu. Her dilim: analyze + test (+ paket/native varsa APK), `test_golden/` golden'ı ile prototip çekimini yan yana göz kontrolü, ENVANTER satırına ✅, mobil sürüm en az MINOR + sürüm notu; API sözleşmesi değişirse API MINOR (planlanan alanların hepsi ekleme, MAJOR yok).
 
 ### (ÖNCEKİ) VARDİYA DEVİR NOTU — 2026-12-01 (2) — **VERİ BÜTÜNLÜĞÜ PROGRAMI: 1. ADIM (BAYİ AYRIMI) YAZILDI** (mobil 1.17.0 → **1.18.0**, API 1.31.3 → **1.32.0**, şema **v33**)
 

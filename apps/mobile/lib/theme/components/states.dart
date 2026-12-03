@@ -10,6 +10,18 @@ import '../typography.dart';
 import 'atoms.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════
+// Gezinme kancası
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+
+/// Kabuğun menü açıcısı. Prototipte HER sayfa başlığında menü düğmesi var (hızlı geçiş);
+/// 32 ayrı ekran kurucusuna geri çağrım taşımak yerine kabuk kurulunca buraya bağlar,
+/// sökülünce çözer. [SipUst] kendi `onMenu`su verilmezse bunu kullanır. Kabuk yokken (giriş
+/// ekranı, tek başına çizilen test ekranı) null'dır ve menü düğmesi çizilmez.
+abstract final class SipGezinme {
+  static VoidCallback? menuAc;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════
 // Üst başlık — CSS `.ust`
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 
@@ -25,12 +37,18 @@ class SipUst extends StatelessWidget {
     this.onGeri,
     this.onMenu,
     this.sag = const [],
+    this.menuGoster = true,
   });
 
   final String baslik;
   final String? alt;
   final VoidCallback? onGeri;
+
+  /// Verilmezse kabuğun açıcısı ([SipGezinme.menuAc]) kullanılır.
   final VoidCallback? onMenu;
+
+  /// false ise menü düğmesi hiç çizilmez (sihirbaz gibi akış içi sayfalar).
+  final bool menuGoster;
 
   /// Sağdaki eylemler (CSS `.ust-sag`) — genelde [SipMetinButon] / [SipIkonButon].
   final List<Widget> sag;
@@ -38,6 +56,7 @@ class SipUst extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
+    final menu = menuGoster ? (onMenu ?? SipGezinme.menuAc) : null;
     final ortala = onGeri != null;
     final hiza = ortala ? CrossAxisAlignment.center : CrossAxisAlignment.start;
     final yaziHiza = ortala ? TextAlign.center : TextAlign.start;
@@ -82,14 +101,14 @@ class SipUst extends StatelessWidget {
             if (i > 0) const SizedBox(width: SipSpace.sm),
             sag[i],
           ],
-          if (onMenu != null) ...[
+          if (menu != null) ...[
             if (sag.isNotEmpty) const SizedBox(width: SipSpace.sm),
             SipIkonButon(
               ikon: SipIcons.menu,
               ikonBoyut: 18,
               tur: SipYuvarlakTur.hayalet,
               etiket: 'Menü',
-              onTap: onMenu,
+              onTap: menu,
             ),
           ] else if (onGeri != null && sag.isEmpty)
             const SizedBox(width: 44),

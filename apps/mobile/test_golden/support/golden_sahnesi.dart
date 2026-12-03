@@ -35,18 +35,31 @@ class GoldenSahnesi {
     _fontYuklendi = true;
   }
 
-  /// [govde]yi telefon ölçüsünde çizer ve `goldens/<ad>.png` ile karşılaştırır (ya da üretir).
-  Future<void> ciz(String ad, Widget govde, {bool koyu = false, Size boyut = telefon}) async {
+  /// Fontu yükler ve görünümü telefon ölçüsüne getirir.
+  Future<void> hazirla({Size boyut = telefon}) async {
     await fontlariYukle();
     tester.view.physicalSize = boyut;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: koyu ? SipTheme.koyu() : SipTheme.acik(),
-      home: govde,
-    ));
-    await tester.pump(const Duration(milliseconds: 500));
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$ad.png'));
+  }
+
+  /// Uygulama teması içinde [govde].
+  Widget uygulama(Widget govde, {bool koyu = false}) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: koyu ? SipTheme.koyu() : SipTheme.acik(),
+        home: govde,
+      );
+
+  /// Çizili ekranı `goldens/<ad>.png` ile karşılaştırır (ya da üretir).
+  Future<void> karsilastir(String ad) =>
+      expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$ad.png'));
+
+  /// [govde]yi telefon ölçüsünde çizer ve `goldens/<ad>.png` ile karşılaştırır (ya da üretir).
+  Future<void> ciz(String ad, Widget govde,
+      {bool koyu = false, Size boyut = telefon, Duration sureBekle = const Duration(milliseconds: 500)}) async {
+    await hazirla(boyut: boyut);
+    await tester.pumpWidget(uygulama(govde, koyu: koyu));
+    await tester.pump(sureBekle);
+    await karsilastir(ad);
   }
 }

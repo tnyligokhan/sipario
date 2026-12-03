@@ -3,6 +3,8 @@
 // (500 satır sınırı); ortak yardımcılar `support/kabuk_yardimcilari.dart`.
 
 import 'package:drift/native.dart';
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +14,6 @@ import 'package:sipario/screens/home_shell.dart';
 import 'package:sipario/screens/login_screen.dart';
 import 'package:sipario/screens/shell/alt_nav.dart';
 import 'package:sipario/screens/shell/cekmece.dart';
-import 'package:sipario/screens/shell/cekmece_istatistik.dart';
 import 'package:sipario/screens/sihirbaz/izin_sihirbazi.dart';
 import 'package:sipario/screens/sihirbaz/sihirbaz_parcalari.dart';
 import 'package:sipario/theme/tema_deposu.dart';
@@ -29,13 +30,13 @@ void main() {
     testWidgets('dört sekme + FAB çizilir; seçili sekmenin etiketi görünür', (tester) async {
       await ekranaKoy(tester, navKabugu(onEkle: () {}));
 
-      for (final etiket in ['Ana', 'Müşteri', 'Sipariş', 'Gün Özeti']) {
+      for (final etiket in ['Bugün', 'Müşteri', 'Sipariş', 'Kasa']) {
         expect(semantikDugme(etiket), findsOneWidget, reason: '$etiket sekmesi yok');
       }
       expect(semantikDugme('Yeni kayıt ekle'), findsOneWidget, reason: 'FAB yok');
 
       // CSS: yalnız SEÇİLİ sekme etiketini yazar (diğerleri ikon-only).
-      expect(find.text('Ana'), findsOneWidget);
+      expect(find.text('Bugün'), findsOneWidget);
       expect(find.text('Müşteri'), findsNothing);
       expect(find.text('Sipariş'), findsNothing);
 
@@ -53,7 +54,7 @@ void main() {
       expect(find.text('gövde: musteri'), findsOneWidget);
       expect(find.text('gövde: ana'), findsNothing);
       expect(find.text('Müşteri'), findsOneWidget, reason: 'seçilen sekme etiketini açar');
-      expect(find.text('Ana'), findsNothing, reason: 'bırakılan sekme ikon-only olur');
+      expect(find.text('Bugün'), findsNothing, reason: 'bırakılan sekme ikon-only olur');
 
       await kapat(tester);
     });
@@ -70,9 +71,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(cagri, 1, reason: 'dokunuş kabuğa bildirilir');
-      expect(find.text('Müşteri Ekle'), findsNothing,
+      expect(find.text('Müşteri ekle'), findsNothing,
           reason: 'menü AltNav içinde çizilmez — kabuğun işi');
-      expect(find.text('Sipariş Ekle'), findsNothing);
+      expect(find.text('Sipariş oluştur'), findsNothing);
 
       await kapat(tester);
     });
@@ -83,10 +84,10 @@ void main() {
       // navigasyonun simetrisi de bozuluyordu.
       await ekranaKoy(tester, navKabugu());
 
-      expect(semantikDugme('Gün Özeti'), findsOneWidget);
+      expect(semantikDugme('Kasa'), findsOneWidget);
       expect(semantikDugme('Sipariş'), findsOneWidget);
 
-      await tester.tap(semantikDugme('Gün Özeti'));
+      await tester.tap(semantikDugme('Kasa'));
       await tester.pumpAndSettle();
       expect(find.text('gövde: gunSonu'), findsOneWidget);
 
@@ -110,12 +111,14 @@ void main() {
   });
 
   group('Çekmece — rol kapısı (K2, pazarlıksız)', () {
+    // Yeni arayüz çekmecesi (prototip `Drawer`): gruplar Günlük · Yönetim · Hesap; Yönetim
+    // kuryede HİÇ çizilmez. Abonelik ve oto sıralama rozetleri nötr bilgidir, kuryede yoktur.
     Widget cekmece(
       String rol, {
-      DateTime? lisansBitisi,
       ValueChanged<CekmeceGiris>? onGiris,
       bool borclularGorunur = true,
       bool cagriGunluguGorunur = true,
+      String? abonelikMetni = 'Deneme · 12 gün',
     }) =>
         SipCekmece(
           acik: true,
@@ -123,127 +126,57 @@ void main() {
           isletmeAdi: 'Öz Pınar Su',
           rol: rol,
           onGiris: onGiris ?? (_) {},
-          onCikis: () {},
-          onDestek: () {},
-          // Senkron damgası VERİLİR: durum şeridi çekmecenin yeni omurgası ve gerçek kullanımda
-          // dolu olur. null bırakmak "henüz senkron olmadı" dalını sınardı — o ayrı bir hâl.
-          sonSenkron: DateTime(2026, 8, 13, 10, 32),
-          lisansBitisi:
-              lisansBitisi ?? DateTime.now().toUtc().add(const Duration(days: 90)),
+          abonelikMetni: abonelikMetni,
+          otoSiralamaHakki: 4,
+          otoSiralamaAylik: 50,
           urunlerGorunur: rol != 'kurye',
           borclularGorunur: borclularGorunur,
           cagriGunluguGorunur: cagriGunluguGorunur,
         );
 
-    testWidgets('patron rolünde YÖNETİM bölümü ve istatistik kartları VAR', (tester) async {
+    testWidgets('patron rolünde YÖNETİM grubu ve rozetler VAR', (tester) async {
       await ekranaKoy(tester, cekmece('patron'));
 
       expect(find.text('YÖNETİM'), findsOneWidget);
+      expect(find.text('Ürünler'), findsOneWidget);
       await tester.tap(find.text('Tanımlamalar'));
       await tester.pumpAndSettle();
-      expect(find.text('Ürünler'), findsOneWidget);
-      expect(find.byType(CekmeceIstatistikleri), findsOneWidget);
-      // LİSANS ARTIK PİLLİ BÜYÜK KART DEĞİL, İNCE ÇİP (2026-08-13 yeniden tasarımı): "AKTİF"
-      // pili kaldırıldı çünkü çip yüksekliği ~44 punto ve pil için yer yok. Durum RENKLE ve
-      // ikonla söyleniyor; kilitlenen şey pilin metni değil, KALAN GÜNÜN yazıyor olmasıdır.
-      expect(find.textContaining('gün'), findsWidgets,
-          reason: 'kalan gün çipte yazmalı — lisans durumu boş çekmeceden okunamaz');
-      // ROL SATIRI ARTIK SENKRONLA BİRLEŞİK DEĞİL (2026-08-13): eskiden "Patron, senkron
-      // 10:32" tek satırdı ve senkron bilgisi %55 opaklıkta bir ek cümleydi. Senkron kendi
-      // DURUM ŞERİDİNE çıktı; rol satırı artık kişiyi anlatıyor ("Patron, Gökhan").
+      expect(find.text('Gider kategorileri'), findsOneWidget);
+      expect(find.text('Muaf numaralar'), findsOneWidget);
+      expect(find.text('Deneme · 12 gün'), findsOneWidget);
+      expect(find.text('Oto sıralama 4/50'), findsOneWidget);
       expect(find.text('Patron'), findsOneWidget,
           reason: 'kullanıcı adı verilmediğinde satır yalnız rolü yazar');
-      expect(find.textContaining('Son güncelleme'), findsOneWidget,
-          reason: 'senkron tazeliği kendi şeridinde, okunabilir bir yerde');
-
-      // BÖLÜM ETİKETLERİ AZALTILDI (2026-08-13 yeniden tasarımı): dokuz satır için dört büyük
-      // harf başlık ("İŞ", "YÖNETİM", "HIZLI AYARLAR", "UYGULAMA") vardı ve üçü ayırt edici
-      // bilgi taşımıyordu — yalnız dikey alan yiyip taramayı yavaşlatıyorlardı. Tek etiket
-      // YÖNETİM'de kaldı, çünkü o ROL sinyali taşır; ayrım artık boşluk ve ayraçla yapılıyor.
-      expect(find.text('İŞ'), findsNothing);
-      expect(find.text('UYGULAMA'), findsNothing);
       expect(find.text('Borçlular'), findsOneWidget);
-
       await kapat(tester);
     });
 
-    testWidgets('kurye rolünde YÖNETİM bölümü ve istatistik kartları HİÇ çizilmez',
-        (tester) async {
+    testWidgets('kurye rolünde YÖNETİM grubu ve rozetler HİÇ çizilmez', (tester) async {
       await ekranaKoy(tester, cekmece('kurye'));
 
       expect(find.text('YÖNETİM'), findsNothing);
       expect(find.text('Tanımlamalar'), findsNothing);
       expect(find.text('Ürünler'), findsNothing);
       expect(find.text('Kuryeler'), findsNothing);
-      expect(find.text('Muaf Numaralar'), findsNothing);
-      expect(find.byType(CekmeceIstatistikleri), findsNothing,
+      expect(find.text('Muaf numaralar'), findsNothing);
+      expect(find.text('Deneme · 12 gün'), findsNothing,
           reason: 'koşullu görünürlük değil — kuryede hiç kurulmaz');
-
-      // Kuryeye açık kalanlar. Müşteriler/Siparişler artık ÇEKMECEDE DEĞİL — alt navigasyonda
-      // (ikisi de tek dokunuş uzakta); çekmece yalnız orada olmayanları taşır.
-      expect(find.text('Sipariş Haritası'), findsOneWidget);
-      // HIZLI AYARLAR kuryede de vardır: bunlar kendi CİHAZ tercihleridir, dükkân verisi değil.
-      expect(find.text('Arayan Tanıma'), findsOneWidget);
-      expect(find.text('Hesap'), findsOneWidget);
-      expect(find.text('Ayarlar'), findsOneWidget);
-      expect(find.textContaining('Kurye'), findsOneWidget);
-
+      expect(find.text('Sipariş haritası'), findsOneWidget);
+      expect(find.text('Hesap ve cihazlar'), findsOneWidget);
+      expect(find.text('Yardım'), findsOneWidget);
+      expect(find.bySemanticsLabel('Ayarlar'), findsOneWidget);
+      expect(find.text('Kurye'), findsOneWidget);
       await kapat(tester);
     });
 
-    testWidgets('ALT NAVİGASYONUN KOPYASI satırlar çekmecede YOK', (tester) async {
-      // 2026-08-13 yeniden düzeni. Eski çekmecenin ilk bölümü ("MENÜ") alt navigasyonun
-      // birebir kopyasıydı: Ana Sayfa · Müşteriler · Siparişler · Gün Özeti. Alt bar her
-      // ekranda görünür ve o dört hedefe TEK dokunuşla gider; çekmecedeki kopyaları İKİ
-      // dokunuş istiyordu. Menünün en değerli alanı hiçbir yere götürmeyen bir tekrardaydı.
-      await ekranaKoy(tester, cekmece('patron'));
-
-      expect(find.text('Ana Sayfa'), findsNothing);
-      expect(find.text('Müşteriler'), findsNothing);
-      expect(find.text('Siparişler'), findsNothing);
-      expect(find.text('Gün Özeti & Kasa Devri'), findsNothing);
-      expect(find.text('Kasa Devri'), findsNothing);
-
+    testWidgets('abonelik bilgisi yokken rozet UYDURULMAZ', (tester) async {
+      await ekranaKoy(tester, cekmece('patron', abonelikMetni: null));
+      expect(find.textContaining('Deneme'), findsNothing, reason: 'kalan gün uydurulmaz');
+      expect(find.textContaining('Abonelik ·'), findsNothing);
       await kapat(tester);
     });
 
-    testWidgets('İŞ bölümü menüden ulaşılamayan üç ekranı taşır', (tester) async {
-      // Bu üçü eskiden çekmeceden HİÇ açılamıyordu: Borçlular yalnız ana ekrandaki bento
-      // kutusundan, Sipariş Haritası yalnız sipariş listesinin üst çubuğundan, Çağrı Geçmişi
-      // ise AYARLARIN üç kat dibinden (bir iş kaydı, ayar değil).
-      final gidilen = <CekmeceGiris>[];
-      await ekranaKoy(tester, cekmece('patron', onGiris: gidilen.add));
-
-      expect(find.text('Borçlular'), findsOneWidget);
-      expect(find.text('Çağrı Geçmişi'), findsOneWidget);
-      expect(find.text('Sipariş Haritası'), findsOneWidget);
-
-      await tester.tap(find.text('Çağrı Geçmişi'));
-      await tester.pump();
-      expect(gidilen, [CekmeceGiris.cagriGunlugu]);
-
-      await kapat(tester);
-    });
-
-    testWidgets('YETKİSİ KAPALI satır HİÇ çizilmez (pasif değil)', (tester) async {
-      // Kalıcı olarak kapalı bir kapıyı göstermek, kullanıcıya olmayan bir yol tarif etmektir
-      // — bu dosyanın ve çekmecenin genel kuralı.
-      await ekranaKoy(
-        tester,
-        cekmece('kurye', borclularGorunur: false, cagriGunluguGorunur: false),
-      );
-
-      expect(find.text('Borçlular'), findsNothing);
-      expect(find.text('Çağrı Geçmişi'), findsNothing);
-      // Kendi cihaz tercihleri KURYEDE DE açık: kapatılan hep DÜKKÂN VERİSİDİR.
-      expect(find.text('Arayan Tanıma'), findsOneWidget);
-
-      await kapat(tester);
-    });
-
-    testWidgets('lisans verisi YOKKEN kart yine çizilir ("bilinmiyor")', (tester) async {
-      // Tasarımda `.lst-grid` DAİMA iki karttır (`s-bilesenler.jsx:110-123`); abonelik bu
-      // uygulamanın omurgası, boş çekmeceden okunamaz. Sayı uydurulmaz: "—" basılır.
+    testWidgets('açık sayfanın satırı seçili işaretlenir', (tester) async {
       await ekranaKoy(
         tester,
         SipCekmece(
@@ -252,16 +185,11 @@ void main() {
           isletmeAdi: 'Öz Pınar Su',
           rol: 'patron',
           onGiris: (_) {},
-          onCikis: () {},
-          onDestek: () {},
+          aktif: CekmeceGiris.harita,
         ),
       );
-
-      expect(find.byType(CekmeceIstatistikleri), findsOneWidget);
-      expect(find.text('—'), findsOneWidget, reason: 'kalan gün UYDURULMAZ');
-      expect(find.text('Bitiş tarihi bilinmiyor'), findsOneWidget,
-          reason: 'çip bilinmediğini SÖYLER; boş bırakmak "lisansım ne oldu"yu cevapsız bırakır');
-
+      final dugum = tester.getSemantics(find.bySemanticsLabel(RegExp('^Sipariş haritası')));
+      expect(dugum.flagsCollection.isSelected, Tristate.isTrue);
       await kapat(tester);
     });
   });

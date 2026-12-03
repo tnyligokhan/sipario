@@ -75,6 +75,9 @@ const List<RehberAdim> _ana = [
   ),
 
   // ── Bento ızgarası — önce bütün, sonra kutu kutu ───────────────────────────────────────
+  // 2026-12-03 (yeni arayüz, dilim 2): kutular prototipe göre yeniden adlandı — siyah
+  // "Açık sipariş", "Kasadaki nakit", "Bugünkü ciro", "Alacak". "Ekip Çağrıları" düğmesi ve
+  // "Son aktivite" listesi kalktı; "Dükkânı kim aradı" adımı artık arama kutusunu gösterir.
   RehberAdim(
     hedef: 'ana.bento',
     baslik: 'Günün dört rakamı',
@@ -85,53 +88,60 @@ const List<RehberAdim> _ana = [
   ),
   RehberAdim(
     hedef: 'ana.acikSiparis',
-    baslik: 'Açık Sipariş',
-    metin: 'Henüz teslim edilmemiş sipariş sayısıdır\n\n'
-        'Bu rakam gün içinde bakacağın en önemli sayıdır: sıfırsa elinde iş kalmamış demektir\n\n'
+    baslik: 'Açık sipariş',
+    metin: 'Henüz teslim edilmemiş sipariş sayısı ve tutarıdır\n\n'
+        'Altında en uzun bekleyen siparişin ne kadar süredir beklediği yazar; '
+        'kırk beş dakikayı geçen sipariş gecikmede sayılır\n\n'
         'Kutuya dokununca sipariş listesi açılır',
   ),
   RehberAdim(
     hedef: 'ana.kasa',
-    baslik: 'Bugün Kasa',
-    metin: 'Bugün eline geçen paradır: nakit, kart ve havale toplamı\n\n'
-        'Veresiye BU RAKAMA GİRMEZ, çünkü henüz para almadın; '
-        'veresiye yandaki Borçlular kutusunda sayılır\n\n'
-        'Altındaki küçük yazı bugün kaç teslimat yaptığını söyler',
+    baslik: 'Kasadaki nakit',
+    metin: 'Şu an dükkânın kasasında olması gereken nakittir\n\n'
+        'Kuryelerin elindeki para buraya girmez, altındaki küçük yazıda ayrıca görünür; '
+        'kurye kasayı devredince oraya geçer',
+  ),
+  RehberAdim(
+    hedef: 'ana.ciro',
+    baslik: 'Bugünkü ciro',
+    metin: 'Bugün teslim ettiğin siparişlerin toplamıdır\n\n'
+        'Parası alınmış olsun ya da veresiyeye yazılmış olsun, teslim edilen her sipariş '
+        'buraya girer; altında kaç teslim yaptığın ve dünkü ciro yazar',
   ),
   RehberAdim(
     hedef: 'ana.borclular',
-    baslik: 'Borçlular',
+    baslik: 'Alacak',
     metin: 'Müşterilerin sana olan toplam borcudur\n\n'
-        'Rakam her zaman kırmızıdır ve bu bir uyarı değildir: kırmızı burada '
-        '"tahsil edilmemiş para" anlamına gelen bir renktir\n\n'
+        'Altında bu borcun kaç müşteride olduğu ya da bugün ne kadar borç tahsil ettiğin yazar\n\n'
         'Dokununca yalnız borcu olan müşterileri gösteren liste açılır',
+  ),
+
+  // ── Arama ve son arama ─────────────────────────────────────────────────────────────────
+  RehberAdim(
+    hedef: 'ana.arama',
+    baslik: 'Dükkânı kim aradı',
+    metin: 'Telefon çaldığında arayanın adını ya da numarasını buraya yaz\n\n'
+        'Kayıtlı müşteri çıkarsa yanındaki Sipariş düğmesiyle siparişini hemen açarsın; '
+        'kimse çıkmazsa yeni müşteriyle sipariş açmayı önerir',
   ),
   RehberAdim(
     hedef: 'ana.sonArama',
-    baslik: 'Son Arama',
+    baslik: 'Son arama',
     metin: 'Dükkânı en son kim aradıysa burada yazar\n\n'
-        'Numara kayıtlıysa müşterinin adı görünür ve dokununca kartı açılır; '
-        'kayıtsızsa yalnız numara yazar ve dokununca oradan yeni müşteri açabilirsin',
+        'Sipariş aç düğmesine basınca o müşteriyle yeni sipariş açılır; '
+        'numara kayıtlı değilse boş bir sipariş açılır ve müşteriyi orada seçersin',
   ),
 
-  // ── Birincil eylem ve aktivite ─────────────────────────────────────────────────────────
-  RehberAdim(
-    hedef: 'ana.cta',
-    baslik: 'Dükkânı kim aradı',
-    metin: 'Telefonla gelen bütün çağrılar bu düğmenin altında toplanır\n\n'
-        'Bu ekranın en çok kullanacağın yeridir: siparişlerin çoğu telefonla gelir ve '
-        'kimin aradığını, kimin karşıladığını buradan görürsün',
-  ),
+  // ── Aktif siparişler ───────────────────────────────────────────────────────────────────
   RehberAdim(
     hedef: 'ana.aktivite',
-    baslik: 'Son aktivite',
-    metin: 'Bugün teslim ettiğin siparişler en yeniden eskiye doğru sıralanır\n\n'
-        'Her satırda müşterinin adı, ne aldığı, nasıl ödediği ve tutarı yazar; '
-        'satıra dokununca siparişin kendisi açılır\n\n'
-        'Bugün hiç teslimat yoksa burası boş görünür ve bu bir hata değildir',
+    baslik: 'Aktif siparişler',
+    metin: 'Teslim bekleyen siparişler burada kart kart yan yana durur, sağa kaydırarak gezersin\n\n'
+        'Karta dokununca sipariş açılır, sağ alttaki onay düğmesi teslim adımını başlatır\n\n'
+        'Kurye atanmamış siparişte Kuryeye ver yazar, oradan kuryeni seçersin',
   ),
 
-  // ── Hero yüzeyi ────────────────────────────────────────────────────────────────────────
+  // ── Üst satır ──────────────────────────────────────────────────────────────────────────
   RehberAdim(
     hedef: 'ana.zil',
     baslik: 'Bildirimler',
@@ -141,19 +151,17 @@ const List<RehberAdim> _ana = [
   ),
   RehberAdim(
     hedef: 'ana.senkron',
-    baslik: 'Senkron ve sürüm',
-    metin: 'Soldaki çip bilgilerin en son ne zaman güncellendiğini söyler\n\n'
+    baslik: 'Bağlantı',
+    metin: 'Bulut düğmesi kayıtlarının gönderilip gönderilmediğini söyler\n\n'
         'İnternet yokken uygulama TAM ÇALIŞIR, kayıtların telefonda birikir ve '
-        'bağlantı gelince kendiliğinden gider; o yüzden burada eski bir saat görmek '
-        'panik sebebi değildir\n\n'
-        'Sağdaki çip kullandığın sürümü gösterir',
+        'bağlantı gelince kendiliğinden gider; dokununca kaç kaydın beklediğini görürsün',
   ),
   RehberAdim(
     hedef: 'ana.menu',
     baslik: 'Menü',
-    metin: 'Ürünler, kuryeler, borçlular, sipariş haritası, çağrı geçmişi, '
-        'ayarlar ve yardım bu düğmenin altında\n\n'
-        'Ana ekranda olmayan her şeyi buradan bulursun',
+    metin: 'Adının baş harflerinin yazdığı yuvarlak menüyü açar\n\n'
+        'Ürünler, kuryeler, borçlular, sipariş haritası, çağrı geçmişi, '
+        'ayarlar ve yardım bu menünün içinde',
   ),
 
   // ── Alt gezinme ────────────────────────────────────────────────────────────────────────
@@ -161,7 +169,7 @@ const List<RehberAdim> _ana = [
     hedef: 'nav.fab',
     baslik: 'Artı düğmesi',
     metin: 'Yeni bir şey eklemenin ana yolu budur\n\n'
-        'Basınca iki satır çıkar: Müşteri Ekle ve Sipariş Ekle\n\n'
+        'Basınca üç satır çıkar: Gider ekle, Müşteri ekle ve Sipariş oluştur\n\n'
         'Hangi ekranda olursan ol bu düğme hep aynı yerde durur',
   ),
   RehberAdim(
@@ -171,7 +179,7 @@ const List<RehberAdim> _ana = [
   ),
   RehberAdim(
     hedef: 'nav.gunSonu',
-    baslik: 'Gün Özeti sekmesi',
+    baslik: 'Kasa sekmesi',
     metin: 'Akşam hesabını buradan yaparsın: günün cirosu, tahsilatı, veresiyesi ve gideri',
   ),
   // SON ADIM ETKİLEŞİMLİ VE ZİNCİRİN HALKASI: kullanıcı sekmeye bastığında bu tur biter,

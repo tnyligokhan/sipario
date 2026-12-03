@@ -111,8 +111,8 @@ const List<RehberAdim> siparislerTuru = [
   RehberAdim(
     hedef: 'nav.gunSonu',
     baslik: 'Şimdi akşam hesabına bakalım',
-    metin: 'Gün Özeti sekmesine bas, gezmeye oradan devam edelim',
-    dene: 'Gün Özeti sekmesine bas',
+    metin: 'Kasa sekmesine bas, gezmeye oradan devam edelim',
+    dene: 'Kasa sekmesine bas',
   ),
 ];
 

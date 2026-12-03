@@ -1,56 +1,33 @@
-// Çekmece menü — hero zeminli, soldan açılan panel. Material `Drawer` KULLANILMAZ: tasarımın
-// perde tonu, köşe yarıçapı ve alt eylem çubuğu onunla kurulamıyor.
+// Çekmece menü — prototip `Drawer` (docs/tasarim/sipario-v2.html).
 //
-// ══════════════════════════════════════════════════════════════════════════════════════════
-// ÇEKMECE NE İŞE YARAR — 2026-08-13 YENİDEN TASARIMI
-// ══════════════════════════════════════════════════════════════════════════════════════════
-// Bu uygulamada ALT NAVİGASYON var (Ana · Müşteri · Sipariş · Gün Özeti + ekle düğmesi) ve o,
-// günlük dört yüzeyi HER EKRANDAN tek dokunuşla veriyor. Dolayısıyla çekmece BİRİNCİL GEZİNME
-// DEĞİLDİR ve öyle davranmamalıdır: alt barın taşıdığı hedefleri tekrarlamak, menünün alanını
-// hiçbir yere götürmeyen satırlara harcamaktır (eski hâlde ilk dört satır tam olarak buydu).
+// Açık (kâğıt) zemin, sağ köşeleri 36 yuvarlak, ekranın %86'sı. Üstte kimlik (baş harf, işletme,
+// kişi · rol, sarı Ayarlar düğmesi), iki sade rozet (abonelik, oto sıralama hakkı) ve tek satırlık
+// kırmızı uyarı; ortada gruplar (Günlük · Yönetim · Hesap) ve canlı alt bilgili satırlar; altta
+// sürüm (→ Yenilikler) ve Destek. Açık sayfanın satırı vurgulanır. Sola sürükleyince kapanır.
 //
-// Çekmecenin işi ÜÇ TANEDİR ve panel bu üçe göre ÜÇ BÖLGEYE ayrılmıştır:
+// Çekmece SAYFALARIN DA ÜSTÜNDE açılır (kabuk onu kök katmana yerleştirir): her sayfa başlığında
+// menü düğmesi var ve menü açık sayfanın üstünde açılmalı (prototip).
 //
-//   1. KİMLİK + DURUM (üst)  — "kimim, hangi firmadayım, verim sunucuya gitti mi, aboneliğim
-//      ne durumda". Okunur, nadiren dokunulur. En üstte olması doğrudur: okuma yukarıdan başlar.
+// ROL KAPISI (K2 — pazarlıksız): çekmece hiçbir yetki KARARI VERMEZ. Görünürlük ölçütlerini
+// kabuk `RolYetkileri`nden hesaplar, burası yalnız çizer. Kuryede Yönetim grubu hiç çizilmez.
 //
-//   2. HEDEFLER (orta)  — alt barda OLMAYAN ekranlar. Buraya bir satır ancak "başka türlü
-//      ulaşılamıyor ya da çok derinde" ise girer.
-//
-//   3. KİŞİSEL KONTROLLER (alt)  — sık çevrilen cihaz tercihleri ve seyrek sistem eylemleri.
-//
-// ⚠️ SIRALAMA GEREKÇESİ — BAŞPARMAK: çekmece tam boy bir paneldir; telefonu tek elle tutan
-// başparmak ALTTA durur ve panelin üst üçte biri en zor erişilen bölgedir. Bu yüzden sık
-// çevrilen anahtarlar (koyu tema, arayan tanıma) ayağa alındı; üstte yalnız OKUNAN şeyler var.
-// Eski düzende tam tersiydi: en nadir ve en riskli eylem (Çıkış) en erişilebilir köşedeydi.
-//
-// ⚠️ TASARIM DOSYASINDAN BİLİNÇLİ SAPMA: `s-bilesenler.jsx:77-82` MENÜ bölümünü alt barın
-// kopyası dört satır olarak öngörür. O prototip alt navigasyonla birlikte tasarlanmamıştı.
-// Gerekçe DECISIONS.md'de.
-//
-// ROL KAPISI (K2 — pazarlıksız): `kurye` rolünde YÖNETİM bölümü ve lisans kartları HİÇ
-// çizilmez (koşullu görünürlük değil, hiç render edilmez). Çekmece hiçbir yetki KARARI VERMEZ:
-// görünürlük ölçütlerini kabuk hesaplar, burası yalnız çizer.
+// Prototipte olup burada henüz olmayan: Raporlar grubu (Raporlar, Giderler) — o ekranlar dilim 6
+// ve 7'de gelir; ölü satır çizilmez. Pil uyarısı — izin denetimi zaman uyumsuz, dilim 10'da.
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../theme/components/atoms.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
-import 'cekmece_istatistik.dart';
-import 'cekmece_parcalari.dart';
+import 'cekmece_ozeti.dart';
 
-// ÜÇÜNCÜ BÖLGE AYRILDI (2026-08-17, 500 satır kuralı — 541 satırdı): satırı çizen atomlar
-// `cekmece_satirlari.dart`ta. Özel kaldıkları için `part`tır — dışarıdan kullanılmazlar.
-part 'cekmece_satirlari.dart';
-
-/// Çekmeceden açılan tam-sayfa hedefler (sekme DEĞİL — üstüne push edilirler).
+/// Çekmeceden açılan tam-sayfa hedefler.
 enum CekmeceGiris {
   borclular,
   cagriGunlugu,
   harita,
+  bildirimler,
   isletme,
   mesajlar,
   urunler,
@@ -60,9 +37,19 @@ enum CekmeceGiris {
   hesap,
   ayarlar,
   yardim,
+  yenilikler,
 }
 
-class SipCekmece extends StatelessWidget {
+/// Tek satırlık kırmızı uyarı (öncelik sırasını kabuk belirler).
+class CekmeceUyarisi {
+  const CekmeceUyarisi({required this.ikon, required this.metin, required this.onTap});
+
+  final String ikon;
+  final String metin;
+  final VoidCallback onTap;
+}
+
+class SipCekmece extends StatefulWidget {
   const SipCekmece({
     super.key,
     required this.acik,
@@ -70,241 +57,429 @@ class SipCekmece extends StatelessWidget {
     required this.isletmeAdi,
     required this.rol,
     required this.onGiris,
-    required this.onCikis,
-    required this.onDestek,
     this.kullaniciAdi,
-    this.sonSenkron,
-    this.karantina = 0,
-    this.borcluSayisi,
-    this.urunlerGorunur = true,
-    this.borclularGorunur = true,
-    this.cagriGunluguGorunur = true,
-    this.isletmeGorunur = false,
-    this.koyuTema,
-    this.onTema,
-    this.lisansBitisi,
+    this.ozet = const CekmeceOzeti(),
+    this.aktif,
+    this.uyari,
+    this.abonelikMetni,
+    this.abonelikUyari = false,
     this.otoSiralamaHakki,
     this.otoSiralamaAylik,
+    this.surum,
+    this.onDestek,
+    this.tekKisilik = false,
+    this.borclularGorunur = true,
+    this.cagriGunluguGorunur = true,
+    this.urunlerGorunur = true,
+    this.isletmeGorunur = false,
+    this.muafGorunur = true,
   });
 
   final bool acik;
   final VoidCallback onKapat;
-
   final String isletmeAdi;
-
-  /// Oturumdaki kişinin adı — rol satırında firmanın ALTINDA yazar.
-  ///
-  /// NEDEN EKLENDİ: eski başlık "Yönetici · senkron 10:32" diyordu, yani kişinin KİM olduğunu
-  /// hiçbir yerde söylemiyordu. Tek telefonu birden çok kişinin kullandığı bayilerde (patron
-  /// sabah, operatör akşam) "ben kim olarak girmişim" günlük bir sorudur.
-  final String? kullaniciAdi;
 
   /// `patron` | `operator` | `kurye` | null.
   final String? rol;
-
   final ValueChanged<CekmeceGiris> onGiris;
-  final VoidCallback onCikis;
-  final VoidCallback onDestek;
+  final String? kullaniciAdi;
+  final CekmeceOzeti ozet;
 
-  final DateTime? sonSenkron;
+  /// Açık sayfa — satırı vurgulanır.
+  final CekmeceGiris? aktif;
+  final CekmeceUyarisi? uyari;
 
-  /// Sunucunun kabul etmediği, cihazda bekleyen kayıt sayısı — durum şeridinde uyarı olur.
-  final int karantina;
+  /// "Deneme · 12 gün" gibi nötr bilgi; null ise rozet çizilmez. Fiyat ve plan adı YOK (mağaza kuralı).
+  final String? abonelikMetni;
 
-  /// Borçlu müşteri sayısı; null ise sayaç çizilmez (henüz okunmadı).
-  final int? borcluSayisi;
-
-  final bool urunlerGorunur;
-
-  /// `toplamBorclulariGorme` — kapalıysa satır HİÇ çizilmez. Kalıcı olarak kapalı bir kapıyı
-  /// göstermek, kullanıcıya olmayan bir yol tarif etmektir.
-  final bool borclularGorunur;
-
-  /// `cagriGunlugu` — dükkânın çağrı günlüğü kuryeye kapatılabilir.
-  final bool cagriGunluguGorunur;
-
-  /// İşletme ve Mesajlar satırları. YALNIZ PATRON (operatör dahil değil), varsayılan KAPALI: ölçüt
-  /// unutulursa satır görünmez, yetkisiz kişiye açılmaz.
-  final bool isletmeGorunur;
-
-  /// Geçerli tema — DEĞER değil DİNLENEBİLİR kaynak (sahibi kabuk). null ise anahtar çizilmez.
-  final ValueListenable<bool>? koyuTema;
-  final ValueChanged<bool>? onTema;
-
-  /// Abonelik bitişi (SyncMeta `validUntilIso`). null iken kart "bilinmiyor" hâlinde çizilir.
-  final DateTime? lisansBitisi;
-
-  /// Oto-sıralama hakkı. Sunucu bu alanı henüz göndermiyor; null iken kart çizilmez.
+  /// 3 gün ve altı / süre doldu → kırmızı.
+  final bool abonelikUyari;
   final int? otoSiralamaHakki;
   final int? otoSiralamaAylik;
+  final String? surum;
 
-  bool get _kurye => rol == 'kurye';
+  /// null ise Destek düğmesi çizilmez (destek hattı sunucuda tanımlı değil).
+  final VoidCallback? onDestek;
+  final bool tekKisilik;
+  final bool borclularGorunur;
+  final bool cagriGunluguGorunur;
+  final bool urunlerGorunur;
+  final bool isletmeGorunur;
+  final bool muafGorunur;
 
-  static String rolAdi(String? rol) => switch (rol) {
-        'patron' => 'Patron',
+  bool get kurye => rol == 'kurye';
+
+  static String rolAdi(String? rol, {bool tekKisilik = false}) => switch (rol) {
+        'patron' => tekKisilik ? 'Tek kişilik' : 'Patron',
         'operator' => 'Tezgâh',
         'kurye' => 'Kurye',
         _ => 'Tek kişilik',
       };
 
+  /// Prototip `BUSINESS.initials` — ilk iki sözcüğün baş harfleri.
+  static String basHarfler(String ad) => SipAvatar.basHarfler(ad);
+
+  @override
+  State<SipCekmece> createState() => _SipCekmeceState();
+}
+
+class _SipCekmeceState extends State<SipCekmece> {
+  double _dx = 0;
+  bool _tanimlar = false;
+
+  void _surukle(DragUpdateDetails d) {
+    final yeni = (_dx + d.delta.dx).clamp(double.negativeInfinity, 0.0);
+    setState(() => _dx = yeni);
+  }
+
+  void _birak(DragEndDetails d) {
+    final kapat = _dx < -80 || (d.primaryVelocity ?? 0) < -700;
+    setState(() => _dx = 0);
+    if (kapat) widget.onKapat();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final genislik = (MediaQuery.sizeOf(context).width * 0.84).clamp(240.0, 330.0);
-    return IgnorePointer(
+    final genislik = MediaQuery.sizeOf(context).width * 0.86;
+    final sure = SipHareket.sure(context, SipHareket.cekmece);
+    final acik = widget.acik;
+    // Kapalıyken anlam ağacında da yok: ekran okuyucu görünmeyen menüyü okumasın.
+    return ExcludeSemantics(
+      excluding: !acik,
+      child: IgnorePointer(
       ignoring: !acik,
       child: Stack(
         children: [
-          // CSS .cek-scrim
           Positioned.fill(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: onKapat,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 280),
-                color: acik ? SipTokens.scrim : Colors.transparent,
+              onTap: widget.onKapat,
+              child: AnimatedOpacity(
+                duration: sure,
+                opacity: acik ? (1 + _dx / 300).clamp(0.0, 1.0) : 0,
+                child: const ColoredBox(color: SipTokens.scrimCekmece),
               ),
             ),
           ),
           AnimatedPositioned(
-            duration: const Duration(milliseconds: 280),
-            curve: const Cubic(0.2, 0.8, 0.2, 1),
-            left: acik ? 0 : -genislik,
+            duration: _dx == 0 ? sure : Duration.zero,
+            curve: SipHareket.egri,
+            left: acik ? _dx : -genislik - 24,
             top: 0,
             bottom: 0,
             width: genislik,
-            child: _Panel(cekmece: this),
+            child: GestureDetector(
+              onHorizontalDragUpdate: _surukle,
+              onHorizontalDragEnd: _birak,
+              child: Semantics(
+                scopesRoute: true,
+                namesRoute: true,
+                label: 'Menü',
+                explicitChildNodes: true,
+                child: _Panel(c: widget, tanimlar: _tanimlar, onTanimlar: () {
+                  setState(() => _tanimlar = !_tanimlar);
+                }),
+              ),
+            ),
           ),
         ],
+      ),
       ),
     );
   }
 }
 
 class _Panel extends StatelessWidget {
-  const _Panel({required this.cekmece});
+  const _Panel({required this.c, required this.tanimlar, required this.onTanimlar});
 
-  final SipCekmece cekmece;
+  final SipCekmece c;
+  final bool tanimlar;
+  final VoidCallback onTanimlar;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    final c = cekmece;
+    final o = c.ozet;
+    final yonetim = !c.kurye;
+    final mq = MediaQuery.of(context);
     return Material(
-      color: t.hero,
+      color: t.bg,
       borderRadius: SipRadius.cekmece,
       clipBehavior: Clip.antiAlias,
-      child: DefaultTextStyle(
-        style: TextStyle(color: SipTokens.onHero, fontFamily: sipFontBody),
-        child: Column(
-          children: [
-            // ── BÖLGE 1: KİMLİK + DURUM ────────────────────────────────────────────────
-            _Baslik(cekmece: c),
-
-            // ── BÖLGE 2: HEDEFLER ──────────────────────────────────────────────────────
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                    SipSpace.x2, SipSpace.lg, SipSpace.x2, SipSpace.lg),
-                children: [
-                  // BÖLÜM ETİKETİ YOK ve bilinçli: eski düzende dokuz satır için dört büyük
-                  // harf başlık vardı ("İŞ", "YÖNETİM", "HIZLI AYARLAR", "UYGULAMA") ve hiçbiri
-                  // ayırt edici bilgi taşımıyordu — yalnız dikey alan yiyip taramayı
-                  // yavaşlatıyorlardı. Ayrım artık boşluk ve ayraçla yapılıyor; tek etiket
-                  // YÖNETİM'de kalıyor, çünkü o ROL sinyali taşır ("burası patron işi").
-                  if (c.borclularGorunur)
-                    _Satir(
-                      ikon: SipIcons.wallet,
-                      etiket: 'Borçlular',
-                      // SAYAÇ: menüyü "nereye gidebilirim" listesinden "neye bakmam gerek"
-                      // yüzeyine çeviren tek ekleme. Bayi için borçlu sayısı günün en sık
-                      // sorduğu sorudur ve veri zaten var (`watchDebtCount`).
-                      sayac: c.borcluSayisi,
-                      onTap: () => c.onGiris(CekmeceGiris.borclular),
-                    ),
-                  if (c.cagriGunluguGorunur)
-                    _Satir(
-                      ikon: SipIcons.clock,
-                      etiket: 'Çağrı Geçmişi',
-                      onTap: () => c.onGiris(CekmeceGiris.cagriGunlugu),
-                    ),
+      elevation: 24,
+      shadowColor: const Color(0x66281E0A),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Baslik(c: c, ustBosluk: mq.padding.top),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
+              children: [
+                const _Grup('Günlük'),
+                if (c.borclularGorunur)
                   _Satir(
-                    ikon: SipIcons.pin,
-                    etiket: 'Sipariş Haritası',
-                    onTap: () => c.onGiris(CekmeceGiris.harita),
+                    ikon: 'NotebookPen',
+                    etiket: 'Borçlular',
+                    alt: o.borcluSayisi > 0
+                        ? '${o.borcluSayisi} müşteri · ${sipPara(o.borcToplamKurus)}'
+                        : 'Alacak yok',
+                    aktif: c.aktif == CekmeceGiris.borclular,
+                    onTap: () => c.onGiris(CekmeceGiris.borclular),
                   ),
-
-                  // ROL KAPISI: kuryede bu bölüm ve lisans kartları HİÇ çizilmez.
-                  if (!c._kurye) ...[
-                    const _Bolum('Yönetim'),
-                    if (c.isletmeGorunur) ...[
-                      _Satir(
-                        ikon: SipIcons.home,
-                        etiket: 'İşletme',
-                        onTap: () => c.onGiris(CekmeceGiris.isletme),
-                      ),
-                      _Satir(
-                        ikon: SipIcons.chat,
-                        etiket: 'Mesajlar',
-                        onTap: () => c.onGiris(CekmeceGiris.mesajlar),
-                      ),
-                    ],
-                    // Seyrek açılan kurulum ekranları katlanır bir başlığın altında durur (saha,
-                    // 2026-11-05): günlük kullanımda listeyi uzatmasınlar.
-                    _KatlanirGrup(
-                      ikon: SipIcons.settings,
-                      etiket: 'Tanımlamalar',
-                      satirlar: [
-                        if (c.urunlerGorunur)
-                          _Satir(
-                            ikon: SipIcons.box,
-                            etiket: 'Ürünler',
-                            onTap: () => c.onGiris(CekmeceGiris.urunler),
-                          ),
-                        _Satir(
-                          ikon: SipIcons.truck,
-                          etiket: 'Kuryeler',
-                          onTap: () => c.onGiris(CekmeceGiris.kuryeler),
-                        ),
-                        _Satir(
-                          ikon: SipIcons.phoneOff,
-                          etiket: 'Muaf Numaralar',
-                          onTap: () => c.onGiris(CekmeceGiris.muaf),
-                        ),
-                        _Satir(
-                          ikon: SipIcons.wallet,
-                          etiket: 'Gider Kategorileri',
-                          onTap: () => c.onGiris(CekmeceGiris.giderKategorileri),
-                        ),
-                      ],
+                if (c.cagriGunluguGorunur)
+                  _Satir(
+                    ikon: 'PhoneLog',
+                    etiket: 'Çağrı geçmişi',
+                    alt: o.geriAranacak > 0
+                        ? 'Geri aranmayı bekleyen var'
+                        : 'Bugün ${o.bugunArama} arama',
+                    rozet: o.geriAranacak,
+                    aktif: c.aktif == CekmeceGiris.cagriGunlugu,
+                    onTap: () => c.onGiris(CekmeceGiris.cagriGunlugu),
+                  ),
+                _Satir(
+                  ikon: 'Map',
+                  etiket: 'Sipariş haritası',
+                  alt: o.acikSiparis > 0 ? '${o.acikSiparis} açık sipariş' : 'Açık sipariş yok',
+                  aktif: c.aktif == CekmeceGiris.harita,
+                  onTap: () => c.onGiris(CekmeceGiris.harita),
+                ),
+                _Satir(
+                  ikon: 'Bell',
+                  etiket: 'Bildirimler',
+                  alt: o.okunmamis > 0 ? 'Okunmamış bildirim var' : 'Hepsi okundu',
+                  rozet: o.okunmamis,
+                  aktif: c.aktif == CekmeceGiris.bildirimler,
+                  onTap: () => c.onGiris(CekmeceGiris.bildirimler),
+                ),
+                if (yonetim) ...[
+                  const _Grup('Yönetim'),
+                  if (c.urunlerGorunur)
+                    _Satir(
+                      ikon: 'Package',
+                      etiket: 'Ürünler',
+                      alt: '${o.urunSayisi} ürün',
+                      aktif: c.aktif == CekmeceGiris.urunler,
+                      onTap: () => c.onGiris(CekmeceGiris.urunler),
+                    ),
+                  if (!c.tekKisilik)
+                    _Satir(
+                      ikon: 'Moped',
+                      etiket: 'Kuryeler',
+                      alt: '${o.aktifKurye} aktif · ${o.sahadakiKurye} sahada',
+                      aktif: c.aktif == CekmeceGiris.kuryeler,
+                      onTap: () => c.onGiris(CekmeceGiris.kuryeler),
+                    ),
+                  if (c.isletmeGorunur) ...[
+                    _Satir(
+                      ikon: 'MessageSquareText',
+                      etiket: 'Mesaj şablonları',
+                      alt: 'WhatsApp hazır metinleri',
+                      aktif: c.aktif == CekmeceGiris.mesajlar,
+                      onTap: () => c.onGiris(CekmeceGiris.mesajlar),
+                    ),
+                    _Satir(
+                      ikon: 'Store',
+                      etiket: 'İşletme kimliği',
+                      alt: 'Ad, iletişim, çalışma saatleri',
+                      aktif: c.aktif == CekmeceGiris.isletme,
+                      onTap: () => c.onGiris(CekmeceGiris.isletme),
                     ),
                   ],
-
-                  const _Ayrac(),
                   _Satir(
-                    ikon: SipIcons.user,
-                    etiket: 'Hesap',
+                    ikon: 'LayoutList',
+                    etiket: 'Tanımlamalar',
+                    alt: 'Gider kategorileri, muaf numaralar',
+                    acilir: true,
+                    acik: tanimlar,
+                    onTap: onTanimlar,
+                  ),
+                  if (tanimlar)
+                    Container(
+                      margin: const EdgeInsets.only(left: 26),
+                      padding: const EdgeInsets.only(left: 12),
+                      decoration: BoxDecoration(
+                        border: Border(left: BorderSide(color: t.line, width: 2)),
+                      ),
+                      child: Column(
+                        children: [
+                          _AltSatir(
+                            etiket: 'Gider kategorileri',
+                            sayi: o.giderKategoriSayisi,
+                            aktif: c.aktif == CekmeceGiris.giderKategorileri,
+                            onTap: () => c.onGiris(CekmeceGiris.giderKategorileri),
+                          ),
+                          if (c.muafGorunur)
+                            _AltSatir(
+                              etiket: 'Muaf numaralar',
+                              sayi: o.muafSayisi,
+                              aktif: c.aktif == CekmeceGiris.muaf,
+                              onTap: () => c.onGiris(CekmeceGiris.muaf),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+                const _Grup('Hesap'),
+                _Satir(
+                  ikon: 'CircleUser',
+                  etiket: 'Hesap ve cihazlar',
+                  alt: 'Bu cihaz, parola, çıkış',
+                  aktif: c.aktif == CekmeceGiris.hesap,
+                  onTap: () => c.onGiris(CekmeceGiris.hesap),
+                ),
+                _Satir(
+                  ikon: 'CircleHelp',
+                  etiket: 'Yardım',
+                  alt: 'Nasıl yapılır, destek',
+                  aktif: c.aktif == CekmeceGiris.yardim,
+                  onTap: () => c.onGiris(CekmeceGiris.yardim),
+                ),
+              ],
+            ),
+          ),
+          _Ayak(c: c, altBosluk: mq.padding.bottom),
+        ],
+      ),
+    );
+  }
+}
+
+class _Baslik extends StatelessWidget {
+  const _Baslik({required this.c, required this.ustBosluk});
+
+  final SipCekmece c;
+  final double ustBosluk;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    final ad = (c.kullaniciAdi ?? '').trim();
+    final rol = SipCekmece.rolAdi(c.rol, tekKisilik: c.tekKisilik);
+    final hak = c.otoSiralamaHakki;
+    final aylik = c.otoSiralamaAylik;
+    return Container(
+      padding: EdgeInsets.fromLTRB(16, ustBosluk + 16, 16, 16),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.line))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: t.hero, shape: BoxShape.circle),
+                // Prototip `BUSINESS.initials` kişinin baş harfleridir (Hasan Yıldız → HY).
+                child: Text(SipCekmece.basHarfler((c.kullaniciAdi ?? '').trim().isEmpty ? c.isletmeAdi : c.kullaniciAdi!),
+                    style: SipText.metin(15, w: 800).copyWith(color: t.butter)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(c.isletmeAdi,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SipText.cekmeceIsletme.copyWith(color: t.ink)),
+                    Text(ad.isEmpty ? rol : '$ad · $rol',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SipText.cekmeceRol.copyWith(color: t.muted)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              SipIkonButon(
+                ikon: 'Settings',
+                etiket: 'Ayarlar',
+                tur: c.aktif == CekmeceGiris.ayarlar ? SipYuvarlakTur.murekkep : SipYuvarlakTur.butter,
+                renk: c.aktif == CekmeceGiris.ayarlar ? t.butter : null,
+                onTap: () => c.onGiris(CekmeceGiris.ayarlar),
+              ),
+            ],
+          ),
+          if (!c.kurye && (c.abonelikMetni != null || (hak != null && aylik != null))) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                if (c.abonelikMetni != null)
+                  _Rozet(
+                    ikon: 'CalendarClock',
+                    metin: c.abonelikMetni!,
+                    uyari: c.abonelikUyari,
                     onTap: () => c.onGiris(CekmeceGiris.hesap),
                   ),
-                  _Satir(
-                    ikon: SipIcons.settings,
-                    etiket: 'Ayarlar',
-                    onTap: () => c.onGiris(CekmeceGiris.ayarlar),
+                if (hak != null && aylik != null)
+                  _Rozet(
+                    ikon: 'Route',
+                    metin: 'Oto sıralama $hak/$aylik',
+                    uyari: hak <= 3,
+                    onTap: () => c.onGiris(CekmeceGiris.hesap),
                   ),
-                  // YARDIM HER ROLE AÇIKTIR ve Ayarlar'ın ALTINDA durur: bir hedef değil,
-                  // hedefleri anlatan yerdir. Ekran turları atlanabildiği için kalıcı bir
-                  // giriş kapısı ZORUNLU — atlanan şey kaybolmamalı (`rehber_sahne.dart`).
-                  _Satir(
-                    ikon: SipIcons.info,
-                    etiket: 'Yardım',
-                    onTap: () => c.onGiris(CekmeceGiris.yardim),
+              ],
+            ),
+          ],
+          if (c.uyari != null) ...[
+            const SizedBox(height: 12),
+            SipDokun(
+              onTap: c.uyari!.onTap,
+              zemin: t.danger.withValues(alpha: 0.10),
+              basiliZemin: t.danger.withValues(alpha: 0.16),
+              radius: SipRadius.br3,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
+                children: [
+                  SipIcon(c.uyari!.ikon, boyut: 16, renk: t.danger),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(c.uyari!.metin,
+                        style: SipText.metin(12.5, w: 600).copyWith(color: t.ink)),
                   ),
-
+                  SipIcon('ChevronRight', boyut: 14, renk: t.faint),
                 ],
               ),
             ),
+          ],
+        ],
+      ),
+    );
+  }
+}
 
-            // ── BÖLGE 3: KİŞİSEL KONTROLLER (başparmak bölgesi) ────────────────────────
-            _AltCubuk(cekmece: c),
+class _Rozet extends StatelessWidget {
+  const _Rozet({required this.ikon, required this.metin, required this.uyari, required this.onTap});
+
+  final String ikon;
+  final String metin;
+  final bool uyari;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    final renk = uyari ? t.danger : t.ink;
+    return SipDokun(
+      onTap: onTap,
+      zemin: uyari ? t.danger.withValues(alpha: 0.10) : t.surface2,
+      basiliZemin: uyari ? t.danger.withValues(alpha: 0.16) : t.line,
+      radius: SipRadius.brHap,
+      olcekle: true,
+      basiliOlcek: SipHareket.basmaOlcek,
+      padding: const EdgeInsets.fromLTRB(8, 0, 10, 0),
+      child: SizedBox(
+        height: 28,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SipIcon(ikon, boyut: 13, renk: renk),
+            const SizedBox(width: 6),
+            Text(metin, style: SipText.tutar(11.5, w: 700).copyWith(color: renk)),
           ],
         ),
       ),
@@ -312,100 +487,212 @@ class _Panel extends StatelessWidget {
   }
 }
 
-/// CSS `.cek-head` — logo + işletme + rol/kullanıcı + kapat, ALTINDA durum şeridi ve lisans.
-///
-/// LİSANS KARTLARI BURAYA TAŞINDI (2026-08-13): eskiden gezinme satırlarının ORTASINDA,
-/// Muaf Telefonlar ile Ayarlar arasında duruyorlardı. İki büyük kart, bir hedef listesinin
-/// içinde tarama akışını kesiyordu — oysa onlar bir HEDEF değil DURUMDUR ("aboneliğim ne
-/// oldu"). Kartların kendisi değişmedi; yalnız ait oldukları bölgeye alındılar.
-class _Baslik extends StatelessWidget {
-  const _Baslik({required this.cekmece});
+class _Grup extends StatelessWidget {
+  const _Grup(this.metin);
 
-  final SipCekmece cekmece;
+  final String metin;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 16, 12, 4),
+        child: Text(trBuyuk(metin),
+            style: SipText.cekmeceBolum.copyWith(color: context.sip.faint)),
+      );
+}
+
+/// Prototip `DrawerRow` — 54 px; ikon kutusu, etiket + canlı alt bilgi, sağda kırmızı sayaç ya da ok.
+/// Açık sayfanın satırı beyaz kart + solda mürekkep çizgi.
+class _Satir extends StatelessWidget {
+  const _Satir({
+    required this.ikon,
+    required this.etiket,
+    required this.onTap,
+    this.alt,
+    this.rozet = 0,
+    this.aktif = false,
+    this.acilir = false,
+    this.acik = false,
+  });
+
+  final String ikon;
+  final String etiket;
+  final String? alt;
+  final int rozet;
+  final bool aktif;
+  final bool acilir;
+  final bool acik;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final c = cekmece;
-    final ad = (c.kullaniciAdi ?? '').trim();
-    final altSatir =
-        ad.isEmpty ? SipCekmece.rolAdi(c.rol) : '$ad (${SipCekmece.rolAdi(c.rol)})';
-
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        SipSpace.govde,
-        SipSpace.x4 + MediaQuery.paddingOf(context).top,
-        SipSpace.govde,
-        SipSpace.lg,
-      ),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: SipTokens.onHeroLine)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
+    final t = context.sip;
+    final sondaki = acilir
+        ? AnimatedRotation(
+            turns: acik ? 0.5 : 0,
+            duration: SipHareket.sure(context, const Duration(milliseconds: 200)),
+            child: SipIcon('ChevronDown', boyut: 15, renk: t.faint),
+          )
+        : (rozet > 0
+            ? Container(
+                constraints: const BoxConstraints(minWidth: 24),
+                height: 24,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
                 alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: context.sip.accent,
-                  borderRadius: BorderRadius.circular(SipSpace.x2),
+                decoration: BoxDecoration(color: t.danger, borderRadius: SipRadius.brHap),
+                child: Text('$rozet',
+                    style: SipText.tutar(11.5, w: 700).copyWith(color: t.durumInk)),
+              )
+            : SipIcon('ChevronRight', boyut: 15, renk: t.faint));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2), // prototip `gap-0.5`
+      child: Semantics(
+      button: true,
+      selected: aktif,
+      expanded: acilir ? acik : null,
+      label: etiket,
+      child: SipDokun(
+        onTap: onTap,
+        zemin: aktif ? t.surface : null,
+        basiliZemin: t.surface,
+        radius: SipRadius.br18,
+        olcekle: true,
+        golge: aktif && !t.koyu ? SipGolge.soft : null,
+        child: SizedBox(
+          height: 54,
+          child: Stack(
+            children: [
+              if (aktif)
+                Positioned(
+                  left: 0,
+                  top: 12,
+                  bottom: 12,
+                  child: Container(
+                    width: 4,
+                    decoration: BoxDecoration(color: t.ink, borderRadius: SipRadius.brHap),
+                  ),
                 ),
-                child: SipIcon(SipIcons.phoneCall,
-                    boyut: 21, kalinlik: 2.2, renk: context.sip.accentInk),
-              ),
-              const SizedBox(width: SipSpace.xl),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+              Padding(
+                padding: const EdgeInsets.only(left: 8, right: 12),
+                child: Row(
                   children: [
-                    Text(
-                      c.isletmeAdi,
-                      style: SipText.cekmeceIsletme.copyWith(color: SipTokens.onHero),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: aktif ? t.hero : t.surface2,
+                        borderRadius: SipRadius.br1,
+                      ),
+                      child: SipIcon(ikon, boyut: 17, renk: aktif ? t.butter : t.ink),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      altSatir,
-                      style: SipText.cekmeceRol.copyWith(color: SipTokens.onHeroMid),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(etiket,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: SipText.cekmeceSatir.copyWith(color: t.ink)),
+                          if (alt != null)
+                            Text(alt!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: SipText.cekmeceAlt.copyWith(color: t.muted)),
+                        ],
+                      ),
                     ),
+                    sondaki,
                   ],
                 ),
               ),
-              // ÇARPI KALDIRILDI, YERİNE ÇIKIŞ (kullanıcı kararı 2026-08-13). Çekmece zaten
-              // perdeye dokununca kapanıyor (ve geri tuşuyla da) — yani "Kapat" düğmesi, var
-              // olan iki yolu üçüncü kez tekrarlayıp panelin en değerli köşesini işgal
-              // ediyordu. Aynı köşe artık, çekmecenin ayağında etiketsiz bir güç simgesi
-              // olarak duran Çıkış'a ait: eylem hem adıyla anılıyor hem parmağın doğal
-              // olarak aradığı yerde.
-              SipIkonButon(
-                ikon: SipIcons.power,
-                cap: 34,
-                ikonBoyut: 18,
-                kalinlik: 2.1,
-                zemin: SipTokens.heroCikisFill,
-                renk: SipTokens.heroCikisInk,
-                etiket: 'Çıkış Yap',
-                onTap: c.onCikis,
-              ),
             ],
           ),
-          const SizedBox(height: SipSpace.lg),
-          CekmeceDurumSeridi(sonSenkron: c.sonSenkron, karantina: c.karantina),
-          // LİSANS ŞERİDİ DURUM BÖLGESİNDE (kullanıcı kararı 2026-08-13: "üstte olmaları sorun
-          // değil ama bu kadar büyük olmalarına gerek yok"). Artık ~44 punto: senkron
-          // şeridiyle birlikte tek bir "durum" bloğu kuruyor, hedef listesini itmiyor.
-          if (!c._kurye)
-            CekmeceIstatistikleri(
-              lisansBitisi: c.lisansBitisi,
-              otoSiralamaHakki: c.otoSiralamaHakki,
-              otoSiralamaAylik: c.otoSiralamaAylik,
+        ),
+      ),
+      ),
+    );
+  }
+}
+
+class _AltSatir extends StatelessWidget {
+  const _AltSatir({required this.etiket, required this.sayi, required this.aktif, required this.onTap});
+
+  final String etiket;
+  final int sayi;
+  final bool aktif;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return Semantics(
+      button: true,
+      selected: aktif,
+      label: etiket,
+      child: SipDokun(
+        onTap: onTap,
+        zemin: aktif ? t.surface : null,
+        basiliZemin: t.surface,
+        radius: SipRadius.br14,
+        golge: aktif && !t.koyu ? SipGolge.soft : null,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: SizedBox(
+          height: 44,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(etiket, style: SipText.metin(14, w: 600).copyWith(color: t.ink)),
+              ),
+              Text('$sayi', style: SipText.tutar(12, w: 700).copyWith(color: t.faint)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Ayak extends StatelessWidget {
+  const _Ayak({required this.c, required this.altBosluk});
+
+  final SipCekmece c;
+  final double altBosluk;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return Container(
+      padding: EdgeInsets.fromLTRB(12, 8, 16, 24 + altBosluk),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: t.line))),
+      child: Row(
+        children: [
+          if (c.surum != null)
+            SipDokun(
+              onTap: () => c.onGiris(CekmeceGiris.yenilikler),
+              radius: SipRadius.brHap,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SipIcon('Sparkles', boyut: 14, renk: t.muted),
+                  const SizedBox(width: 6),
+                  Text('Sürüm ${c.surum}',
+                      style: SipText.tutar(12, w: 600).copyWith(color: t.muted)),
+                ],
+              ),
+            ),
+          const Spacer(),
+          if (c.onDestek != null)
+            SipButon(
+              etiket: 'Destek',
+              ikon: 'Headset',
+              tur: SipButonTuru.beyaz,
+              genisle: false,
+              yukseklik: SipButonBoy.kucuk,
+              yatayPadding: 12,
+              onTap: c.onDestek,
             ),
         ],
       ),

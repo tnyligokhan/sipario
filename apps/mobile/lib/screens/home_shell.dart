@@ -68,18 +68,26 @@ import 'isletme/gider_akisi.dart';
 import 'isletme/gider_kategorileri_ekrani.dart';
 import 'isletme/kuryeler_ekrani.dart';
 import 'isletme/muaf_ekrani.dart';
+import 'isletme/surum_notlari_ekrani.dart';
 import 'day_end_screen.dart';
 import 'bildirimler_ekrani.dart';
 import 'orders/order_detail_screen.dart';
 import 'orders/order_queries.dart' show watchIptalTalebi;
 import '../phase0/phase0_screen.dart';
 import 'orders/order_form_screen.dart';
-import 'orders/order_sheets.dart' show SecimSatiri;
 import 'orders/order_list_screen.dart';
 import 'orders/siparis_harita.dart';
 import 'products/product_list_screen.dart';
 import 'shell/alt_nav.dart';
 import 'shell/cekmece.dart';
+import 'shell/cekmece_ozeti.dart';
+import 'shell/yeni_kayit_menusu.dart';
+import 'shell/bugun_ozeti.dart' show BugunSiparis;
+import 'shell/senkron_penceresi.dart';
+import 'orders/teslim_akisi.dart';
+import 'orders/order_list_eylemler.dart' show siparisKuryesiniDegistir;
+import '../theme/components/atoms.dart' show SipAvatar;
+import '../guncelleme/surum_notlari.dart' show kSurumNotlari;
 import 'shell/sekme_yonlendirme.dart';
 import 'sihirbaz/izin_sihirbazi.dart';
 import 'team.dart';
@@ -213,8 +221,27 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// Borçlu müşteri sayısı — çekmecedeki "Borçlular" satırının rozeti. AKIŞTAN okunur:
   /// tahsilat yapıldığında sayı düşmeli, tek atış okuma menüyü bayat bir sayıyla bırakırdı.
   /// null iken rozet çizilmez (uydurma sayı basmaktansa hiç basmamak).
-  int? _borcluSayisi;
-  StreamSubscription<int>? _borcluSub;
+
+  /// Çekmece satırlarının canlı alt bilgileri + alt çubuğun açık sipariş noktası.
+  CekmeceOzeti _cekmeceOzeti = const CekmeceOzeti();
+  StreamSubscription<CekmeceOzeti>? _ozetSub;
+
+  /// `trial|active|locked|suspended` — çekmecedeki nötr abonelik rozeti için.
+  String? _abonelikDurumu;
+  DateTime? _sunucuSimdi;
+
+  /// Çekmeceden açılan ve hâlâ açık olan sayfa — satırı vurgulanır.
+  CekmeceGiris? _aktifGiris;
+
+  /// Çekmece KÖK katmanda yaşar (sayfaların da üstünde açılsın diye). Girdi içeriğini kabuk
+  /// durumundan kendisi kurar; kabuk her `setState`te girdiyi AYNI karede yeniler.
+  OverlayEntry? _cekmeceGirdisi;
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _cekmeceGirdisi?.markNeedsBuild();
+  }
 
   late final TemaKontrol _tema =
       widget.tema ?? TemaKontrol(depo: TemaDeposu.bellek());
@@ -248,8 +275,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _karantinaSub = widget.db.watchKarantinaSayisi().listen((n) {
       if (mounted) setState(() => _karantina = n);
     });
-    _borcluSub = watchDebtCount(widget.db).listen((n) {
-      if (mounted) setState(() => _borcluSayisi = n);
+    _ozetSub = watchCekmeceOzeti(widget.db).listen((o) {
+      if (mounted) setState(() => _cekmeceOzeti = o);
+    });
+    // Her sayfa başlığındaki menü düğmesi bu açıcıyı kullanır (`SipGezinme`).
+    SipGezinme.menuAc = _cekmeceyiAc;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final girdi = OverlayEntry(builder: (_) => _cekmeceKur(_yetki));
+      Overlay.of(context, rootOverlay: true).insert(girdi);
+      _cekmeceGirdisi = girdi;
     });
     // Telefon çalarken Flutter motoru başlamadığından native, çağrıyı düz metin bir kuyruğa
     // yazar; DB'ye ancak burada geçer. Açılışta boşaltılmazsa ana ekrandaki "Son Arama" kutusu
@@ -355,12 +390,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _izinSub?.cancel();
     _metaSub?.cancel();
     _karantinaSub?.cancel();
-    _borcluSub?.cancel();
     _konumBildirici.durdur();
     cagriEylemDurtusunuBirak();
     sekmeYonlendirmeyiCoz();
     YerelBildirimServisi.dokunulanYol.removeListener(_bildirimDokunusu);
     SipToast.temizle();
+    _ozetSub?.cancel();
+    _cekmeceGirdisi?.remove();
+    _cekmeceGirdisi = null;
+    if (SipGezinme.menuAc == _cekmeceyiAc) SipGezinme.menuAc = null;
     super.dispose();
   }
 
@@ -437,41 +475,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     // Kilit kipinde FAB çizilir ama pasif (tasarım kilit dalında da AltNav'ı tam
                     // çizer); silinseydi hap navigasyon yeniden yerleşip atlıyordu.
                     onEkle: _yazilabilir ? _ekleMenusu : null,
+                    acikSiparis: _cekmeceOzeti.acikSiparis,
                   ),
                 ),
               ],
-            ),
-            SipCekmece(
-              acik: _cekmece,
-              onKapat: () => setState(() => _cekmece = false),
-              isletmeAdi: _isletmeAdi,
-              rol: _userRole,
-              onGiris: _cekmeceGirisi,
-              onCikis: _cikis,
-              onDestek: () {
-                setState(() => _cekmece = false);
-                SipToast.goster(context, 'Destek sohbeti yakında açılacak');
-              },
-              kullaniciAdi: _userName,
-              sonSenkron: _sonSenkronAt,
-              // Karantina sayısı çekmecenin DURUM şeridine geçer: "bazı kayıtlar
-              // gönderilemedi" bandı ekranın tepesinde çıkıyor ama menüde hiçbir izi yoktu.
-              karantina: _karantina,
-              // Borçlu sayısı satırda rozet olur — menü "nereye giderim" listesinden
-              // "neye bakmam gerek" yüzeyine dönüyor.
-              borcluSayisi: _borcluSayisi,
-              urunlerGorunur: yetki.urunYonetimi,
-              // GÖRÜNÜRLÜK KARARLARI KABUKTA (çekmece hiçbir yetki KARARI vermez, verileni
-              // çizer): bento kutusuyla çekmece satırı AYNI kapıdan geçsin diye ölçüt burada
-              // tek yerde okunuyor.
-              borclularGorunur: yetki.toplamBorclulariGorme,
-              cagriGunluguGorunur: yetki.cagriGunlugu,
-              isletmeGorunur: _patronMu,
-              koyuTema: _tema,
-              onTema: _tema.ayarla,
-              lisansBitisi: _validUntil,
-              otoSiralamaHakki: _otoHak,
-              otoSiralamaAylik: _otoAylik,
             ),
           ],
         ),

@@ -96,16 +96,22 @@ void main() {
         ),
       );
 
+      // Okuma modeli birkaç ardışık sorgudan oluşur; gerçek zamanı birkaç tur ilerlet.
+      for (var i = 0; i < 4; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
+        await tester.pump();
+      }
+      // Yeni arayüzde (2026-12-03) kutu "Kasadaki nakit"tir; düzeltilmiş günün nakdini basar.
       final kasaKutusu =
-          find.ancestor(of: find.text('Bugün Kasa'), matching: find.byType(SipDokun));
+          find.ancestor(of: find.text('Kasadaki nakit'), matching: find.byType(SipBento));
       expect(
-        find.descendant(of: kasaKutusu, matching: find.text(sipTutar(9000))),
+        find.descendant(of: kasaKutusu, matching: find.text(sipPara(9000))),
         findsOneWidget,
       );
       expect(
-        find.descendant(of: kasaKutusu, matching: find.text(sipTutar(0))),
+        find.descendant(of: kasaKutusu, matching: find.text(sipPara(0))),
         findsNothing,
-        reason: 'cihaz saatinden bakan kutu "0,00 ₺" yazıyordu',
+        reason: 'cihaz saatinden bakan kutu sıfır yazıyordu',
       );
 
       await kapat(tester);

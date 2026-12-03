@@ -51,6 +51,36 @@ class SurumNotu {
 /// sürüm karşılaştırıcısı yazmak, elle korunan 6 satırlık bir liste için fazlasıyla ağırdır.
 const List<SurumNotu> kSurumNotlari = [
   SurumNotu(
+    surum: '1.24.0',
+    tarih: '3 Aralık 2026',
+    maddeler: [
+      'Ana sayfa yenilendi: üstte "Kim arıyor?" araması, kayıtlı müşteriyi bulup tek dokunuşla '
+          'siparişini açabiliyorsunuz, bulunamazsa yeni müşteriyle sipariş öneriliyor',
+      'Günün dört rakamı: siyah kutuda açık sipariş sayısı, tutarı ve en uzun bekleyen; yanında '
+          'kasadaki nakit, bugünkü ciro ve alacak',
+      'Bugünkü gider, kuryelerin teslim ve açık siparişleri ve son arayan kişi ana sayfada',
+      'Aktif siparişler kart kart yan yana: karta dokununca sipariş açılıyor, onay düğmesiyle '
+          'teslim ediliyor, kuryesiz siparişte Kuryeye ver çıkıyor',
+      'Bulut düğmesi kayıtlarınızın gönderilip gönderilmediğini ve telefonda bekleyen kayıt '
+          'sayısını gösteriyor',
+      'İlk adımlar kartı yenilendi',
+    ],
+  ),
+  SurumNotu(
+    surum: '1.23.0',
+    tarih: '3 Aralık 2026',
+    maddeler: [
+      'Alt çubuk yenilendi: Bugün, Sipariş, Müşteri ve Kasa sekmeleri, yanında sarı artı düğmesi. '
+          'Açık sipariş varken Sipariş sekmesinde kırmızı nokta görünüyor',
+      'Menü yenilendi: borçlu, cevapsız arama, açık sipariş ve bildirim sayıları satırlarda canlı '
+          'görünüyor. Açık sayfa menüde işaretli, menü sola çekilince kapanıyor',
+      'Menü artık sayfaların başlığından da açılıyor, sayfadan sayfaya hızlı geçilebiliyor',
+      'Artı düğmesi gider, müşteri ve sipariş için ayrı düğmeler açıyor',
+      'Koyu tema ve arayan tanıma ayarları menüden Ayarlar sayfasına taşındı, çıkış Hesap '
+          'sayfasında',
+    ],
+  ),
+  SurumNotu(
     surum: '1.22.0',
     tarih: '3 Aralık 2026',
     maddeler: [

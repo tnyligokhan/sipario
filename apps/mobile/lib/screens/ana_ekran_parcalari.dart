@@ -1,110 +1,281 @@
-// ANA EKRANIN ÜST PARÇALARI — hero (selam + firma) · senkron çipi · sürüm çipi · birincil eylem.
+// BUGÜN EKRANININ PARÇALARI — prototip `HomeScreen` ve `DeliveryCard`.
 //
-// NEDEN AYRI DOSYA: `ana_ekran.dart` 509 satıra çıkmıştı (500 satır kuralı). Buradaki dört
-// widget ekranın DURUMUNU okumaz: kendilerine verilen değeri çizerler. Bento kutuları, son
-// aktivite listesi ve akış abonelikleri ana dosyada kaldı.
-//
-// ⚠️ SÜRÜM ÇİPİ İKİ NUMARA GÖSTERİR (ağaç → canlı) ve bu bilinçli: sunucudaki sözleşme sürümü
-// telefondakinden farklıysa bunu GÖRMEK gerekir; tek numara farkı gizlerdi.
+// Buradaki widget'lar ekranın DURUMUNU okumaz: kendilerine verilen değeri çizerler. Akış
+// abonelikleri ve geri çağrımlar ana dosyada (`ana_ekran.dart`).
 
 part of 'ana_ekran.dart';
-/// CSS `.ana-hero` — alt köşeleri r4 yuvarlak koyu blok.
-class _Hero extends StatelessWidget {
-  const _Hero({
-    required this.sahipAdi,
-    required this.onMenu,
-    required this.sonSenkron,
-    required this.sonSenkronAt,
-    required this.okunmamisBildirim,
+
+/// Üst satır: tarih · bulut · zil · baş harfli menü; altında "Merhaba, {ad}".
+class _Ust extends StatelessWidget {
+  const _Ust({
+    required this.ad,
+    required this.basHarf,
+    required this.okunmamis,
+    required this.senkron,
     required this.onBildirimler,
+    required this.onMenu,
+    this.onSenkron,
   });
 
-  final String sahipAdi;
-  final VoidCallback onMenu;
-  final SyncOutcome? sonSenkron;
-  final DateTime? sonSenkronAt;
-
-  /// Okunmamış bildirim sayısı — zilin üstündeki rozet. 0 ise rozet çizilmez.
-  final int okunmamisBildirim;
-
+  final String ad;
+  final String basHarf;
+  final int okunmamis;
+  final SenkronGorunumu senkron;
   final VoidCallback onBildirimler;
+  final VoidCallback onMenu;
+  final VoidCallback? onSenkron;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    return Container(
-      width: double.infinity,
+    final nokta = switch (senkron) {
+      SenkronGorunumu.cevrimdisi => t.danger,
+      SenkronGorunumu.bekliyor => t.butter,
+      SenkronGorunumu.gonderildi => t.ok,
+    };
+    return Padding(
       padding: EdgeInsets.fromLTRB(
-        SipSpace.x5,
-        SipSpace.x6 + MediaQuery.paddingOf(context).top,
-        SipSpace.x5,
-        SipSpace.x4,
+        SipSpace.govde,
+        MediaQuery.paddingOf(context).top + 8,
+        SipSpace.govde,
+        0,
       ),
-      decoration: BoxDecoration(color: t.hero, borderRadius: SipRadius.heroEtek),
-      child: DefaultTextStyle(
-        style: TextStyle(color: SipTokens.onHero, fontFamily: sipFontBody),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        AnaEkran.selam(DateTime.now()),
-                        style: SipText.selam.copyWith(color: SipTokens.onHeroMid),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        sahipAdi,
-                        style: SipText.isletme.copyWith(color: SipTokens.onHero),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  AnaEkran.tarih(DateTime.now()),
+                  style: SipText.metin(13.5, w: 500).copyWith(color: t.muted),
                 ),
-                const SizedBox(width: SipSpace.xl),
-                // ZİL MENÜNÜN SOLUNDA (2026-08-21): menü hero'nun sağ ucunda kalmalı — bayi
-                // onu aylardır orada arıyor. Yeni bir düğmeyi o köşeye koymak, kas hafızasıyla
-                // menüye uzanan eli bildirimlere götürürdü.
-                RehberHedef(
-                  id: 'ana.zil',
-                  child: _ZilButonu(okunmamis: okunmamisBildirim, onTap: onBildirimler),
+              ),
+              RehberHedef(
+                id: 'ana.senkron',
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    SipIkonButon(
+                      ikon: senkron == SenkronGorunumu.cevrimdisi
+                          ? 'CloudOff'
+                          : (senkron == SenkronGorunumu.bekliyor ? 'RefreshCw' : 'Cloud'),
+                      etiket: 'Senkron durumu',
+                      renk: senkron == SenkronGorunumu.cevrimdisi ? t.danger : null,
+                      onTap: onSenkron,
+                    ),
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: IgnorePointer(
+                        child: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: nokta,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: t.surface, width: 2),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: SipSpace.sm),
-                RehberHedef(
-                  id: 'ana.menu',
-                  child: SipIkonButon(
-                    ikon: SipIcons.menu,
-                    cap: 40,
-                    ikonBoyut: 20,
-                    kalinlik: 2,
-                    zemin: SipTokens.onHeroFill,
-                    renk: SipTokens.onHero,
-                    etiket: 'Menü',
+              ),
+              const SizedBox(width: 10),
+              RehberHedef(
+                id: 'ana.zil',
+                child: SipIkonButon(
+                  ikon: 'Bell',
+                  etiket: 'Bildirimler',
+                  rozet: okunmamis > 0 ? '$okunmamis' : null,
+                  onTap: onBildirimler,
+                ),
+              ),
+              const SizedBox(width: 10),
+              RehberHedef(
+                id: 'ana.menu',
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  label: 'Menü',
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: onMenu,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: t.hero, shape: BoxShape.circle),
+                      // Baş harfler okunmaz: düğmenin adı "Menü"dür.
+                      child: ExcludeSemantics(
+                        child: Text(
+                          basHarf,
+                          style: SipText.metin(13, w: 800).copyWith(color: t.butter),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Merhaba, $ad',
+            style: SipText.metin(
+              28,
+              w: 800,
+              h: 1.2,
+            ).copyWith(color: t.ink, letterSpacing: 28 * -0.035),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Aramanın açılır sonuç kartı: en çok dört müşteri ("Sipariş"), sonuç yoksa yeni müşteriyle sipariş.
+/// Müşteri satırında baş harf dairesi YOK (kullanıcı tercihi).
+class _AramaSonuclari extends StatelessWidget {
+  const _AramaSonuclari({
+    required this.akis,
+    required this.sorgu,
+    required this.onMusteri,
+    required this.onYeni,
+  });
+
+  final Stream<List<CustomerRow>> akis;
+  final String sorgu;
+  final ValueChanged<String> onMusteri;
+  final VoidCallback onYeni;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(SipSpace.govde, 8, SipSpace.govde, 0),
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: t.surface,
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: t.koyu ? null : SipGolge.lift,
+        ),
+        child: StreamBuilder<List<CustomerRow>>(
+          stream: akis,
+          builder: (context, snap) {
+            final liste = snap.data ?? const <CustomerRow>[];
+            if (snap.hasData && liste.isEmpty) {
+              return SipDokun(
+                onTap: onYeni,
+                radius: SipRadius.br20,
+                padding: const EdgeInsets.all(10),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: t.butter, shape: BoxShape.circle),
+                      child: SipIcon('UserPlus', boyut: 18, renk: t.butterInk),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: '“$sorgu”',
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            const TextSpan(text: ' kayıtlı değil\n'),
+                            TextSpan(
+                              text: 'Yeni müşteriyle sipariş aç',
+                              style: TextStyle(color: t.muted),
+                            ),
+                          ],
+                        ),
+                        style: SipText.metin(14, h: 1.35).copyWith(color: t.ink),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }
+            return Column(
+              children: [
+                for (final r in liste)
+                  SipDokun(
+                    onTap: () => onMusteri(r.customer.id),
+                    radius: SipRadius.br20,
+                    padding: const EdgeInsets.all(10),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                r.customer.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: SipText.metin(15, w: 700).copyWith(color: t.ink),
+                              ),
+                              Text(
+                                [
+                                  if (r.customer.code != null) '#${r.customer.code}',
+                                  if (r.phone != null) sipTelefon(r.phone!),
+                                ].join(' · '),
+                                style: SipText.tutar(12.5, w: 500).copyWith(color: t.muted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          height: 36,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: t.hero, borderRadius: SipRadius.brHap),
+                          child: Text(
+                            'Sipariş',
+                            style: SipText.metin(12.5, w: 600).copyWith(color: SipTokens.onHero),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
-            ),
-            const SizedBox(height: SipSpace.x3),
-            // İki çip yan yana; dar ekranda alt satıra sarar (Wrap) — hero'nun tek satırlık
-            // yüksekliği sabit değil ve taşan bir çip metni kırpardı.
-            RehberHedef(
-              id: 'ana.senkron',
-              child: Wrap(
-                spacing: SipSpace.sm,
-                runSpacing: SipSpace.sm,
-                children: [
-                  _SyncCipi(sonuc: sonSenkron, zaman: sonSenkronAt),
-                  const _SurumCipi(),
-                ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _GunKapandi extends StatelessWidget {
+  const _GunKapandi({required this.saat});
+
+  final String saat;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(SipSpace.govde, 20, SipSpace.govde, 0),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        decoration: BoxDecoration(color: t.ton, borderRadius: SipRadius.br24),
+        child: Row(
+          children: [
+            SipIcon('Lock', boyut: 18, renk: t.ink),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                "Gün $saat'de kapandı, yeni kayıtlar yarına yazılır",
+                style: SipText.metin(13.5, w: 600).copyWith(color: t.ink),
               ),
             ),
           ],
@@ -114,181 +285,10 @@ class _Hero extends StatelessWidget {
   }
 }
 
-/// Hero'daki zil + okunmamış rozeti.
-///
-/// ROZET SAYIYI YAZAR, nokta değil: "3 bildirim var" ile "bir şey var" arasındaki fark, bayinin
-/// dokunup dokunmama kararını değiştirir. 9'dan sonra "9+" — iki haneli sayı 40 piksellik
-/// düğmenin köşesinde okunmuyor.
-class _ZilButonu extends StatelessWidget {
-  const _ZilButonu({required this.okunmamis, required this.onTap});
+class _CevapsizSatiri extends StatelessWidget {
+  const _CevapsizSatiri({required this.sayi, required this.onTap});
 
-  final int okunmamis;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        SipIkonButon(
-          ikon: SipIcons.alert,
-          cap: 40,
-          ikonBoyut: 19,
-          kalinlik: 2,
-          zemin: SipTokens.onHeroFill,
-          renk: SipTokens.onHero,
-          // ETİKET SAYIYI TAŞIR: ekran okuyucu kullanan bayi rozeti göremez, duyar.
-          etiket: okunmamis == 0 ? 'Bildirimler' : 'Bildirimler, $okunmamis okunmamış',
-          onTap: onTap,
-        ),
-        if (okunmamis > 0)
-          Positioned(
-            top: -2,
-            right: -2,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              constraints: const BoxConstraints(minWidth: 18),
-              decoration: BoxDecoration(
-                color: t.danger,
-                borderRadius: BorderRadius.circular(9),
-                // Hero koyu, rozet kırmızı: aradaki ince halka ikisini ayırır, yoksa rozet
-                // koyu zeminde kanıyormuş gibi görünüyor.
-                border: Border.all(color: t.hero, width: 1.5),
-              ),
-              child: Text(
-                okunmamis > 9 ? '9+' : '$okunmamis',
-                textAlign: TextAlign.center,
-                style: SipText.metin(10.5, w: 800).copyWith(color: Colors.white),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// CSS `.ana-sync` — renkli nokta + durum metni.
-class _SyncCipi extends StatelessWidget {
-  const _SyncCipi({required this.sonuc, required this.zaman});
-
-  final SyncOutcome? sonuc;
-  final DateTime? zaman;
-
-  /// Başarısız turun çipteki KISA karşılığı — bandın (`SipBant`) uzun metinlerinin özeti,
-  /// AYNI ayrımlarla.
-  ///
-  /// NEDEN AYRIŞTIRILDI (2026-08-05, cihaz doğrulaması): çip bütün hataları
-  /// "Bağlantı yok · tekrar denenecek"e indirgiyordu. Cihaz testinde bant doğru şekilde
-  /// "Sunucu yanıt veremiyor" derken çip aynı ekranda "Bağlantı yok" dedi — o an bağlantı
-  /// VARDI. Bu, bandın dün kapatılan günahının (ulaşılan sunucuya "çevrimdışı" demek) çipteki
-  /// kopyasıydı ve daha kötüsü: aynı ekran iki farklı hikâye anlatıyordu, yani kullanıcı
-  /// hangisine inanacağını bilemiyordu.
-  ///
-  /// "Tekrar denenecek" YALNIZ kendiliğinden düzelecek hâllerde yazılır (`ag`/`sunucu`);
-  /// `veri` ve `oturum` beklemekle geçmez, kullanıcı eylemi gerekir — oraya söz verilmez.
-  static String _hataMetni(SyncHataTuru tur) => switch (tur) {
-        SyncHataTuru.sunucu => 'Bağlantı kurulamıyor, tekrar denenecek',
-        SyncHataTuru.veri => 'Kayıtlar gönderilemiyor, destek ekibiyle görüşün',
-        SyncHataTuru.oturum || SyncHataTuru.oturumKapandi => 'Oturum kapandı, yeniden giriş yapın',
-        // `ag` ve `yok`: gerçekten ulaşılamadı — "çevrimdışı" demenin doğru olduğu TEK hâl.
-        SyncHataTuru.ag || SyncHataTuru.yok => 'İnternet yok, tekrar denenecek',
-      };
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    final ok = sonuc?.ok ?? false;
-    final saat = zaman == null
-        ? ''
-        : ' (${zaman!.hour.toString().padLeft(2, '0')}:'
-            '${zaman!.minute.toString().padLeft(2, '0')})';
-    final metin = sonuc == null
-        ? 'Bağlantı kontrol ediliyor'
-        : (ok ? 'Her şey güncel$saat' : _hataMetni(sonuc!.tur));
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: SipSpace.xl, vertical: SipSpace.sm),
-      decoration: const BoxDecoration(
-        color: SipTokens.onHeroFill,
-        borderRadius: SipRadius.brHap,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(
-              color: sonuc == null
-                  ? SipTokens.onHeroSoft
-                  : (ok ? SipTokens.heroDot : t.danger),
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 7),
-          Text(metin, style: SipText.syncCip.copyWith(color: SipTokens.onHeroMid)),
-        ],
-      ),
-    );
-  }
-}
-
-/// "Sürüm güncel" çipi — YALNIZ sunucuya gerçekten ulaşılmış bir kontrolden sonra çizilir
-/// (kullanıcı isteği 2026-07-29: "gelmediyse senkron güncelin yanında sürüm güncel yazabilir").
-///
-/// ÜÇ DURUMDA HİÇ ÇİZİLMEZ ve üçü de bilinçli:
-///  • Henüz kontrol yapılmadıysa — hiç sorulmamış bir soruya "güncel" diye cevap vermek olurdu.
-///  • Çevrimdışı denemede — ulaşılamayan sunucu hakkında "güncelsiniz" demek yanlış bilgidir.
-///  • Güncelleme BULUNDUYSA — o durumu güncelleme bandı anlatır; iki yüzey çelişemez.
-/// Mağaza derlemesinde kontrol hiç koşmaz, dolayısıyla çip de hiç görünmez (kanal kapısı).
-class _SurumCipi extends StatelessWidget {
-  const _SurumCipi();
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<DateTime?>(
-      valueListenable: guncellemeServisi.sonBasariliKontrol,
-      builder: (context, kontrol, _) {
-        if (kontrol == null) return const SizedBox.shrink();
-        return ValueListenableBuilder<GuncellemeDurumu>(
-          valueListenable: guncellemeServisi.durum,
-          builder: (context, durum, _) {
-            if (durum != GuncellemeDurumu.yok) return const SizedBox.shrink();
-            return Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: SipSpace.xl, vertical: SipSpace.sm),
-              decoration: const BoxDecoration(
-                color: SipTokens.onHeroFill,
-                borderRadius: SipRadius.brHap,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SipIcon(SipIcons.check,
-                      boyut: 12, kalinlik: 2.4, renk: SipTokens.onHeroMid),
-                  const SizedBox(width: 6),
-                  Text('Sürüm güncel',
-                      style: SipText.syncCip.copyWith(color: SipTokens.onHeroMid)),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-}
-
-/// CSS `.ana-cta` — hero zeminli birincil eylem: EKİBİN ÇAĞRI GEÇMİŞİ.
-///
-/// İÇERİĞİ 2026-08-22'DE DEĞİŞTİ ("Yeni Sipariş" → "Ekip Çağrıları"), YERLEŞİMİ DEĞİŞMEDİ.
-/// Gerekçe [AnaEkran.onCagrilar] üzerinde yazılıdır; özeti: sipariş açmanın zaten iki yolu
-/// vardı, "dükkânı kim aradı" sorusunun hiç kısayolu yoktu ve bu üründe telefon çalmak ana
-/// olaydır. İkon da ahizeye döndü — artı işareti "yeni bir şey oluştur" demektir ve bu düğme
-/// artık bir şey oluşturmuyor, var olanı gösteriyor.
-class _Cta extends StatelessWidget {
-  const _Cta({required this.onTap});
-
+  final int sayi;
   final VoidCallback onTap;
 
   @override
@@ -296,31 +296,94 @@ class _Cta extends StatelessWidget {
     final t = context.sip;
     return SipDokun(
       onTap: onTap,
-      zemin: t.hero,
-      basiliZemin: t.hero2,
-      radius: SipRadius.br3,
-      padding: const EdgeInsets.symmetric(horizontal: SipSpace.x3, vertical: 15),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: t.accent, shape: BoxShape.circle),
-            child: SipIcon(SipIcons.phone, boyut: 20, kalinlik: 2.4, renk: t.accentInk),
-          ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Text(
-              'Ekip Çağrıları',
-              style: SipText.anaCta.copyWith(color: SipTokens.onHero),
+      zemin: t.danger.withValues(alpha: 0.10),
+      basiliZemin: t.danger.withValues(alpha: 0.16),
+      radius: SipRadius.brHap,
+      olcekle: true,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: SizedBox(
+        height: 44,
+        child: Row(
+          children: [
+            SipIcon('PhoneMissed', boyut: 16, renk: t.danger),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                '$sayi cevapsız arama geri aranmayı bekliyor',
+                style: SipText.metin(13, w: 700).copyWith(color: t.ink),
+              ),
             ),
-          ),
-          const SipIcon(SipIcons.chevR,
-              boyut: 18, kalinlik: 2.2, renk: SipTokens.onHeroMid),
-        ],
+            SipIcon('ChevronRight', boyut: 15, renk: t.faint),
+          ],
+        ),
       ),
     );
   }
 }
 
+class _SonAramaKarti extends StatelessWidget {
+  const _SonAramaKarti({required this.arama, required this.onTap});
+
+  final AramaKaydi arama;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    final cevapsiz = arama.tip == AramaTipi.cevapsiz;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(SipSpace.govde, 28, SipSpace.govde, 0),
+      child: SipDokun(
+        onTap: onTap,
+        zemin: t.surface,
+        basiliZemin: t.surface,
+        radius: SipRadius.brHap,
+        olcekle: true,
+        golge: t.koyu ? null : SipGolge.soft,
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: cevapsiz ? t.dangerSoft : t.ton,
+                shape: BoxShape.circle,
+              ),
+              child: SipIcon(cevapsiz ? 'PhoneMissed' : 'PhoneIncoming', boyut: 20, renk: t.ink),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Son arama · ${arama.saat}',
+                    style: SipText.metin(12, w: 500).copyWith(color: t.muted),
+                  ),
+                  Text(
+                    arama.ad ?? sipTelefon(arama.numara),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: SipText.metin(15, w: 700).copyWith(color: t.ink),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: t.hero, borderRadius: SipRadius.brHap),
+              child: Text(
+                'Sipariş aç',
+                style: SipText.metin(13, w: 600).copyWith(color: SipTokens.onHero),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

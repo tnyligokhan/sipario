@@ -22,7 +22,7 @@ const PAGE = pathToFileURL(resolve('docs/tasarim/sipario-v2.html')).href;
 const W = 430, H = 900;
 const CSS = `
 .stage{padding:0!important;min-height:0!important}
-.stage aside{display:none!important}
+.stage>div>aside{display:none!important}
 .stage>div{max-width:none!important;gap:0!important;display:block!important}
 .stage>div>div{display:block!important}
 [class*="max-w-[408px]"]{max-width:none!important;padding:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
@@ -85,6 +85,11 @@ try {
     await sleep(700);
     const shot = await cdp.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: W, height: H, scale: 1 } });
     writeFileSync(join(out, `${name}.png`), Buffer.from(shot.data, 'base64'));
+    // Hata ayıklama: DEGERLENDIR ortam değişkenindeki ifade sayfada koşulur, sonucu basılır.
+    if (process.env.DEGERLENDIR) {
+      const r = await cdp.send('Runtime.evaluate', { expression: process.env.DEGERLENDIR, returnByValue: true });
+      console.log(JSON.stringify(r.result && r.result.value));
+    }
     console.log(`${name}.png  ${hash}`);
   }
   cdp.ws.close();

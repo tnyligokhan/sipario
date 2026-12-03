@@ -119,9 +119,9 @@ void main() {
       await o.bekle();
       await o.geriBas();
       expect(find.text('Uygulamadan çıkılsın mı?'), findsNothing);
-      expect(find.text('Ana'), findsOneWidget, reason: 'seçili sekme etiketini yazar');
+      expect(find.text('Bugün'), findsOneWidget, reason: 'seçili sekme etiketini yazar');
 
-      await tester.tap(find.bySemanticsLabel('Menü'));
+      await tester.tap(find.bySemanticsLabel('Menü').first);
       await o.bekle();
       expect(find.text('Tanımlamalar'), findsOneWidget);
       await o.geriBas();
@@ -138,10 +138,12 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel('Yeni kayıt ekle'));
       await o.bekle();
-      await tester.tap(find.text('Gider Ekle'));
+      await tester.tap(find.text('Gider ekle'));
       await o.bekle();
 
-      await tester.enterText(find.byType(TextField).first, '150');
+      // Bugün ekranında artık arama alanı var: tutar, açılan pencerenin İLK alanıdır.
+      await tester.enterText(
+          find.descendant(of: find.byType(BottomSheet), matching: find.byType(TextField)).first, '150');
       await tester.pump();
       await tester.tap(find.text('Yakıt'));
       await tester.pump();
@@ -165,7 +167,7 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel('Yeni kayıt ekle'));
       await o.bekle();
-      expect(find.text('Gider Ekle'), findsNothing);
+      expect(find.text('Gider ekle'), findsNothing);
 
       await o.kapat();
     });
@@ -176,17 +178,17 @@ void main() {
       final o = _KabukOrtami(tester);
       await o.kur();
 
-      await tester.tap(find.bySemanticsLabel('Menü'));
+      await tester.tap(find.bySemanticsLabel('Menü').first);
       await o.bekle();
-      await tester.tap(find.text('Mesajlar'));
+      await tester.tap(find.text('Mesaj şablonları'));
       await o.bekle();
       expect(find.text('Yeni Mesaj Ekle'), findsOneWidget);
       await o.geriBas();
       await o.bekle();
 
-      await tester.tap(find.bySemanticsLabel('Menü'));
+      await tester.tap(find.bySemanticsLabel('Menü').first);
       await o.bekle();
-      await tester.tap(find.text('İşletme'));
+      await tester.tap(find.text('İşletme kimliği'));
       await o.bekle();
       expect(find.text('Tahsilat'), findsOneWidget);
       expect(
@@ -202,25 +204,27 @@ void main() {
       final o = _KabukOrtami(tester);
       await o.kur(rol: 'operator');
 
-      await tester.tap(find.bySemanticsLabel('Menü'));
+      await tester.tap(find.bySemanticsLabel('Menü').first);
       await o.bekle();
       expect(find.text('Tanımlamalar'), findsOneWidget, reason: 'Yönetim bölümü durur');
-      expect(find.text('İşletme'), findsNothing);
-      expect(find.text('Mesajlar'), findsNothing);
+      expect(find.text('İşletme kimliği'), findsNothing);
+      expect(find.text('Mesaj şablonları'), findsNothing);
 
       await o.kapat();
     });
   });
 
   group('Madde 7 — Tanımlamalar', () {
-    testWidgets('kapalı başlar, dokununca dört satır açılır, tekrar dokununca kapanır',
+    testWidgets('kapalı başlar, dokununca iki satır açılır, tekrar dokununca kapanır',
         (tester) async {
       final o = _KabukOrtami(tester);
       await o.kur();
-      await tester.tap(find.bySemanticsLabel('Menü'));
+      await tester.tap(find.bySemanticsLabel('Menü').first);
       await o.bekle();
 
-      const satirlar = ['Ürünler', 'Kuryeler', 'Muaf Numaralar', 'Gider Kategorileri'];
+      // Prototip: Tanımlamalar yalnız gider kategorileri ve muaf numaraları taşır; Ürünler ve
+      // Kuryeler Yönetim grubunda doğrudan durur.
+      const satirlar = ['Gider kategorileri', 'Muaf numaralar'];
       for (final s in satirlar) {
         expect(find.text(s), findsNothing, reason: '$s kapalıyken görünmemeli');
       }
@@ -233,7 +237,7 @@ void main() {
 
       await tester.tap(find.text('Tanımlamalar'));
       await o.bekle();
-      expect(find.text('Ürünler'), findsNothing);
+      expect(find.text('Gider kategorileri'), findsNothing);
 
       await o.kapat();
     });
@@ -241,11 +245,11 @@ void main() {
     testWidgets('Gider Kategorileri ekranından kategori eklenir', (tester) async {
       final o = _KabukOrtami(tester);
       await o.kur();
-      await tester.tap(find.bySemanticsLabel('Menü'));
+      await tester.tap(find.bySemanticsLabel('Menü').first);
       await o.bekle();
       await tester.tap(find.text('Tanımlamalar'));
       await o.bekle();
-      await tester.tap(find.text('Gider Kategorileri'));
+      await tester.tap(find.text('Gider kategorileri'));
       await o.bekle();
 
       await tester.tap(find.text('Kategori ekle'));

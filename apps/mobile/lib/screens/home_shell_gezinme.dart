@@ -14,6 +14,88 @@ part of 'home_shell.dart';
 
 /// Kabuğun GEZİNME yüzeyi.
 extension _GezinmeYuzeyi on _HomeShellState {
+  /// Menü açılırken üstte sayfa yoksa (kabuk ekranı görünür) vurgulanacak sayfa da yoktur.
+  void _cekmeceyiAc() => _durumDegisti(() {
+        if (ModalRoute.of(context)?.isCurrent ?? true) _aktifGiris = null;
+        _cekmece = true;
+      });
+
+  /// Çekmecenin içeriği — kabuğun her `build`inde yeniden kurulur, kök katmandaki girdi çizer.
+  Widget _cekmeceKur(RolYetkileri yetki) {
+    return SipCekmece(
+      acik: _cekmece,
+      onKapat: () => _durumDegisti(() => _cekmece = false),
+      isletmeAdi: _isletmeAdi,
+      kullaniciAdi: _userName,
+      rol: _userRole,
+      onGiris: _cekmeceGirisi,
+      ozet: _cekmeceOzeti,
+      aktif: _aktifGiris,
+      uyari: _cekmeceUyarisi,
+      abonelikMetni: _abonelikMetni,
+      abonelikUyari: _abonelikUyari,
+      otoSiralamaHakki: _otoHak,
+      otoSiralamaAylik: _otoAylik,
+      surum: kSurumNotlari.first.surum,
+      // Destek hattı sunucu ayarıdır (ENVANTER F.2); tanımlanana kadar düğme çizilmez.
+      onDestek: null,
+      // Prototipte "tek kişilik" AÇIK bir işletme ayarıdır (B.8, Ayarlar dilimi). Ayar gelene kadar
+      // türetilmiş değerle Kuryeler satırı gizlenmez: kurye eklememiş patron yolu kaybetmesin.
+      tekKisilik: false,
+      borclularGorunur: yetki.toplamBorclulariGorme,
+      cagriGunluguGorunur: yetki.cagriGunlugu,
+      urunlerGorunur: yetki.urunYonetimi,
+      isletmeGorunur: _patronMu,
+      muafGorunur: yetki.muafTelefonYonetimi,
+    );
+  }
+
+  /// Kalan gün (sunucu saatine göre). Bilinmiyorsa null.
+  int? get _kalanGun {
+    final bitis = _validUntil;
+    if (bitis == null) return null;
+    final simdi = _sunucuSimdi ?? DateTime.now().toUtc();
+    return bitis.difference(simdi).inHours ~/ 24;
+  }
+
+  /// Çekmecedeki NÖTR abonelik rozeti. Fiyat, plan adı, "yenile" YOK (mağaza kuralı).
+  String? get _abonelikMetni {
+    if (_kilit) return 'Süre doldu';
+    final gun = _kalanGun;
+    if (gun == null) return null;
+    final g = gun < 0 ? 0 : gun;
+    return _abonelikDurumu == 'trial' ? 'Deneme · $g gün' : 'Abonelik · $g gün';
+  }
+
+  bool get _abonelikUyari => _kilit || (_kalanGun ?? 99) <= 3;
+
+  /// Tek satırlık kırmızı uyarı. Öncelik: çevrimdışı > bekleyen/gönderilemeyen > oturum > abonelik.
+  CekmeceUyarisi? get _cekmeceUyarisi {
+    final bant = _senkronBandi;
+    final bekleyen = _sonSenkron?.beklemede ?? 0;
+    void hesap() => _cekmeceGirisi(CekmeceGiris.hesap);
+    void kapat() => _durumDegisti(() => _cekmece = false);
+    return switch (bant) {
+      SipBantTuru.cevrimdisi => CekmeceUyarisi(
+          ikon: 'CloudOff',
+          metin: bekleyen > 0
+              ? 'Çevrimdışı · $bekleyen kayıt telefonda bekliyor'
+              : 'Çevrimdışı, kayıtlar telefona yazılıyor',
+          onTap: kapat),
+      SipBantTuru.bekleyen => CekmeceUyarisi(
+          ikon: 'CloudUpload', metin: '$bekleyen kayıt gönderilmeyi bekliyor', onTap: kapat),
+      SipBantTuru.karantina => CekmeceUyarisi(
+          ikon: 'CloudAlert', metin: '$_karantina kayıt gönderilemedi', onTap: kapat),
+      SipBantTuru.oturum =>
+        CekmeceUyarisi(ikon: 'LogIn', metin: 'Oturumunuz kapandı, yeniden giriş yapın', onTap: hesap),
+      SipBantTuru.sunucu || SipBantTuru.hata =>
+        CekmeceUyarisi(ikon: 'CloudOff', metin: 'Şu an bağlantı kurulamıyor', onTap: kapat),
+      null => _kilit
+          ? CekmeceUyarisi(ikon: 'Lock', metin: 'Abonelik sona erdi', onTap: hesap)
+          : null,
+    };
+  }
+
   void _sekmeSec(SipSekme s) {
     _durumDegisti(() {
       _sekme = s;
@@ -37,7 +119,15 @@ extension _GezinmeYuzeyi on _HomeShellState {
   }
 
   void _cekmeceGirisi(CekmeceGiris g) {
+    // Çekmeceden gidiş YIĞINI SIFIRLAR (prototip `jump`): menüden sayfadan sayfaya geçmek geri
+    // tuşunda bütün ara sayfaları gezdirmesin. Gidilen sayfa menüde vurgulanır.
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    _durumDegisti(() => _aktifGiris = g);
     switch (g) {
+      case CekmeceGiris.bildirimler:
+        _git(BildirimlerEkrani(db: widget.db));
+      case CekmeceGiris.yenilikler:
+        _git(const SurumNotlariEkrani());
       case CekmeceGiris.borclular:
         // Bento kutusuyla AYNI fonksiyon: iki giriş noktası, TEK yetki kapısı. Ayrı yazsaydık
         // ikisi zamanla ayrışırdı — bu depoda aynı ekranın iki girişinin farklı yetkiyle
@@ -207,6 +297,55 @@ extension _GezinmeYuzeyi on _HomeShellState {
   void _yeniSiparis() =>
       _git(OrderFormScreen(db: widget.db, writable: _yazilabilir));
 
+  /// Bugün ekranının aramasından / son arama kartından: kayıtlı müşteriyle yeni sipariş.
+  void _musteriyleSiparis(String musteriId) {
+    if (!_yetki.siparisAcma) {
+      SipToast.goster(context, 'Sipariş açma yetkiniz yok');
+      return;
+    }
+    _git(OrderFormScreen(db: widget.db, writable: _yazilabilir, initialCustomerId: musteriId));
+  }
+
+  /// Bugün ekranındaki aktif sipariş kartının teslim düğmesi — siparişler listesiyle AYNI akış.
+  Future<void> _bugunTeslim(BugunSiparis s) async {
+    if (!_yazilabilir) {
+      SipToast.goster(context, 'Aboneliğiniz sona erdiği için teslim yazılamıyor');
+      return;
+    }
+    await TeslimAkisi(
+      db: widget.db,
+      siparisId: s.id,
+      toplamKurus: s.tutarKurus,
+      musteriId: s.musteriId,
+    ).calistir(context, onBildir: (m) => SipToast.goster(context, m));
+  }
+
+  /// Bugün ekranındaki "Kuryeye ver" — siparişler listesiyle AYNI atama akışı.
+  Future<void> _bugunKuryeyeVer(BugunSiparis s) async {
+    final siparis = await (widget.db.select(widget.db.orders)..where((o) => o.id.equals(s.id)))
+        .getSingleOrNull();
+    if (siparis == null || !mounted) return;
+    await siparisKuryesiniDegistir(
+      context,
+      db: widget.db,
+      item: OrderListItem(order: siparis),
+      writable: _yazilabilir,
+    );
+  }
+
+  void _senkronPenceresi() {
+    final o = _sonSenkron;
+    final durum = o != null && !o.ok
+        ? SenkronGorunumu.cevrimdisi
+        : ((o?.beklemede ?? 0) > 0 ? SenkronGorunumu.bekliyor : SenkronGorunumu.gonderildi);
+    senkronPenceresiAc(
+      context,
+      durum: durum,
+      bekleyen: o?.beklemede ?? 0,
+      sonEsitleme: _sonSenkronAt,
+    );
+  }
+
   /// FAB menüsü: "Müşteri Ekle" · "Sipariş Ekle" (kullanıcı kararı 2026-07-29) · "Gider Ekle"
   /// (saha, 2026-11-05).
   ///
@@ -227,35 +366,11 @@ extension _GezinmeYuzeyi on _HomeShellState {
       return;
     }
 
-    final secim = await sipSheet<String>(
+    final secim = await yeniKayitMenusu(
       context,
-      baslik: 'Yeni Ekle',
-      govde: (ctx) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (yetki.musteriDuzenleme)
-            SecimSatiri(
-              etiket: 'Müşteri Ekle',
-              ikon: SipIcons.user,
-              secili: false,
-              onTap: () => Navigator.of(ctx).pop('musteri'),
-            ),
-          if (yetki.siparisAcma)
-            SecimSatiri(
-              etiket: 'Sipariş Ekle',
-              ikon: SipIcons.list,
-              secili: false,
-              onTap: () => Navigator.of(ctx).pop('siparis'),
-            ),
-          if (yetki.sahaGideri)
-            SecimSatiri(
-              etiket: 'Gider Ekle',
-              ikon: SipIcons.wallet,
-              secili: false,
-              onTap: () => Navigator.of(ctx).pop('gider'),
-            ),
-        ],
-      ),
+      gider: yetki.sahaGideri,
+      musteri: yetki.musteriDuzenleme,
+      siparis: yetki.siparisAcma,
     );
     if (secim == null || !mounted) return;
     if (secim == 'siparis') return _yeniSiparis();
