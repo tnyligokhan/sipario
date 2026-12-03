@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sipario/data/app_database.dart';
+import 'package:sipario/repo/order_repository.dart';
 import 'package:sipario/konum/cihaz_konumu.dart';
 import 'package:sipario/screens/orders/harita_gruplari.dart';
 import 'package:sipario/screens/orders/harita_icerigi.dart';
@@ -554,7 +555,7 @@ void main() {
     );
   });
 
-  group('Harita ekranı — kişi şeridi', () {
+  group('Harita ekranı — kişiler (rota düğmesi ve kurye katmanı)', () {
     late SahteHaritaTuvali harita;
     setUp(() {
       harita = haritaDikisleriniSahtele();
@@ -598,44 +599,83 @@ void main() {
       },
     );
 
+    // Prototip `MapPage` (2026-12-04): kişi şeridi kalktı. Kişiler üstteki rota düğmesinin
+    // penceresindedir; "Sırala" o kişinin rotasını sıralar ve haritayı ona indirger, rota
+    // bandının çarpısı geri açar.
     testWidgets(
-      'patron kişi çiplerini görür; çipe dokununca yalnız o kişi kalır',
+      'rota penceresinde kişiler; Sırala o kişiye odaklar, bandın çarpısı geri açar',
       (tester) async {
         genisYuzey(tester);
         final o = _BayiOrtami();
         await tester.runAsync(() async {
           await o.kur();
           await o.siparis('Benim 1');
-          await o.siparis('Ali 1', atanan: 'u-ali');
-          await o.siparis('Ali 2', atanan: 'u-ali');
+          // Atama OLAYLA yazılır: sıralama olayı satırı olaylardan yeniden kurar, kolona doğrudan
+          // yazılmış atama orada düşerdi (gerçekte atama hep `assigned` olayıyla gelir).
+          final repo = OrderRepository(o.db);
+          await repo.assign(await o.siparis('Ali 1'), 'u-ali');
+          await repo.assign(await o.siparis('Ali 2'), 'u-ali');
         });
+        o.sunucuyuSahtele();
 
         await tester.pumpWidget(
           sipKabuk(SiparisHaritaEkrani(db: o.db, writable: true)),
         );
         await akisiBekle(tester);
 
-        expect(find.text('3 açık, 2 kişi'), findsOneWidget);
-        expect(find.byKey(const ValueKey('harita-grup-kendi')), findsOneWidget);
+        expect(find.text('3 açık'), findsOneWidget);
         expect(harita.grupDuragi('kendi', 1), findsOneWidget);
         expect(harita.grupDuragi('u-ali', 2), findsOneWidget);
+        expect(find.text('Kuryesiz'), findsOneWidget, reason: 'odak yokken lejant');
 
-        await tester.tap(find.byKey(const ValueKey('harita-grup-u-ali')));
+        await tester.tap(find.bySemanticsLabel('Oto sıralama'));
+        await akisiBekle(tester, ms: 400);
+        expect(find.text('Bu ay 10 hakkınız kaldı'), findsOneWidget);
+        expect(find.text('1 açık sipariş, rota için en az iki gerekir'), findsOneWidget);
+        expect(find.text('2 açık sipariş'), findsOneWidget);
+
+        await tester.tap(find.bySemanticsLabel('Ali sırala'));
+        await akisiBekle(tester, ms: 400);
+        await akisiBekle(tester, ms: 400);
+
+        expect(o.rotaIstekleri, hasLength(1), reason: "yalnız Ali'nin rotası");
+        expect(find.text('Ali rotası · 2 durak'), findsOneWidget);
+        expect(harita.duraklar, findsNWidgets(2), reason: "yalnız Ali'nin durakları");
+        expect(harita.icerik.duraklar.every((d) => d.siraGoster), isTrue,
+            reason: 'rota kipinde pin sıra numarası yazar');
+
+        await tester.tap(find.bySemanticsLabel('Rotayı gizle'));
         await akisiBekle(tester);
-
-        expect(
-          harita.duraklar,
-          findsNWidgets(2),
-          reason: 'yalnız Ali\'nin durakları',
-        );
-        expect(
-          harita.icerik.rotaRengi,
-          isNotNull,
-          reason: 'Ali\'nin rengiyle tek rota',
-        );
+        expect(harita.duraklar, findsNWidgets(3));
+        expect(find.text('Kuryesiz'), findsOneWidget);
 
         await ekraniKapat(tester);
       },
     );
+
+    testWidgets('motor düğmesi kurye katmanını gizler ve geri açar', (tester) async {
+      genisYuzey(tester);
+      final o = _BayiOrtami();
+      await tester.runAsync(() async {
+        await o.kur();
+        await o.siparis('Ali 1', atanan: 'u-ali');
+      });
+      o.sunucuyuSahtele(konumlar: [_BayiOrtami.canli('u-ali', 'Ali', lat: 36.95, lng: 30.55)]);
+
+      await tester.pumpWidget(sipKabuk(SiparisHaritaEkrani(db: o.db, writable: true)));
+      await akisiBekle(tester);
+      await akisiBekle(tester, ms: 300);
+      expect(harita.icerik.kuryeler, hasLength(1));
+
+      await tester.tap(find.bySemanticsLabel('Kuryeleri gizle'));
+      await akisiBekle(tester);
+      expect(harita.icerik.kuryeler, isEmpty);
+
+      await tester.tap(find.bySemanticsLabel('Kuryeleri göster'));
+      await akisiBekle(tester);
+      expect(harita.icerik.kuryeler, hasLength(1));
+
+      await ekraniKapat(tester);
+    });
   });
 }

@@ -8,11 +8,11 @@
 // `SipSekme` adları SÖZLEŞMEDİR (rehber hedefleri `nav.<ad>`, kabuk durumu): etiketler değişti
 // ("Ana" → "Bugün", "Gün Özeti" → "Kasa"), anahtarlar değişmedi.
 
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
 import '../../rehber/rehber_hedef.dart';
+import '../../theme/components/yerlesim.dart' show SipCamKutu;
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
@@ -47,22 +47,15 @@ class SipAltNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.sip;
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 8, 16, 20 + MediaQuery.paddingOf(context).bottom),
       child: Row(
         children: [
           Expanded(
-            child: ClipRRect(
-              borderRadius: SipRadius.brHap,
-              child: BackdropFilter(
-                filter: ImageFilter.blur(
-                    sigmaX: SipCam.bulaniklik / 2, sigmaY: SipCam.bulaniklik / 2),
-                child: Container(
-                  height: 66,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  decoration: SipCam.kutu(t, SipRadius.brHap),
-                  child: Row(
+            child: SipCamKutu(
+              yukseklik: 66,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       for (final s in kSekmeSirasi)
@@ -77,8 +70,6 @@ class SipAltNav extends StatelessWidget {
                         ),
                     ],
                   ),
-                ),
-              ),
             ),
           ),
           const SizedBox(width: 10),

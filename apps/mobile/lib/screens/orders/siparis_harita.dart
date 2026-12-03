@@ -14,6 +14,11 @@
 //    içeriği widget olarak çizen sahte. Widget testi ağa ve platform görünümüne ASLA uzanmaz.
 //  • ZEMİN YÜKLENEMEZSE (çevrimdışı) PİNLER YİNE ÇİZİLİR: pinler motorun kendi nesneleridir,
 //    zeminden bağımsızdır. MapKit daha önce bakılan bölgeyi kendi önbelleğinden gösterir.
+//
+// YENİ ARAYÜZ (prototip `MapPage`, dilim 3d, 2026-12-04): üstte geri + cam başlık + yuvarlak
+// düğmeler (Oto sıralama, Kuryeleri göster/gizle, kuryede Sıradakine odakla), altında lejant ya
+// da odaklanılan kişinin rota bandı; altta pinle eşzamanlı kayan sipariş kartları. Pine dokunmak
+// kartı seçer (özet penceresi kalktı); karta dokunmak sipariş detayını açar.
 
 import 'dart:async';
 
@@ -21,22 +26,29 @@ import 'package:flutter/material.dart';
 
 import '../../data/app_database.dart';
 import '../../konum/cihaz_konumu.dart';
+import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
 import '../../theme/components/states.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import 'harita_icerigi.dart';
-import 'harita_gruplari.dart';
 import 'harita_isaretler.dart';
+import 'harita_kart_rayi.dart';
 import 'harita_kontrolleri.dart';
 import 'harita_kurye_katmani.dart';
 import 'harita_sorgulari.dart';
+import 'harita_tuvali.dart';
 import 'harita_yol_cizgisi.dart';
 import 'order_detail_screen.dart';
+import 'order_list_eylemler.dart';
+import 'order_queries.dart';
 import 'oto_siralama.dart';
+import 'oto_siralama_penceresi.dart';
 import 'siparis_gruplari.dart';
 import 'siparis_harita_gorunumu.dart';
-import 'siparis_harita_ozet.dart';
+import 'siparis_karti.dart';
+import 'siparis_liste_kaynagi.dart';
+import 'teslim_akisi.dart';
 
 // Konumsuz bandı 500 satır sınırı için ayrı dosyada; harita ekranının DIŞ YÜZEYİ değişmez —
 // çağıranlar ve testler onu hâlâ bu dosyadan tanır (sözleşme).
@@ -80,9 +92,22 @@ class _SiparisHaritaEkraniState extends State<SiparisHaritaEkrani> {
   /// İstek yolda mı — kontörlü eylemde ikinci dokunuş ikinci hak demektir.
   bool _otoKosuyor = false;
 
-  /// Kişi şeridinde seçili grup (`SiparisGrubu.anahtar`); null = hepsi. Oto sıralama da buna
-  /// uyar: "Ali" seçiliyken yalnız Ali'nin rotası sıralanır.
+  /// Odaklanılan kişinin grubu (`SiparisGrubu.anahtar`); null = hepsi. Oto sıralama penceresinde
+  /// "Sırala"ya basılınca o kişiye odaklanılır, rota bandının çarpısı odağı kaldırır.
   String? _seciliGrup;
+
+  /// Kart rayında seçili sipariş (pini halkalı). Geçersizse görünen ilk durak.
+  String? _secili;
+
+  /// Kurye katmanı açık mı (üstteki motor düğmesi).
+  bool _kuryelerAcik = true;
+
+  HaritaKamerasi? _kamera;
+
+  /// Kartların verisi: liste ekranının kaynağının aynısı (kalemler, kod, adres, kurye adı).
+  late final SiparisListeKaynagi _kaynak = SiparisListeKaynagi(widget.db);
+  Map<String, OrderListItem> _acik = const {};
+  StreamSubscription<List<OrderListItem>>? _acikAbone;
 
   /// Bu ekranda EN AZ BİR kez sıra yazıldı mı. Geri dönerken listeye sinyal olarak verilir;
   /// liste bunu görünce "Rota sırası" kipine geçer. Sinyal Navigator sonucudur: iki ekran
@@ -93,6 +118,9 @@ class _SiparisHaritaEkraniState extends State<SiparisHaritaEkrani> {
   void initState() {
     super.initState();
     _cihazKonumunuDene();
+    _acikAbone = watchOrders(widget.db, OrderFilter.acik).listen((l) {
+      if (mounted) setState(() => _acik = {for (final o in l) o.order.id: o});
+    });
     // AKIŞA abone olunur, tek atış okunmaz: kontör sunucu sahiplidir ve GİRİŞ YANITINDA
     // GELMEZ — ilk senkron yazar. Tek atış okuma girişten hemen sonra 0 görür ve ekran
     // sonsuza dek "0 hak" gösterir (cihazda bu hâliyle yakalandı).
@@ -107,6 +135,8 @@ class _SiparisHaritaEkraniState extends State<SiparisHaritaEkrani> {
   @override
   void dispose() {
     _metaAbone?.cancel();
+    _acikAbone?.cancel();
+    _kaynak.dispose();
     super.dispose();
   }
 
@@ -121,40 +151,86 @@ class _SiparisHaritaEkraniState extends State<SiparisHaritaEkrani> {
     }
   }
 
-  /// "Konumum" düğmesi — TAZE okuma. Açılıştaki denemeden farklı olarak SESSİZ DEĞİLDİR:
-  /// kullanıcı bilerek dokundu, bir şey olmazsa nedenini duymalı.
-  ///
-  /// Dönen değer kamerayı taşımak için görünüme geri verilir; `null` = konum yok, kamera oynamaz
-  /// (kuryeyi bilmediğimiz bir noktaya götürmek, hiç götürmemekten kötüdür).
-  Future<HaritaNoktasi?> _konumumaGit() async {
-    try {
-      final k = await cihazKonumuOku();
-      if (!mounted) return null;
-      final nokta = HaritaNoktasi(k.lat, k.lng);
-      setState(() => _cihaz = nokta);
-      return nokta;
-    } on Object catch (e) {
-      if (!mounted) return null;
-      // Sebep AYRI AYRI söylenir (`cihaz_konumu.dart` kuralı): "izin verilmedi" ile "GPS kapalı"
-      // kullanıcının yapacağı işi değiştirir. Tanınmayan arızada nötr cümleye düşülür.
-      SipToast.goster(context, e is KonumHatasi ? e.mesaj : 'Konum alınamadı');
-      return null;
-    }
-  }
-
-  /// "Oto Sırala" — akış `oto_siralama.dart`ta, burada yalnız kilit, bekleme ve toast var.
-  Future<void> _otoSirala() async {
+  /// Üstteki rota düğmesi: oto sıralama penceresi (kişi başına "Sırala"). Akış
+  /// `oto_siralama.dart`ta, burada yalnız kilit, bekleme ve toast var.
+  Future<void> _otoSiralamaAc(HaritaVerisi veri) async {
     if (_otoKosuyor) return;
+    final grup = await otoSiralamaPenceresiAc(
+      context,
+      kisiler: [for (final g in veri.gruplar) OtoSiralamaKisisi.gruptan(g)],
+      hak: _otoHak,
+      yazilabilir: widget.writable,
+    );
+    if (grup == null || !mounted) return;
     setState(() => _otoKosuyor = true);
-    final sonuc = await otoSiralaKos(widget.db, grup: _seciliGrup);
+    final sonuc = await otoSiralaKos(widget.db, grup: grup);
     if (!mounted) return;
     setState(() {
       _otoKosuyor = false;
-      // Sıra yazıldıysa pinler AKIŞTAN kendiliğinden yeniden numaralanır; ekranın yapacağı
-      // tek şey listeye dönüşte verilecek sinyali işaretlemek.
-      if (sonuc.basarili) _otoYapildi = true;
+      // Sıra yazıldıysa pinler AKIŞTAN kendiliğinden yeniden numaralanır; harita o kişinin
+      // rotasına odaklanır ve listeye dönüşte verilecek sinyal işaretlenir.
+      if (sonuc.basarili) {
+        _otoYapildi = true;
+        if (veri.gruplu) _seciliGrup = grup;
+      }
     });
     SipToast.goster(context, sonuc.mesaj);
+  }
+
+  /// Kurye haritasında (ya da tek kişilik bayide) "Sıradakine odakla": ilk durak seçilir ve
+  /// kamera ona yaklaşır.
+  void _siradakineOdakla(HaritaVerisi veri) {
+    final ilk =
+        _gorunenGruplar(veri).expand((g) => g.ogeler).firstOrNull ??
+        veri.duraklar.firstOrNull;
+    if (ilk == null) return;
+    setState(() => _secili = ilk.orderId);
+    unawaited(
+      _kamera?.durakaYaklas(
+        HaritaNoktasi(ilk.lat, ilk.lng),
+        ortulenOran: SiparisHaritaGorunumu.rayOrtusu,
+      ),
+    );
+  }
+
+  /// Başlık çipinin sağındaki yuvarlak düğmeler (prototip `MapPage`).
+  List<Widget> _ustDugmeler(HaritaVerisi? veri) {
+    if (veri == null || veri.duraklar.isEmpty) return const [];
+    final ekip = !veri.kuryeKipi && veri.kisiSirasi.length > 1;
+    return [
+      SipIkonButon(
+        ikon: 'Route',
+        etiket: 'Oto sıralama',
+        tur: _seciliGrup != null
+            ? SipYuvarlakTur.murekkep
+            : SipYuvarlakTur.beyaz,
+        onTap: () => unawaited(_otoSiralamaAc(veri)),
+      ),
+      if (ekip)
+        SipIkonButon(
+          ikon: 'Moped',
+          etiket: _kuryelerAcik ? 'Kuryeleri gizle' : 'Kuryeleri göster',
+          tur: _kuryelerAcik ? SipYuvarlakTur.murekkep : SipYuvarlakTur.beyaz,
+          onTap: () => setState(() => _kuryelerAcik = !_kuryelerAcik),
+        )
+      else
+        SipIkonButon(
+          ikon: 'LocateFixed',
+          etiket: 'Sıradakine odakla',
+          onTap: () => _siradakineOdakla(veri),
+        ),
+    ];
+  }
+
+  /// Lejant ya da (bir kişiye odaklanıldıysa) o kişinin rota bandı.
+  Widget _lejantYaDaBant(HaritaVerisi veri) {
+    final g = veri.gruplar.where((g) => g.anahtar == _seciliGrup).firstOrNull;
+    if (g == null) return HaritaLejanti(kuryeKipi: veri.kuryeKipi);
+    return HaritaRotaBandi(
+      ad: g.ad.trim().split(RegExp(r'\s+')).first,
+      durak: g.ogeler.length,
+      onKapat: () => setState(() => _seciliGrup = null),
+    );
   }
 
   @override
@@ -183,13 +259,12 @@ class _SiparisHaritaEkraniState extends State<SiparisHaritaEkrani> {
               // Yeni arayüz (2026-12-03, prototip `MapPage`): harita ekranın tamamını kaplar,
               // başlık üstünde yüzer — geri düğmesi + cam başlık çipi ("Sipariş haritası · 6
               // açık"). Konumsuz bandı ve kişi şeridi çipin altında, yine haritanın üstünde.
+              final kurye = veri?.kuryeKipi ?? false;
               final alt = hata
                   ? 'Yüklenemedi'
                   : veri == null
-                      ? 'Yükleniyor'
-                      : veri.gruplu
-                          ? '${veri.duraklar.length} açık, ${veri.gruplar.length} kişi'
-                          : '${veri.duraklar.length} açık';
+                  ? 'Yükleniyor'
+                  : '${veri.duraklar.length} ${kurye ? 'teslimat' : 'açık'}';
               return Stack(
                 children: [
                   Positioned.fill(
@@ -205,28 +280,34 @@ class _SiparisHaritaEkraniState extends State<SiparisHaritaEkrani> {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                           child: HaritaBaslikCipi(
-                            baslik: 'Sipariş haritası',
+                            baslik: kurye
+                                ? 'Teslimatlarım'
+                                : 'Sipariş haritası',
                             alt: alt,
                             onGeri: () => Navigator.of(context).maybePop(),
+                            sonda: hata ? const [] : _ustDugmeler(veri),
                           ),
                         ),
                         if (!hata && veri != null && veri.duraklar.isNotEmpty)
-                          const Padding(
-                            padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
-                            child: HaritaLejanti(),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: _lejantYaDaBant(veri),
+                            ),
                           ),
                         if (!hata && veri != null && veri.konumsuz > 0)
                           KonumsuzBant(adet: veri.konumsuz),
-                        if (!hata && veri != null && veri.gruplu)
-                          HaritaGrupSeridi(
-                            gruplar: veri.gruplar,
-                            renkler: _grupRenkleri(veri),
-                            secili: _seciliGrup,
-                            onSec: (g) => setState(() => _seciliGrup = g),
-                          ),
                       ],
                     ),
                   ),
+                  if (!hata && veri != null && veri.duraklar.isNotEmpty)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 24 + MediaQuery.paddingOf(context).bottom,
+                      child: _kartRayi(veri),
+                    ),
                 ],
               );
             },
@@ -238,27 +319,73 @@ class _SiparisHaritaEkraniState extends State<SiparisHaritaEkrani> {
 
   /// Grup anahtarı → renk. "Siz" temanın vurgusu, kuryeler kişiye bağlı sabit renk.
   Map<String, Color> _grupRenkleri(HaritaVerisi veri) => {
-        for (final g in veri.gruplar)
-          g.anahtar: grupRengi(g, vurgu: context.sip.accent, kisiSirasi: veri.kisiSirasi),
-      };
+    for (final g in veri.gruplar)
+      g.anahtar: grupRengi(
+        g,
+        vurgu: context.sip.accent,
+        kisiSirasi: veri.kisiSirasi,
+      ),
+  };
 
   /// Şeritte seçili olanlar; seçili grup artık yoksa (siparişleri bitti) hepsi.
   List<SiparisGrubu<HaritaDuragi>> _gorunenGruplar(HaritaVerisi veri) {
-    final secili = [for (final g in veri.gruplar) if (g.anahtar == _seciliGrup) g];
+    final secili = [
+      for (final g in veri.gruplar)
+        if (g.anahtar == _seciliGrup) g,
+    ];
     return secili.isEmpty ? veri.gruplar : secili;
   }
 
-  /// Alt ortadaki birincil eylem. Kontör bilinmiyorsa etikette SAYI YAZMAZ (sahte sayı yasağı).
-  Widget _otoDugmesi(int durakSayisi) => HaritaOtoDugmesi(
-        etiket: _otoHak == null ? 'Oto Sırala' : 'Oto Sırala ($_otoHak hak)',
-        neden: otoKilitNedeni(
-          yazilabilir: widget.writable,
-          hak: _otoHak,
-          durakSayisi: durakSayisi,
-        ),
-        yukleniyor: _otoKosuyor,
-        onTap: _otoSirala,
-      );
+  /// Alttaki kart rayı: görünen durakların kartları, haritadaki sırayla.
+  Widget _kartRayi(HaritaVerisi veri) {
+    final ids = [
+      for (final g in _gorunenGruplar(veri))
+        for (final d in g.ogeler) d.orderId,
+    ];
+    if (ids.isEmpty) ids.addAll([for (final d in veri.duraklar) d.orderId]);
+    return ListenableBuilder(
+      listenable: _kaynak,
+      builder: (context, _) => HaritaKartRayi(
+        kimlikler: ids,
+        secili: _seciliGecerli(ids),
+        onSec: (id) => setState(() => _secili = id),
+        kart: (context, id) => _kart(id, kuryeGoster: !veri.kuryeKipi),
+      ),
+    );
+  }
+
+  String? _seciliGecerli(List<String> ids) =>
+      ids.contains(_secili) ? _secili : ids.firstOrNull;
+
+  /// Listedeki kartın aynısı (Kuryeye ver, Teslim et, dokununca detay).
+  Widget _kart(String id, {required bool kuryeGoster}) {
+    final o = _acik[id];
+    if (o == null) return const SizedBox.shrink();
+    return SiparisKarti(
+      key: ValueKey('harita-kart-$id'),
+      veri: _kaynak.kart(
+        o,
+        kuryeGoster: kuryeGoster && _kaynak.aktifKuryeler.isNotEmpty,
+      ),
+      onAc: () => _detayAc(o),
+      onKuryeyeVer: widget.canAssign && _kaynak.aktifKuryeler.isNotEmpty
+          ? () => siparisKuryesiniDegistir(
+              context,
+              db: widget.db,
+              item: o,
+              writable: widget.writable,
+            )
+          : null,
+      onTeslim: widget.writable
+          ? () => TeslimAkisi(
+              db: widget.db,
+              siparisId: o.order.id,
+              toplamKurus: o.order.totalKurus,
+              musteriId: o.order.customerId,
+            ).calistir(context, onBildir: (m) => SipToast.goster(context, m))
+          : null,
+    );
+  }
 
   /// Sorgu patladığında gösterilir. Teknik mesaj EKRANA YAZILIR — çünkü bu ekranın arızası
   /// yalnız sahada görülüyor ve kullanıcının okuyup iletebileceği tek kanal burası. KVKK açısından
@@ -277,7 +404,8 @@ class _SiparisHaritaEkraniState extends State<SiparisHaritaEkrani> {
       child: SipBosDurum(
         ikon: SipIcons.pin,
         baslik: 'Harita yüklenemedi',
-        aciklama: 'Siparişler haritaya yerleştirilemedi. Ekrandan çıkıp yeniden açın, sorun '
+        aciklama:
+            'Siparişler haritaya yerleştirilemedi. Ekrandan çıkıp yeniden açın, sorun '
             'sürerse uygulamayı güncelleyin.',
       ),
     );
@@ -293,7 +421,7 @@ class _SiparisHaritaEkraniState extends State<SiparisHaritaEkrani> {
         baslik: 'Haritada gösterilecek sipariş yok',
         aciklama: veri.konumsuz > 0
             ? 'Açık siparişlerin adreslerinde konum kayıtlı değil. Sipariş detayındaki '
-                '"Konumu Kaydet" ile ekleyebilirsiniz.'
+                  '"Konumu Kaydet" ile ekleyebilirsiniz.'
             : 'Açık sipariş yok. Yeni sipariş girildiğinde durağı burada görünür.',
       );
     }
@@ -307,8 +435,6 @@ class _SiparisHaritaEkraniState extends State<SiparisHaritaEkrani> {
     final odakKurye = tekGrup && gorunen.isNotEmpty && !gorunen.single.kendi
         ? gorunen.single.kullaniciId
         : null;
-    final enBuyukGrup =
-        gorunen.fold<int>(0, (m, g) => g.ogeler.length > m ? g.ogeler.length : m);
     // Kurye katmanı KOŞULSUZ sarılır: rol kapısı katmanın İÇİNDEDİR (`harita_kurye_katmani.dart`).
     // Burada `if (patron)` yazmak, rolü ikinci bir yerde daha yorumlamak ve özelliğin ağaca hiç
     // bağlanmadığı hâli testlerden gizlemek olurdu.
@@ -327,34 +453,30 @@ class _SiparisHaritaEkraniState extends State<SiparisHaritaEkrani> {
           kuryeRengi: (id) => kisiRengi(id, kisiSirasi: veri.kisiSirasi),
           cihaz: _cihaz,
           kuryeler: [
-            for (final k in kuryeler)
-              if (odakKurye == null || k.userId == odakKurye) k,
+            if (_kuryelerAcik)
+              for (final k in kuryeler)
+                if (odakKurye == null || k.userId == odakKurye) k,
           ],
           yol: tekGrup && yollar.isNotEmpty ? yollar.values.single : null,
           grupYollari: yollar,
-          onDurak: _durakAc,
+          onDurak: (d) => setState(() => _secili = d.orderId),
           onKurye: (k) => kuryeOzetSheetAc(context, konum: k),
-          onKonumum: _konumumaGit,
-          otoDugmesi: _otoDugmesi(enBuyukGrup),
+          onKamera: (k) => _kamera = k,
+          secili: _seciliGecerli([for (final d in duraklar) d.orderId]),
+          siraGoster: veri.kuryeKipi || _seciliGrup != null,
+          kuryeKipi: veri.kuryeKipi,
         ),
       ),
     );
   }
 
-  /// Pine dokunuldu: önce ÖZET, detay ondan sonra. Kurye haritada "burada ne var" sorusunu
-  /// haritayı kaybetmeden sorabilmeli; tam detay bir dokunuş uzakta durur.
-  Future<void> _durakAc(HaritaDuragi durak, int sira) async {
-    final secim = await durakOzetSheetAc(context, durak: durak, sira: sira);
-    if (secim != DurakOzetSonucu.detay || !mounted) return;
-    await siparisDetaySheetAc(
-      context,
-      db: widget.db,
-      orderId: durak.orderId,
-      writable: widget.writable,
-      canAssign: widget.canAssign,
-      // Başlık elimizde — sheet açılmadan ikinci bir sorgu atılmasın (liste ekranıyla aynı).
-      baslik: durak.baslik,
-    );
-  }
+  Future<void> _detayAc(OrderListItem o) => siparisDetaySheetAc(
+    context,
+    db: widget.db,
+    orderId: o.order.id,
+    writable: widget.writable,
+    canAssign: widget.canAssign,
+    // Başlık elimizde — sheet açılmadan ikinci bir sorgu atılmasın (liste ekranıyla aynı).
+    baslik: o.customerName ?? 'Tezgâh satışı',
+  );
 }
-

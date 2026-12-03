@@ -76,6 +76,9 @@ void main() {
     );
     await tester.tap(find.text('KAPI'));
     await akislariBekle(tester);
+    // Uyarı 2026-12-03'ten beri alttan açılan pencere (prototip GuardSheet): kayma animasyonu
+    // bitmeden düğmeler ekranın altında kalır ve dokunuş ıskalar.
+    await tester.pump(const Duration(milliseconds: 600));
   }
 
   group('açık sipariş kapısı', () {

@@ -75,7 +75,11 @@ class HaritaVerisi {
     required this.konumsuz,
     this.gruplar = const [],
     this.kisiSirasi = const [],
+    this.kuryeKipi = false,
   });
+
+  /// Oturumdaki kullanıcı kurye: harita yalnız kendi teslimatlarıdır (prototip "Teslimatlarım").
+  final bool kuryeKipi;
 
   /// Durakların KİŞİYE GÖRE grupları (2026-09-29). Kurye kipinde tek grup (yalnız kendisi);
   /// diğer rollerde "Siz" + her kurye. [duraklar] bu grupların birleşimidir, grup sırasıyla.
@@ -127,6 +131,7 @@ Stream<HaritaVerisi> watchHaritaDuraklari(AppDatabase db) {
       konumsuz: ham.kuryeKipi ? ham.kendiKonumsuz : ham.veri.konumsuz,
       gruplar: gruplar,
       kisiSirasi: kisiSirasi,
+      kuryeKipi: ham.kuryeKipi,
     );
   });
 }

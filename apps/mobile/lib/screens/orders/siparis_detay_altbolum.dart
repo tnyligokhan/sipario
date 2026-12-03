@@ -7,15 +7,18 @@
 
 import 'dart:async';
 
+import 'package:drift/drift.dart' show BooleanExpressionOperators;
 import 'package:flutter/material.dart';
 
 import '../../data/app_database.dart';
+import '../../data/musteri_fiyatlari.dart';
 import '../../repo/order_repository.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
 import '../../theme/icons.dart';
 import '../team.dart';
 import 'order_list_eylemler.dart' show siparisKuryesiniDegistir;
+import 'order_form_screen.dart';
 import 'order_queries.dart';
 import 'siparis_detay_bolumleri.dart';
 import 'teslim_akisi.dart';
@@ -71,7 +74,21 @@ class _SiparisDetayAltBolumuState extends State<SiparisDetayAltBolumu> {
     stream: _siparis,
     builder: (context, snap) {
       final o = snap.data;
-      if (o == null || o.status != 'open') return const SizedBox.shrink();
+      if (o == null) return const SizedBox.shrink();
+      // Kapalı siparişte prototip "Aynısını tekrar aç" (ENVANTER B.3): sepeti dolu yeni
+      // sipariş. Yeni sipariş yetkisi yoksa (kurye kısıtı) ve salt-okunur kipte çizilmez.
+      if (o.status != 'open') {
+        if (!widget.writable || !(_yetki?.siparisAcma ?? false)) {
+          return const SizedBox.shrink();
+        }
+        return SipButon(
+          etiket: 'Aynısını tekrar aç',
+          ikon: 'Repeat',
+          tur: SipButonTuru.ikincil,
+          yukseklik: SipButonBoy.buyuk,
+          onTap: () => _tekrarAc(o),
+        );
+      }
       if (!widget.writable) {
         return const SipNotKutusu(
           metin: 'Aboneliğiniz sona erdiği için teslim ve iptal yapılamıyor',
@@ -141,6 +158,48 @@ class _SiparisDetayAltBolumuState extends State<SiparisDetayAltBolumu> {
       satirlar: _sonSatirlar,
     ).calistir(context);
     if (yazildi && mounted) Navigator.of(context).maybePop();
+  }
+
+  /// Siparişin kalemlerinden yeni sipariş: GÜNCEL fiyat (müşteriye özel fiyat dahil), satıştan
+  /// kalkmış ürün atlanır, katalog dışı iş aynen kopyalanır.
+  Future<void> _tekrarAc(Order o) async {
+    final db = widget.db;
+    final satirlar = await (db.select(
+      db.orderLines,
+    )..where((l) => l.orderId.equals(o.id) & l.deletedAt.isNull())).get();
+    final idler = [for (final l in satirlar) ?l.productId];
+    final urunler = await (db.select(
+      db.products,
+    )..where((p) => p.id.isIn(idler) & p.isActive.equals(true) & p.deletedAt.isNull())).get();
+    final musteri = o.customerId == null ? null : await musteriOku(db, o.customerId!);
+    final fiyatlar = MusteriFiyatlari.coz(musteri?.productPricesJson);
+    final idden = {for (final u in urunler) u.id: u};
+    final taslak = <LineDraft>[
+      for (final l in satirlar)
+        if (l.productId == null)
+          LineDraft(name: l.productName, unitPriceKurus: l.unitPriceKurus, qty: l.qty)
+        else if (idden[l.productId] case final u?)
+          LineDraft(
+            productId: u.id,
+            name: u.name,
+            unitPriceKurus: fiyatlar.birimFiyat(u.id, u.unitPriceKurus),
+            unit: u.unit,
+            qty: l.qty,
+          ),
+    ];
+    if (!mounted) return;
+    final gezgin = Navigator.of(context);
+    await gezgin.maybePop();
+    await gezgin.push(
+      MaterialPageRoute<void>(
+        builder: (_) => OrderFormScreen(
+          db: db,
+          writable: widget.writable,
+          initialCustomerId: o.customerId,
+          baslangicSatirlari: taslak,
+        ),
+      ),
+    );
   }
 
   Future<void> _iptal(String neden) async {

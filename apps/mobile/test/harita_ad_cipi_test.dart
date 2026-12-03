@@ -1,8 +1,8 @@
-// HARİTA AD ÇİPİ — yakınlaşınca müşteri adı pinin sağında zeminli bir çipte (kullanıcı geri
-// bildirimi 2026-09-29: "konumlandırması ve görünümü hoşuma gitmedi").
+// HARİTA PİNLERİ — durak kapsülü (prototip `MapPage`, 2026-12-04) ve kurye ad çipi.
 //
-// Kilitlenen iki sözleşme: (1) ÇAPA DAİMA PİNİN MERKEZİDİR — ad açılıp kapanınca pin haritada
-// yerinden oynamamalı, (2) uzun ad çipi komşu pinlerin üstüne uzatmaz, kısaltılır.
+// Kilitlenen sözleşmeler: (1) durak kapsülünün seçili ve seçisiz görseli AYNI ölçüde, çapası
+// aynı yerde (geç yüklenen görsel haritada kaymaz, 2026-09-30 dersi), (2) kurye çipinin çapası
+// pinin merkezi, uzun ad kısaltılır.
 
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sipario/screens/orders/harita_ad_cipi.dart';
+import 'package:sipario/screens/orders/harita_durak_kapsulu.dart';
 import 'package:sipario/screens/orders/harita_kurye_katmani.dart' show kKuryeMotorYolu;
 import 'package:sipario/theme/tokens.dart';
 
@@ -31,8 +32,14 @@ class _CipOrtami {
     await yukleyici.load();
   }
 
-  DurakAdCipi pin({int no = 3, String? ad, double dpr = 3}) =>
-      DurakAdCipi(no: no, ad: ad, renkler: renkler, dpr: dpr);
+  DurakKapsulu kapsul({String kod = '#1043', int? sira, bool secili = false, double dpr = 3}) =>
+      DurakKapsulu(
+        dolgu: const Color(0xFFF6D77A),
+        dpr: dpr,
+        kod: kod,
+        sira: sira,
+        secili: secili,
+      );
 
   KuryeAdCipi kurye({bool taze = true, String ad = 'Ali', String ek = '', Color? renk}) =>
       KuryeAdCipi(
@@ -49,33 +56,30 @@ void main() {
   final o = _CipOrtami();
   setUpAll(_CipOrtami.yaziTipiniYukle);
 
-  group('ölçü ve çapa', () {
-    test('adsız pin kare kalır, çapa ortadadır', () {
-      final p = o.pin();
-      expect(p.cipVar, isFalse);
-      expect(p.genislik, p.pinKutusu);
-      expect(p.capa.x, 0.5);
-      expect(p.capa.y, 0.5);
+  group('durak kapsülü', () {
+    test('⭐ seçili ve seçisiz görsel AYNI ölçüde, çapa aynı yerde', () {
+      final a = o.kapsul();
+      final b = o.kapsul(secili: true);
+      expect(b.genislik, a.genislik);
+      expect(b.yukseklik, a.yukseklik);
+      expect(b.capa, a.capa, reason: 'geç yüklenen seçili görsel pini kaydırmamalı');
     });
 
-    test('boşluktan ibaret ad çip açmaz', () {
-      expect(o.pin(ad: '   ').cipVar, isFalse);
+    test('çapa alttaki noktadır: yatayda orta, dikeyde kapsülün altı', () {
+      final k = o.kapsul();
+      expect(k.capa.x, 0.5);
+      expect(k.capa.y * k.yukseklik, greaterThan(DurakKapsulu.kapsulBoyu));
     });
 
-    test('⭐ adlı pinde çapa yine PİNİN MERKEZİ — görsel sağa genişler', () {
-      final p = o.pin(ad: 'Ahmet Yılmaz');
-      expect(p.genislik, greaterThan(p.pinKutusu));
-      expect(p.capa.x * p.genislik, closeTo(p.pinKutusu / 2, 0.001),
-          reason: 'ad açılıp kapanırken pin haritada kaymamalı');
-      expect(p.capa.y, 0.5);
+    test('kod başındaki # atılır; rota kipinde sıra + #kod yazar', () {
+      expect(o.kapsul(kod: '#1043').kod, '1043');
+      final rota = o.kapsul(sira: 2);
+      expect(rota.sira, 2);
+      expect(rota.genislik, greaterThan(o.kapsul(kod: '').genislik));
     });
 
-    test('uzun ad kısaltılır, çip sınırsız uzamaz', () {
-      final kisa = o.pin(ad: 'Ali');
-      final uzun = o.pin(ad: 'Anadolu Su ve Tüp Dağıtım Sanayi Ticaret Limited Şirketi');
-      expect(uzun.genislik, greaterThan(kisa.genislik));
-      expect(uzun.genislik,
-          lessThanOrEqualTo(16 + 15 + 7 + PinCipi.azamiAdGenisligi + 11 + 3 + 0.01));
+    test('kodsuz kapsül yuvarlaktan dar olmaz', () {
+      expect(o.kapsul(kod: '').kapsulGenisligi, greaterThanOrEqualTo(DurakKapsulu.kapsulBoyu));
     });
   });
 
@@ -103,22 +107,22 @@ void main() {
 
   group('görsel', () {
     test('görsel ölçüsü yoğunlukla çarpılır', () async {
-      final p = o.pin(ad: 'Ayşe Demir', dpr: 2.5);
+      final p = o.kapsul(dpr: 2.5);
       final resim = await p.ciz();
       expect(resim.width, (p.genislik * 2.5).ceil());
       expect(resim.height, (p.yukseklik * 2.5).ceil());
     });
 
-    test('çipin gövdesi dolu, pinin solundaki boşluk saydam', () async {
-      final p = o.pin(ad: 'Ayşe Demir', dpr: 1);
+    test('kapsülün gövdesi dolu, köşesi saydam', () async {
+      final p = o.kapsul(dpr: 1);
       final resim = await p.ciz();
       final veri = (await resim.toByteData(format: ui.ImageByteFormat.rawRgba))!;
       int alfa(double x, double y) =>
           veri.getUint8(((y.round() * resim.width) + x.round()) * 4 + 3);
 
-      final orta = p.yukseklik / 2;
-      expect(alfa(p.genislik - 8, orta), greaterThan(200), reason: 'çipin sağ ucu çizilmeli');
-      expect(alfa(1, 1), 0, reason: 'pin kutusunun köşesi saydam kalmalı');
+      expect(alfa(p.genislik / 2, 7 + DurakKapsulu.kapsulBoyu / 2), greaterThan(200),
+          reason: 'kapsülün ortası çizilmeli');
+      expect(alfa(1, 1), 0, reason: 'görselin köşesi saydam kalmalı');
     });
 
     // Gözle inceleme (ekranı golden PNG ile gözle incele): SIPARIO_PNG ortam değişkeni
@@ -126,15 +130,15 @@ void main() {
     test('PNG dökümü (isteğe bağlı)', () async {
       final klasor = Platform.environment['SIPARIO_PNG'];
       if (klasor == null) return;
-      final ornekler = {
-        'adsiz': o.pin(),
-        'adli': o.pin(ad: 'Ahmet Yılmaz'),
-        'uzun': o.pin(ad: 'Anadolu Su ve Tüp Dağıtım Sanayi Ticaret', no: 104),
-        'kurye': o.kurye(ad: 'Ali Kurye', renk: const Color(0xFF0EA5E9)),
-        'kurye_bayat': o.kurye(ad: 'Veli', taze: false, ek: '12 dk önce'),
+      final ornekler = <String, Future<ui.Image> Function()>{
+        'kapsul': o.kapsul().ciz,
+        'kapsul_secili': o.kapsul(secili: true).ciz,
+        'kapsul_rota': o.kapsul(sira: 3).ciz,
+        'kurye': o.kurye(ad: 'Ali Kurye', renk: const Color(0xFF0EA5E9)).ciz,
+        'kurye_bayat': o.kurye(ad: 'Veli', taze: false, ek: '12 dk önce').ciz,
       };
       for (final e in ornekler.entries) {
-        final resim = await e.value.ciz();
+        final resim = await e.value();
         final png = await resim.toByteData(format: ui.ImageByteFormat.png);
         File('$klasor/pin_${e.key}.png').writeAsBytesSync(png!.buffer.asUint8List());
       }

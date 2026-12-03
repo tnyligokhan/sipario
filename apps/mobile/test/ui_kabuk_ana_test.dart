@@ -32,6 +32,10 @@ class _BugunOrtami {
   final List<String> acilanSiparisler = [];
   final List<String> musteriyleSiparis = [];
   final List<BugunSiparis> teslimler = [];
+  final List<String> yeniMusteriyle = [];
+
+  /// true ise "yeni müşteriyle sipariş" ayrı geri çağrımı bağlanır (dilim 4: form dolu açılır).
+  bool doluAcilis = false;
   int borclular = 0;
   int yeniSiparis = 0;
   int cagrilar = 0;
@@ -79,6 +83,7 @@ class _BugunOrtami {
           onGorev: (_) {},
           onMusteriyleSiparis: musteriyleSiparis.add,
           onYeniSiparis: () => yeniSiparis++,
+          onYeniMusteriyleSiparis: doluAcilis ? yeniMusteriyle.add : null,
           onTeslim: teslimler.add,
           onSenkron: () => senkron++,
         ),
@@ -183,6 +188,20 @@ void main() {
       await tester.tap(find.textContaining('Yeni müşteriyle sipariş aç'));
       await tester.pump();
       expect(o.yeniSiparis, 1);
+      await kapat(tester);
+    });
+  });
+
+  group('Bugün — yeni müşteriyle sipariş (dilim 4)', () {
+    testWidgets('bulunamayan arama metni yeni sipariş formuna TAŞINIR', (tester) async {
+      final o = _BugunOrtami(tester)..doluAcilis = true;
+      await o.kur();
+      await tester.enterText(find.byType(TextField).first, 'Zeynep Kaya');
+      await o.bekle();
+      await tester.tap(find.textContaining('Yeni müşteriyle sipariş aç'));
+      await tester.pump();
+      expect(o.yeniMusteriyle, ['Zeynep Kaya']);
+      expect(o.yeniSiparis, 0, reason: 'boş form değil, dolu form açılır');
       await kapat(tester);
     });
   });

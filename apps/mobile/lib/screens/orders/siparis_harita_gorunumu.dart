@@ -1,4 +1,4 @@
-// SİPARİŞ HARİTASININ GÖRÜNÜMÜ — tuval + kontroller + "Oto Sırala" yuvası.
+// SİPARİŞ HARİTASININ GÖRÜNÜMÜ — tuval (pinler, rotalar, kuryeler) ve kamera.
 //
 // `siparis_harita.dart` 500 satır sınırını aştığı için ayrıldı (2026-09-29, kişi grupları
 // eklenirken). Ekranın DURUMU (veri akışı, oto sıralama, kişi şeridi) orada, çizim burada.
@@ -12,14 +12,14 @@ import '../../sync/konum_api.dart';
 import '../../theme/tokens.dart';
 import 'harita_gruplari.dart';
 import 'harita_icerigi.dart';
-import 'harita_kontrolleri.dart';
 import 'harita_kurye_katmani.dart';
 import 'harita_sorgulari.dart';
 import 'harita_tuvali.dart';
 import '../shell/bugun_ozeti.dart' show kGecikmeEsigi;
 import 'siparis_gruplari.dart';
 
-/// Haritanın kendisi — tuval (Yandex MapKit) + üstündeki kontroller ve "Oto Sırala".
+/// Haritanın kendisi — tuval (Yandex MapKit). Üstündeki başlık, lejant ve kart rayı ekranındır
+/// (`siparis_harita.dart`); bu widget yalnız çizer ve kamerayı sürer.
 ///
 /// Ekranın DURUMUNDAN ayrı bir widget: böylece harita tek başına (sahte duraklarla) test
 /// edilebilir ve veri akışı ile çizim birbirine karışmaz. Görünüm motoru tanımaz; içeriği
@@ -32,8 +32,10 @@ class SiparisHaritaGorunumu extends StatefulWidget {
     this.cihaz,
     this.kuryeler = const [],
     this.onKurye,
-    this.onKonumum,
-    this.otoDugmesi,
+    this.onKamera,
+    this.secili,
+    this.siraGoster = false,
+    this.kuryeKipi = false,
     this.yol,
     this.gruplar,
     this.grupRenkleri = const {},
@@ -64,30 +66,31 @@ class SiparisHaritaGorunumu extends StatefulWidget {
   /// Canlı kuryeler — kapıyı [KuryeKatmani] açar; kapalıysa liste boştur.
   final List<CanliKonum> kuryeler;
 
-  /// Alt ORTADAKİ birincil eylem ("Oto Sırala"). Widget olarak alınır ki bu görünüm ne kontörü
-  /// ne de rota API'sini tanısın — çizim ile eylem ayrı kalır.
-  final Widget? otoDugmesi;
-
-  /// Dokunulan durak ve GÖRÜNEN numarası (1'den başlar) — özet sayfası başlığında aynı sayı
-  /// yazar, kullanıcı hangi pine dokunduğunu doğrulayabilsin. Dönen iş bitene (özet kapanana)
-  /// dek başka pine dokunmak yok sayılır.
-  final Future<void> Function(HaritaDuragi durak, int sira) onDurak;
+  /// Dokunulan durak: ekran onu seçer ve alttaki kart rayını o karta kaydırır. Kamera pine
+  /// yaklaşır (kart rayının üstüne oturtur).
+  final ValueChanged<HaritaDuragi> onDurak;
 
   final void Function(CanliKonum kurye)? onKurye;
 
-  /// "Konumum" düğmesi: TAZE konum okur, bulduğunu döner. Kamerayı bu widget taşır, konumu
-  /// okumak ve pini güncellemek ekranın işi — iki sorumluluk ayrı kalsın. `null` dönerse kamera
-  /// OYNAMAZ.
-  final Future<HaritaNoktasi?> Function()? onKonumum;
+  /// Kamera hazır olunca ekrana verilir ("Sıradakine odakla" düğmesi kullanır).
+  final ValueChanged<HaritaKamerasi>? onKamera;
 
-  /// Kadraja sığdırırken üstteki düğmelerin payı: sağda kontrol sütunu (12 + 40 çap), altta
-  /// "Oto Sırala" ve gerekçesi. Pin bir düğmenin altında kalırsa dokunulamaz.
-  /// Üst pay 140: başlık çipi ve kişi şeridi haritanın ÜSTÜNDE yüzer (2026-12-03), pinler altına girmesin.
-  static const EdgeInsets kenarBoslugu = EdgeInsets.fromLTRB(48, 140, 72, 120);
+  /// Kart rayında seçili sipariş — pini beyaz halkalı.
+  final String? secili;
 
-  /// Durak özetinin ekranın altından örttüğü pay (yaklaşık; sayfa içeriğe göre boylanır).
-  /// Dokunulan pine yaklaşılırken pin bunun ÜSTÜNE oturtulur.
-  static const double ozetOrtusu = 0.55;
+  /// Rota kipi (bir kişiye odaklanıldı ya da kuryenin kendi haritası): pin sıra numarası yazar.
+  final bool siraGoster;
+
+  /// Kuryenin kendi haritası: renk "sıradaki" (sarı) / "sonra" (siyah) / gecikmede (kırmızı).
+  final bool kuryeKipi;
+
+  /// Kadraja sığdırırken haritanın üstündeki katmanların payı: üstte başlık + lejant, altta kart
+  /// rayı. Pin bir kartın altında kalırsa dokunulamaz.
+  static const EdgeInsets kenarBoslugu = EdgeInsets.fromLTRB(48, 170, 48, 250);
+
+  /// Kart rayının ekranın altından örttüğü pay (yaklaşık). Dokunulan pine yaklaşılırken pin
+  /// bunun ÜSTÜNE oturtulur.
+  static const double rayOrtusu = 0.32;
 
   @override
   State<SiparisHaritaGorunumu> createState() => _SiparisHaritaGorunumuState();
@@ -98,21 +101,44 @@ class _SiparisHaritaGorunumuState extends State<SiparisHaritaGorunumu> {
   /// yüklerken kamerayı oynatmak kayıp bir komuttur).
   HaritaKamerasi? _kamera;
 
-  /// Özet açık mı? Açıkken gelen ikinci pin dokunuşu yok sayılır. Durum DEĞİLDİR (setState
-  /// yok): haritada hiçbir şey değişmez, yeniden çizim kasma yapardı.
-  bool _ozetAcik = false;
+  /// Gecikme rengi zamana bağlıdır: harita açıkken 45 dakika dolan sipariş veri değişmeden de
+  /// kırmızıya dönmeli. Dakikada bir yeniden çizilir; görseller önbellekten gelir.
+  Timer? _saat;
+
+  @override
+  void initState() {
+    super.initState();
+    _saat = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _saat?.cancel();
+    super.dispose();
+  }
 
   List<KuryeIsareti> get _kuryeIsaretleri => [
-        for (final k in widget.kuryeler)
-          // Prototip `MapPage`: kurye işaretçisi tereyağı daire (kişi rengi 2026-12-03'te kalktı).
-          kuryeIsareti(k, renk: context.sip.butter),
-      ];
+    for (final k in widget.kuryeler)
+      // Prototip `MapPage`: kurye işaretçisi tereyağı daire (kişi rengi 2026-12-03'te kalktı).
+      kuryeIsareti(k, renk: context.sip.butter),
+  ];
 
   /// Pinin durum rengi (prototip lejantı): gecikmede kırmızı, kuryede siyah, kuryesiz sarı.
+  /// Kuryenin kendi haritasında ilk durak sarı ("Sıradaki"), sonrakiler siyah.
   Color _durumRengi(HaritaDuragi d) {
     final t = context.sip;
     final z = DateTime.tryParse(d.occurredAt);
-    if (z != null && DateTime.now().difference(z) >= kGecikmeEsigi) return t.danger;
+    if (z != null && DateTime.now().difference(z) >= kGecikmeEsigi) {
+      return t.danger;
+    }
+    if (widget.kuryeKipi) {
+      return widget.duraklar.isNotEmpty &&
+              widget.duraklar.first.orderId == d.orderId
+          ? t.butter
+          : const Color(0xFF181715);
+    }
     return d.atananId != null ? const Color(0xFF181715) : t.butter;
   }
 
@@ -127,44 +153,45 @@ class _SiparisHaritaGorunumuState extends State<SiparisHaritaGorunumu> {
         yol: widget.yol,
         yollar: widget.grupYollari,
         durakRengi: _durumRengi,
+        secili: widget.secili,
+        siraGoster: widget.siraGoster,
       );
     }
     return _tekIcerik();
   }
 
   HaritaIcerigi _tekIcerik() => HaritaIcerigi(
-        duraklar: [
-          for (var i = 0; i < widget.duraklar.length; i++)
-            DurakIsareti(
-              id: widget.duraklar[i].orderId,
-              no: i + 1,
-              nokta: HaritaNoktasi(widget.duraklar[i].lat, widget.duraklar[i].lng),
-              ad: widget.duraklar[i].baslik,
-              renk: _durumRengi(widget.duraklar[i]),
-            ),
-        ],
-        cihaz: widget.cihaz,
-        kuryeler: _kuryeIsaretleri,
-        yol: widget.yol,
-      );
+    duraklar: [
+      for (var i = 0; i < widget.duraklar.length; i++)
+        DurakIsareti(
+          id: widget.duraklar[i].orderId,
+          no: i + 1,
+          nokta: HaritaNoktasi(widget.duraklar[i].lat, widget.duraklar[i].lng),
+          ad: widget.duraklar[i].baslik,
+          renk: _durumRengi(widget.duraklar[i]),
+          kod: widget.duraklar[i].kod ?? '',
+          siraGoster: widget.siraGoster,
+          secili: widget.duraklar[i].orderId == widget.secili,
+        ),
+    ],
+    cihaz: widget.cihaz,
+    kuryeler: _kuryeIsaretleri,
+    yol: widget.yol,
+  );
 
-  Future<void> _dokunuldu(HaritaDokunusu dokunus) async {
+  void _dokunuldu(HaritaDokunusu dokunus) {
     switch (dokunus) {
       case DurakDokunusu(:final id):
-        final i = widget.duraklar.indexWhere((d) => d.orderId == id);
-        if (i < 0 || _ozetAcik) return; // bayat dokunuş ya da özet zaten açık
-        // Özetin başlığındaki sayı PİNDE YAZAN sayıdır: gruplu haritada grubun içindeki sıra.
-        final isaret = _icerik().duraklar.where((d) => d.id == id).firstOrNull;
-        _ozetAcik = true;
-        // Kamera pine yaklaşır; özet alttan açıldığı için pin açık kalan üst bölgeye oturur.
-        final durak = widget.duraklar[i];
-        unawaited(_kamera?.durakaYaklas(HaritaNoktasi(durak.lat, durak.lng),
-            ortulenOran: SiparisHaritaGorunumu.ozetOrtusu));
-        try {
-          await widget.onDurak(durak, isaret?.no ?? i + 1);
-        } finally {
-          _ozetAcik = false;
-        }
+        final durak = widget.duraklar.where((d) => d.orderId == id).firstOrNull;
+        if (durak == null) return; // bayat dokunuş
+        // Kamera pine yaklaşır; kart rayı alttan örttüğü için pin açık kalan bölgeye oturur.
+        unawaited(
+          _kamera?.durakaYaklas(
+            HaritaNoktasi(durak.lat, durak.lng),
+            ortulenOran: SiparisHaritaGorunumu.rayOrtusu,
+          ),
+        );
+        widget.onDurak(durak);
       case KuryeDokunusu(:final id):
         for (final k in widget.kuryeler) {
           if (k.userId == id) return widget.onKurye?.call(k);
@@ -172,61 +199,19 @@ class _SiparisHaritaGorunumuState extends State<SiparisHaritaGorunumu> {
     }
   }
 
-  /// "Duraklara sığdır" — ŞU ANKİ duraklar + cihaz. Açılıştan bu yana yeni sipariş geldiyse
-  /// o da kadraja girer.
-  void _sigdir() {
-    final kadraj = _icerik().kadraj;
-    if (kadraj != null) unawaited(_kamera?.kadrajla(kadraj));
-  }
-
-  Future<void> _konumum() async {
-    final nokta = await widget.onKonumum?.call();
-    if (nokta == null || !mounted) return;
-    // Sokak ölçeği: kurye "ben neredeyim" derken kapı numarası değil, çevresindeki birkaç sokak
-    // görmek ister.
-    await _kamera?.odakla(nokta, 15);
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: haritaTuvaliUret(
-            HaritaTuvaliAyari(
-              icerik: _icerik(),
-              koyu: context.sip.koyu,
-              kenarBoslugu: SiparisHaritaGorunumu.kenarBoslugu,
-              onDokunus: (d) => unawaited(_dokunuldu(d)),
-              onHazir: (k) => _kamera = k,
-            ),
-          ),
-        ),
-        Positioned(
-          right: SipSpace.xl,
-          bottom: SipSpace.x4,
-          child: HaritaKontrolleri(
-            onYakinlas: () => unawaited(_kamera?.yakinlastir(1)),
-            onUzaklas: () => unawaited(_kamera?.yakinlastir(-1)),
-            onSigdir: _sigdir,
-            onKonumum: () => unawaited(_konumum()),
-          ),
-        ),
-        // Atıf ayrı bir şerit DEĞİL: Yandex logosu (lisans gereği) haritanın kendisinde, sol
-        // üstte durur (`harita_yandex.dart`) — altta "Oto Sırala", sağda kontroller var.
-        // "Oto Sırala" ALT ORTADA. Yatay iç boşluk 64: sağdaki kontrol sütunu (12 + 40 çap)
-        // ile çakışmasın — ortalanmış düğme dar telefonda o sütunun altına girerdi.
-        if (widget.otoDugmesi != null)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: SipSpace.x4,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 64),
-              child: widget.otoDugmesi!,
-            ),
-          ),
-      ],
+    return haritaTuvaliUret(
+      HaritaTuvaliAyari(
+        icerik: _icerik(),
+        koyu: context.sip.koyu,
+        kenarBoslugu: SiparisHaritaGorunumu.kenarBoslugu,
+        onDokunus: _dokunuldu,
+        onHazir: (k) {
+          _kamera = k;
+          widget.onKamera?.call(k);
+        },
+      ),
     );
   }
 }

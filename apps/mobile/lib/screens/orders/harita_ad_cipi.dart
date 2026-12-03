@@ -179,45 +179,6 @@ abstract class PinCipi {
   }
 }
 
-/// Numaralı durak pini; [ad] verilirse sağında ad çipiyle birlikte.
-///
-/// SEÇİLİ HÂLİ YOKTUR (2026-09-30): seçim ayrı bir görsel olarak çizildiğinde MapKit onu
-/// eşzamansız yüklüyor, özet kapanırken geç gelen büyük görsel yanlış çapayla boş bir yere
-/// düşüyordu. Pine dokunmak artık yalnız özeti açar ve kamerayı pine yaklaştırır.
-class DurakAdCipi extends PinCipi {
-  DurakAdCipi({
-    required this.no,
-    required super.renkler,
-    required super.dpr,
-    super.ad,
-  });
-
-  final int no;
-
-  @override
-  double get pinKutusu => 32;
-  @override
-  double get pinYaricapi => 15;
-
-  @override
-  void pinCiz(Canvas c, Offset m) {
-    PinCipi.daire(c, m, pinYaricapi, renkler.vurgu, renkler.vurguUstu, 2);
-    final numara = TextPainter(
-      text: TextSpan(
-        text: '$no',
-        style: TextStyle(
-          fontFamily: sipFontBody,
-          color: renkler.vurguUstu,
-          fontSize: 13.0 * (no >= 100 ? 0.82 : 1),
-          fontVariations: const [FontVariation('wght', 800)],
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    numara.paint(c, m - Offset(numara.width / 2, numara.height / 2));
-  }
-}
-
 /// Kurye pini: motor ikonlu daire + adı; konum bayatsa soluk ve "X dk önce" ekiyle.
 class KuryeAdCipi extends PinCipi {
   KuryeAdCipi({

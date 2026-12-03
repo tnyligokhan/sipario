@@ -155,9 +155,12 @@ void main() {
     /// Karo dikişi + istenen konum. Konum verilmezse ALINAMAZ sayılır.
     void haritayiKur({CihazKonumu? konum}) => haritaDikisleriniSahtele(konum: konum);
 
-    /// Haritadaki birincil eyleme basar.
+    /// Haritanın rota düğmesi → oto sıralama penceresi → "Siz" satırının "Sırala"sı
+    /// (prototip `MapPage`, 2026-12-04).
     Future<void> otoSirala(WidgetTester tester) async {
-      await tester.tap(find.text('Oto Sırala (34 hak)'));
+      await tester.tap(find.bySemanticsLabel('Oto sıralama'));
+      await akisiBekle(tester, ms: 400);
+      await tester.tap(find.bySemanticsLabel('Siz sırala'));
       await akisiBekle(tester, ms: 400);
     }
 

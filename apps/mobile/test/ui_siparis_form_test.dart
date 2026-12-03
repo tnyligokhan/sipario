@@ -16,6 +16,7 @@ import 'package:sipario/screens/orders/order_form_screen.dart';
 import 'package:sipario/theme/components/atoms.dart';
 
 import 'support/siparis_yardimci.dart';
+import 'support/yeni_siparis_surucusu.dart';
 
 /// SİPARİŞ — YENİ SİPARİŞ FORMU (müşteri seçimi · katalog · serbest satır · salt-okunur).
 ///
@@ -66,10 +67,10 @@ void main() {
     await ekraniKapat(tester);
   });
 
-  testWidgets('adım 3 özeti müşterinin TELEFONUNU ve ADRESİNİ gösterir (bakiye değil)',
+  testWidgets('kontrol penceresi teslim ADRESİNİ ve satırın adet × fiyatını gösterir',
       (tester) async {
-    // Tasarım s-siparisler.jsx:382-383. Siparişi kaydetmeden önceki son kontrol "doğru numara,
-    // doğru kapı" sorusudur; para teslimde konuşulur (BRIEF).
+    // Yeni arayüz (2026-12-03, prototip `Composer`): eski 3. adımın yerinde "Siparişi kontrol
+    // et" penceresi; başlık altı "Ad, adres" ("doğru kapı" sorusu). Para teslimde konuşulur.
     genisYuzey(tester);
     final db = AppDatabase(NativeDatabase.memory());
     await tester.runAsync(() async {
@@ -87,31 +88,18 @@ void main() {
 
     await tester.pumpWidget(sipKabuk(OrderFormScreen(db: db, writable: true)));
     await akisiBekle(tester);
-    await tester.tap(find.text('Ayşe Yılmaz'));
-    await akisiBekle(tester);
-    await tester.tap(find.text('Katalogdan ürün ekle'));
-    await akisiBekle(tester);
-    // SEÇENEKSİZ ÜRÜNDE ADET SHEET'İ AÇILMAZ (2026-08-22): karoya dokunmak bir adedi
-    // DOĞRUDAN sepete koyar. Malzemesi olan üründe eski sheet yolu aynen durur.
-    await tester.tap(find.text('Damacana 19 L'));
-    await akisiBekle(tester);
-    await tester.tap(find.text('1 kalem eklendi'));
-    await akisiBekle(tester);
+    final s = YeniSiparisSurucusu(tester);
+    await s.musteriSec('Ayşe Yılmaz');
+    await s.urunEkle('Damacana 19 L');
+    await s.sepeteGit();
 
-    // Adım 2 — CSS `.ys-birim` YALNIZ birimi yazar, birim fiyatı tekrarlamaz.
-    expect(find.text('koli'), findsOneWidget);
-    expect(find.text('koli · ${sipTutar(4500)}'), findsNothing);
-
-    await tester.tap(find.text('Devam'));
-    await akisiBekle(tester);
-
-    expect(find.text(sipTelefon('+905321234567')), findsOneWidget);
-    expect(find.text('Atatürk Cad. No:5, Merkez'), findsOneWidget);
-    // CSS `.sd-birim` — `{adet} {birim} × {fiyat}`; birim düşerse 1 koli mi 1 adet mi belirsiz.
-    expect(find.text('1 koli × ${sipTutar(4500)}'), findsOneWidget);
+    expect(s.kontrolPenceresiAcik, isTrue);
+    expect(find.text('Ayşe Yılmaz, Atatürk Cad. No:5, Merkez'), findsOneWidget);
+    expect(find.text('1 × ${sipPara(4500)} = ${sipPara(4500)}'), findsOneWidget);
 
     await ekraniKapat(tester);
   });
+
 
   testWidgets('katalogdan ürün eklenip adet artırılınca alt toplam doğru hesaplanır', (tester) async {
     genisYuzey(tester);
@@ -124,35 +112,24 @@ void main() {
 
     await tester.pumpWidget(sipKabuk(OrderFormScreen(db: db, writable: true)));
     await akisiBekle(tester);
+    final s = YeniSiparisSurucusu(tester);
+    await s.musteriSec('Ayşe Yılmaz');
+    // Satıra dokunmak bir adet ekler; satır eksi / adet / artı düğmelerine döner.
+    await s.urunEkle('Damacana 19 L');
+    await s.urunEkle('Damacana 19 L');
+    expect(find.bySemanticsLabel('Damacana 19 L adedini yaz'), findsWidgets);
+    // Alttaki "Sepete git" hapı toplamı yazar.
+    expect(find.text(sipPara(2 * 4500)), findsWidgets);
 
-    await tester.tap(find.text('Ayşe Yılmaz'));
-    await akisiBekle(tester);
-
-    await tester.tap(find.text('Katalogdan ürün ekle'));
-    await akisiBekle(tester);
-    await tester.tap(find.text('Damacana 19 L'));
-    await akisiBekle(tester);
-
-    // KARO ŞERİDİ (2026-08-22): ilk dokunuş "Ekle" şeridini `[−] 1 [+]` hâline çevirir; artı
-    // düğmesi ikinci adedi sepete koyar. Şerit ADEDİ DE YAZAR — bayi ne gönderdiğini karodan
-    // görmeli, sepeti açmak zorunda kalmamalı.
-    await tester.tap(find.bySemanticsLabel('Damacana 19 L adedini artır'));
-    await akisiBekle(tester);
-    expect(find.text('2'), findsWidgets);
-
-    await tester.tap(find.text('1 kalem eklendi'));
-    await akisiBekle(tester);
-
-    // `.ys-alt` alt toplam çubuğu.
-    expect(find.text(sipTutar(2 * 4500)), findsWidgets);
-
-    // Sepette bir kez daha artır → 3 adet.
-    await tester.tap(find.bySemanticsLabel('Artır').last);
-    await tester.pump();
-    expect(find.text(sipTutar(3 * 4500)), findsWidgets);
+    // Kontrol penceresinde bir kez daha artır → 3 adet.
+    await s.sepeteGit();
+    await tester.tap(find.bySemanticsLabel('Damacana 19 L ekle').last);
+    await s.bekle();
+    expect(find.text(sipPara(3 * 4500)), findsWidgets);
 
     await ekraniKapat(tester);
   });
+
 
   testWidgets('serbest satır toplama girer ve OrderLines\'a isCustom=true yazılır', (tester) async {
     genisYuzey(tester);
@@ -165,20 +142,11 @@ void main() {
 
     await tester.pumpWidget(sipKabuk(OrderFormScreen(db: db, writable: true)));
     await akisiBekle(tester);
-    await tester.tap(find.text('Ayşe Yılmaz'));
-    await akisiBekle(tester);
+    await YeniSiparisSurucusu(tester).musteriSec('Ayşe Yılmaz');
+    final surucu = YeniSiparisSurucusu(tester);
+    await surucu.urunEkle('Damacana 19 L');
 
-    // Önce katalogdan bir kalem (sepet boş kalamaz kuralı devrede kalmasın).
-    await tester.tap(find.text('Katalogdan ürün ekle'));
-    await akisiBekle(tester);
-    // SEÇENEKSİZ ÜRÜNDE ADET SHEET'İ AÇILMAZ (2026-08-22): karoya dokunmak bir adedi
-    // DOĞRUDAN sepete koyar. Malzemesi olan üründe eski sheet yolu aynen durur.
-    await tester.tap(find.text('Damacana 19 L'));
-    await akisiBekle(tester);
-    await tester.tap(find.text('1 kalem eklendi'));
-    await akisiBekle(tester);
-
-    // Serbest satır: 150 ₺ nakliye.
+    // Serbest satır: 150 ₺ nakliye (katalogun altındaki "Katalogda olmayan iş ekle").
     await tester.tap(find.text('Katalogda olmayan iş ekle'));
     await akisiBekle(tester);
     await tester.enterText(find.widgetWithText(TextField, 'Ör. nakliye, montaj, ek iş'), 'Nakliye');
@@ -188,14 +156,12 @@ void main() {
     await akisiBekle(tester);
 
     // Serbest satır toplama DAHİL (4500 + 15000 kuruş).
-    expect(find.text(sipTutar(4500 + 15000)), findsWidgets);
-    expect(find.text('tek seferlik'), findsOneWidget);
+    expect(find.text(sipPara(4500 + 15000)), findsWidgets);
+    await surucu.sepeteGit();
+    expect(find.text('tek seferlik · ${sipPara(15000)}'), findsOneWidget);
 
     // Kaydet → DB'de satırın isCustom bayrağı açık olmalı.
-    await tester.tap(find.text('Devam'));
-    await akisiBekle(tester);
-    await tester.tap(find.text('Siparişi Kaydet'));
-    await akisiBekle(tester, ms: 300);
+    await surucu.siparisiAc();
 
     late List<OrderLine> satirlar;
     await tester.runAsync(() async {
@@ -225,21 +191,13 @@ void main() {
     await tester.pumpWidget(
         sipKabuk(OrderFormScreen(db: db, initialCustomerId: musteriId, writable: false)));
     await akisiBekle(tester);
-
-    await tester.tap(find.text('Katalogdan ürün ekle'));
-    await akisiBekle(tester);
-    // SEÇENEKSİZ ÜRÜNDE ADET SHEET'İ AÇILMAZ (2026-08-22): karoya dokunmak bir adedi
-    // DOĞRUDAN sepete koyar. Malzemesi olan üründe eski sheet yolu aynen durur.
-    await tester.tap(find.text('Damacana 19 L'));
-    await akisiBekle(tester);
-    await tester.tap(find.text('1 kalem eklendi'));
-    await akisiBekle(tester);
-    await tester.tap(find.text('Devam'));
     await akisiBekle(tester);
 
+    final s = YeniSiparisSurucusu(tester);
     expect(find.text('Aboneliğiniz sona erdiği için yeni kayıt eklenemiyor'), findsOneWidget);
-    await tester.tap(find.text('Siparişi Kaydet'));
-    await akisiBekle(tester, ms: 250);
+    await s.urunEkle('Damacana 19 L');
+    await s.sepeteGit();
+    await s.siparisiAc();
 
     late int siparisSayisi;
     await tester.runAsync(() async {
@@ -249,5 +207,6 @@ void main() {
 
     await ekraniKapat(tester);
   });
+
 
 }

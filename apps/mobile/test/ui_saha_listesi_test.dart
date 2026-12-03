@@ -21,7 +21,10 @@ import 'package:sipario/sync/sync_service.dart';
 import 'package:sipario/screens/isletme/ayarlar/isletme_ayarlari_ekrani.dart';
 import 'package:sipario/theme/app_theme.dart';
 
+import 'package:sipario/theme/components/bicim.dart' show sipPara;
+
 import 'support/yetki_yardimcilari.dart';
+import 'support/yeni_siparis_surucusu.dart';
 
 /// Kabuğu gerçek veritabanıyla kurar ve sistem geri tuşunu yakalar.
 class _KabukOrtami {
@@ -389,9 +392,12 @@ void main() {
       ));
       await bekle(tester);
 
-      await tester.tap(find.text('Damacana'));
-      await bekle(tester);
-      expect(find.text('85,00 ₺'), findsWidgets, reason: 'katalog değil özel fiyat');
+      // Yeni sipariş (2026-12-03, prototip `Composer`): satıra dokunmak bir adet ekler; özel
+      // fiyat satırda liste fiyatının yanında yazar, iskonto kontrol penceresindeki çiptir.
+      final surucu = YeniSiparisSurucusu(tester);
+      await surucu.urunEkle('Damacana');
+      expect(find.text(sipPara(8500)), findsWidgets, reason: 'katalog değil özel fiyat');
+      await surucu.sepeteGit();
 
       await tester.tap(find.text('İskonto'));
       await bekle(tester);
@@ -401,10 +407,7 @@ void main() {
       await tester.tap(find.text('İskontoyu Uygula'));
       await bekle(tester);
 
-      await tester.tap(find.text('Devam'));
-      await bekle(tester);
-      await tester.tap(find.text('Siparişi Kaydet'));
-      await bekle(tester);
+      await surucu.siparisiAc();
 
       final satir = await tester.runAsync(() => db.select(db.orderLines).getSingle());
       expect(satir!.unitPriceKurus, 8500);
@@ -427,9 +430,11 @@ void main() {
         home: OrderFormScreen(db: db, writable: true, initialCustomerId: musteriId),
       ));
       await bekle(tester);
-      await tester.tap(find.text('Damacana'));
-      await bekle(tester);
+      final surucu = YeniSiparisSurucusu(tester);
+      await surucu.urunEkle('Damacana');
+      await surucu.sepeteGit();
 
+      expect(surucu.kontrolPenceresiAcik, isTrue);
       expect(find.text('İskonto'), findsNothing);
 
       await tester.pumpWidget(const SizedBox.shrink());

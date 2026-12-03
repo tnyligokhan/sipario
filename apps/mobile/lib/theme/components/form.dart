@@ -415,10 +415,14 @@ class SipArama extends StatelessWidget {
     this.onTemizle,
     this.otomatikOdak = false,
     this.sesli,
+    this.sondaki,
   });
 
   final TextEditingController controller;
   final String ipucu;
+
+  /// Mikrofondan sonra alanın sağ içindeki eylem (katalogda barkod yuvarlağı).
+  final Widget? sondaki;
   final ValueChanged<String>? onChanged;
   final VoidCallback? onTemizle;
 
@@ -439,5 +443,6 @@ class SipArama extends StatelessWidget {
         stil: SipText.aramaInput,
         klavyeEylemi: TextInputAction.search,
         sesli: sesli,
+        sonEk: sondaki,
       );
 }

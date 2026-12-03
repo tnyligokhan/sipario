@@ -51,6 +51,36 @@ class SurumNotu {
 /// sürüm karşılaştırıcısı yazmak, elle korunan 6 satırlık bir liste için fazlasıyla ağırdır.
 const List<SurumNotu> kSurumNotlari = [
   SurumNotu(
+    surum: '1.31.0',
+    tarih: '4 Aralık 2026',
+    maddeler: [
+      'Sipariş haritasının altında sipariş kartları var, kaydırdıkça haritadaki pin seçilir, '
+          'pine dokununca kartı öne gelir',
+      'Haritadaki pinler sipariş numarasını yazıyor, seçili pinin çevresi beyaz',
+      'Oto sıralama haritanın üstündeki rota düğmesinde, her kurye için ayrı Sırala var ve '
+          'sıralanan kuryenin rotası öne çıkıyor',
+      'Kuryeleri haritada gizleyip yeniden gösterebilirsiniz',
+      'Gecikmeye düşen sipariş harita açıkken de kırmızıya dönüyor',
+      'Kurye haritası Teslimatlarım adını aldı, sıradaki teslimat sarı görünüyor',
+    ],
+  ),
+  SurumNotu(
+    surum: '1.30.0',
+    tarih: '3 Aralık 2026',
+    maddeler: [
+      'Yeni siparişte ürün ekranı yenilendi: ürüne dokunmak sepete bir adet ekler, adede '
+          'dokununca tuş takımıyla istediğiniz sayıyı yazarsınız',
+      'Müşterinin genelde aldıkları ve Son siparişi ekle düğmesi en üstte, tek dokunuşla '
+          'geçen siparişin aynısı sepete gelir',
+      'Sepete git dediğinizde Siparişi kontrol et penceresi açılır: ürünler, not, iskonto ve '
+          'kimin götüreceği tek yerde',
+      'Kurye seçimi artık zorunlu değil, Sonra seçerim diyerek siparişi açabilirsiniz',
+      'Müşterinin açık siparişi varsa uyarı sipariş açılırken bir kez sorulur',
+      'Yeni müşteri siparişle birlikte kaydedilir, numara kayıtlıysa o müşteriyi seçmeniz önerilir',
+      'Kapanmış siparişte Aynısını tekrar aç ile aynı ürünlerle yeni sipariş başlar',
+    ],
+  ),
+  SurumNotu(
     surum: '1.29.0',
     tarih: '3 Aralık 2026',
     maddeler: [

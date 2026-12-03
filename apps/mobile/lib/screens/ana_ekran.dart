@@ -54,6 +54,7 @@ class AnaEkran extends StatefulWidget {
     required this.onGorev,
     this.onMusteriyleSiparis,
     this.onYeniSiparis,
+    this.onYeniMusteriyleSiparis,
     this.onTeslim,
     this.onKuryeyeVer,
     this.onKuryeler,
@@ -85,6 +86,10 @@ class AnaEkran extends StatefulWidget {
 
   /// Müşterisi seçilmemiş yeni sipariş.
   final VoidCallback? onYeniSiparis;
+
+  /// Aramada bulunamayan ad/numara ya da kayıtsız son arama: yeni sipariş, yeni müşteri formu
+  /// bu metinle dolu açılır (dilim 4). Verilmezse [onYeniSiparis].
+  final ValueChanged<String>? onYeniMusteriyleSiparis;
 
   /// Aktif sipariş kartındaki teslim düğmesi.
   final ValueChanged<BugunSiparis>? onTeslim;
@@ -175,6 +180,15 @@ class _AnaEkranState extends State<AnaEkran> {
     });
   }
 
+  void _yeniMusteriyle(String metin) {
+    final f = widget.onYeniMusteriyleSiparis;
+    if (f != null && metin.trim().isNotEmpty) {
+      f(metin.trim());
+    } else {
+      widget.onYeniSiparis?.call();
+    }
+  }
+
   void _aramayiTemizle() {
     _arama.clear();
     _aramaDegisti('');
@@ -246,8 +260,9 @@ class _AnaEkranState extends State<AnaEkran> {
                       widget.onMusteriyleSiparis?.call(id);
                     },
                     onYeni: () {
+                      final q = _arama.text.trim();
                       _aramayiTemizle();
-                      widget.onYeniSiparis?.call();
+                      _yeniMusteriyle(q);
                     },
                   ),
                 if (o.gunKapandi != null) _GunKapandi(saat: o.gunKapandi!),
@@ -298,7 +313,7 @@ class _AnaEkranState extends State<AnaEkran> {
                                 if (id != null && widget.onMusteriyleSiparis != null) {
                                   widget.onMusteriyleSiparis!(id);
                                 } else {
-                                  widget.onYeniSiparis?.call();
+                                  _yeniMusteriyle(s.data!.numara);
                                 }
                               },
                             ),

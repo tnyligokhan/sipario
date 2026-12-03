@@ -17,6 +17,7 @@ import 'package:yandex_maps_mapkit_lite/mapkit.dart' as y;
 
 import '../../theme/tokens.dart';
 import 'harita_ad_cipi.dart';
+import 'harita_durak_kapsulu.dart';
 import 'harita_icerigi.dart';
 import 'harita_kurye_katmani.dart' show kKuryeMotorYolu;
 
@@ -74,22 +75,6 @@ class _DokunusDinleyici implements y.MapObjectTapListener {
   }
 }
 
-/// Kamera dinleyicisi — yakınlık eşiği aşılınca müşteri adları açılır/kapanır.
-class _KameraDinleyici implements y.MapCameraListener {
-  _KameraDinleyici(this._zoom);
-
-  final void Function(double zoom) _zoom;
-
-  @override
-  void onCameraPositionChanged(
-    y.Map map,
-    y.CameraPosition konum,
-    y.CameraUpdateReason sebep,
-    bool bitti,
-  ) =>
-      _zoom(konum.zoom);
-}
-
 /// Haritadaki nesneleri içerikle eşitler. Durum (nesneler, son içerik, dinleyiciler) ve davranış
 /// (çiz, tema, bırak) tek nesnede. Değişmeyen nesneye dokunulmaz: her güncellemede her şeyi
 /// silip yeniden çizmek pinleri kırpıştırırdı.
@@ -99,30 +84,19 @@ class YandexCizici {
     required YandexRenkler renkler,
     required double dpr,
     required void Function(String id) onDokunus,
-  })  : _harita = harita,
-        _ikonlar = YandexIkonlar(renkler, dpr),
+  })  : _ikonlar = YandexIkonlar(renkler, dpr),
         _renkler = renkler,
         _kok = harita.mapObjects.addCollection() {
     _dokunus = _DokunusDinleyici(onDokunus);
     _kok.addTapListener(_dokunus);
-    _kamera = _KameraDinleyici(_zoomDegisti);
-    _harita.addCameraListener(_kamera);
-    _adlarAcik = _harita.cameraPosition.zoom >= adEsigi;
   }
 
-  /// Müşteri adları bu yakınlıktan itibaren yazılır (sokak ölçeği) — uzak ölçekte adlar
-  /// birbirine biner ve haritayı okunmaz kılar. 14,5: ad artık zeminli bir çiptir ve çıplak
-  /// yazıdan geniştir; 13,5'te yoğun mahallelerde çipler üst üste biniyordu.
-  static const double adEsigi = 14.5;
-
-  final y.Map _harita;
   final y.MapObjectCollection _kok;
   YandexIkonlar _ikonlar;
   YandexRenkler _renkler;
 
   // Güçlü referanslar (bkz. dosya başlığı).
   late final _DokunusDinleyici _dokunus;
-  late final _KameraDinleyici _kamera;
 
   final Map<String, y.PlacemarkMapObject> _duraklar = {};
   final Map<String, String> _durakIkonu = {};
@@ -139,13 +113,11 @@ class YandexCizici {
   y.PolylineMapObject? _yol;
   List<HaritaNoktasi> _yolSon = const [];
   HaritaIcerigi _icerik = const HaritaIcerigi();
-  bool _adlarAcik = false;
   bool _birakildi = false;
 
   void birak() {
     if (_birakildi) return;
     _birakildi = true;
-    _harita.removeCameraListener(_kamera);
     _kok.removeTapListener(_dokunus);
   }
 
@@ -159,13 +131,6 @@ class YandexCizici {
     _rota?.setStrokeColor(renkler.vurgu.withValues(alpha: 0.6));
     _yol?.setStrokeColor(renkler.vurgu.withValues(alpha: 0.8));
     ciz(_icerik);
-  }
-
-  void _zoomDegisti(double zoom) {
-    final acik = zoom >= adEsigi;
-    if (acik == _adlarAcik) return;
-    _adlarAcik = acik;
-    _duraklariCiz(_icerik); // yalnız metinler değişir, görseller önbellekten
   }
 
   static y.Point _nokta(HaritaNoktasi n) => y.Point(latitude: n.lat, longitude: n.lng);
@@ -279,13 +244,11 @@ class YandexCizici {
       p
         ..geometry = _nokta(d.nokta)
         ..zIndex = 10 + icerik.oncelik(d);
-      // Ad, MapKit yazısı olarak DEĞİL pin görselinin parçası olarak çizilir
-      // (`harita_ad_cipi.dart`). Çapa her iki hâlde de pinin merkezidir; ad açılıp kapanınca
-      // pin yerinden oynamaz.
-      final ad = _adlarAcik ? d.ad.trim() : '';
-      final ikon = '${d.no}-$ad-${d.renk?.toARGB32()}';
+      // Prototip kapsülü (`harita_durak_kapsulu.dart`): ikon + kod ya da rota kipinde sıra +
+      // kod. Seçili ve seçisiz görsel AYNI ölçüde, çapa aynı yerde (geç yüklenen görsel kaymaz).
+      final ikon = '${d.no}-${d.kod}-${d.siraGoster}-${d.secili}-${d.renk?.toARGB32()}';
       if (_durakIkonu[d.id] != ikon) {
-        final (gorsel, capa) = _ikonlar.durak(d.no, ad: ad, renk: d.renk);
+        final (gorsel, capa) = _ikonlar.durak(d);
         p.setIconWithStyle(gorsel, y.IconStyle(anchor: capa));
         _durakIkonu[d.id] = ikon;
       }
@@ -364,13 +327,18 @@ class YandexIkonlar {
     }
   }
 
-  /// Numaralı durak; [ad] doluysa sağında ad çipiyle. Görselle birlikte ÇAPASI döner (pinin
-  /// merkezi) — çip görseli sağa genişletir. [renk] grup rengidir (gruplu harita); null =
-  /// temanın vurgusu. Seçili hâli yoktur (bkz. `HaritaIcerigi.oncelik`).
-  (yimg.ImageProvider, math.Point<double>) durak(int no, {String ad = '', Color? renk}) {
-    final cizim =
-        DurakAdCipi(no: no, ad: ad, renkler: _r.durak.pinRengiyle(renk), dpr: dpr);
-    final anahtar = 'durak-$no-$ad-${renk?.toARGB32() ?? 0}';
+  /// Durak kapsülü (prototip `MapPage`); görselle birlikte ÇAPASI döner (alttaki nokta).
+  /// [DurakIsareti.renk] durum rengidir; null = temanın vurgusu.
+  (yimg.ImageProvider, math.Point<double>) durak(DurakIsareti d) {
+    final cizim = DurakKapsulu(
+      dolgu: d.renk ?? _r.durak.vurgu,
+      dpr: dpr,
+      kod: d.kod,
+      sira: d.siraGoster ? d.no : null,
+      secili: d.secili,
+    );
+    final anahtar =
+        'durak-${d.no}-${d.kod}-${d.siraGoster}-${d.secili}-${d.renk?.toARGB32() ?? 0}';
     return (_saglayici(anahtar, cizim.ciz), cizim.capa);
   }
 

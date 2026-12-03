@@ -39,7 +39,19 @@ class DurakIsareti {
     required this.ad,
     this.renk,
     this.grup = '',
+    this.kod = '',
+    this.siraGoster = false,
+    this.secili = false,
   });
+
+  /// Kapsülde yazan sipariş kodu ("#1043" ya da müşteri numarası); boşsa yazılmaz.
+  final String kod;
+
+  /// Rota kipinde kapsül ikon yerine [no]yu yazar (prototip: bir kişinin rotasına odaklanınca).
+  final bool siraGoster;
+
+  /// Alttaki kart rayında seçili sipariş: kapsülün çevresinde beyaz halka.
+  final bool secili;
 
   /// Sipariş kimliği — dokunuş bununla geri bildirilir.
   final String id;
@@ -261,9 +273,9 @@ class HaritaIcerigi {
   /// Durağın çizim önceliği — büyük olan üstte çizilir: 1 numara, 2 … (küçük numara, yani
   /// sıradaki durak, üst üste binen pinlerde görünen olmalı).
   ///
-  /// SEÇİLİ DURAK YOKTUR (kullanıcı kararı 2026-09-30): pine dokunmak yalnız özeti açar ve
-  /// kamerayı pine yaklaştırır. Pin büyütme ve hale kaldırıldı; haritada kasma yapıyordu.
-  double oncelik(DurakIsareti d) => (duraklar.length - d.no).toDouble();
+  /// Seçili durak (kart rayında görünen) en üstte: komşu pinin altında kalmasın. Seçili pin
+  /// BÜYÜMEZ (2026-09-30 kararı korunur), yalnız halka alır (`harita_durak_kapsulu.dart`).
+  double oncelik(DurakIsareti d) => (duraklar.length - d.no).toDouble() + (d.secili ? 1000 : 0);
 
   /// Yol çizgisi var mı? Tek noktalı bir "yol" çizgi değildir.
   bool get yolVar => (yol?.length ?? 0) >= 2;

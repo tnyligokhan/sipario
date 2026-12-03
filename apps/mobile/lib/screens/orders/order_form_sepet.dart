@@ -62,7 +62,6 @@ extension _SepetYuzeyi on _OrderFormScreenState {
           secim: secim,
         ));
       }
-      _uyari = null;
     });
   }
 
@@ -82,7 +81,6 @@ extension _SepetYuzeyi on _OrderFormScreenState {
     if (draft == null || !mounted) return;
     _durumDegisti(() {
       _satirlar.add(draft);
-      _uyari = null;
     });
   }
 

@@ -11,7 +11,7 @@ export 'bicim.dart'; // sipTutar · sipSayi · sipTelefon · trBuyuk · trKucuk
 export 'dokunma.dart'; // SipDokun · SipButon · SipMetinButon · SipIkonButon
 export 'form.dart'; // SipInputOlcu · SipFormEtiket · SipInput · SipArama · SipSegment · SipToggle · SipKnob · SipOnayKutusu
 export 'rozetler.dart'; // SipPil · SipDurumPili · SipBakiyeCipi · SipAvatar · SipIkonKutu
-export 'yerlesim.dart'; // SipKart · SipBolumBaslik · SipNotKutusu
+export 'yerlesim.dart'; // SipKart · SipBolumBaslik · SipNotKutusu · SipCamKutu
 export 'ekran.dart'; // SipSekmeBaslik · SipMeshZemin · SipBento · SipKapsul
 export 'form_grubu.dart'; // SipFormGrubu · SipFormSatiri · SipSecenekler · SipCip
 export 'kaydir_onay.dart'; // SipKaydirOnay · SipTutarAlani

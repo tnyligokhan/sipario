@@ -18,7 +18,6 @@ import '../../theme/typography.dart';
 // Sepet satırı (`.ys-satir`) ve alt toplam çubuğu (`.ys-alt`) de aynı gerekçeyle ayrıldı: bu dosya
 // 582 satıra çıkmıştı. İkisi de kendi içinde kapalı parçalar — burada kalanlarla (taslak satır,
 // adım göstergesi, ekleme düğmesi, boş durum) tek bir sembol paylaşmıyorlardı.
-export 'order_alt_cubugu.dart';
 export 'order_sd_parts.dart';
 export 'order_sepet_satiri.dart';
 export 'satir_notu.dart';
@@ -115,114 +114,6 @@ int toplamKurus(List<LineDraft> lines) =>
 // Adım göstergesi — CSS `.ys-adimlar`
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 
-/// 1-tabanlı [adim] ile üç durumlu rozet şeridi: geçilmiş (ok, yeşil), aktif (accent), bekleyen.
-///
-/// GEÇİLMİŞ ROZETLER DOKUNULABİLİR ([onAdim] verilirse). Şerit bir sekme çubuğuna benziyor ve
-/// kullanıcı ona öyle davranıyordu: "Kalemler"e basıp geri dönmeyi deniyor, hiçbir şey olmuyordu.
-/// Düğmeye benzeyen ama çalışmayan bir yüzey, arayüzün geri kalanına duyulan güveni de düşürür.
-/// İLERİ atlama YOK: henüz geçilmemiş adım eksik veriyle açılırdı (müşterisiz kalem, boş sepetle
-/// özet); ileri gitmenin tek yolu adımın kendi birincil düğmesidir.
-class AdimGostergesi extends StatelessWidget {
-  const AdimGostergesi({
-    super.key,
-    required this.adimlar,
-    required this.adim,
-    this.onAdim,
-  });
-
-  final List<String> adimlar;
-  final int adim;
-
-  /// 1-tabanlı adım numarasıyla çağrılır. null dönen/verilmeyen adımlar dokunulamaz çizilir.
-  final ValueChanged<int>? onAdim;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(SipSpace.govde, SipSpace.lg, SipSpace.govde, 2),
-      child: Row(
-        children: [
-          for (var i = 0; i < adimlar.length; i++) ...[
-            if (i > 0) const SizedBox(width: SipSpace.sm),
-            Expanded(
-              child: _AdimRozeti(
-                etiket: adimlar[i],
-                sira: i + 1,
-                aktif: adim == i + 1,
-                gecildi: adim > i + 1,
-                onTap: (onAdim != null && adim > i + 1) ? () => onAdim!(i + 1) : null,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _AdimRozeti extends StatelessWidget {
-  const _AdimRozeti({
-    required this.etiket,
-    required this.sira,
-    required this.aktif,
-    required this.gecildi,
-    this.onTap,
-  });
-
-  final String etiket;
-  final int sira;
-  final bool aktif;
-  final bool gecildi;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    final metinRenk = gecildi ? t.ok : (aktif ? t.accent : t.muted);
-    final zemin = aktif ? t.accentSoft : t.surface;
-    final noktaZemin = gecildi ? t.ok : (aktif ? t.accent : t.line2);
-
-    return Semantics(
-      button: onTap != null,
-      selected: aktif,
-      label: etiket,
-      child: SipDokun(
-        onTap: onTap,
-        zemin: zemin,
-        basiliZemin: t.surface2,
-        radius: SipRadius.brHap,
-        padding: const EdgeInsets.symmetric(horizontal: SipSpace.xs, vertical: 7),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 17,
-              height: 17,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: noktaZemin, shape: BoxShape.circle),
-              child: gecildi
-                  ? const SipIcon(SipIcons.check,
-                      boyut: 11, kalinlik: 3, renk: SipTokens.onHero)
-                  : Text('$sira',
-                      style: SipText.metin(10, w: 800).copyWith(color: SipTokens.onHero)),
-            ),
-            const SizedBox(width: SipSpace.sm),
-            Flexible(
-              child: Text(
-                etiket,
-                style: SipText.metin(11, w: 700).copyWith(color: metinRenk),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 // Kesik çizgili ekleme düğmesi + boş durum — CSS `.ys-ekle`, `.ys-bos`
 // ═══════════════════════════════════════════════════════════════════════════════════════════
@@ -264,28 +155,3 @@ class YsEkleDugmesi extends StatelessWidget {
     );
   }
 }
-
-class YsBosDurum extends StatelessWidget {
-  const YsBosDurum({super.key, required this.metin, this.ikon = SipIcons.box});
-
-  final String metin;
-  final String ikon;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    return Padding(
-      padding: const EdgeInsets.all(30),
-      child: Column(
-        children: [
-          SipIcon(ikon, boyut: 30, kalinlik: 1.5, renk: t.line2),
-          const SizedBox(height: 9),
-          Text(metin,
-              textAlign: TextAlign.center,
-              style: SipText.metin(13, w: 500).copyWith(color: t.muted)),
-        ],
-      ),
-    );
-  }
-}
-

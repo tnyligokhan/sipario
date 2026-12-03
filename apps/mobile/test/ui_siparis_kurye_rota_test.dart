@@ -24,23 +24,23 @@ import 'package:sipario/data/app_database.dart';
 import 'package:sipario/repo/customer_repository.dart';
 import 'package:sipario/repo/order_repository.dart';
 import 'package:sipario/repo/product_repository.dart';
-import 'package:sipario/screens/orders/order_form_parts.dart'
-    show AltKuryeCipi, kuryeZorunluUyarisi;
 import 'package:sipario/screens/orders/order_form_screen.dart';
 import 'package:sipario/screens/orders/order_list_screen.dart';
 import 'package:sipario/screens/orders/siparis_harita.dart';
+import 'package:sipario/theme/components/atoms.dart' show SipButon;
 
 import 'support/siparis_yardimci.dart';
+import 'support/yeni_siparis_surucusu.dart';
 
 void main() {
   // ═════════════════════════════════════════════════════════════════════════════════════════
   // A. Yeni sipariş formunda KURYE SEÇİMİ
   // ═════════════════════════════════════════════════════════════════════════════════════════
 
-  group('OrderFormScreen — kurye seçimi (ZORUNLU, atama yapılabildiğinde)', () {
-    /// Katalogda tek ürün, tek müşteri, [kuryeVar] ise tek AKTİF kurye. [rol]
-    /// `sync_meta.user_role`e yazılır: çipin görünürlüğü K2 matrisinden (`yetkiler().atama`
-    /// = `yönetici && kuryeVar`) türer, ekranın kendi kararı değil.
+  // Yeni arayüz (2026-12-03, prototip `Composer`, ENVANTER D.18): kurye seçimi "Siparişi kontrol
+  // et" penceresinde 2×2 kutudur ve İSTEĞE BAĞLIDIR ("Sonra seçerim"); 2026-08-13'teki zorunluluk
+  // prototip lehine değişti. Kuryesiz sipariş listede "Kuryesi yok" grubunda bekler.
+  group('OrderFormScreen — kurye seçimi (isteğe bağlı, kontrol penceresinde)', () {
     Future<AppDatabase> kur({required String rol, bool kuryeVar = true}) async {
       final db = AppDatabase(NativeDatabase.memory());
       await ProductRepository(db)
@@ -59,19 +59,23 @@ void main() {
       return db;
     }
 
-    /// Müşteri seç → katalogdan bir kalem → "Devam" (özet adımına geç).
-    Future<void> ozeteKadar(WidgetTester tester) async {
-      await tester.tap(find.text('Ayşe Yılmaz'));
-      await akisiBekle(tester);
-      await tester.tap(find.text('Katalogdan ürün ekle'));
-      await akisiBekle(tester);
-      // Seçeneksiz üründe karoya dokunmak bir adedi doğrudan sepete koyar (2026-08-22).
-      await tester.tap(find.text('Damacana 19 L'));
-      await akisiBekle(tester);
-      await tester.tap(find.text('1 kalem eklendi'));
-      await akisiBekle(tester);
-      await tester.tap(find.text('Devam'));
-      await akisiBekle(tester);
+    /// Müşteri seç → bir ürün → "Sepete git" (kontrol penceresi).
+    Future<YeniSiparisSurucusu> kontroleKadar(WidgetTester tester) async {
+      final s = YeniSiparisSurucusu(tester);
+      await s.musteriSec('Ayşe Yılmaz');
+      await s.urunEkle('Damacana 19 L');
+      await s.sepeteGit();
+      return s;
+    }
+
+    Future<(List<Order>, List<OrderEvent>)> oku(WidgetTester tester, AppDatabase db) async {
+      late List<Order> siparisler;
+      late List<OrderEvent> olaylar;
+      await tester.runAsync(() async {
+        siparisler = await db.select(db.orders).get();
+        olaylar = await db.select(db.orderEvents).get();
+      });
+      return (siparisler, olaylar);
     }
 
     testWidgets('patron kurye seçer → kayıt ATAMA OLAYI üretir (yeni yazma yolu YOK)',
@@ -79,141 +83,79 @@ void main() {
       genisYuzey(tester);
       late AppDatabase db;
       await tester.runAsync(() async => db = await kur(rol: 'patron'));
-
       await tester.pumpWidget(sipKabuk(OrderFormScreen(db: db, writable: true)));
       await akisiBekle(tester);
-      await ozeteKadar(tester);
+      final s = await kontroleKadar(tester);
 
-      // Çip BOŞ başlar ve doldurulması gerekir (bir sonraki test kapıyı kanıtlıyor).
-      expect(find.text(AltKuryeCipi.bosEtiket), findsOneWidget);
+      expect(find.text('Kim götürecek'), findsOneWidget);
+      expect(find.text('Elinde sipariş yok'), findsOneWidget);
+      await s.kuryeSec('Kurye');
+      await s.siparisiAc();
 
-      await tester.tap(find.text(AltKuryeCipi.bosEtiket));
-      await akisiBekle(tester);
-      await tester.tap(find.text('Kurye Ali (Kurye)'));
-      await akisiBekle(tester);
-
-      // Seçim çipe yansır — kullanıcı kaydetmeden önce kime gittiğini görür.
-      expect(find.text('Kurye Ali'), findsOneWidget);
-
-      await tester.tap(find.text('Siparişi Kaydet'));
-      await akisiBekle(tester, ms: 300);
-
-      late List<OrderEvent> olaylar;
-      late List<Order> siparisler;
-      await tester.runAsync(() async {
-        olaylar = await db.select(db.orderEvents).get();
-        siparisler = await db.select(db.orders).get();
-      });
-
+      final (siparisler, olaylar) = await oku(tester, db);
       final atama = olaylar.where((e) => e.eventType == 'assigned').toList();
       expect(atama, hasLength(1),
           reason: 'atama TEK yazma yüzeyinden geçer: `assign` → `assigned` olayı → outbox');
       expect(atama.single.orderId, siparisler.single.id);
-      expect(siparisler.single.assignedUserId, 'k1',
-          reason: 'assigned_user_id bir ÖNBELLEKTİR — kaynağı yukarıdaki olaydır');
+      expect(siparisler.single.assignedUserId, 'k1');
 
       await ekraniKapat(tester);
     });
 
-    testWidgets('kurye seçilmeden SİPARİŞ OLUŞMAZ — sebebi yazılır (kullanıcı kararı)',
+    testWidgets('kurye seçilmeden ("Sonra seçerim") sipariş KAYDEDİLİR, atama olayı yazılmaz',
         (tester) async {
-      // KURAL 2026-08-13'te DEĞİŞTİ: seçim opsiyoneldi, artık zorunlu. Gerekçe kullanıcının:
-      // atanmamış sipariş sahipsiz kalıyor. Engel SESSİZ OLAMAZ — dokunan kişi neden
-      // kaydedilmediğini ekranda okumalı, yoksa "uygulama bozuk" der.
       genisYuzey(tester);
       late AppDatabase db;
       await tester.runAsync(() async => db = await kur(rol: 'patron'));
-
       await tester.pumpWidget(sipKabuk(OrderFormScreen(db: db, writable: true)));
       await akisiBekle(tester);
-      await ozeteKadar(tester);
+      final s = await kontroleKadar(tester);
 
-      // Çipe HİÇ dokunulmadan kaydet.
-      await tester.tap(find.text('Siparişi Kaydet'));
-      await akisiBekle(tester, ms: 300);
+      expect(find.bySemanticsLabel('Sonra seçerim'), findsOneWidget);
+      await s.siparisiAc();
 
-      late List<Order> siparisler;
-      await tester.runAsync(() async => siparisler = await db.select(db.orders).get());
-      expect(siparisler, isEmpty, reason: 'atamasız sipariş YAZILMAZ');
-      expect(find.text(kuryeZorunluUyarisi), findsOneWidget,
-          reason: 'engel sebebini söylemeli');
-
-      // Kurye seçilince aynı düğme çalışır — kapı kilit değil, eksik alan.
-      await tester.tap(find.text(AltKuryeCipi.bosEtiket));
-      await akisiBekle(tester);
-      await tester.tap(find.text('Kurye Ali (Kurye)'));
-      await akisiBekle(tester);
-      await tester.tap(find.text('Siparişi Kaydet'));
-      await akisiBekle(tester, ms: 300);
-
-      late List<OrderEvent> olaylar;
-      await tester.runAsync(() async {
-        siparisler = await db.select(db.orders).get();
-        olaylar = await db.select(db.orderEvents).get();
-      });
+      final (siparisler, olaylar) = await oku(tester, db);
       expect(siparisler, hasLength(1));
-      expect(siparisler.single.assignedUserId, 'k1');
-      expect(olaylar.where((e) => e.eventType == 'assigned'), hasLength(1));
+      expect(siparisler.single.assignedUserId, isNull);
+      expect(olaylar.where((e) => e.eventType == 'assigned'), isEmpty);
 
       await ekraniKapat(tester);
     });
 
-    testWidgets('TEK KİŞİLİK BAYİDE kural GEÇMEZ — aktif kurye yokken sipariş kaydedilir',
-        (tester) async {
-      // ZORUNLULUĞUN SINIRI. `yetkiler().atama` = `yönetici && kuryeVar`; kurye yoksa çip hiç
-      // çizilmez. Zorunluluk koşulsuz olsaydı BRIEF'in "tek kişilik bayi çoktur" dediği
-      // işletme HİÇ sipariş giremezdi — seçemeyeceği bir alan yüzünden kaydı kapanırdı.
+    testWidgets('TEK KİŞİLİK BAYİDE kurye bölümü çizilmez, sipariş kaydedilir', (tester) async {
       genisYuzey(tester);
       late AppDatabase db;
       await tester.runAsync(() async => db = await kur(rol: 'patron', kuryeVar: false));
-
       await tester.pumpWidget(sipKabuk(OrderFormScreen(db: db, writable: true)));
       await akisiBekle(tester);
-      await ozeteKadar(tester);
+      final s = await kontroleKadar(tester);
 
-      expect(find.text(AltKuryeCipi.bosEtiket), findsNothing, reason: 'atanacak kimse yok');
+      expect(find.text('Kim götürecek'), findsNothing, reason: 'atanacak kimse yok');
+      await s.siparisiAc();
 
-      await tester.tap(find.text('Siparişi Kaydet'));
-      await akisiBekle(tester, ms: 300);
-
-      late List<Order> siparisler;
-      late List<OrderEvent> olaylar;
-      await tester.runAsync(() async {
-        siparisler = await db.select(db.orders).get();
-        olaylar = await db.select(db.orderEvents).get();
-      });
+      final (siparisler, _) = await oku(tester, db);
       expect(siparisler, hasLength(1), reason: 'malı patron kendi götürür, sipariş yazılmalı');
       expect(siparisler.single.assignedUserId, isNull);
-      expect(olaylar.where((e) => e.eventType == 'assigned'), isEmpty);
-      expect(find.text(kuryeZorunluUyarisi), findsNothing);
 
       await ekraniKapat(tester);
     });
 
-    testWidgets('KURYE rolünde kurye çipi hiç çizilmez (K2: atama yöneticinin işi)',
+    testWidgets('KURYE rolünde kurye bölümü hiç çizilmez (K2: atama yöneticinin işi)',
         (tester) async {
       genisYuzey(tester);
       late AppDatabase db;
       await tester.runAsync(() async => db = await kur(rol: 'kurye'));
-
       await tester.pumpWidget(sipKabuk(OrderFormScreen(db: db, writable: true)));
       await akisiBekle(tester);
-      await ozeteKadar(tester);
+      final s = await kontroleKadar(tester);
 
-      // Özet adımının kendisi çizildi (bölüm başlıkları yerinde) ve alt çubuk da çizildi
-      // (kaydet düğmesi duruyor) — yalnız kurye çipi yok.
-      expect(find.text('Sipariş Notu'), findsOneWidget);
-      expect(find.text('Siparişi Kaydet'), findsOneWidget);
-      expect(find.text(AltKuryeCipi.bosEtiket), findsNothing);
+      expect(s.kontrolPenceresiAcik, isTrue);
+      expect(find.text('Sipariş notu'), findsOneWidget);
+      expect(find.text('Kim götürecek'), findsNothing);
+      await s.siparisiAc();
 
-      // ZORUNLULUK KURYEYE İŞLEMEZ: kurye kendine iş atayamaz (K2), o yüzden kapı da açılmaz.
-      // İşlemiş olsaydı kurye rolündeki kullanıcı hiç sipariş giremezdi.
-      await tester.tap(find.text('Siparişi Kaydet'));
-      await akisiBekle(tester, ms: 300);
-      late List<Order> siparisler;
-      await tester.runAsync(() async => siparisler = await db.select(db.orders).get());
+      final (siparisler, _) = await oku(tester, db);
       expect(siparisler, hasLength(1));
-      expect(find.text(kuryeZorunluUyarisi), findsNothing);
 
       await ekraniKapat(tester);
     });
@@ -283,10 +225,11 @@ void main() {
   });
 
   // ═════════════════════════════════════════════════════════════════════════════════════════
-  // C. HARİTADAKİ "Oto Sırala" — kullanılamıyorsa PASİF ve gerekçe DOKUNMADAN ÖNCE yazar
+  // C. HARİTADAKİ OTO SIRALAMA — prototip `MapPage` (2026-12-04): üstteki rota düğmesinin
+  //    penceresi. Kullanılamıyorsa "Sırala" PASİF ve gerekçe pencerenin başında yazar.
   // ═════════════════════════════════════════════════════════════════════════════════════════
 
-  group('Harita — Oto Sırala kapıları', () {
+  group('Harita — oto sıralama penceresinin kapıları', () {
     setUp(haritaDikisleriniSahtele);
 
     /// [durak] adet KOORDİNATLI açık sipariş. [hak] null → kontör hiç yazılmaz; [oturum] false
@@ -319,103 +262,98 @@ void main() {
       return db;
     }
 
-    testWidgets('hak ve iki durak varken düğme ETKİN — gerekçe yazmaz', (tester) async {
+    /// Haritayı açar, rota düğmesine dokunur; "Sırala" düğmesinin etkin olup olmadığını döner.
+    Future<bool> pencereyiAc(WidgetTester tester, AppDatabase db, {bool writable = true}) async {
+      await tester.pumpWidget(sipKabuk(SiparisHaritaEkrani(db: db, writable: writable)));
+      await akisiBekle(tester);
+      await tester.tap(find.bySemanticsLabel('Oto sıralama'));
+      await akisiBekle(tester, ms: 400);
+      return tester.widget<SipButon>(find.widgetWithText(SipButon, 'Sırala')).onTap != null;
+    }
+
+    testWidgets('hak ve iki durak varken Sırala ETKİN — gerekçe yazmaz', (tester) async {
       genisYuzey(tester);
       late AppDatabase db;
       await tester.runAsync(() async => db = await kur());
 
-      await tester.pumpWidget(sipKabuk(SiparisHaritaEkrani(db: db, writable: true)));
-      await akisiBekle(tester);
-
-      expect(find.text('Oto Sırala (34 hak)'), findsOneWidget);
-      expect(find.textContaining('en az iki açık sipariş'), findsNothing);
+      expect(await pencereyiAc(tester, db), isTrue);
+      expect(find.text('Bu ay 34 hakkınız kaldı'), findsOneWidget);
+      expect(find.textContaining('en az iki gerekir'), findsNothing);
       expect(find.textContaining('Aboneliğiniz sona erdi'), findsNothing);
 
       await ekraniKapat(tester);
     });
 
-    testWidgets('SALT-OKUNUR kipte pasif ve gerekçesi yazar', (tester) async {
-      // Görünürlük ≠ kullanılabilirlik: düğme HEP çizilir, kontör yine yazar. Yeteneği gizlemek
-      // kullanıcıya onun yokluğunu öğretirdi.
+    testWidgets('SALT-OKUNUR kipte Sırala pasif ve gerekçesi yazar', (tester) async {
+      // Görünürlük ≠ kullanılabilirlik: düğme HEP çizilir. Yeteneği gizlemek kullanıcıya onun
+      // yokluğunu öğretirdi.
       genisYuzey(tester);
       late AppDatabase db;
       await tester.runAsync(() async => db = await kur());
 
-      await tester.pumpWidget(sipKabuk(SiparisHaritaEkrani(db: db, writable: false)));
-      await akisiBekle(tester);
-
-      expect(find.text('Oto Sırala (34 hak)'), findsOneWidget);
+      expect(await pencereyiAc(tester, db, writable: false), isFalse);
       expect(find.text('Aboneliğiniz sona erdiği için sıra kaydedilemiyor'), findsOneWidget);
 
       await ekraniKapat(tester);
     });
 
-    testWidgets('HAK BİTTİYSE pasif ve gerekçesi yazar', (tester) async {
+    testWidgets('HAK BİTTİYSE Sırala pasif ve gerekçesi yazar', (tester) async {
       genisYuzey(tester);
       late AppDatabase db;
       await tester.runAsync(() async => db = await kur(hak: 0));
 
-      await tester.pumpWidget(sipKabuk(SiparisHaritaEkrani(db: db, writable: true)));
-      await akisiBekle(tester);
-
-      expect(find.text('Oto Sırala (0 hak)'), findsOneWidget);
+      expect(await pencereyiAc(tester, db), isFalse);
       expect(find.text('Oto sıralama hakkı kalmadı'), findsOneWidget);
 
       await ekraniKapat(tester);
     });
 
-    testWidgets('hak BİLİNMİYORKEN pasif ve etikette SAHTE KONTÖR yazmaz', (tester) async {
+    testWidgets('hak BİLİNMİYORKEN Sırala pasif ve SAHTE KONTÖR yazmaz', (tester) async {
       // Kontör sunucu sahiplidir; token yokken kalan hak bilinemez. Uydurma bir sayı yazmak,
-      // tıklayınca 409 yiyen bir düğme demekti.
+      // dokununca 409 yiyen bir düğme demekti.
       genisYuzey(tester);
       late AppDatabase db;
       await tester.runAsync(() async => db = await kur(oturum: false));
 
-      await tester.pumpWidget(sipKabuk(SiparisHaritaEkrani(db: db, writable: true)));
-      await akisiBekle(tester);
-
-      // TAM eşleşme: etikette " · N hak" eki YOK.
-      expect(find.text('Oto Sırala'), findsOneWidget);
+      expect(await pencereyiAc(tester, db), isFalse);
+      expect(find.textContaining('hakkınız kaldı'), findsNothing);
       expect(find.text('Kullanım hakkınız henüz görünmüyor. İnternete bağlanınca kullanabilirsiniz.'),
           findsOneWidget);
 
       await ekraniKapat(tester);
     });
 
-    testWidgets('TEK durak varken pasif — rota iki noktadan başlar', (tester) async {
+    testWidgets('TEK durak varken Sırala pasif — rota iki noktadan başlar', (tester) async {
       genisYuzey(tester);
       late AppDatabase db;
       await tester.runAsync(() async => db = await kur(durak: 1));
 
-      await tester.pumpWidget(sipKabuk(SiparisHaritaEkrani(db: db, writable: true)));
-      await akisiBekle(tester);
-
-      expect(find.text('Rota için en az iki açık sipariş gerekir'), findsOneWidget);
+      expect(await pencereyiAc(tester, db), isFalse);
+      expect(find.text('1 açık sipariş, rota için en az iki gerekir'), findsOneWidget);
 
       await ekraniKapat(tester);
     });
 
-    testWidgets('kontör ekran AÇILDIKTAN SONRA senkronla gelince düğme güncellenir',
+    testWidgets('kontör ekran AÇILDIKTAN SONRA senkronla gelince pencere güncel hakkı yazar',
         (tester) async {
-      // CİHAZDA YAKALANAN GERİLEME (liste ekranında): kalan hak `initState`te TEK ATIŞ
-      // okunuyordu. Kontör giriş yanıtında GELMEZ, ilk senkron yazar — ekran girişten hemen
-      // sonra 0 görüp sonsuza dek "0 hak" gösteriyordu. Düğme haritaya taşındı, kural taşındı.
+      // CİHAZDA YAKALANAN GERİLEME: kalan hak `initState`te TEK ATIŞ okunuyordu. Kontör giriş
+      // yanıtında GELMEZ, ilk senkron yazar — ekran sonsuza dek "0 hak" gösteriyordu.
       genisYuzey(tester);
       late AppDatabase db;
       await tester.runAsync(() async => db = await kur(hak: 0));
 
       await tester.pumpWidget(sipKabuk(SiparisHaritaEkrani(db: db, writable: true)));
       await akisiBekle(tester);
-      expect(find.text('Oto Sırala (0 hak)'), findsOneWidget);
-
       await tester.runAsync(() async {
         await (db.update(db.syncMeta)..where((t) => t.id.equals(1)))
             .write(const SyncMetaCompanion(routeCredits: Value(34)));
       });
       await akisiBekle(tester);
 
-      expect(find.text('Oto Sırala (34 hak)'), findsOneWidget,
-          reason: 'kontör senkronla gelince düğme tazelenmeli — "0 hak"ta donmamalı');
+      await tester.tap(find.bySemanticsLabel('Oto sıralama'));
+      await akisiBekle(tester, ms: 400);
+      expect(find.text('Bu ay 34 hakkınız kaldı'), findsOneWidget,
+          reason: 'kontör senkronla gelince tazelenmeli — "0 hak"ta donmamalı');
       expect(find.text('Oto sıralama hakkı kalmadı'), findsNothing);
 
       await ekraniKapat(tester);

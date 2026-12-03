@@ -16,10 +16,12 @@ import '../../data/urun_secenekleri.dart';
 import '../../repo/customer_repository.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
+import '../../theme/components/states.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 import '../barkod/barkod_kamera.dart';
+import 'katalog_sorgulari.dart';
 import 'order_queries.dart';
 import 'urun_secenek_secici.dart';
 
@@ -30,6 +32,10 @@ part 'pos_adet_sheet.dart';
 // Ürün karosu ve eylem şeridi (adet · sepete ekle) buradan ayrıldı — 500 satır sınırı.
 // AYNI KÜTÜPHANEDİR (`part`): gerekçe o dosyanın başlığında.
 part 'pos_karosu.dart';
+
+// Yeni sipariş katalog adımı (prototip `Composer`, 2026-12-03).
+part 'pos_katalog_adimi.dart';
+part 'pos_katalog_satirlari.dart';
 
 /// Katalogdan sepete eklenen kalem.
 class KatalogSecimi {

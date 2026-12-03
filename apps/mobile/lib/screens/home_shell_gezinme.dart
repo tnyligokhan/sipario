@@ -297,6 +297,17 @@ extension _GezinmeYuzeyi on _HomeShellState {
   void _yeniSiparis() =>
       _git(OrderFormScreen(db: widget.db, writable: _yazilabilir));
 
+  /// Bugün aramasında bulunamayan ad/numara: yeni müşteri formu dolu açılır (rakamsa telefon).
+  void _yeniMusteriyleSiparis(String metin) {
+    final rakam = RegExp(r'\d').hasMatch(metin);
+    _git(OrderFormScreen(
+      db: widget.db,
+      writable: _yazilabilir,
+      yeniMusteriAdi: rakam ? null : metin,
+      yeniMusteriTelefonu: rakam ? metin : null,
+    ));
+  }
+
   /// Bugün ekranının aramasından / son arama kartından: kayıtlı müşteriyle yeni sipariş.
   void _musteriyleSiparis(String musteriId) {
     if (!_yetki.siparisAcma) {

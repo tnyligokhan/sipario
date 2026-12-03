@@ -61,6 +61,7 @@ extension _GovdeYuzeyi on _HomeShellState {
           sonSenkronAt: _sonSenkronAt,
           onMusteriyleSiparis: _musteriyleSiparis,
           onYeniSiparis: _yeniSiparis,
+          onYeniMusteriyleSiparis: _yeniMusteriyleSiparis,
           onTeslim: _bugunTeslim,
           onKuryeyeVer: _bugunKuryeyeVer,
           onKuryeler: () => _cekmeceGirisi(CekmeceGiris.kuryeler),

@@ -322,8 +322,7 @@ class _YandexKamerasi implements HaritaKamerasi {
         animation: _yumusak,
       );
 
-  /// Durağa yaklaşırken varılan yakınlık: sokak ölçeği, müşteri adları görünür
-  /// (`YandexCizici.adEsigi` 14,5).
+  /// Durağa yaklaşırken varılan yakınlık: sokak ölçeği.
   static const double durakYakinligi = 16;
 
   @override

@@ -9,16 +9,13 @@
 //  • ÇİZGİ: her kişinin rotası kendi renginde GERÇEK YOLDAN çizilir (`GrupYollariKatmani`,
 //    kişi başına bir istek); başlangıçtan (patron: telefonu, kurye: canlı konumu) ilk durağa
 //    kadarki bacak kesiklidir. Yol gelmezse (çevrimdışı) duraklar kuş uçuşu kesikli bağlanır.
-//  • ŞERİT: üstte kişi çipleri. Dokunulan çip haritayı yalnız o kişiye indirger; "Hepsi" geri
-//    açar. Oto sıralama da seçili çipe uyar (`oto_siralama.dart`).
+//  • ODAK: üstteki rota düğmesinin penceresinde "Sırala"ya basılan kişiye harita indirgenir,
+//    rota bandının çarpısı geri açar (prototip `MapPage`, 2026-12-04; eski kişi şeridi kalktı).
 //
 // SAF KURULUM: [grupluIcerik] widget kurmadan birim testiyle sınanır.
 
 import 'package:flutter/material.dart';
 
-import '../../theme/components/atoms.dart';
-import '../../theme/tokens.dart';
-import '../../theme/typography.dart';
 import 'harita_icerigi.dart';
 import 'harita_sorgulari.dart';
 import 'siparis_gruplari.dart';
@@ -36,6 +33,8 @@ HaritaIcerigi grupluIcerik({
   List<HaritaNoktasi>? yol,
   Map<String, List<HaritaNoktasi>> yollar = const {},
   Color? Function(HaritaDuragi durak)? durakRengi,
+  String? secili,
+  bool siraGoster = false,
 }) {
   HaritaNoktasi? basi(SiparisGrubu<HaritaDuragi> g) {
     if (g.kendi) return null; // cihaz — HaritaIcerigi.rotaBaslangici kendisi seçer
@@ -61,6 +60,9 @@ HaritaIcerigi grupluIcerik({
               ? durakRengi(g.ogeler[i])
               : (g.kendi && gruplar.length == 1 ? null : renkler[g.anahtar]),
           grup: gruplar.length > 1 ? g.anahtar : '',
+          kod: g.ogeler[i].kod ?? '',
+          siraGoster: siraGoster,
+          secili: g.ogeler[i].orderId == secili,
         ),
   ];
 
@@ -108,112 +110,4 @@ HaritaIcerigi grupluIcerik({
     cokluRota: true,
     rotalar: [for (final g in gruplar) rota(g)],
   );
-}
-
-/// Üstteki kişi şeridi: "Hepsi" + her grup (renk noktası, ad, durak sayısı).
-class HaritaGrupSeridi extends StatelessWidget {
-  const HaritaGrupSeridi({
-    super.key,
-    required this.gruplar,
-    required this.renkler,
-    required this.secili,
-    required this.onSec,
-  });
-
-  final List<SiparisGrubu<HaritaDuragi>> gruplar;
-  final Map<String, Color> renkler;
-
-  /// Seçili grup anahtarı; null = hepsi.
-  final String? secili;
-  final ValueChanged<String?> onSec;
-
-  @override
-  Widget build(BuildContext context) {
-    final toplam = gruplar.fold<int>(0, (s, g) => s + g.ogeler.length);
-    return SizedBox(
-      height: 48,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: SipSpace.govde, vertical: 7),
-        children: [
-          _GrupCipi(
-            etiket: 'Hepsi',
-            sayi: toplam,
-            secili: secili == null,
-            onTap: () => onSec(null),
-          ),
-          for (final g in gruplar)
-            _GrupCipi(
-              key: ValueKey('harita-grup-${g.anahtar}'),
-              etiket: g.ad,
-              sayi: g.ogeler.length,
-              renk: renkler[g.anahtar],
-              secili: secili == g.anahtar,
-              // Seçili çipe yeniden dokunmak seçimi kaldırır — "Hepsi"ni aramaya gerek kalmaz.
-              onTap: () => onSec(secili == g.anahtar ? null : g.anahtar),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _GrupCipi extends StatelessWidget {
-  const _GrupCipi({
-    super.key,
-    required this.etiket,
-    required this.sayi,
-    required this.secili,
-    required this.onTap,
-    this.renk,
-  });
-
-  final String etiket;
-  final int sayi;
-  final bool secili;
-  final VoidCallback onTap;
-
-  /// Grubun rengi — noktası çizilir. "Hepsi"nde null.
-  final Color? renk;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    return Padding(
-      padding: const EdgeInsets.only(right: SipSpace.sm),
-      child: Semantics(
-        button: true,
-        selected: secili,
-        child: SipDokun(
-          onTap: onTap,
-          zemin: secili ? t.ink : t.surface,
-          basiliZemin: t.surface2,
-          radius: SipRadius.brHap,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (renk != null) ...[
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(color: renk, shape: BoxShape.circle),
-                ),
-                const SizedBox(width: 6),
-              ],
-              Text(
-                etiket,
-                style: SipText.metin(12.5, w: 700).copyWith(color: secili ? t.bg : t.ink),
-              ),
-              const SizedBox(width: 5),
-              Text(
-                '$sayi',
-                style: SipText.metin(12, w: 600).copyWith(color: secili ? t.bg : t.muted),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

@@ -29,14 +29,9 @@ import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 import 'harita_icerigi.dart';
 
-/// Lucide `bike` — iki tekerlek + kadro, tek seferlik path (`harita_kontrolleri.dart` deseni).
-///
-/// Material'ın `Icons.delivery_dining` motosikleti KULLANILMADI: ikon setinin kuralı bu depoda
-/// açıkça yazılı (`icons.dart` — "Material ikonlarına DÖNÜLMEDİ"), dolu Material glifi haritadaki
-/// çizgi dilli mor pinlerin yanında sırıtırdı. Anlatılan şey aynı: motorlu paket servis.
-const String kKuryeMotorYolu =
-    'M18.5 21a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z|M5.5 21a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z|'
-    'M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2z|M12 17.5V14l-3-3 4-3 2 3h2';
+/// Kurye işaretçisinin ikonu: Lucide `Moped` (prototip `MapPage`, 2026-12-04). Daha önce
+/// `bike` çiziliyordu; prototipin kurye dili her yerde motordur (alt çubuk, kurye seçimi).
+const String kKuryeMotorYolu = SipLucide.moped;
 
 /// Rolün ekran etiketi (veri değeri değişmez — sunucuda 'kurye'/'patron' durur).
 String kuryeRolEtiketi(String rol) => switch (rol) {

@@ -288,7 +288,7 @@
 > `GiTRay Web`, `BoardBankr` → `BoardBankr App`, servisler `Aspendos Telegram Bot` / `RustDesk Server`.
 > Kap adları UUID'den geldiği için çalışan hiçbir şey değişmedi.
 
-### 🔻 VARDİYA DEVİR NOTU — 2026-12-03 — **YENİ ARAYÜZ GEÇİŞİ: DİLİM 0–2, 3a–3d, 4 ADIM 1** (mobil 1.29.0, API 1.36.0 değişmedi)
+### 🔻 VARDİYA DEVİR NOTU — 2026-12-04 — **YENİ ARAYÜZ GEÇİŞİ: DİLİM 0–4 KAPANDI** (mobil 1.31.0, API 1.36.0 değişmedi)
 
 Gerekçe DECISIONS.md 2026-12-03. Görev: onaylı prototipi uygulamaya birebir geçirmek ("prototipte ne görüyorsam uygulamada da aynısı").
 
@@ -315,7 +315,11 @@ Gerekçe DECISIONS.md 2026-12-03. Görev: onaylı prototipi uygulamaya birebir g
 
 **🟡 1.29.0:** harita durum renkleri + lejant; dilim 4 adım 1 ("Kime gidiyor?", tezgâh satışı geri geldi).
 
-**Sıradaki:** dilim 4 adım 2 (katalog: kategori çipleri, çok satanlar, "genelde bunları alıyor", Son siparişi ekle, tuş takımı) ve kontrol penceresi. (Eski not: 3c Kuryeye ver (toplu atama, öneri, geri al) ve Teslim et (ödeme seçimsiz başlar, farklı tutar çipleri, kaydırarak onay), 3d harita görsel dili. Sonra sıra: dilim 0 (jetonlar, Plus Jakarta Sans, ortak bileşenler) → 1 kabuk → 2 Bugün → 3 siparişler → 4 composer → 5 müşteriler → 6 kasa → 7 raporlar → 8 yönetim → 9 kurye → 10 giriş/uyarılar → 11 C tablosu. Her dilim: analyze + test (+ paket/native varsa APK), `test_golden/` golden'ı ile prototip çekimini yan yana göz kontrolü, ENVANTER satırına ✅, mobil sürüm en az MINOR + sürüm notu; API sözleşmesi değişirse API MINOR (planlanan alanların hepsi ekleme, MAJOR yok).
+**✅ DİLİM 4 BİTTİ (mobil 1.30.0):** katalog (müşteri çipi, "N ürün içinde ara", Tümü/Çok satan, "genelde bunları alıyor" + Son siparişi ekle + favori kutuları, Çok satanlar, Bütün ürünler, cam ipucu / Sepete git hapı), tuş takımı (`adet_tus_takimi.dart`), "Siparişi kontrol et" penceresi (`siparis_kontrol_penceresi.dart`; kurye 2×2 ve İSTEĞE BAĞLI, D.18), açık sipariş uyarısı kaydederken (D.20), yeni müşteri siparişle tek işlemde + "Onu seç", tezgâh satışında kayıttan sonra teslim penceresi, "Aynısını tekrar aç", Bugün aramasından dolu yeni müşteri formu. Testler `test/yeni_siparis_composer_test.dart` (sürücü `test/support/yeni_siparis_surucusu.dart`), golden `d4_katalog/d4_kontrol/d4_tus_takimi`. Kategori çipleri dilim 8'e (ürün kategorisi alanı + API MINOR).
+
+**✅ DİLİM 3d BİTTİ (mobil 1.31.0, 2026-12-04):** kapsül pinler (`harita_durak_kapsulu.dart`; ikon + kod, rota kipinde sıra + #kod, seçili beyaz halka, büyüme yok), alt kart rayı (`harita_kart_rayi.dart`, listedeki kart; özet penceresi silindi), üstte Oto sıralama penceresi (`oto_siralama_penceresi.dart`, kişi başına Sırala + odak bandı), Kuryeleri göster/gizle, kuryede Sıradakine odakla, gecikme rengi dakikada bir. Kişi şeridi ve sağ alt kontrol sütunu kalktı. Cam gölgesi `SipCamKutu` ile yalnız dışarıda. Golden `d3_harita.png` (sahte zemin). Yandex zemini cihazda gözle kontrol edilmeli.
+
+**Sıradaki:** Dilim 5 müşteriler. Dilim 0–4 tamamen kapandı. (Eski not: 3c Kuryeye ver (toplu atama, öneri, geri al) ve Teslim et (ödeme seçimsiz başlar, farklı tutar çipleri, kaydırarak onay), 3d harita görsel dili. Sonra sıra: dilim 0 (jetonlar, Plus Jakarta Sans, ortak bileşenler) → 1 kabuk → 2 Bugün → 3 siparişler → 4 composer → 5 müşteriler → 6 kasa → 7 raporlar → 8 yönetim → 9 kurye → 10 giriş/uyarılar → 11 C tablosu. Her dilim: analyze + test (+ paket/native varsa APK), `test_golden/` golden'ı ile prototip çekimini yan yana göz kontrolü, ENVANTER satırına ✅, mobil sürüm en az MINOR + sürüm notu; API sözleşmesi değişirse API MINOR (planlanan alanların hepsi ekleme, MAJOR yok).
 
 ### (ÖNCEKİ) VARDİYA DEVİR NOTU — 2026-12-01 (2) — **VERİ BÜTÜNLÜĞÜ PROGRAMI: 1. ADIM (BAYİ AYRIMI) YAZILDI** (mobil 1.17.0 → **1.18.0**, API 1.31.3 → **1.32.0**, şema **v33**)
 
