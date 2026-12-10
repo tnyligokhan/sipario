@@ -305,6 +305,10 @@ tek seferde kuruluyor, 10 bin müşteri tek sorguda okunuyor, sekme değişince 
   yük hacminde (`test/support/yuk_hacmi.dart`) plan + süre (400 ms) denetler; yeni `watch*` listeye eklenmeden
   KAPSAM testi kırmızı. Denetçinin kendisi de testli (dizin silinince kırmızı vermeli).
 - Denetim bir ek açık buldu: `call_logs.phone_last10` dizinsizdi (Bugün özetindeki "geri arandı mı" alt sorgusu).
+- **Telefonda ölçüldü (CI deneme 1.33.0, aynı cihaz ve bayi, `adb screencap` döngüsü, kare aralığı ~0,35 sn):**
+  Müşteriler ilk açılış 6,8 sn → **ilk karede dolu (<0,75 sn)**; Siparişler 1–1,6 sn → **0,4 sn iskelet, 0,83 sn dolu**;
+  sekmeye geri dönüş sıfırdan yükleme → **ilk karede dolu (<0,4 sn)**; soğuk açılış 257 ms. Liste 1500. satırın
+  ötesine kesintisiz kaydı (sayfalama cihazda çalışıyor).
 
 **Açık:** `test_golden/` görüntüleri saate bağlı metin taşıyor (Bugün başlığı, "Bugün 23:59", "N dk"); gün değişince
 %0,01–1 farkla kırmızı veriyor. Yerleşim farkı YOK (gözle bakıldı). Sabit saat enjekte edilene kadar altın testlerinin
