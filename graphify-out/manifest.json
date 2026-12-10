@@ -8436,27 +8436,27 @@
     "semantic_hash": ""
   },
   "apps/mobile/test_golden/failures/d2_bugun_isolatedDiff.png": {
-    "mtime": 1796936375.5141003,
-    "seen": 1796936536.6527333,
-    "ast_hash": "c7e33173ee481de4b2f24117254ae8b6",
+    "mtime": 1796936551.1686676,
+    "seen": 1796936574.0615985,
+    "ast_hash": "d50f314720048c01b0094437af9fbeab",
     "semantic_hash": ""
   },
   "apps/mobile/test_golden/failures/d2_bugun_maskedDiff.png": {
-    "mtime": 1796936375.4950466,
-    "seen": 1796936536.6527355,
-    "ast_hash": "ad18470d88c29b24d39f5c9ac7de0fc4",
+    "mtime": 1796936551.1716967,
+    "seen": 1796936574.0616019,
+    "ast_hash": "583ddd489012aa6efa28deae1877b267",
     "semantic_hash": ""
   },
   "apps/mobile/test_golden/failures/d2_bugun_masterImage.png": {
-    "mtime": 1796936375.42556,
-    "seen": 1796936536.6527371,
-    "ast_hash": "ce98a00eb32859e0d8292edd5a3785d2",
+    "mtime": 1796936551.1732163,
+    "seen": 1796936574.0616035,
+    "ast_hash": "34c077673bd15c45046427e6cb4d0c6b",
     "semantic_hash": ""
   },
   "apps/mobile/test_golden/failures/d2_bugun_testImage.png": {
-    "mtime": 1796936375.4625366,
-    "seen": 1796936536.6527398,
-    "ast_hash": "0d297577608fabd842fc7258d76e2f8a",
+    "mtime": 1796936551.1747382,
+    "seen": 1796936574.0616057,
+    "ast_hash": "cd7da08c9863744aef3c009a0c05ad3a",
     "semantic_hash": ""
   },
   "apps/mobile/test_golden/goldens/d1_altcubuk.png": {
