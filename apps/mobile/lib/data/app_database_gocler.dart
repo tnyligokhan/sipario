@@ -565,6 +565,8 @@ extension _GocMerdiveni on AppDatabase {
               "DELETE FROM customer_phones WHERE customer_id IN ('c1','c2','c3') OR customer_id LIKE 'c-%'");
           await customStatement(
               "DELETE FROM customers WHERE id IN ('c1','c2','c3') OR id LIKE 'c-%'");
+          // Sorgu dizinleri her açılışta (IF NOT EXISTS) — göç kapısından bağımsız, kendini onarır.
+          await sorguDizinleriniKur(this);
         },
       );
 }

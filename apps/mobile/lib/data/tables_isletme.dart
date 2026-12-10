@@ -199,6 +199,7 @@ class ExemptNumbers extends Table {
 /// APPEND-ONLY DEĞİL: `outcome`/`customerId` çağrıdan sonra zenginleşir (karttan sipariş açılınca);
 /// para kaydı olmadığından kırmızı çizgi #2 kapsamı dışında — standart LWW + tombstone.
 @TableIndex(name: 'idx_call_logs_occurred', columns: {#occurredAt})
+@TableIndex(name: 'idx_call_logs_last10', columns: {#phoneLast10})
 class CallLogs extends Table {
   TextColumn get id => text()();
   TextColumn get customerId => text().nullable()(); // kayıtsız numarada null

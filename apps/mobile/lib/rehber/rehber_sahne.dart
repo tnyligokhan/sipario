@@ -169,7 +169,14 @@ class _RehberSahneState extends State<RehberSahne> {
       if (rehberGecikmesi > Duration.zero) {
         await Future<void>.delayed(rehberGecikmesi);
       }
-      if (!mounted || !widget.aktif) return;
+      if (!mounted) return;
+      // Bekleme sırasında sahne gizlendiyse (kabukta sekme değişti, ekran ağaçta canlı kaldı)
+      // deneme HAKKI GERİ VERİLİR: sekme yeniden görününce `didUpdateWidget` turu oynatır.
+      // Verilmeseydi 600 ms içinde sekme değiştiren kullanıcı o sekmenin turunu hiç görmezdi.
+      if (!widget.aktif) {
+        _denendi = false;
+        return;
+      }
       await rehberiOynat(context, widget.yuzey, kuryeMi: widget.kuryeMi);
     });
   }

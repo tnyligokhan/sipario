@@ -1,7 +1,6 @@
 {
   "0": "Drift Veritabanı Şeması",
   "4": "Eloquent Modelleri",
-  "14": "Mobil Test Veritabanı Kurulumu",
   "17": "İşletme Tabloları",
   "18": "Tipografi",
   "21": "Tasarım Tokenları",
@@ -256,7 +255,6 @@
   "481": "register.blade",
   "482": "iletisim.blade",
   "483": "Runner-Bridging-Header",
-  "485": "tokens",
   "486": "10-roles",
   "487": "20-test-db",
   "488": "sipario-entrypoint",

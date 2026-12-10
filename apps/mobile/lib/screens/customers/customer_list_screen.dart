@@ -85,22 +85,35 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   static const _siralar = [MusteriSirasi.ad, MusteriSirasi.sonSiparis, MusteriSirasi.bakiye];
 
   /// Sorguya gidecek kapsam: kısıtlıysa oturum kullanıcısı, değilse null (bayinin tamamı).
-  String? get _kapsamKullanicisi =>
-      widget.yetki.tumMusterileriGorme ? null : widget.userId;
+  String? get _kapsamKullanicisi => widget.yetki.tumMusterileriGorme ? null : widget.userId;
 
   // Sayılar ve liste akışları bir kez kurulur; yalnız girdileri değişince yenilenir (tuş başına
   // yeniden abonelik titreme yapardı).
-  late final Stream<MusteriSayilari> _sayilar =
-      watchMusteriSayilari(widget.db, kullaniciId: _kapsamKullanicisi);
+  late final Stream<MusteriSayilari> _sayilar = watchMusteriSayilari(
+    widget.db,
+    kullaniciId: _kapsamKullanicisi,
+  );
   Stream<List<CustomerRow>>? _liste;
   String? _listeAnahtari;
 
   /// Borçlu süzgecinde sıra borçtur (prototip: "en yüksek üstte"), seçici gizlenir.
-  MusteriSirasi get _etkinSira =>
-      _suzgec == MusteriSuzgeci.borclu ? MusteriSirasi.bakiye : _sira;
+  MusteriSirasi get _etkinSira => _suzgec == MusteriSuzgeci.borclu ? MusteriSirasi.bakiye : _sira;
+
+  /// SAYFALI YÜKLEME (2026-12-10, telefonda ölçüldü): 10 bin müşterili bayide liste bütün
+  /// satırları tek sorguda okuyordu ve sekme 6,8 sn'de açılıyordu. Liste ilk [_sayfa] müşteriyle
+  /// açılır, kullanıcı sona yaklaştıkça [_sayfa] kadar büyür ([_dahaYukle]). Arama/süzgeç/sıra
+  /// değişince sınır başa döner.
+  static const _sayfa = 100;
+  int _sinir = _sayfa;
+  Stream<int>? _adet;
 
   Stream<List<CustomerRow>> _listeAkisi() {
-    final anahtar = '$_sorgu|${_suzgec.name}|${_etkinSira.name}';
+    final girdi = '$_sorgu|${_suzgec.name}|${_etkinSira.name}';
+    if (_listeAnahtari != null && !_listeAnahtari!.startsWith('$girdi|')) {
+      _sinir = _sayfa;
+      _adet = null;
+    }
+    final anahtar = '$girdi|$_sinir';
     if (_liste == null || _listeAnahtari != anahtar) {
       _listeAnahtari = anahtar;
       _liste = watchCustomerRows(
@@ -110,9 +123,28 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
         sira: _etkinSira,
         suzgec: _suzgec,
         adresteAra: true,
+        limit: _sinir,
       );
     }
     return _liste!;
+  }
+
+  /// "N sonuç" — listeyle aynı koşulun sayımı (liste sayfalı olduğu için uzunluğundan okunamaz).
+  Stream<int> _adetAkisi() => _adet ??= watchMusteriListeSayisi(
+    widget.db,
+    _sorgu,
+    kullaniciId: _kapsamKullanicisi,
+    suzgec: _suzgec,
+    adresteAra: true,
+  );
+
+  /// Sona yaklaşan satır çizildiğinde bir sonraki sayfayı ister. Sınır zaten eldeki satırdan
+  /// büyükse (istek yolda ya da liste bitti) bir şey yapmaz.
+  void _dahaYukle(int eldeki) {
+    if (_sinir > eldeki) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _sinir <= eldeki) setState(() => _sinir = eldeki + _sayfa);
+    });
   }
 
   @override
@@ -142,14 +174,16 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   void _ac(Customer c) => _acId(c.id);
 
   void _acId(String id) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => CustomerDetailScreen(
-        db: widget.db,
-        customerId: id,
-        writable: widget.writable,
-        yetki: widget.yetki,
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CustomerDetailScreen(
+          db: widget.db,
+          customerId: id,
+          writable: widget.writable,
+          yetki: widget.yetki,
+        ),
       ),
-    ));
+    );
   }
 
   @override
@@ -183,20 +217,20 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   }
 
   Widget _baslik(MusteriSayilari? s) => SipSekmeBaslik(
-        // DARALTMA SESSİZ OLAMAZ (bu deponun yerleşik kuralı): kapsam kısıtlıysa üst satır bunu
-        // SÖYLER. Söylemeseydi kurye eksik bir defter görüp "müşterim kaybolmuş" derdi.
-        ust: _kapsamKullanicisi != null
-            ? 'Yalnız sizin siparişlerinizin müşterileri'
-            : (s == null ? null : (s.toplam == 0 ? 'Henüz kayıt yok' : '${s.toplam} müşteri')),
-        baslik: 'Müşteriler',
-        sag: [
-          SipIkonButon(ikon: 'UserPlus', etiket: 'Müşteri ekle', onTap: _yeniMusteri),
-          if (widget.onMenu != null)
-            SipMenuDugmesi(basHarf: widget.basHarf ?? '', onTap: widget.onMenu)
-          else
-            const RehberYardimDugmesi(yuzey: RehberYuzey.musteriler),
-        ],
-      );
+    // DARALTMA SESSİZ OLAMAZ (bu deponun yerleşik kuralı): kapsam kısıtlıysa üst satır bunu
+    // SÖYLER. Söylemeseydi kurye eksik bir defter görüp "müşterim kaybolmuş" derdi.
+    ust: _kapsamKullanicisi != null
+        ? 'Yalnız sizin siparişlerinizin müşterileri'
+        : (s == null ? null : (s.toplam == 0 ? 'Henüz kayıt yok' : '${s.toplam} müşteri')),
+    baslik: 'Müşteriler',
+    sag: [
+      SipIkonButon(ikon: 'UserPlus', etiket: 'Müşteri ekle', onTap: _yeniMusteri),
+      if (widget.onMenu != null)
+        SipMenuDugmesi(basHarf: widget.basHarf ?? '', onTap: widget.onMenu)
+      else
+        const RehberYardimDugmesi(yuzey: RehberYuzey.musteriler),
+    ],
+  );
 
   List<Widget> _govde(MusteriSayilari? s, AsyncSnapshot<List<CustomerRow>> snap) {
     // Hiç müşterisi olmayan bayi: arama ve çipler yerine tek karşılama kartı (prototip).
@@ -225,7 +259,12 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       SliverToBoxAdapter(child: _suzgecler(s ?? const MusteriSayilari())),
       if (_suzgec == MusteriSuzgeci.borclu && s != null)
         SliverToBoxAdapter(child: _toplamAlacak(s)),
-      SliverToBoxAdapter(child: _sonucSatiri(satirlar?.length)),
+      SliverToBoxAdapter(
+        child: StreamBuilder<int>(
+          stream: _adetAkisi(),
+          builder: (context, adet) => _sonucSatiri(adet.data),
+        ),
+      ),
       if (snap.hasError)
         const SliverToBoxAdapter(child: SipHataEkran())
       else if (satirlar == null)
@@ -287,15 +326,22 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Toplam alacak', style: SipText.metin(12.5, w: 600).copyWith(color: t.muted)),
-                  Text(sipPara(s.toplamAlacakKurus),
-                      style: SipText.tutar(20, w: 800).copyWith(color: t.danger, height: 1.25)),
+                  Text(
+                    'Toplam alacak',
+                    style: SipText.metin(12.5, w: 600).copyWith(color: t.muted),
+                  ),
+                  Text(
+                    sipPara(s.toplamAlacakKurus),
+                    style: SipText.tutar(20, w: 800).copyWith(color: t.danger, height: 1.25),
+                  ),
                 ],
               ),
             ),
             const SizedBox(width: 12),
-            Text('${s.borclu} müşteri · en yüksek üstte',
-                style: SipText.tutar(12.5, w: 600).copyWith(color: t.muted)),
+            Text(
+              '${s.borclu} müşteri · en yüksek üstte',
+              style: SipText.tutar(12.5, w: 600).copyWith(color: t.muted),
+            ),
           ],
         ),
       ),
@@ -309,8 +355,10 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       child: Row(
         children: [
           Expanded(
-            child: Text(adet == null ? '' : '$adet sonuç',
-                style: SipText.tutar(13, w: 600).copyWith(color: t.muted)),
+            child: Text(
+              adet == null ? '' : '$adet sonuç',
+              style: SipText.tutar(13, w: 600).copyWith(color: t.muted),
+            ),
           ),
           if (_suzgec != MusteriSuzgeci.borclu)
             SipSiraSecici(
@@ -338,16 +386,19 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           separatorBuilder: (_, _) =>
               Divider(height: 1, thickness: 1, color: t.ink.withValues(alpha: .06)),
           // REHBER YALNIZ İLK SATIRI İŞARET EDER (`i == 0`): hedef adı tek olmalı.
-          itemBuilder: (context, i) => rehberSar(
-            i == 0 ? 'musteri.satir' : null,
-            MusteriListeSatiri(
-              satir: satirlar[i],
-              maskeli: widget.yetki.telefonMaskeleme,
-              ilk: i == 0,
-              son: i == satirlar.length - 1,
-              onAc: () => _ac(satirlar[i].customer),
-            ),
-          ),
+          itemBuilder: (context, i) {
+            if (i >= satirlar.length - 30) _dahaYukle(satirlar.length);
+            return rehberSar(
+              i == 0 ? 'musteri.satir' : null,
+              MusteriListeSatiri(
+                satir: satirlar[i],
+                maskeli: widget.yetki.telefonMaskeleme,
+                ilk: i == 0,
+                son: i == satirlar.length - 1,
+                onAc: () => _ac(satirlar[i].customer),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -401,9 +452,11 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
               child: SipIcon('Users', boyut: 28, renk: t.butterInk),
             ),
             const SizedBox(height: 16),
-            Text('İlk müşterinizi ekleyin',
-                textAlign: TextAlign.center,
-                style: SipText.metin(19, w: 800).copyWith(color: t.ink, letterSpacing: -.4)),
+            Text(
+              'İlk müşterinizi ekleyin',
+              textAlign: TextAlign.center,
+              style: SipText.metin(19, w: 800).copyWith(color: t.ink, letterSpacing: -.4),
+            ),
             const SizedBox(height: 12),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 270),

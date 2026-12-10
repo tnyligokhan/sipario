@@ -243,6 +243,36 @@ Expression<bool> _kuryeKapsami(AppDatabase db, String kullaniciId) {
   return existsQuery(iliski);
 }
 
+/// Listenin satır koşulu — [watchCustomerRows] ile [watchMusteriListeSayisi] AYNI koşulu
+/// kullanır; ayrı yazılsalar "N sonuç" ile listenin uzunluğu bir gün ayrışırdı.
+///
+/// ⚠️ KAPSAM ARAMAYA DA UYGULANIR: yalnız boş sorguda süzmek, kuryenin numarayı yazarak
+/// görmemesi gereken müşteriye ulaşması demekti — yetkiyi arama kutusuyla atlatmak.
+Expression<bool> _listeKosulu(AppDatabase db, MusteriAramasi arama, Expression<bool> kapsam,
+        MusteriSuzgeci suzgec, DateTime? simdi) =>
+    db.customers.deletedAt.isNull() &
+    arama.eslesme(db) &
+    kapsam &
+    _suzgecKosulu(db, suzgec, simdi ?? DateTime.now());
+
+Expression<bool> _kapsam(AppDatabase db, String? kullaniciId) =>
+    kullaniciId == null ? const Constant(true) : _kuryeKapsami(db, kullaniciId);
+
+/// Listenin TOPLAM satır sayısı ("N sonuç"). Liste sayfalı yüklendiği için ([watchCustomerRows]
+/// `limit`) sayı listenin uzunluğundan OKUNAMAZ — 10 bin müşteride ekran ilk sayfayı çizer.
+Stream<int> watchMusteriListeSayisi(AppDatabase db, String query,
+    {String? kullaniciId,
+    MusteriSuzgeci suzgec = MusteriSuzgeci.tumu,
+    bool adresteAra = false,
+    DateTime? simdi}) {
+  final arama = MusteriAramasi(query, adresteAra: adresteAra);
+  final adet = db.customers.id.count();
+  final q = db.selectOnly(db.customers)
+    ..addColumns([adet])
+    ..where(_listeKosulu(db, arama, _kapsam(db, kullaniciId), suzgec, simdi));
+  return q.watchSingle().map((r) => r.read(adet) ?? 0);
+}
+
 /// Liste akışı. Telefon ve adres LEFT JOIN'dir — ikisi de olmayan müşteri de listede kalır.
 /// Eşleşme kuralı (kod · telefon · ad) [MusteriAramasi]'dadır.
 ///
@@ -262,8 +292,7 @@ Stream<List<CustomerRow>> watchCustomerRows(AppDatabase db, String query,
     DateTime? simdi}) {
   final arama = MusteriAramasi(query, adresteAra: adresteAra);
   final siraTerimleri = _aramaSirasi(arama, sira);
-  final kapsam =
-      kullaniciId == null ? const Constant(true) : _kuryeKapsami(db, kullaniciId);
+  final kapsam = _kapsam(db, kullaniciId);
 
   final sel = db.select(db.customers).join([
     leftOuterJoin(
@@ -278,12 +307,7 @@ Stream<List<CustomerRow>> watchCustomerRows(AppDatabase db, String query,
     ),
   ]);
 
-  // ⚠️ KAPSAM ARAMAYA DA UYGULANIR: yalnız boş sorguda süzmek, kuryenin numarayı yazarak
-  // görmemesi gereken müşteriye ulaşması demekti — yetkiyi arama kutusuyla atlatmak.
-  final kosul = db.customers.deletedAt.isNull() &
-      arama.eslesme(db) &
-      kapsam &
-      _suzgecKosulu(db, suzgec, simdi ?? DateTime.now());
+  final kosul = _listeKosulu(db, arama, kapsam, suzgec, simdi);
   if (limit == null) {
     sel.where(kosul);
   } else {

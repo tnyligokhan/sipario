@@ -15153,9 +15153,49 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_phones_last10',
     'CREATE INDEX idx_phones_last10 ON customer_phones (phone_last10)',
   );
+  late final Index idxPhonesCustomer = Index(
+    'idx_phones_customer',
+    'CREATE INDEX idx_phones_customer ON customer_phones (customer_id)',
+  );
+  late final Index idxAddressesCustomer = Index(
+    'idx_addresses_customer',
+    'CREATE INDEX idx_addresses_customer ON customer_addresses (customer_id)',
+  );
   late final Index idxProductsBarcode = Index(
     'idx_products_barcode',
     'CREATE INDEX idx_products_barcode ON products (barcode)',
+  );
+  late final Index idxOrdersCustomerOccurred = Index(
+    'idx_orders_customer_occurred',
+    'CREATE INDEX idx_orders_customer_occurred ON orders (customer_id, occurred_at)',
+  );
+  late final Index idxOrdersStatusOccurred = Index(
+    'idx_orders_status_occurred',
+    'CREATE INDEX idx_orders_status_occurred ON orders (status, occurred_at)',
+  );
+  late final Index idxOrdersOccurred = Index(
+    'idx_orders_occurred',
+    'CREATE INDEX idx_orders_occurred ON orders (occurred_at)',
+  );
+  late final Index idxOrdersAssigned = Index(
+    'idx_orders_assigned',
+    'CREATE INDEX idx_orders_assigned ON orders (assigned_user_id)',
+  );
+  late final Index idxOrderLinesOrder = Index(
+    'idx_order_lines_order',
+    'CREATE INDEX idx_order_lines_order ON order_lines (order_id)',
+  );
+  late final Index idxOrderEventsOrder = Index(
+    'idx_order_events_order',
+    'CREATE INDEX idx_order_events_order ON order_events (order_id)',
+  );
+  late final Index idxLedgerCustomerOccurred = Index(
+    'idx_ledger_customer_occurred',
+    'CREATE INDEX idx_ledger_customer_occurred ON ledger_entries (customer_id, occurred_at)',
+  );
+  late final Index idxLedgerRelatedOrder = Index(
+    'idx_ledger_related_order',
+    'CREATE INDEX idx_ledger_related_order ON ledger_entries (related_order_id)',
   );
   late final Index idxExemptLast10 = Index(
     'idx_exempt_last10',
@@ -15164,6 +15204,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index idxCallLogsOccurred = Index(
     'idx_call_logs_occurred',
     'CREATE INDEX idx_call_logs_occurred ON call_logs (occurred_at)',
+  );
+  late final Index idxCallLogsLast10 = Index(
+    'idx_call_logs_last10',
+    'CREATE INDEX idx_call_logs_last10 ON call_logs (phone_last10)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -15188,9 +15232,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     syncMeta,
     bildirimler,
     idxPhonesLast10,
+    idxPhonesCustomer,
+    idxAddressesCustomer,
     idxProductsBarcode,
+    idxOrdersCustomerOccurred,
+    idxOrdersStatusOccurred,
+    idxOrdersOccurred,
+    idxOrdersAssigned,
+    idxOrderLinesOrder,
+    idxOrderEventsOrder,
+    idxLedgerCustomerOccurred,
+    idxLedgerRelatedOrder,
     idxExemptLast10,
     idxCallLogsOccurred,
+    idxCallLogsLast10,
   ];
 }
 

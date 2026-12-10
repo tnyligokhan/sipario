@@ -281,6 +281,43 @@ commit'in gövdesine `SURUM:` satırını yazar; sürüm bir önceki commit'le a
 belirtir. Kanca **bloklamaz** (bir vardiyada onlarca commit var, her birinde artış SemVer'i
 anlamsızlaştırırdı) — yalnız atlanan sürümü `git log`'da GÖRÜNÜR kılar.
 
+## Hız ve veritabanı denetimi — PAZARLIKSIZ (kural, 2026-12-10)
+
+**Ölçü hacmi küçük test veritabanı değil, sahadaki büyük bayidir:** 10.000 müşteri,
+2.000 sipariş, 4.000 defter kaydı, 3.000 çağrı. 3-5 satırlık testte her sorgu hızlıdır; bu
+yüzden hız ancak bu hacimde ölçülür.
+
+Bu kural bir kez çiğnendi ve bedeli ölçüldü (2026-12-10, Galaxy S24 FE, 1.32.0): Müşteriler
+sekmesi **6,8 sn**, Siparişler 1-1,6 sn'de açılıyordu ve her sekme dönüşü sıfırdan yükleniyordu.
+Sebepler: birleştirme kolonlarında dizin yoktu (müşteri başına sipariş/adres tablosunun tamamı
+taranıyordu), 500 kartlık liste tek seferde kuruluyordu, 10 bin müşteri tek sorguda okunuyordu.
+1942 yeşil testin hiçbiri görmedi.
+
+### Kurallar
+
+1. **Dizinsiz birleştirme/süzgeç yok.** Bir sorgu bir kolonla JOIN, WHERE ya da alt sorgu
+   ilişkisi kuruyorsa o kolonun dizini AYNI işte eklenir: ilgili tablo sınıfına `@TableIndex`
+   + `dart run build_runner build --force-jit`. Kurulum her açılışta `IF NOT EXISTS` ile yapılır
+   (`lib/data/sorgu_dizinleri.dart`) — göç merdivenine adım yazılmaz.
+2. **Yasak planlar:** geçici dizin (`AUTOMATIC`), korelasyonlu alt sorguda tablo taraması,
+   birleştirmenin iç döngüsünde tablo taraması. `test/sorgu_plani_test.dart` bunları kırmızıyla
+   durdurur.
+3. **Her ekran sorgusu denetim listesindedir.** `lib/` altına yazılan her üst düzey `watch*`
+   fonksiyonu `test/sorgu_plani_test.dart` içindeki `_ekranSorgulari`na eklenir; eklenmezse
+   KAPSAM testi kırmızı verir. Listeye eklemek = sorguyu yük hacminde plan + süre (PC'de
+   400 ms) denetiminden geçirmek.
+4. **Büyük liste tembel kurulur:** sınırsız uzayan liste `ListView(children:)`, `Column` ya da
+   `for` ile tek seferde kurulmaz — `ListView.builder` / `SliverList` kullanılır.
+5. **Büyük tablo sayfalı okunur:** müşteri/sipariş/defter gibi binlerce satırlık tablo ekrana
+   tek sorguda gelmez; `limit` ile sayfa sayfa okunur, sayı gerekiyorsa ayrı `COUNT` sorgusu.
+6. **Akış ekranda bir kez kurulur:** `build` içinde yeni `watch*` akışı yaratılmaz (her kare
+   yeniden abonelik = sorgu yeniden koşar); akış durumda tutulur, yalnız girdisi değişince
+   yenilenir. Kabuk sekmeleri canlı kalır (`home_shell_govde.dart`) — sekmeyi her dönüşte
+   sıfırdan kuran bir yapıya geri dönülmez.
+7. **Hissedilir değişiklik telefonda ölçülür.** Liste, sekme ya da ana sorguya dokunan işte
+   ölçüm cihazda yapılır ve sayı raporda yazılır (yöntem: dokun → `adb screencap` döngüsünde
+   ekranın dolduğu anı yakala). "Testler yeşil" hız kanıtı değildir.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.

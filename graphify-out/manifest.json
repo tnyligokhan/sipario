@@ -4032,21 +4032,21 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/data/app_database.dart": {
-    "mtime": 1796169020.1014488,
-    "seen": 1796169432.226839,
-    "ast_hash": "bfd7b872bc89591fabb01575467bf3dc",
+    "mtime": 1796934893.5226376,
+    "seen": 1796936536.6508868,
+    "ast_hash": "4328f2559f9e36cc697f543ac600f0f3",
     "semantic_hash": ""
   },
   "apps/mobile/lib/data/app_database.g.dart": {
-    "mtime": 1796169092.7794077,
-    "seen": 1796169432.226842,
-    "ast_hash": "db2e36befabae282fca1d40590836009",
+    "mtime": 1796935945.4343204,
+    "seen": 1796936536.6508925,
+    "ast_hash": "758e22aea976beb7cbdd3337c8d0a5b4",
     "semantic_hash": ""
   },
   "apps/mobile/lib/data/app_database_gocler.dart": {
-    "mtime": 1796169018.350747,
-    "seen": 1796169432.2268436,
-    "ast_hash": "d930e4a2f7ad5a83f65515de4cb7a9c3",
+    "mtime": 1796934887.9912953,
+    "seen": 1796936536.6508958,
+    "ast_hash": "d85a62ae62aa7c65ea0be87743f12a9c",
     "semantic_hash": ""
   },
   "apps/mobile/lib/data/gider_kategorileri.dart": {
@@ -4092,15 +4092,15 @@
     "semantic_hash": "a385dfe7e775a142a63a177db017dcc3"
   },
   "apps/mobile/lib/data/tables.dart": {
-    "mtime": 1793985994.9719274,
-    "seen": 1794073070.8709333,
-    "ast_hash": "b182498f93e23ffcedcda62da9aa93c4",
-    "semantic_hash": "b182498f93e23ffcedcda62da9aa93c4"
+    "mtime": 1796934841.0196447,
+    "seen": 1796936536.6509306,
+    "ast_hash": "3cbb06035f7de77f01259140c1bfe1d3",
+    "semantic_hash": ""
   },
   "apps/mobile/lib/data/tables_isletme.dart": {
-    "mtime": 1796169017.408976,
-    "seen": 1796169432.2268622,
-    "ast_hash": "14b33de5e6afce3b9393cb405f9fc2c4",
+    "mtime": 1796935881.8816884,
+    "seen": 1796936536.6509337,
+    "ast_hash": "12f4adf46a3322277b9e33317bc5f733",
     "semantic_hash": ""
   },
   "apps/mobile/lib/data/telefon_numarasi.dart": {
@@ -4146,9 +4146,9 @@
     "semantic_hash": "fed5a2f22c15a3c4f182e53780118efb"
   },
   "apps/mobile/lib/guncelleme/surum_notlari.dart": {
-    "mtime": 1796915882.7652636,
-    "seen": 1796933338.2230835,
-    "ast_hash": "ea5ec96a1b24a6778c3e6b4e62e176cd",
+    "mtime": 1796936061.2470355,
+    "seen": 1796936536.650962,
+    "ast_hash": "839b7cfb69355d3d7d79fce55d0ef604",
     "semantic_hash": ""
   },
   "apps/mobile/lib/konum/cihaz_konumu.dart": {
@@ -4248,10 +4248,10 @@
     "semantic_hash": "804989b3c7336b0b93bf6320aada12f0"
   },
   "apps/mobile/lib/rehber/rehber_sahne.dart": {
-    "mtime": 1793985995.0570421,
-    "seen": 1794073070.870992,
-    "ast_hash": "b1a28fc92d46fb0bc45ca1cc1781c840",
-    "semantic_hash": "b1a28fc92d46fb0bc45ca1cc1781c840"
+    "mtime": 1796935505.3273737,
+    "seen": 1796936536.651008,
+    "ast_hash": "0d8a4e9ef593dbdd08b13cc9e3b5fc54",
+    "semantic_hash": ""
   },
   "apps/mobile/lib/rehber/rehber_spot.dart": {
     "mtime": 1793985995.060081,
@@ -4542,15 +4542,15 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/customers/customer_list_screen.dart": {
-    "mtime": 1796914576.4161217,
-    "seen": 1796933338.223205,
-    "ast_hash": "2b8e8b830350682541dd6d1e76660b49",
+    "mtime": 1796935151.6441832,
+    "seen": 1796936536.6511593,
+    "ast_hash": "7cc8313138af3a34f824ce8441799f77",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/customers/customer_list_sorgulari.dart": {
-    "mtime": 1796911936.1278133,
-    "seen": 1796933338.2232068,
-    "ast_hash": "fec2372e0572f1d4ab1ea84f9f437368",
+    "mtime": 1796935129.730932,
+    "seen": 1796936536.6511626,
+    "ast_hash": "fde1a6b3887628a5dafb94d6bacbba5c",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/customers/customer_location_picker.dart": {
@@ -4608,9 +4608,9 @@
     "semantic_hash": "368736a128abcf8ee2381b5e521e90e9"
   },
   "apps/mobile/lib/screens/home_shell.dart": {
-    "mtime": 1796295903.0880024,
-    "seen": 1796297103.7574859,
-    "ast_hash": "24bce7bc5d96065c0989e658d807aaa3",
+    "mtime": 1796935479.1442316,
+    "seen": 1796936536.6512167,
+    "ast_hash": "3aad4f6cb240b21221cd868b21e89091",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/home_shell_cagri.dart": {
@@ -4632,9 +4632,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/home_shell_govde.dart": {
-    "mtime": 1796911581.6379561,
-    "seen": 1796933338.223246,
-    "ast_hash": "e89e43d59b70bfae04fefc47d2e99e06",
+    "mtime": 1796935507.775133,
+    "seen": 1796936536.6512275,
+    "ast_hash": "01f1406d63abf02602fc45ea005ad71c",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/isletme/ara_tahsilat_sheet.dart": {
@@ -5112,9 +5112,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/orders/order_list_screen.dart": {
-    "mtime": 1796320879.2585547,
-    "seen": 1796322583.0754027,
-    "ast_hash": "ffc4eb579458f190a068b7579d365c4d",
+    "mtime": 1796935391.4896476,
+    "seen": 1796936536.6514254,
+    "ast_hash": "356e3d2854dc0569efd101eb30f16b15",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/orders/order_musteri_sorgulari.dart": {
@@ -5502,9 +5502,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/pubspec.yaml": {
-    "mtime": 1796915882.8885124,
-    "seen": 1796933338.223583,
-    "ast_hash": "9ac4e7c4a46379828f36e25010375da8",
+    "mtime": 1796936061.1584432,
+    "seen": 1796936536.6516297,
+    "ast_hash": "9bab2794f849cf99a716b9af2906f7ea",
     "semantic_hash": ""
   },
   "apps/mobile/test/api_hata_metni_test.dart": {
@@ -7884,15 +7884,15 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1794911570.5870273,
-    "seen": 1794937461.4430938,
-    "ast_hash": "413e99c54d779359133e268e65d10183",
+    "mtime": 1796936048.6882882,
+    "seen": 1796936536.6525917,
+    "ast_hash": "e6a65430e74f9112947d03ed5eecbef5",
     "semantic_hash": ""
   },
   "DECISIONS.md": {
-    "mtime": 1796933024.364984,
-    "seen": 1796933338.2244298,
-    "ast_hash": "c1ae5b5fd6b3e4d085a4fc1111bc7bf0",
+    "mtime": 1796936481.0799687,
+    "seen": 1796936536.6525943,
+    "ast_hash": "6af533b606ea9cd0e05663c14def06e7",
     "semantic_hash": ""
   },
   "DESIGN_SYSTEM.md": {
@@ -7902,9 +7902,9 @@
     "semantic_hash": ""
   },
   "PLAN.md": {
-    "mtime": 1796933024.359365,
-    "seen": 1796933338.2244334,
-    "ast_hash": "888240336cd70965b36bf00721a2d1c2",
+    "mtime": 1796936479.0439239,
+    "seen": 1796936536.652601,
+    "ast_hash": "284781d9eaa775ce3cb248db62b6a8e0",
     "semantic_hash": ""
   },
   "README.md": {
@@ -8436,27 +8436,27 @@
     "semantic_hash": ""
   },
   "apps/mobile/test_golden/failures/d2_bugun_isolatedDiff.png": {
-    "mtime": 1796293348.3218236,
-    "seen": 1796293416.9322076,
-    "ast_hash": "d50f314720048c01b0094437af9fbeab",
+    "mtime": 1796936375.5141003,
+    "seen": 1796936536.6527333,
+    "ast_hash": "c7e33173ee481de4b2f24117254ae8b6",
     "semantic_hash": ""
   },
   "apps/mobile/test_golden/failures/d2_bugun_maskedDiff.png": {
-    "mtime": 1796293348.294983,
-    "seen": 1796293416.9322095,
-    "ast_hash": "583ddd489012aa6efa28deae1877b267",
+    "mtime": 1796936375.4950466,
+    "seen": 1796936536.6527355,
+    "ast_hash": "ad18470d88c29b24d39f5c9ac7de0fc4",
     "semantic_hash": ""
   },
   "apps/mobile/test_golden/failures/d2_bugun_masterImage.png": {
-    "mtime": 1796293348.2129364,
-    "seen": 1796293416.9322112,
-    "ast_hash": "34c077673bd15c45046427e6cb4d0c6b",
+    "mtime": 1796936375.42556,
+    "seen": 1796936536.6527371,
+    "ast_hash": "ce98a00eb32859e0d8292edd5a3785d2",
     "semantic_hash": ""
   },
   "apps/mobile/test_golden/failures/d2_bugun_testImage.png": {
-    "mtime": 1796293348.253682,
-    "seen": 1796293416.932213,
-    "ast_hash": "cd7da08c9863744aef3c009a0c05ad3a",
+    "mtime": 1796936375.4625366,
+    "seen": 1796936536.6527398,
+    "ast_hash": "0d297577608fabd842fc7258d76e2f8a",
     "semantic_hash": ""
   },
   "apps/mobile/test_golden/goldens/d1_altcubuk.png": {
@@ -8508,9 +8508,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/orders/siparis_liste_parcalari.dart": {
-    "mtime": 1796295847.0714898,
-    "seen": 1796297103.7576954,
-    "ast_hash": "ddc3230f63f8d195cd5d0ce6e9b113f3",
+    "mtime": 1796935377.675704,
+    "seen": 1796936536.6514878,
+    "ast_hash": "c8307e3d127799d57085aafddf7c6b81",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/orders/siparis_liste_sorgulari.dart": {
@@ -8808,9 +8808,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/test/musteri_suzgec_test.dart": {
-    "mtime": 1796911779.0894487,
-    "seen": 1796933338.2237127,
-    "ast_hash": "bd560e36fec09a5063a07c1dea6d3c5e",
+    "mtime": 1796935261.1623433,
+    "seen": 1796936536.6517887,
+    "ast_hash": "b5fd497a0f2d2397db835ee9aad690ee",
     "semantic_hash": ""
   },
   "apps/mobile/test/support/borclular_sayfasi.dart": {
@@ -8907,6 +8907,276 @@
     "mtime": 1796915804.3997054,
     "seen": 1796933338.2245786,
     "ast_hash": "0f683140aef0cd75ced7f52f05e1ef07",
+    "semantic_hash": ""
+  },
+  "apps/mobile/lib/data/sorgu_dizinleri.dart": {
+    "mtime": 1796934879.0294237,
+    "seen": 1796936536.6509275,
+    "ast_hash": "0afd7ee662c30cc920e0d6d73caf22a1",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test/migration_v36_test.dart": {
+    "mtime": 1796935881.8832104,
+    "seen": 1796936536.6517708,
+    "ast_hash": "37730549c2df6c29e8590d7470b0bc21",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test/sorgu_plani_test.dart": {
+    "mtime": 1796935996.040735,
+    "seen": 1796936536.6518278,
+    "ast_hash": "055d66d326cf0706dd5fbd64e15e6403",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test/support/yuk_hacmi.dart": {
+    "mtime": 1796935881.8832104,
+    "seen": 1796936536.6518757,
+    "ast_hash": "b73c7404c9a7916790fc453f2712019a",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test/ui_kabuk_sekme_canliligi_test.dart": {
+    "mtime": 1796935637.4890852,
+    "seen": 1796936536.651961,
+    "ast_hash": "7c24b66e09bc46a627bd5505c6f48480",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d2_ilk_adimlar_isolatedDiff.png": {
+    "mtime": 1796936376.416901,
+    "seen": 1796936536.652742,
+    "ast_hash": "c52f1e5b3164f2fa4ba034452877f1cf",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d2_ilk_adimlar_maskedDiff.png": {
+    "mtime": 1796936376.3934693,
+    "seen": 1796936536.6527436,
+    "ast_hash": "1b565bd305f2f822f4aa257b39498e60",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d2_ilk_adimlar_masterImage.png": {
+    "mtime": 1796936376.3307612,
+    "seen": 1796936536.6527452,
+    "ast_hash": "25aa6e55ac6babb851b6e9a7f1aa5710",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d2_ilk_adimlar_testImage.png": {
+    "mtime": 1796936376.3618076,
+    "seen": 1796936536.652747,
+    "ast_hash": "f1bf3696b29c733575f19d1b0b795643",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d3_harita_isolatedDiff.png": {
+    "mtime": 1796936342.0588005,
+    "seen": 1796936536.6527483,
+    "ast_hash": "9c3157f323ea850b1b5a304743ffeb2a",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d3_harita_maskedDiff.png": {
+    "mtime": 1796936341.999653,
+    "seen": 1796936536.6527498,
+    "ast_hash": "b8fe523431bfbc904d83007ac7cc0078",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d3_harita_masterImage.png": {
+    "mtime": 1796936341.9052577,
+    "seen": 1796936536.6527514,
+    "ast_hash": "96c0de0d4fe5282b677bff607f20441f",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d3_harita_testImage.png": {
+    "mtime": 1796936341.9670238,
+    "seen": 1796936536.652753,
+    "ast_hash": "7c64173fc48280adff8c2b7fea479b84",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d3_siparis_detay_isolatedDiff.png": {
+    "mtime": 1796936403.2211769,
+    "seen": 1796936536.6527548,
+    "ast_hash": "f1ceba3f70d3084de0d68bc896803575",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d3_siparis_detay_maskedDiff.png": {
+    "mtime": 1796936403.2011783,
+    "seen": 1796936536.6527567,
+    "ast_hash": "d869018362f18fd9cb5c167e73bb9899",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d3_siparis_detay_masterImage.png": {
+    "mtime": 1796936403.145851,
+    "seen": 1796936536.6527586,
+    "ast_hash": "bc718eb30a6b4c6cc8e8d4dfd46bfd77",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d3_siparis_detay_testImage.png": {
+    "mtime": 1796936403.179384,
+    "seen": 1796936536.6527603,
+    "ast_hash": "860c541a6a21cfba105a2177d8eae458",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d3_siparisler_isolatedDiff.png": {
+    "mtime": 1796936400.9025526,
+    "seen": 1796936536.6527622,
+    "ast_hash": "d5f8164bae874268386eea48f87566e3",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d3_siparisler_maskedDiff.png": {
+    "mtime": 1796936400.8813205,
+    "seen": 1796936536.652764,
+    "ast_hash": "378c4d8e740339341c9b7ddb1acafb1a",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d3_siparisler_masterImage.png": {
+    "mtime": 1796936400.8232334,
+    "seen": 1796936536.652766,
+    "ast_hash": "d26710dccb043f4582312da4542a750d",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d3_siparisler_testImage.png": {
+    "mtime": 1796936400.8522923,
+    "seen": 1796936536.6527672,
+    "ast_hash": "0ee390c441165179d6b5af4a19d38be7",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d3_teslim_et_isolatedDiff.png": {
+    "mtime": 1796936406.9824636,
+    "seen": 1796936536.6527698,
+    "ast_hash": "45621d908dab8becf6b5ca7a59974cd5",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d3_teslim_et_maskedDiff.png": {
+    "mtime": 1796936406.9634285,
+    "seen": 1796936536.6527712,
+    "ast_hash": "e05103270d632978620374b5e0a7b8fb",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d3_teslim_et_masterImage.png": {
+    "mtime": 1796936406.8984804,
+    "seen": 1796936536.6527731,
+    "ast_hash": "eab9dac4716c91acf5df5b0ac979d234",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d3_teslim_et_testImage.png": {
+    "mtime": 1796936406.9340527,
+    "seen": 1796936536.6527746,
+    "ast_hash": "e504b4938be11d0d8ef70a81be3ecce2",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d5_detay_isolatedDiff.png": {
+    "mtime": 1796936402.3040593,
+    "seen": 1796936536.6527762,
+    "ast_hash": "73fb5b0f499d788221c64db9a429405e",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d5_detay_kara_isolatedDiff.png": {
+    "mtime": 1796936403.199632,
+    "seen": 1796936536.6527781,
+    "ast_hash": "63a52d68280ce3849f5709ef74f42cb6",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d5_detay_kara_maskedDiff.png": {
+    "mtime": 1796936403.1798968,
+    "seen": 1796936536.6527798,
+    "ast_hash": "1dfef3f710177247e050cbc61c4eff2e",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d5_detay_kara_masterImage.png": {
+    "mtime": 1796936403.1282876,
+    "seen": 1796936536.6527817,
+    "ast_hash": "6e9fb482a1581d8a4ca0c65da02c406c",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d5_detay_kara_testImage.png": {
+    "mtime": 1796936403.155129,
+    "seen": 1796936536.6527834,
+    "ast_hash": "6b39b1f9bf4b0303d38d258adc835013",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d5_detay_maskedDiff.png": {
+    "mtime": 1796936402.2853086,
+    "seen": 1796936536.6527848,
+    "ast_hash": "0b8e1aa709f22513448f8d57195b2239",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d5_detay_masterImage.png": {
+    "mtime": 1796936402.2466257,
+    "seen": 1796936536.6527863,
+    "ast_hash": "d8f16b406958162bd0055cbc3acd6f99",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d5_detay_testImage.png": {
+    "mtime": 1796936402.265829,
+    "seen": 1796936536.652788,
+    "ast_hash": "26c02dc4a93558e57bfc55a52955f24a",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d5_liste_borclu_isolatedDiff.png": {
+    "mtime": 1796936418.216448,
+    "seen": 1796936536.6527896,
+    "ast_hash": "bfac58bc6e1a2b175cde1b292faaf7a0",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d5_liste_borclu_maskedDiff.png": {
+    "mtime": 1796936418.1965506,
+    "seen": 1796936536.6527913,
+    "ast_hash": "0d8915054aa699dbaa2a4264a1b44012",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d5_liste_borclu_masterImage.png": {
+    "mtime": 1796936418.1224554,
+    "seen": 1796936536.6527932,
+    "ast_hash": "fd016bbd2ee247d8e35129c4d3b38063",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d5_liste_borclu_testImage.png": {
+    "mtime": 1796936418.1597185,
+    "seen": 1796936536.6527946,
+    "ast_hash": "2e932f11aac69791667e4e6214200b9c",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d5_liste_isolatedDiff.png": {
+    "mtime": 1796936401.2892034,
+    "seen": 1796936536.6527958,
+    "ast_hash": "57b6ced9b2eb630aa56e57ead4f92354",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d5_liste_maskedDiff.png": {
+    "mtime": 1796936401.266598,
+    "seen": 1796936536.6527975,
+    "ast_hash": "aeac28c2b5e4a211c8870701c8bc9241",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d5_liste_masterImage.png": {
+    "mtime": 1796936401.19956,
+    "seen": 1796936536.6527987,
+    "ast_hash": "2c497b1df0316b294e16df0e153d0776",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d5_liste_testImage.png": {
+    "mtime": 1796936401.2310026,
+    "seen": 1796936536.6528003,
+    "ast_hash": "029c1b113ef4a2105227307c209ff5b2",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d5_toplu_isolatedDiff.png": {
+    "mtime": 1796936407.7224886,
+    "seen": 1796936536.6528018,
+    "ast_hash": "dac81a34959e5d258f9ed45b7a45f4f2",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d5_toplu_maskedDiff.png": {
+    "mtime": 1796936407.700597,
+    "seen": 1796936536.6528032,
+    "ast_hash": "d8e33e771a0e90cb9e88d902645ee0f1",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d5_toplu_masterImage.png": {
+    "mtime": 1796936407.6420224,
+    "seen": 1796936536.6528049,
+    "ast_hash": "0077dc42fd6b731cfa1bbf60afc65457",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/failures/d5_toplu_testImage.png": {
+    "mtime": 1796936407.664766,
+    "seen": 1796936536.6528063,
+    "ast_hash": "771e98bcbf55b4e467834fd3da8bec52",
     "semantic_hash": ""
   },
   "apps/api/package-lock.json": {

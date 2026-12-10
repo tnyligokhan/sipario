@@ -288,7 +288,29 @@
 > `GiTRay Web`, `BoardBankr` → `BoardBankr App`, servisler `Aspendos Telegram Bot` / `RustDesk Server`.
 > Kap adları UUID'den geldiği için çalışan hiçbir şey değişmedi.
 
-### 🔻 VARDİYA DEVİR NOTU — 2026-12-10 — **YENİ ARAYÜZ GEÇİŞİ: DİLİM 0–5 KAPANDI** (mobil 1.32.0, API 1.36.0 değişmedi)
+### 🔻 VARDİYA DEVİR NOTU — 2026-12-11 — **HIZ: DİZİNLER, TEMBEL LİSTE, CANLI SEKMELER + ZORUNLU DENETİM** (mobil 1.32.0 → **1.33.0**, API değişmedi)
+
+Kullanıcı şikâyeti: "müşteri, sipariş ve birçok sayfa yavaş yükleniyor". Telefonda ölçüldü (Galaxy S24 FE,
+deneme 1.32.0, Yük Testi Bayi: 10.001 müşteri, 2.000 sipariş): Müşteriler sekmesi **6,8 sn**, Siparişler 1–1,6 sn,
+her sekme dönüşü sıfırdan. Kök: birleştirme kolonlarında dizin yok (sayım sorgusu tek başına 5,4 sn), 500 kart
+tek seferde kuruluyor, 10 bin müşteri tek sorguda okunuyor, sekme değişince ekran ağaçtan düşüyor.
+
+**Yapıldı:**
+- 11 sorgu dizini (`@TableIndex`, şema v36), her açılışta `IF NOT EXISTS` + `PRAGMA optimize` ile kurulur:
+  `lib/data/sorgu_dizinleri.dart` (göç kapısına bağlı değil, kendini onarır). Test: `migration_v36_test.dart`.
+- Sipariş listesi tembel (`CustomScrollView` + `SliverList.builder`); tur hedefi `siparis.liste` artık ilk blok.
+- Müşteri listesi sayfalı (100'er, sona yaklaşınca büyür); "N sonuç" ayrı sayım sorgusu (`watchMusteriListeSayisi`).
+- Kabukta açılmış sekmeler canlı kalır (`Offstage` + `TickerMode`, `home_shell_govde.dart`); gizli sekme turu ertelenir.
+- **ZORUNLU DENETİM** (CLAUDE.md "Hız ve veritabanı denetimi"): `test/sorgu_plani_test.dart` her `watch*` sorgusunu
+  yük hacminde (`test/support/yuk_hacmi.dart`) plan + süre (400 ms) denetler; yeni `watch*` listeye eklenmeden
+  KAPSAM testi kırmızı. Denetçinin kendisi de testli (dizin silinince kırmızı vermeli).
+- Denetim bir ek açık buldu: `call_logs.phone_last10` dizinsizdi (Bugün özetindeki "geri arandı mı" alt sorgusu).
+
+**Açık:** `test_golden/` görüntüleri saate bağlı metin taşıyor (Bugün başlığı, "Bugün 23:59", "N dk"); gün değişince
+%0,01–1 farkla kırmızı veriyor. Yerleşim farkı YOK (gözle bakıldı). Sabit saat enjekte edilene kadar altın testlerinin
+kırmızısı önce fark görüntüsüyle okunmalı.
+
+### 🔻 ÖNCEKİ DEVİR NOTU — 2026-12-10 — **YENİ ARAYÜZ GEÇİŞİ: DİLİM 0–5 KAPANDI** (mobil 1.32.0, API 1.36.0 değişmedi)
 
 Gerekçe DECISIONS.md 2026-12-03. Görev: onaylı prototipi uygulamaya birebir geçirmek ("prototipte ne görüyorsam uygulamada da aynısı").
 

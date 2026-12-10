@@ -14,7 +14,35 @@ part of 'home_shell.dart';
 
 /// Kabuğun GÖVDE yüzeyi — aktif sekmenin ekranını kurar.
 extension _GovdeYuzeyi on _HomeShellState {
-  Widget _govde(SipSekme sekme, RolYetkileri yetki) {
+  /// SEKMELER CANLI KALIR (2026-12-10, telefonda ölçüldü): eskiden sekme değişince eski ekran
+  /// ağaçtan düşüyordu; geri dönüldüğünde bütün sorgular sıfırdan koşuyor, 10 bin müşterili
+  /// bayide her dönüş saniyeler sürüyordu. Artık bir kez açılan sekme gizlenir (`Offstage`)
+  /// ama ağaçta kalır: kaydırma konumu, arama metni ve hazır veri yerinde durur.
+  ///
+  /// Gizli sekme animasyon çalıştırmaz (`TickerMode`) ve turunu oynatmaz (`aktif`). Hiç
+  /// açılmamış sekme KURULMAZ — açılışta dört ekranın sorgusunu birden koşturmak, kazanılan
+  /// hızı ilk açılışta geri verirdi.
+  Widget _govdeYigini(SipSekme sekme, RolYetkileri yetki) {
+    if (_kilit) return _govde(sekme, yetki, gorunur: true);
+    _acilanSekmeler.add(sekme);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        for (final s in SipSekme.values)
+          if (_acilanSekmeler.contains(s))
+            Offstage(
+              key: ValueKey(s),
+              offstage: s != sekme,
+              child: TickerMode(
+                enabled: s == sekme,
+                child: _govde(s, yetki, gorunur: s == sekme),
+              ),
+            ),
+      ],
+    );
+  }
+
+  Widget _govde(SipSekme sekme, RolYetkileri yetki, {required bool gorunur}) {
     if (_kilit) {
       return Column(
         children: [
@@ -23,8 +51,8 @@ extension _GovdeYuzeyi on _HomeShellState {
         ],
       );
     }
-    // REHBER KATMAN B — her sekme kendi turunu taşır (`RehberSahne`). Sekme değişince eski
-    // ekran ağaçtan düşer, yenisi `initState`ten geçer ve turu bir kez oynar.
+    // REHBER KATMAN B — her sekme kendi turunu taşır (`RehberSahne`). Sekme ilk açıldığında
+    // `initState`ten geçer ve turu bir kez oynar; gizliyken (`gorunur: false`) oynatmaz.
     //
     // ⚠️ `aktif: !_kilit` DEĞİL, çünkü kilitli dal zaten yukarıda dönüyor — buraya gelen her
     // ekran kullanılabilir durumda. Kilitliyken tur anlatmak, kullanamayacağı bir şeyi tarif
@@ -37,6 +65,7 @@ extension _GovdeYuzeyi on _HomeShellState {
       SipSekme.ana => RehberSahne(
         yuzey: RehberYuzey.ana,
         kuryeMi: _kuryeMi,
+        aktif: gorunur,
         child: AnaEkran(
           db: widget.db,
           sahipAdi: _sahipAdi,
@@ -78,6 +107,7 @@ extension _GovdeYuzeyi on _HomeShellState {
       SipSekme.musteri => RehberSahne(
         yuzey: RehberYuzey.musteriler,
         kuryeMi: _kuryeMi,
+        aktif: gorunur,
         child: CustomerListScreen(
           db: widget.db,
           writable: _yazilabilir,
@@ -93,6 +123,7 @@ extension _GovdeYuzeyi on _HomeShellState {
       SipSekme.siparis => RehberSahne(
         yuzey: RehberYuzey.siparisler,
         kuryeMi: _kuryeMi,
+        aktif: gorunur,
         child: OrderListScreen(
           db: widget.db,
           writable: _yazilabilir,
@@ -109,6 +140,7 @@ extension _GovdeYuzeyi on _HomeShellState {
       SipSekme.gunSonu => RehberSahne(
         yuzey: RehberYuzey.gunSonu,
         kuryeMi: _kuryeMi,
+        aktif: gorunur,
         // `rol` ZORUNLU GİBİ davranılmalı: verilmezse ekran "yetki bilinmiyor" sayar ve HİÇ
         // kapatma sunmaz (`yetkiler(rol: null).gunSonu == false` — K2 sözleşmesi, permissive
         // değil). `kullaniciId` iki iş yapar: kurye ekranı KENDİ kapsamında açar, ve kapatma

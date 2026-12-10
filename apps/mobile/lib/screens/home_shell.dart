@@ -172,6 +172,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// son aramayı, günün sayılarını ve kısayolları bir arada verir. Sipariş listesine oradan
   /// tek dokunuşla gidilir, tersi ise özeti hiç görmeden çalışmak demekti.
   SipSekme _sekme = SipSekme.ana;
+  /// Bir kez açılmış sekmeler — ekranları gizlenir ama ağaçta kalır (`_govdeYigini`).
+  final Set<SipSekme> _acilanSekmeler = {};
   bool _cekmece = false;
 
   /// Alt menüden yazılan gider sayısı; Gün Özeti dökümünü tazeler.
@@ -466,7 +468,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 // En ALTTAKİ bant: çevrimdışı ve grace uyarıları daha acildir. Durum çubuğu
                 // boşluğunu yalnız üstünde başka bant yokken kendisi ekler.
                 GuncellemeBanti(ustBosluk: !_ustBantVar),
-                Expanded(child: _govde(sekme, yetki)),
+                Expanded(child: _govdeYigini(sekme, yetki)),
                 // Rehber hedefi KABUKTA: alt gezinme her sekmede aynı yerde durur, bir ekrana
                 // ait değildir. `RehberHedef` yalnız anahtar takar — yerleşim değişmez.
                 RehberHedef(

@@ -99,6 +99,25 @@ void main() {
     });
   });
 
+  group('sayfalı liste (2026-12-10)', () {
+    test('sınırlı liste ilk N müşteriyi verir; "N sonuç" sayımı sınırdan bağımsız tamamı sayar',
+        () async {
+      for (var i = 0; i < 12; i++) {
+        await o.ekle('Müşteri ${i.toString().padLeft(2, '0')}', borc: i.isEven ? 100 : 0);
+      }
+
+      final ilkSayfa =
+          await watchCustomerRows(o.db, '', sira: MusteriSirasi.ad, limit: 5).first;
+      expect(ilkSayfa.map((r) => r.customer.name),
+          ['Müşteri 00', 'Müşteri 01', 'Müşteri 02', 'Müşteri 03', 'Müşteri 04']);
+      expect(await watchMusteriListeSayisi(o.db, '').first, 12);
+      expect(await watchMusteriListeSayisi(o.db, '', suzgec: MusteriSuzgeci.borclu).first, 6,
+          reason: 'sayım listeyle aynı süzgeci uygular');
+      expect(await watchMusteriListeSayisi(o.db, 'müşteri 1').first, 2,
+          reason: 'sayım listeyle aynı aramayı uygular');
+    });
+  });
+
   group('son sipariş', () {
     test('satır son siparişin anını taşır; siparişsiz müşteride boştur', () async {
       final ali = await o.ekle('Ali');

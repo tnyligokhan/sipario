@@ -3,8 +3,10 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/components/atoms.dart';
+import '../../theme/components/states.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
+import 'order_queries.dart' show OrderFilter;
 
 /// Açık / Teslim / İptal sekmeleri, her birinin yanında sayısı. Aramada hiçbiri seçili değildir.
 class SiparisDurumSekmeleri extends StatelessWidget {
@@ -128,6 +130,54 @@ class SiparisOzetSatiri extends StatelessWidget {
             style: stil.copyWith(color: t.ink, fontWeight: FontWeight.w700),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Tembel listenin bir satırının TARİFİ: [kur] yalnız satır ekrana girince çağrılır, böylece
+/// 500 kartlık açık sekmede ekran dışındaki kartlar hiç kurulmaz. [kart] tur hedefinin ilk
+/// bloğunu ayırmak içindir (özet + ilk kart).
+class ListeParcasi {
+  const ListeParcasi(this.kur, {this.kart = false});
+  ListeParcasi.hazir(Widget w, {this.kart = false}) : kur = (() => w);
+
+  final Widget Function() kur;
+  final bool kart;
+}
+
+/// Listenin boş durumu: aramada "eşleşen yok", sekmede sekmeye göre karşılama metni.
+class SiparisListesiBos extends StatelessWidget {
+  const SiparisListesiBos({
+    super.key,
+    required this.aranan,
+    required this.sekme,
+    required this.onTemizle,
+  });
+
+  final bool aranan;
+  final OrderFilter sekme;
+  final VoidCallback onTemizle;
+
+  @override
+  Widget build(BuildContext context) {
+    final (baslik, aciklama) = aranan
+        ? ('Eşleşen sipariş yok', 'İsim, telefon ya da sipariş numarasını kontrol edin')
+        : switch (sekme) {
+            OrderFilter.acik => (
+              'Açık sipariş yok',
+              'Yeni sipariş için sarı artı düğmesine dokunun',
+            ),
+            OrderFilter.teslim => ('Bugün henüz teslim yok', null),
+            _ => ('İptal edilen sipariş yok', null),
+          };
+    return SipKart(
+      child: SipBosDurum(
+        ikon: aranan ? 'Search' : 'ClipboardList',
+        baslik: baslik,
+        aciklama: aciklama,
+        aksiyon: aranan ? 'Aramayı temizle' : null,
+        onAksiyon: aranan ? onTemizle : null,
       ),
     );
   }

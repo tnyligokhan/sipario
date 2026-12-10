@@ -154,36 +154,43 @@ class _OrderListScreenState extends State<OrderListScreen> {
       backgroundColor: Colors.transparent,
       body: SafeArea(
         bottom: false,
+        // TEMBEL LİSTE (2026-12-10, telefonda ölçüldü): eskiden `ListView(children:)` idi ve
+        // açık sekmede 500 kartın HEPSİ her tazelemede kuruluyordu. Artık yalnız ekrana giren
+        // kartlar çizilir ([_liste] bir sliver döner).
         child: ListenableBuilder(
           listenable: _kaynak,
-          builder: (context, _) => ListView(
-            padding: const EdgeInsets.only(bottom: 32),
-            children: [
-              _baslik(),
-              const SizedBox(height: 16),
+          builder: (context, _) => CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(child: _baslik()),
+              const SliverToBoxAdapter(child: SizedBox(height: 16)),
               if (_gecmisGun != null)
-                _gecmis(_gecmisGun!)
+                SliverToBoxAdapter(child: _gecmis(_gecmisGun!))
               else ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: SipSpace.govde),
-                  child: RehberHedef(
-                    id: 'siparis.arama',
-                    child: SipArama(
-                      controller: _arama,
-                      ipucu: 'Müşteri, telefon ya da sipariş no',
-                      onChanged: (_) => setState(() => _siralanan = null),
-                      onTemizle: _aramayiTemizle,
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: SipSpace.govde),
+                    child: RehberHedef(
+                      id: 'siparis.arama',
+                      child: SipArama(
+                        controller: _arama,
+                        ipucu: 'Müşteri, telefon ya da sipariş no',
+                        onChanged: (_) => setState(() => _siralanan = null),
+                        onTemizle: _aramayiTemizle,
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: SipSpace.govde),
-                  child: RehberHedef(id: 'siparis.filtre', child: _durumSekmeleri()),
+                const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: SipSpace.govde),
+                    child: RehberHedef(id: 'siparis.filtre', child: _durumSekmeleri()),
+                  ),
                 ),
-                const SizedBox(height: 16),
-                RehberHedef(id: 'siparis.liste', child: _liste()),
+                const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                _liste(),
               ],
+              const SliverToBoxAdapter(child: SizedBox(height: 32)),
             ],
           ),
         ),
@@ -240,27 +247,54 @@ class _OrderListScreenState extends State<OrderListScreen> {
     return StreamBuilder<List<OrderListItem>>(
       stream: akis,
       builder: (context, snap) {
+        Widget tekParca(Widget w) => SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: SipSpace.govde),
+          sliver: SliverToBoxAdapter(
+            child: RehberHedef(id: 'siparis.liste', child: w),
+          ),
+        );
         if (snap.hasError) {
-          return SipHataEkran(onTekrar: () => setState(_akislar.clear));
+          return tekParca(SipHataEkran(onTekrar: () => setState(_akislar.clear)));
         }
         final ham = snap.data;
-        if (ham == null) return const SipIskelet(adet: 4);
+        if (ham == null) return tekParca(const SipIskelet(adet: 4));
         final liste = aranan
             ? [
                 for (final o in ham)
                   if (_kaynak.eslesir(o, _sorgu)) o,
               ].take(50).toList()
             : (_sekme == OrderFilter.acik ? acikSirasi(ham) : ham);
-        return Padding(
+        if (liste.isEmpty) {
+          return tekParca(
+            SiparisListesiBos(aranan: aranan, sekme: _sekme, onTemizle: _aramayiTemizle),
+          );
+        }
+        final parcalar = _govde(liste, aranan: aranan);
+        // Tur hedefi ('siparis.liste') ilk bloktur: özet satırı + ilk grup/kart. Bütün listeyi
+        // tek kutuya sarmak tembelliği bozardı (hedef kutusu her kartı kurmayı gerektirir).
+        final ilkBlok = parcalar.indexWhere((p) => p.kart) + 1;
+        final bas = ilkBlok == 0 ? parcalar.length : ilkBlok;
+        return SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: SipSpace.govde),
-          child: _govde(liste, aranan: aranan),
+          sliver: SliverList.builder(
+            itemCount: 1 + parcalar.length - bas,
+            itemBuilder: (context, i) => i == 0
+                ? RehberHedef(
+                    id: 'siparis.liste',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [for (final p in parcalar.take(bas)) p.kur()],
+                    ),
+                  )
+                : parcalar[bas + i - 1].kur(),
+          ),
         );
       },
     );
   }
 
-  Widget _govde(List<OrderListItem> liste, {required bool aranan}) {
-    if (liste.isEmpty) return _bos(aranan);
+  /// Listenin parçaları TARİF olarak döner ([ListeParcasi.kur] yalnız satır ekrana girince çağrılır).
+  List<ListeParcasi> _govde(List<OrderListItem> liste, {required bool aranan}) {
     final acik = !aranan && _sekme == OrderFilter.acik;
     final kuryeler = _kaynak.aktifKuryeler;
     final gruplu = acik && !_kilitli && kuryeler.isNotEmpty;
@@ -278,7 +312,10 @@ class _OrderListScreenState extends State<OrderListScreen> {
           ? () => setState(() => _siralanan = 'duz')
           : null,
     );
-    final govde = <Widget>[ozet, const SizedBox(height: 12)];
+    final govde = <ListeParcasi>[
+      ListeParcasi.hazir(ozet),
+      ListeParcasi.hazir(const SizedBox(height: 12)),
+    ];
     if (gruplu) {
       final gruplar = kuryeGruplari(
         acik: liste,
@@ -287,24 +324,29 @@ class _OrderListScreenState extends State<OrderListScreen> {
         benId: widget.userId,
       );
       for (final (i, g) in gruplar.indexed) {
-        if (i > 0) govde.add(const SizedBox(height: 20));
+        if (i > 0) govde.add(ListeParcasi.hazir(const SizedBox(height: 20)));
         govde
           ..add(
-            SiparisGrupBasligi(
-              grup: g,
-              onHepsiniVer: widget.canAssign &&
-                      widget.writable &&
-                      g.tur == KuryeGrupTuru.kuryesiz &&
-                      g.siparisler.length > 1
-                  ? () => _kuryeyeVer(g.siparisler.first,
-                      onceden: {for (final o in g.siparisler) o.order.id})
-                  : null,
-              onSirala: widget.writable && g.siparisler.length > 1 && _siralanan != g.id
-                  ? () => setState(() => _siralanan = g.id)
-                  : null,
+            ListeParcasi.hazir(
+              SiparisGrupBasligi(
+                grup: g,
+                onHepsiniVer:
+                    widget.canAssign &&
+                        widget.writable &&
+                        g.tur == KuryeGrupTuru.kuryesiz &&
+                        g.siparisler.length > 1
+                    ? () => _kuryeyeVer(
+                        g.siparisler.first,
+                        onceden: {for (final o in g.siparisler) o.order.id},
+                      )
+                    : null,
+                onSirala: widget.writable && g.siparisler.length > 1 && _siralanan != g.id
+                    ? () => setState(() => _siralanan = g.id)
+                    : null,
+              ),
             ),
           )
-          ..add(const SizedBox(height: 8))
+          ..add(ListeParcasi.hazir(const SizedBox(height: 8)))
           ..addAll(_kartlar(g.siparisler, grupId: g.id, kuryeGoster: false));
       }
     } else {
@@ -312,10 +354,10 @@ class _OrderListScreenState extends State<OrderListScreen> {
         _kartlar(liste, grupId: 'duz', kuryeGoster: kuryeler.isNotEmpty, durumGoster: aranan),
       );
     }
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: govde);
+    return govde;
   }
 
-  List<Widget> _kartlar(
+  List<ListeParcasi> _kartlar(
     List<OrderListItem> liste, {
     required String grupId,
     required bool kuryeGoster,
@@ -324,53 +366,40 @@ class _OrderListScreenState extends State<OrderListScreen> {
     if (liste.isEmpty) return const [];
     if (_siralanan == grupId) {
       return [
-        ElleSiraListesi(
-          key: ValueKey('sira-$grupId'),
-          siparisler: liste,
-          altSatir: _kaynak.siraAltSatiri,
-          tutamacSagda: tutamacSagdaTercihi,
-          onKaydet: _sirayiKaydet,
-          onVazgec: () => setState(() => _siralanan = null),
+        ListeParcasi.hazir(
+          ElleSiraListesi(
+            key: ValueKey('sira-$grupId'),
+            siparisler: liste,
+            altSatir: _kaynak.siraAltSatiri,
+            tutamacSagda: tutamacSagdaTercihi,
+            onKaydet: _sirayiKaydet,
+            onVazgec: () => setState(() => _siralanan = null),
+          ),
+          kart: true,
         ),
       ];
     }
+    // Kart ile üstündeki boşluk TEK parçadır: tembel listede boşluk ayrı satır olsaydı kartın
+    // kaydırma konumu iki satıra bölünürdü.
     return [
-      for (final (i, o) in liste.indexed) ...[
-        if (i > 0) const SizedBox(height: 10),
-        SiparisKarti(
-          key: ValueKey(o.order.id),
-          veri: _kaynak.kart(o, kuryeGoster: kuryeGoster),
-          durumGoster: durumGoster,
-          onAc: () => _detayAc(o),
-          onKuryeyeVer: widget.canAssign && _kaynak.aktifKuryeler.isNotEmpty
-              ? () => _kuryeyeVer(o)
-              : null,
-          onTeslim: widget.writable ? () => _teslimEt(o) : null,
-        ),
-      ],
-    ];
-  }
-
-  Widget _bos(bool aranan) {
-    final (baslik, aciklama) = aranan
-        ? ('Eşleşen sipariş yok', 'İsim, telefon ya da sipariş numarasını kontrol edin')
-        : switch (_sekme) {
-            OrderFilter.acik => (
-              'Açık sipariş yok',
-              'Yeni sipariş için sarı artı düğmesine dokunun',
+      for (final (i, o) in liste.indexed)
+        ListeParcasi(
+          () => Padding(
+            key: ValueKey(o.order.id),
+            padding: EdgeInsets.only(top: i > 0 ? 10 : 0),
+            child: SiparisKarti(
+              veri: _kaynak.kart(o, kuryeGoster: kuryeGoster),
+              durumGoster: durumGoster,
+              onAc: () => _detayAc(o),
+              onKuryeyeVer: widget.canAssign && _kaynak.aktifKuryeler.isNotEmpty
+                  ? () => _kuryeyeVer(o)
+                  : null,
+              onTeslim: widget.writable ? () => _teslimEt(o) : null,
             ),
-            OrderFilter.teslim => ('Bugün henüz teslim yok', null),
-            _ => ('İptal edilen sipariş yok', null),
-          };
-    return SipKart(
-      child: SipBosDurum(
-        ikon: aranan ? 'Search' : 'ClipboardList',
-        baslik: baslik,
-        aciklama: aciklama,
-        aksiyon: aranan ? 'Aramayı temizle' : null,
-        onAksiyon: aranan ? _aramayiTemizle : null,
-      ),
-    );
+          ),
+          kart: true,
+        ),
+    ];
   }
 
   Widget _gecmis(DateTime gun) => Padding(
@@ -435,8 +464,13 @@ class _OrderListScreenState extends State<OrderListScreen> {
   }
 
   Future<void> _kuryeyeVer(OrderListItem item, {Set<String> onceden = const {}}) =>
-      siparisKuryesiniDegistir(context,
-          db: widget.db, item: item, writable: widget.writable, onceden: onceden);
+      siparisKuryesiniDegistir(
+        context,
+        db: widget.db,
+        item: item,
+        writable: widget.writable,
+        onceden: onceden,
+      );
 
   /// Kartın onay düğmesi — detaydaki "Teslim et" ile AYNI akış ([TeslimAkisi]). Tutar siparişin
   /// kendi `totalKurus` alanından okunur (kalem akışı geç inse de sıfır tahsilat açılmasın).

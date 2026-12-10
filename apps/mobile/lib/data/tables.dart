@@ -96,6 +96,7 @@ class Customers extends Table {
 }
 
 @TableIndex(name: 'idx_phones_last10', columns: {#phoneLast10})
+@TableIndex(name: 'idx_phones_customer', columns: {#customerId})
 class CustomerPhones extends Table {
   TextColumn get id => text()();
   TextColumn get customerId => text()();
@@ -111,6 +112,8 @@ class CustomerPhones extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+// Sorgu dizinleri: bkz. `sorgu_dizinleri.dart` — her açılışta IF NOT EXISTS ile kurulur.
+@TableIndex(name: 'idx_addresses_customer', columns: {#customerId})
 class CustomerAddresses extends Table {
   TextColumn get id => text()();
   TextColumn get customerId => text()();
@@ -167,6 +170,10 @@ class Products extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+@TableIndex(name: 'idx_orders_customer_occurred', columns: {#customerId, #occurredAt})
+@TableIndex(name: 'idx_orders_status_occurred', columns: {#status, #occurredAt})
+@TableIndex(name: 'idx_orders_occurred', columns: {#occurredAt})
+@TableIndex(name: 'idx_orders_assigned', columns: {#assignedUserId})
 class Orders extends Table {
   TextColumn get id => text()();
   TextColumn get customerId => text().nullable()();
@@ -210,6 +217,7 @@ class Orders extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+@TableIndex(name: 'idx_order_lines_order', columns: {#orderId})
 class OrderLines extends Table {
   TextColumn get id => text()();
   TextColumn get orderId => text()();
@@ -260,6 +268,7 @@ class OrderLines extends Table {
 
 /// Sipariş olay aynası (APPEND). client_event_id ile tekil — sunucudan geri gelen kendi olayımızı
 /// veya başka cihazın olayını "yoksa ekle" mantığıyla uygular (çift eklemez).
+@TableIndex(name: 'idx_order_events_order', columns: {#orderId})
 class OrderEvents extends Table {
   TextColumn get id => text()();
   TextColumn get orderId => text()();
@@ -281,6 +290,8 @@ class OrderEvents extends Table {
 /// Defter aynası (APPEND-ONLY — kırmızı çizgi #2). Bakiye buradan türer; istemci ezmez.
 /// FAZ 3: entry_type debit(+borç)|credit|payment(−borç)|correction. amount_kurus İMZALI (çift-satır).
 /// paymentType yalnız payment'ta (nakit|kart|havale) — kasa gruplaması. reversesEntryId ters kayıt.
+@TableIndex(name: 'idx_ledger_customer_occurred', columns: {#customerId, #occurredAt})
+@TableIndex(name: 'idx_ledger_related_order', columns: {#relatedOrderId})
 class LedgerEntries extends Table {
   TextColumn get id => text()();
   TextColumn get customerId => text().nullable()();
