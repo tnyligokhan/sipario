@@ -62,7 +62,7 @@ void main() {
   }
 
   group('Müşteri listesi (CSS .mrow)', () {
-    testWidgets('satırda ad ve bakiye çipi görünür; bakiyesi 0 olanda çip YOK', (tester) async {
+    testWidgets('satırda ad ve borç görünür; borcu olmayanda tutar YOK (prototip Row)', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       await tester.runAsync(() async {
         final repo = CustomerRepository(db);
@@ -77,14 +77,10 @@ void main() {
 
       expect(find.text('Ayşe Yılmaz'), findsOneWidget);
       expect(find.text('Temiz Müşteri'), findsOneWidget);
-      // Borçlunun çipi tutarı yazar…
-      expect(find.text('123,45 ₺'), findsOneWidget);
-      // …bakiyesi 0 olanda çip hiç çizilmez (tasarım: temiz müşteride rozet yok).
-      expect(find.text('0,00 ₺'), findsNothing);
-      // SİPARİO 3.0: sıfır bakiyede çip widget'ı ağaca HİÇ girmez — boş çizmesi öndeki
-      // 12'lik boşluğu hayalet bırakıyordu (CSS `.mrow { gap }` yalnız var olan çocuğa uygulanır).
-      expect(find.byType(SipBakiyeCipi), findsOneWidget,
-          reason: 'yalnız borçlu satırda çip var');
+      // Borçlunun satırı tutarı mercan renkte yazar…
+      expect(tester.widget<Text>(find.text('₺123,45')).style?.color, t.danger);
+      // …bakiyesi 0 olanda tutar hiç yazılmaz (prototip: yalnız b > 0).
+      expect(find.text('₺0'), findsNothing);
 
       await kapat(tester);
     });
@@ -107,7 +103,7 @@ void main() {
       await kapat(tester);
     });
 
-    testWidgets('borçlunun çipi danger, alacaklınınki ok renginde', (tester) async {
+    testWidgets('borçlunun tutarı mercan; alacaklıda listede tutar yazılmaz (prototip)', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       await tester.runAsync(() async {
         final repo = CustomerRepository(db);
@@ -119,16 +115,15 @@ void main() {
 
       await ekranaKoy(tester, CustomerListScreen(db: db, writable: true, yetki: tamYetki));
 
-      expect(tester.widget<Text>(find.text('50,00 ₺')).style?.color, t.danger);
-      expect(tester.widget<Text>(find.text('25,00 ₺')).style?.color, t.ok);
+      expect(tester.widget<Text>(find.text('₺50')).style?.color, t.danger);
+      expect(find.text('₺25'), findsNothing, reason: 'alacak detayda görünür, listede değil');
 
       await kapat(tester);
     });
 
-    testWidgets('satır adresi yalnız adres metnini yazar (bölge kaldırıldı)', (tester) async {
-      // 2026-07-28: Bölge alanı üründen çıktı. ESKİ kayıtlarda `region` dolu kalabilir —
-      // kolon uykuda durur ama hiçbir ekranda GÖSTERİLMEZ. Bu test onu da kilitliyor:
-      // dolu bir region satıra sızmamalı.
+    testWidgets('satır adresi adres + ilçe yazar (D.28: ilçe geri geldi)', (tester) async {
+      // 2026-07-28'de bölge alanı kaldırılmıştı; 2026-12-10 prototip geçişiyle (ENVANTER D.28)
+      // ilçe geri geldi ve `region` kolonu yeniden okunur: satır "adres, ilçe" yazar.
       final db = AppDatabase(NativeDatabase.memory());
       await tester.runAsync(() async {
         await CustomerRepository(db).create(
@@ -141,21 +136,20 @@ void main() {
       });
 
       await ekranaKoy(tester, CustomerListScreen(db: db, writable: true, yetki: tamYetki));
-      expect(find.text('Bahçe Sk. no:5'), findsOneWidget);
-      expect(find.textContaining('Kepez'), findsNothing);
+      expect(find.text('Bahçe Sk. no:5, Kepez'), findsOneWidget);
       await kapat(tester);
     });
 
-    testWidgets('salt-okunur kipte "Yeni" uyarı verir, form açılmaz', (tester) async {
+    testWidgets('salt-okunur kipte "Müşteri ekle" uyarı verir, form açılmaz', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
 
       await ekranaKoy(tester, CustomerListScreen(db: db, writable: false, yetki: tamYetki));
-      await tester.tap(find.text('Yeni'));
+      // Boş bayide karşılama kartının düğmesi; başlıktaki yuvarlak düğme de aynı kapıdan geçer.
+      await tester.tap(find.text('Müşteri ekle'));
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.text('Aboneliğiniz sona erdiği için yeni kayıt eklenemiyor'), findsOneWidget);
-      // Sheet'in AÇILMADIĞINI kaydet düğmesinden anlıyoruz: "Yeni Müşteri" boş durumun eylem
-      // düğmesinde de geçtiği için ayırt edici değil.
+      // Sheet'in AÇILMADIĞINI kaydet düğmesinden anlıyoruz.
       expect(find.text('Müşteriyi Kaydet'), findsNothing, reason: 'sheet hiç açılmamalı');
 
       await tester.pump(const Duration(seconds: 5));
@@ -163,7 +157,7 @@ void main() {
     });
   });
 
-  group('Müşteri detayı (CSS .md-bakiye)', () {
+  group('Müşteri detayı (bakiye kartı)', () {
     Future<String> musteriKur(WidgetTester tester, AppDatabase db, String ad, int borcKurus) async {
       late String id;
       await tester.runAsync(() async {
@@ -175,64 +169,71 @@ void main() {
       return id;
     }
 
-    /// `.md-bakiye` şeridinin zemin rengi (tek `MusteriBakiyeKarti` çizildiği için tekil).
-    Color? seritZemini(WidgetTester tester) {
-      final kutu = tester.widget<Container>(find.descendant(
+    /// Bakiye kartındaki tutar metninin rengi (kart tekil çizilir).
+    Color? tutarRengi(WidgetTester tester, String metin) {
+      final yazi = tester.widget<Text>(find.descendant(
         of: find.byType(MusteriBakiyeKarti),
-        matching: find.byType(Container),
+        matching: find.text(metin),
       ));
-      return (kutu.decoration as BoxDecoration?)?.color;
+      return yazi.style?.color;
     }
 
-    testWidgets('ince bakiye şeridi borçluda "tutar + Borç" yazar, zemini danger-soft',
-        (tester) async {
+    /// Sağ üstteki "Müşteri işlemleri" menüsünü açar ve verilen satıra dokunur.
+    Future<void> menudenSec(WidgetTester tester, String satir) async {
+      await tester.tap(find.bySemanticsLabel('Müşteri işlemleri'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(satir));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('borçluda "Veresiye borcu" ve tutar kırmızı yazılır', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       final id = await musteriKur(tester, db, 'Borçlu Kişi', 12345);
 
       await ekranaKoy(tester, CustomerDetailScreen(db: db, customerId: id, writable: true, yetki: tamYetki));
 
-      // SİPARİO 3.0: 34 px'lik hero kart ince şeride indi (s-musteriler.jsx:113-116) — etiket
-      // "Bakiye", değer tek satırda "123,45 ₺ Borç" (BÜYÜK HARF DEĞİL).
-      expect(find.text('Bakiye'), findsOneWidget);
-      expect(find.text('123,45 ₺ Borç'), findsOneWidget);
-      expect(find.text(trBuyuk('Borç')), findsNothing, reason: '.md-bal* ölü CSS');
-      expect(find.text('BAKİYE'), findsNothing);
-      expect(seritZemini(tester), t.dangerSoft);
+      // Prototip `CustomerDetail` bakiye kartı: etiket + tek satır tutar (₺ önde).
+      expect(find.text('Veresiye borcu'), findsOneWidget);
+      expect(find.text('₺123,45'), findsOneWidget);
+      expect(find.text('123,45 ₺ Borç'), findsNothing, reason: 'eski ince şerit kalktı');
+      expect(tutarRengi(tester, '₺123,45'), t.danger);
 
       await kapat(tester);
     });
 
-    testWidgets('şerit alacaklıda ok-soft, temizde "Temiz" + ok-soft', (tester) async {
+    testWidgets('fazla ödemede yeşil tutar, temizde "Borcu yok"', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       final alacakli = await musteriKur(tester, db, 'Alacaklı Kişi', -2500);
 
       await ekranaKoy(tester, CustomerDetailScreen(db: db, customerId: alacakli, writable: true, yetki: tamYetki));
-      expect(find.text('25,00 ₺ Alacak'), findsOneWidget);
-      expect(seritZemini(tester), t.okSoft);
+      expect(find.text('Fazla ödeme'), findsOneWidget);
+      expect(tutarRengi(tester, '₺25'), t.ok);
+      expect(find.text('Tahsilat al'), findsNothing, reason: 'borç yokken kartta tahsilat düğmesi yok');
       await kapat(tester);
 
       final temiz = await musteriKur(tester, db, 'Temiz Kişi', 0);
       await ekranaKoy(tester, CustomerDetailScreen(db: db, customerId: temiz, writable: true, yetki: tamYetki));
-      // 0'da tutar yerine tek sözcük ve — borç/alacak ayrımı olmadığı için — YEŞİL soft zemin.
-      expect(find.text('Temiz'), findsOneWidget);
-      expect(find.text('0,00 ₺'), findsNothing);
-      expect(seritZemini(tester), t.okSoft);
+      expect(find.text('Borcu yok'), findsOneWidget);
+      expect(find.text('₺0'), findsNothing);
       await kapat(tester);
     });
 
-    testWidgets('hızlı eylem ızgarası İKİ eylemli: Sipariş + Tahsilat', (tester) async {
+    testWidgets('kartta Tahsilat al, altta Sipariş oluştur; düzeltme menüde', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       final id = await musteriKur(tester, db, 'İki Eylem', 5000);
 
       await ekranaKoy(tester, CustomerDetailScreen(db: db, customerId: id, writable: true, yetki: tamYetki));
 
-      expect(find.text('Sipariş'), findsOneWidget);
-      expect(find.text('Tahsilat'), findsOneWidget);
-      // "Düzeltme" ızgaradan çıktı (tasarım `gridTemplateColumns: '1fr 1fr'`); yeri defter
-      // başlığının sağındaki bağlantı.
-      expect(find.text('Düzeltme'), findsNothing);
-      expect(find.text('Bakiye Düzeltme'), findsOneWidget);
+      expect(find.text('Tahsilat al'), findsOneWidget);
+      expect(find.text('Sipariş oluştur'), findsOneWidget);
+      expect(find.text('Bakiye düzeltme'), findsNothing, reason: 'düzeltme ekranda değil, menüde');
       expect(find.text('Kupon'), findsNothing);
+
+      await tester.tap(find.bySemanticsLabel('Müşteri işlemleri'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bakiye düzeltme'), findsOneWidget);
+      expect(find.text('Tahsilat al'), findsOneWidget,
+          reason: 'borçluda tahsilat menüde tekrarlanmaz, kartta durur');
 
       await kapat(tester);
     });
@@ -246,7 +247,6 @@ void main() {
 
       await ekranaKoy(tester, CustomerDetailScreen(db: db, customerId: id, writable: true, yetki: tamYetki));
 
-      // Tasarımda `.md-kart-tel` telefonsuzda BOŞ kalır (s-musteriler.jsx:106).
       expect(find.text('Telefonsuz'), findsOneWidget);
       expect(find.text('Telefon yok'), findsNothing);
 
@@ -259,17 +259,14 @@ void main() {
 
       await ekranaKoy(tester, CustomerDetailScreen(db: db, customerId: id, writable: true, yetki: tamYetki));
 
-      await tester.tap(find.text('Tahsilat'));
+      await tester.tap(find.text('Tahsilat al'));
       await tester.pumpAndSettle();
-      expect(find.text('Tahsilat Al'), findsOneWidget);
-      // Tutar açık borcun TAMAMIYLA ön-dolu gelir (tasarım: "Tamamı" varsayılan), kuruşuyla —
-      // alan kuruş kabul eder (kart/havale tahsilatı kuruşlu olur); çipler tam lira yuvarlar.
-      expect(find.text('Tamamı (100,00 ₺)'), findsOneWidget);
-      expect(find.text('Tahsil edilecek tutar (₺)'), findsOneWidget,
-          reason: 'etikette para birimi var (s-musteriler.jsx:156)');
-      expect(tester.widget<TextField>(find.byType(TextField).first).controller?.text, '100,00');
+      // Tutar açık borcun TAMAMIYLA ön-dolu gelir, kuruşuyla.
+      expect(find.text('Tahsil edilen'), findsOneWidget);
+      expect(find.text('Tahsilatlı, borcu ₺100'), findsOneWidget);
+      expect(tester.widget<TextField>(find.byType(TextField).first).controller?.text, '100');
 
-      await kaydetVeBekle(tester, 'Tahsilatı Kaydet');
+      await kaydetVeBekle(tester, '₺100 tahsil et');
 
       late List<LedgerEntry> hareketler;
       late Customer sonrasi;
@@ -295,11 +292,8 @@ void main() {
 
       await ekranaKoy(tester, CustomerDetailScreen(db: db, customerId: id, writable: true, yetki: tamYetki));
 
-      // Düzeltme artık defter başlığının sağındaki bağlantıdan açılır (CSS `.md-duzelt-link`).
-      await tester.tap(find.text('Bakiye Düzeltme'));
-      await tester.pumpAndSettle();
-      expect(find.text('Bakiye Düzeltme'), findsNWidgets(2),
-          reason: 'bağlantı ve açılan sayfanın başlığı aynı adı taşır');
+      await menudenSec(tester, 'Bakiye düzeltme');
+      expect(find.text('Bakiye düzeltme'), findsOneWidget, reason: 'açılan sayfanın başlığı');
       expect(find.text('Tutar (₺)'), findsOneWidget);
 
       // Sheet'in alanları: 0 = tutar, 1 = açıklama.
@@ -309,7 +303,7 @@ void main() {
       // Açıklama boşken kayıt DURUR (defter düzeltmesinin nedeni yazılmadan işlenmez).
       await kaydetVeBekle(tester, 'Düzeltmeyi Kaydet');
       expect(find.text('Düzeltmenin nedenini yazın, deftere kaydedilir'), findsOneWidget);
-      expect(find.text('Bakiye Düzeltme'), findsNWidgets(2), reason: 'sayfa açık kalmalı');
+      expect(find.text('Düzeltmeyi Kaydet'), findsOneWidget, reason: 'sayfa açık kalmalı');
 
       late List<LedgerEntry> erken;
       await tester.runAsync(() async {
@@ -346,11 +340,11 @@ void main() {
 
       await ekranaKoy(tester, CustomerDetailScreen(db: db, customerId: id, writable: false, yetki: tamYetki));
 
-      await tester.tap(find.text('Tahsilat'));
+      await tester.tap(find.text('Tahsilat al'));
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.text('Aboneliğiniz sona erdiği için yeni kayıt eklenemiyor'), findsOneWidget);
-      expect(find.text('Tahsilat Al'), findsNothing);
+      expect(find.text('Tahsil edilen'), findsNothing);
 
       await tester.pump(const Duration(seconds: 5));
       await kapat(tester);
@@ -362,13 +356,14 @@ void main() {
 
       await ekranaKoy(tester, CustomerDetailScreen(db: db, customerId: id, writable: false, yetki: tamYetki));
 
-      // Bağlantı salt-okunurda da ÇİZİLİR (tasarımda koşulsuz) — kapı toast'la kendini söyler.
-      await tester.tap(find.text('Bakiye Düzeltme'));
-      await tester.pump(const Duration(milliseconds: 100));
+      // Menü satırı salt-okunurda da ÇİZİLİR — kapı toast'la kendini söyler.
+      await tester.tap(find.bySemanticsLabel('Müşteri işlemleri'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bakiye düzeltme'));
+      await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('Aboneliğiniz sona erdiği için yeni kayıt eklenemiyor'), findsOneWidget);
-      expect(find.text('Düzeltmeyi Kaydet'), findsNothing,
-          reason: 'sayfa hiç açılmamalı — bağlantı kendisi ekranda kalır');
+      expect(find.text('Düzeltmeyi Kaydet'), findsNothing, reason: 'sayfa hiç açılmamalı');
 
       await tester.pump(const Duration(seconds: 5));
       await kapat(tester);

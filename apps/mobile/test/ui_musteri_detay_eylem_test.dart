@@ -8,6 +8,10 @@
 //
 // DERS: eylemin ÇAĞRILDIĞINI değil, HARİCİ UYGULAMANIN AÇILDIĞINI sınamak gerekir. Bu dosya
 // `uriAcici` dikişini sahteleyip gerçekten hangi URI'nin denendiğine bakar.
+//
+// DİLİM 5 (prototip geçişi): Ara ve WhatsApp artık önce bir sayfa açar (numara / mesaj
+// seçimi), harici uygulama sayfadaki "Telefonla ara" / "WhatsApp'ta aç" düğmesiyle açılır.
+// Konum düğmesinin adı "Yol tarifi"dir; konumsuz müşteride yerinde "Konum ekle" durur.
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -81,6 +85,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// İletişim sırasındaki düğmeye, sonra açılan sayfanın ana düğmesine dokunur.
+  Future<void> sayfadanAc(WidgetTester tester, String dugme, String sayfaDugmesi) async {
+    await tester.tap(find.text(dugme));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(sayfaDugmesi));
+    await tester.pumpAndSettle();
+  }
+
   Future<void> kapat(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 5));
@@ -91,8 +103,7 @@ void main() {
     final id = await musteriKur(db, tester);
     await ekranaKoy(tester, db, id);
 
-    await tester.tap(find.text('Ara'));
-    await tester.pumpAndSettle();
+    await sayfadanAc(tester, 'Ara', 'Telefonla ara');
 
     // ARIZANIN TA KENDİSİ: bu liste düne kadar BOŞ kalırdı.
     expect(sahte.denenen.single.toString(), 'tel:+905324152290');
@@ -107,8 +118,7 @@ void main() {
     final id = await musteriKur(db, tester);
     await ekranaKoy(tester, db, id);
 
-    await tester.tap(find.text('WhatsApp'));
-    await tester.pumpAndSettle();
+    await sayfadanAc(tester, 'WhatsApp', "WhatsApp'ta aç");
 
     // Ham "0532…" ile wa.me sessizce BOŞ sayfa açar — bu yüzden numara normalleşmeli.
     expect(sahte.denenen.single.toString(), 'whatsapp://send?phone=905324152290');
@@ -116,12 +126,12 @@ void main() {
     await kapat(tester);
   });
 
-  testWidgets('Konum haritayı kayıtlı koordinatla açar', (tester) async {
+  testWidgets('Yol tarifi haritayı kayıtlı koordinatla açar', (tester) async {
     final db = AppDatabase(NativeDatabase.memory());
     final id = await musteriKur(db, tester);
     await ekranaKoy(tester, db, id);
 
-    await tester.tap(find.text('Konum'));
+    await tester.tap(find.text('Yol tarifi'));
     await tester.pumpAndSettle();
 
     final u = sahte.denenen.single.toString();
@@ -139,6 +149,9 @@ void main() {
 
     await tester.tap(find.text('Ara'));
     await tester.pumpAndSettle();
+    expect(find.text('Numara kayıtlı değil'), findsOneWidget);
+    await tester.tap(find.text('Telefonla ara'));
+    await tester.pumpAndSettle();
 
     expect(sahte.denenen, isEmpty, reason: 'boşuna çevirici açılmamalı');
     // Sessiz ölü düğme "uygulama bozuk" dedirtir; dokunuş nedenini söylemeli.
@@ -147,16 +160,16 @@ void main() {
     await kapat(tester);
   });
 
-  testWidgets('konumsuz müşteride harita açılmaz, NEDEN söylenir', (tester) async {
+  testWidgets('konumsuz müşteride Yol tarifi yerine Konum ekle durur', (tester) async {
     final db = AppDatabase(NativeDatabase.memory());
     final id = await musteriKur(db, tester, konum: false);
     await ekranaKoy(tester, db, id);
 
-    await tester.tap(find.text('Konum'));
-    await tester.pumpAndSettle();
-
+    // Ölü "Yol tarifi" düğmesi yerine eksik veriyi tamamlatan düğme (prototip `CustomerDetail`).
+    expect(find.text('Yol tarifi'), findsNothing);
+    expect(find.text('Konum ekle'), findsNWidgets(2), reason: 'iletişim sırası + adres kartı');
+    expect(find.text('Konum alınmadı'), findsOneWidget);
     expect(sahte.denenen, isEmpty);
-    expect(find.text('Konum kayıtlı değil. Müşteri detayından alabilirsiniz'), findsOneWidget);
 
     await kapat(tester);
   });
@@ -168,8 +181,7 @@ void main() {
     final id = await musteriKur(db, tester);
     await ekranaKoy(tester, db, id);
 
-    await tester.tap(find.text('WhatsApp'));
-    await tester.pumpAndSettle();
+    await sayfadanAc(tester, 'WhatsApp', "WhatsApp'ta aç");
 
     expect(sahte.denenen.length, 2, reason: 'whatsapp:// sonra wa.me denenmeli');
     expect(find.text('WhatsApp bu telefonda yüklü değil'), findsOneWidget);

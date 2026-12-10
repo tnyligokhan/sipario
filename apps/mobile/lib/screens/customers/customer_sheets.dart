@@ -19,9 +19,10 @@
 // veya havaleyle 85,50 ₺ tahsil etmek olağandır ve borcu TAM kapatır. Tam lira kısıtı orada
 // karşılıksızdı ve kuruşlu borcu kapatmayı imkânsız kılıyordu.
 //
-// Çipler ise TAM LİRA yuvarlamaya devam eder — onlar kısayoldur, kasada sayılan yuvarlak rakamı
-// önerirler; kuruş isteyen alana yazar. TEK İSTİSNA "Tamamı" çipi: adı bir kesinlik iddiasıdır,
+// Çipler ise yuvarlak tutar önerir (prototip: ₺100/200/500, borçtan küçük olanlar) — onlar
+// kısayoldur; kuruş isteyen alana yazar. TEK İSTİSNA "Tamamı" çipi: adı bir kesinlik iddiasıdır,
 // borcun tamamını kuruşuyla doldurur (yoksa "Tamamı" borcu kapatmayan bir tutar yazardı).
+// "Yarısı" çipi prototipte yok, dilim 5'te kalktı.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -38,30 +39,57 @@ import '../../theme/typography.dart';
 import '../money.dart';
 import 'customer_widgets.dart';
 
-/// Tahsilat sheet'i — açık borç gösterir, tutar + ödeme tipi alır, deftere `payment` yazar.
-/// `true` dönerse kayıt yapıldı.
+/// Tahsilat penceresi — prototip `CollectSheet`. Tutar + ödeme tipi alır, deftere `payment`
+/// yazar. `true` dönerse kayıt yapıldı.
 Future<bool?> tahsilatSheet(
   BuildContext context, {
   required AppDatabase db,
   required String customerId,
   required int bakiyeKurus,
+  String? musteriAd,
 }) {
+  final form = TahsilatFormu(db: db, customerId: customerId, bakiyeKurus: bakiyeKurus);
   return sipSheet<bool>(
     context,
-    baslik: 'Tahsilat Al',
-    govde: (ctx) => _TahsilatGovde(db: db, customerId: customerId, bakiyeKurus: bakiyeKurus),
+    baslik: 'Tahsilat al',
+    alt: tahsilatAltBasligi(musteriAd, bakiyeKurus),
+    govde: (ctx) => _TahsilatGovde(form: form),
+    altBolum: (ctx) => ListenableBuilder(
+      listenable: form,
+      builder: (ctx, _) {
+        final n = form.girilen;
+        return SipButon(
+          etiket: n == null || n <= 0 ? 'Tutar girin' : '${sipPara(n)} tahsil et',
+          yukseklik: SipButonBoy.buyuk,
+          yukleniyor: form.calisiyor,
+          onTap: n == null || n <= 0
+              ? null
+              : () async {
+                  await form.kaydet();
+                  if (ctx.mounted) Navigator.of(ctx).pop(true);
+                },
+        );
+      },
+    ),
   );
+  // Form BURADA ATILMAZ: pencere kapanma animasyonu sürerken gövde hâlâ çizilir ve formu dinler
+  // (teslim penceresindeki dersin aynısı). Nesne pencereyle birlikte erişilmez olur.
+}
+
+/// Pencerenin alt başlığı: "Ayşe Kaya, borcu ₺480"; borç yoksa "borcu yok".
+String? tahsilatAltBasligi(String? musteriAd, int bakiyeKurus) {
+  final ad = musteriAd?.trim() ?? '';
+  final borc = bakiyeKurus > 0 ? 'borcu ${sipPara(bakiyeKurus)}' : 'borcu yok';
+  return ad.isEmpty ? null : '$ad, $borc';
 }
 
 /// SİPARİŞ DIŞI BORÇ TAHSİLATININ TEK GİRİŞ NOKTASI — çağıran yalnız müşteri kimliğini bilir.
 ///
 /// [tahsilatSheet] açık bakiyeyi PARAMETRE olarak ister; bu da onu ancak müşteri kaydını elinde
-/// tutan ekranların (müşteri detayı) çağırabilmesi demekti. Sipariş listesindeki "Borçlu" sekmesi
-/// elinde `OrderListItem` tutar, `Customer` değil — bakiyeyi kendi başına okumak zorunda kalırdı
-/// ve iki ekran ayrı ayrı okuyunca "hangisi güncel" sorusu doğardı. Burası bakiyeyi ÇAĞRI ANINDA
-/// defter önbelleğinden okur (tek atış, akış değil: sheet açılmadan başlık ve tutar gerekiyor).
+/// tutan ekranların (müşteri detayı) çağırabilmesi demekti. Burası bakiyeyi ÇAĞRI ANINDA defter
+/// önbelleğinden okur (tek atış, akış değil: pencere açılmadan başlık ve tutar gerekiyor).
 ///
-/// Müşteri bulunamazsa sheet AÇILMAZ ve `null` döner. `true` = tahsilat deftere yazıldı.
+/// Müşteri bulunamazsa pencere AÇILMAZ ve `null` döner. `true` = tahsilat deftere yazıldı.
 Future<bool?> borcTahsilatiAc(
   BuildContext context, {
   required AppDatabase db,
@@ -70,16 +98,12 @@ Future<bool?> borcTahsilatiAc(
   final musteri = await (db.select(db.customers)..where((t) => t.id.equals(customerId)))
       .getSingleOrNull();
   if (musteri == null || !context.mounted) return null;
-  return sipSheet<bool>(
+  return tahsilatSheet(
     context,
-    // Başlıkta müşterinin adı: borçlu listesinden gelen kullanıcı hangi kaydı işlediğini
-    // sheet'in içinde bir daha görmüyor (müşteri detayında olduğu gibi arkada duran ekran yok).
-    baslik: musteri.name,
-    govde: (ctx) => _TahsilatGovde(
-      db: db,
-      customerId: customerId,
-      bakiyeKurus: musteri.balanceKurus,
-    ),
+    db: db,
+    customerId: customerId,
+    bakiyeKurus: musteri.balanceKurus,
+    musteriAd: musteri.name,
   );
 }
 
@@ -92,7 +116,7 @@ Future<bool?> duzeltmeSheet(
 }) {
   return sipSheet<bool>(
     context,
-    baslik: 'Bakiye Düzeltme',
+    baslik: 'Bakiye düzeltme',
     govde: (ctx) => _DuzeltmeGovde(db: db, customerId: customerId, bakiyeKurus: bakiyeKurus),
   );
 }
@@ -100,11 +124,6 @@ Future<bool?> duzeltmeSheet(
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 // Tahsilat
 // ═══════════════════════════════════════════════════════════════════════════════════════════
-
-/// "Yarısı" çipinin önerdiği tutar — tasarım `Math.round(borc/200)` TL (s-musteriler.jsx:160).
-/// Kısayol olduğu için TAM LİRAYA yuvarlar: 85,50 ₺ borçta 43 (42,75 değil). Kuruş isteyen
-/// kullanıcı alana kendisi yazar.
-String yarisiTamLira(int borcKurus) => (borcKurus / 200).round().toString();
 
 /// Tahsilat sonrası müşterinin bakiyesi (imzalı kuruş: + borç, − alacak).
 ///
@@ -119,141 +138,169 @@ int tahsilatSonrasiBakiye(int bakiyeKurus, int tahsilKurus) => bakiyeKurus - tah
 String? tahsilatHatasi(int? tahsilKurus) =>
     (tahsilKurus == null || tahsilKurus <= 0) ? 'Tutar girin' : null;
 
-class _TahsilatGovde extends StatefulWidget {
-  const _TahsilatGovde({required this.db, required this.customerId, required this.bakiyeKurus});
+/// Tahsilat formunun durumu — gövde ile alt bölüm aynı nesneyi dinler.
+class TahsilatFormu extends ChangeNotifier {
+  TahsilatFormu({required this.db, required this.customerId, required int bakiyeKurus})
+      : borc = bakiyeKurus > 0 ? bakiyeKurus : 0 {
+    // Ön dolgu açık borcun TAMAMIDIR, kuruşuyla — en sık iş "borcu tam kapat"tır ve kart/havale
+    // tahsilatında kuruş gerçektir (dosya başlığı).
+    if (borc > 0) tutar.text = tutarGirdisi(borc);
+  }
 
   final AppDatabase db;
   final String customerId;
-  final int bakiyeKurus;
 
-  @override
-  State<_TahsilatGovde> createState() => _TahsilatGovdeState();
-}
+  /// Açık borç (alacaklı ya da temiz müşteride 0).
+  final int borc;
 
-class _TahsilatGovdeState extends State<_TahsilatGovde> {
-  late final int _borc = widget.bakiyeKurus > 0 ? widget.bakiyeKurus : 0;
+  final TextEditingController tutar = TextEditingController();
+  String odeme = 'nakit';
+  bool calisiyor = false;
 
-  /// Ön dolgu açık borcun TAMAMIDIR, kuruşuyla — en sık iş "borcu tam kapat"tır ve kart/havale
-  /// tahsilatında kuruş gerçektir (dosya başlığı).
-  late final TextEditingController _tutar =
-      TextEditingController(text: _borc > 0 ? tutarGirdisi(_borc) : '');
-  String _odeme = 'nakit';
-  String? _hata;
-  bool _calisiyor = false;
+  int? get girilen => parseKurus(tutar.text);
+
+  /// Kısayol çipleri: borçtan küçük yuvarlak tutarlar (prototip); borç yoksa üçü de (avans).
+  List<int> get kisayollar => [
+        for (final v in const [10000, 20000, 50000])
+          if (borc == 0 || v < borc) v,
+      ];
+
+  void yaz(String metin) {
+    tutar.text = metin;
+    notifyListeners();
+  }
+
+  void degisti() => notifyListeners();
+
+  void odemeSec(String k) {
+    odeme = k;
+    notifyListeners();
+  }
+
+  Future<void> kaydet() async {
+    final kurus = girilen;
+    if (tahsilatHatasi(kurus) != null || calisiyor) return;
+    calisiyor = true;
+    notifyListeners();
+    await LedgerRepository(db).tahsilat(customerId, kurus!, odeme);
+  }
 
   @override
   void dispose() {
-    _tutar.dispose();
+    tutar.dispose();
     super.dispose();
   }
+}
 
-  Future<void> _kaydet() async {
-    final kurus = parseKurus(_tutar.text);
-    final hata = tahsilatHatasi(kurus);
-    if (hata != null) {
-      setState(() => _hata = hata);
-      return;
-    }
-    setState(() => _calisiyor = true);
-    await LedgerRepository(widget.db).tahsilat(widget.customerId, kurus!, _odeme);
-    if (mounted) Navigator.of(context).pop(true);
-  }
+/// Ödeme tipleri — prototip `PAY`: Nakit butter, Kart sky, Havale lilac.
+const List<(String, String, String)> _odemeTipleri = [
+  ('nakit', 'Nakit', 'Banknote'),
+  ('kart', 'Kart', 'CreditCard'),
+  ('havale', 'Havale', 'Landmark'),
+];
+
+class _TahsilatGovde extends StatelessWidget {
+  const _TahsilatGovde({required this.form});
+
+  final TahsilatFormu form;
+
+  Color _ton(SipTokens t, String k) => switch (k) {
+        'nakit' => t.butter,
+        'kart' => t.ton,
+        _ => t.ton2,
+      };
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    final girilen = parseKurus(_tutar.text);
-    // Fazla tahsilat REDDEDİLMEZ (dosya başlığı), ama sessiz de geçilmez: bakiyeyi eksiye
-    // düşüren tutar kullanıcıya söylenir — yanlış yazılmış bir hane böyle yakalanır.
-    final alacakKurus = girilen == null ? 0 : -tahsilatSonrasiBakiye(_borc, girilen);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SipTutarSatiri(
-          etiket: 'Açık borç',
-          kurus: _borc,
-          renk: _borc > 0 ? t.danger : t.ok,
-        ),
-        if (_borc == 0)
-          SipDurumSeridi(
-            metin: 'Bu müşterinin açık borcu yok',
-            ikon: SipIcons.check,
-            renk: t.ok,
-            zemin: t.okSoft,
-          )
-        else ...[
-          const SipFormEtiket('Tahsil edilecek tutar (₺)', ustBosluk: SipSpace.x2),
-          SipInput(
-            controller: _tutar,
-            // Rakam + ayraç: kartla/havaleyle kuruşlu tahsilat olağandır (dosya başlığı).
-            // Hangi ayracın geleceği klavyeye göre değişir, ikisi de kabul edilir; TR yazımını
-            // `parseKurus` çözer ve çözemezse SESSİZ YUVARLAMA yapmadan null döner.
-            klavye: const TextInputType.numberWithOptions(decimal: true),
-            girdiFiltreleri: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]'))],
-            ipucu: '0',
-            hizalama: TextAlign.start,
-            stil: SipText.tutar(22),
-            yukseklik: 56,
-            hata: _hata != null,
-            otomatikOdak: true,
-            // Her tuşta yeniden çizilir: "Tamamı" çipinin seçili görünmesi ve fazla-tahsilat
-            // uyarısı yazılan tutardan türer; yalnız hata varken çizmek ikisini de dondururdu.
-            onChanged: (_) => setState(() => _hata = null),
-          ),
-          if (_hata != null) SipHataSatiri(metin: _hata!),
-          Padding(
-            padding: const EdgeInsets.only(top: SipSpace.lg),
-            child: Row(
+    return ListenableBuilder(
+      listenable: form,
+      builder: (context, _) {
+        final n = form.girilen ?? 0;
+        final borc = form.borc;
+        // Fazla tahsilat REDDEDİLMEZ (dosya başlığı), ama sessiz de geçilmez.
+        final String? bilgi = n > borc && n > 0
+            ? 'Fark müşterinin alacağı olarak kalır'
+            : (n > 0 && n < borc ? 'Kalan borç ${sipPara(borc - n)}' : null);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SipTutarAlani(
+              controller: form.tutar,
+              etiket: 'Tahsil edilen',
+              otomatikOdak: borc == 0,
+              // Rakam + ayraç: kartla/havaleyle kuruşlu tahsilat olağandır (dosya başlığı).
+              klavye: const TextInputType.numberWithOptions(decimal: true),
+              girdiFiltreleri: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]'))],
+              onChanged: (_) => form.degisti(),
+            ),
+            const SizedBox(height: 24),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                Expanded(
-                  child: SipCip(
-                    etiket: 'Tamamı (${sipTutar(_borc)})',
-                    // "Tamamı" KURUŞUYLA doldurur — adı bir kesinlik iddiası: tam liraya
-                    // yuvarlasaydı 85,50 ₺ borçta 85 yazıp borcu kapatmazdı (ve çip, kendi
-                    // yazdığı değerle `secili` görünmezdi).
-                    secili: girilen == _borc,
-                    onTap: () => setState(() {
-                      _tutar.text = tutarGirdisi(_borc);
-                      _hata = null;
-                    }),
+                if (borc > 0)
+                  SipCip(
+                    etiket: 'Tamamı',
+                    // "Tamamı" KURUŞUYLA doldurur — adı bir kesinlik iddiası.
+                    secili: form.girilen == borc,
+                    ton: t.butter,
+                    onTap: () => form.yaz(tutarGirdisi(borc)),
                   ),
-                ),
-                if (_borc >= 200) ...[
-                  const SizedBox(width: SipSpace.md),
+                for (final v in form.kisayollar)
+                  SipCip(
+                    etiket: sipPara(v),
+                    secili: form.girilen == v,
+                    ton: t.butter,
+                    onTap: () => form.yaz(tutarGirdisi(v)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                for (final (i, (k, etiket, ikon)) in _odemeTipleri.indexed) ...[
+                  if (i > 0) const SizedBox(width: 10),
                   Expanded(
-                    child: SipCip(
-                      etiket: 'Yarısı',
-                      secili: false,
-                      // Kısayol → TAM LİRA (bkz. [yarisiTamLira]); alan kuruş kabul etse de çip
-                      // kasada sayılan yuvarlak rakamı önerir.
-                      onTap: () => setState(() {
-                        _tutar.text = yarisiTamLira(_borc);
-                        _hata = null;
-                      }),
+                    child: Semantics(
+                      button: true,
+                      selected: form.odeme == k,
+                      child: SipDokun(
+                        onTap: () => form.odemeSec(k),
+                        zemin: _ton(t, k).withValues(alpha: form.odeme == k ? 1 : .8),
+                        radius: SipRadius.br24,
+                        olcekle: true,
+                        kenarlik: form.odeme == k ? Border.all(color: t.ink, width: 3) : null,
+                        child: SizedBox(
+                          height: 72,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              SipIcon(ikon, boyut: 19, renk: t.ink),
+                              const SizedBox(height: 6),
+                              Text(etiket,
+                                  style: SipText.metin(13.5, w: 700).copyWith(color: t.ink)),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ],
               ],
             ),
-          ),
-          if (alacakKurus > 0)
-            SipHataSatiri(
-              metin: 'Tahsilat açık borçtan fazla. Müşteri ${sipTutar(alacakKurus)} alacaklı '
-                  'duruma geçecek.',
-              renk: t.warn,
-              ikon: SipIcons.info,
-            ),
-          const SipFormEtiket('Ödeme tipi'),
-          SipOdemeSecici(secili: _odeme, onSec: (k) => setState(() => _odeme = k)),
-          const SizedBox(height: 18),
-          SipButon(
-            etiket: 'Tahsilatı Kaydet',
-            ikon: SipIcons.check,
-            yukleniyor: _calisiyor,
-            onTap: _kaydet,
-          ),
-        ],
-      ],
+            if (bilgi != null) ...[
+              const SizedBox(height: 24),
+              Text(
+                bilgi,
+                textAlign: TextAlign.center,
+                style: SipText.tutar(13, w: 600).copyWith(color: t.muted),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

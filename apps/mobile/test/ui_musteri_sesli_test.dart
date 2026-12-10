@@ -1,4 +1,6 @@
 // Müşteri formunda SESLİ GİRİŞ (2026-07-27 bayi isteği: "inputların yanında mikrofon işareti").
+// Dilim 5'ten beri mikrofon formun satır bileşeninde (SipFormSatiri); dinleme durumu düğmenin
+// "Dinlemeyi durdur" etiketiyle, gerekçeler kısa bildirimle görünür.
 //
 // Motor eklentisi widget testinde YOKTUR — `sesliGirisUret` dikişinden sahte veriliyor
 // (`uriAcici` / `tutamacDeposu` deseninin aynısı). Böylece izin, dinleme ve hata yolları
@@ -204,17 +206,17 @@ void main() {
   // Yerleşim — hangi alanda mikrofon var
   // ═════════════════════════════════════════════════════════════════════════════════════════
 
-  testWidgets('mikrofon ad · adres · not alanlarında var, TELEFONDA YOK', (tester) async {
-    // Bölge alanı 2026-07-28'de kaldırıldı; mikrofonu da onunla birlikte gitti.
+  testWidgets('mikrofon ad · adres · ilçe · not alanlarında var, TELEFONDA YOK', (tester) async {
+    // Dilim 5: prototipin `FRow` mikrofonu (SipFormSatiri); ilçe alanı geri geldi.
     final db = AppDatabase(NativeDatabase.memory());
     await formuAc(tester, db);
 
-    for (final alan in ['Ad Soyad', 'Adres', 'Not']) {
-      expect(find.bySemanticsLabel('Sesle yaz ($alan)'), findsOneWidget,
+    for (final alan in ['Ad soyad ya da işletme', 'Adres', 'İlçe', 'Not']) {
+      expect(find.bySemanticsLabel('$alan, sesle yaz'), findsOneWidget,
           reason: '$alan alanında mikrofon olmalı');
     }
     // Sesle rakam dikte etmek yanlış numara üretir ve arayan tanımayı kör eder — bilinçli yokluk.
-    expect(find.bySemanticsLabel(RegExp('Sesle yaz')), findsNWidgets(3),
+    expect(find.bySemanticsLabel(RegExp('sesle yaz')), findsNWidgets(4),
         reason: 'telefon alanlarında mikrofon OLMAMALI');
 
     await kapat(tester);
@@ -236,11 +238,11 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Ayşe');
     await tester.pump();
 
-    await tester.tap(find.bySemanticsLabel('Sesle yaz (Ad Soyad)'));
+    await tester.tap(find.bySemanticsLabel('Ad soyad ya da işletme, sesle yaz'));
     await kare(tester);
 
     // Kullanıcı dinlendiğini GÖRMELİ — sessiz mikrofon güven sorunudur.
-    expect(find.text('Dinleniyor, konuşun'), findsOneWidget);
+    expect(find.bySemanticsLabel('Dinlemeyi durdur'), findsOneWidget);
     expect(ses.dinlemeSayisi, 1);
 
     ses.soyle('Kaya');
@@ -266,12 +268,12 @@ void main() {
 
     // İndeks KULLANILMAZ (telefon satırı eklenince kayar); adres alanı ipucusuyla bulunur.
     final adres = find.byWidgetPredicate(
-      (w) => w is TextField && w.decoration?.hintText == 'Mahalle, sokak, no',
+      (w) => w is TextField && w.decoration?.hintText == 'Mahalle, sokak, kapı no',
     );
     await tester.enterText(adres, 'eski yanlış adres');
     await tester.pump();
 
-    await tester.tap(find.bySemanticsLabel('Sesle yaz (Adres)'));
+    await tester.tap(find.bySemanticsLabel('Adres, sesle yaz'));
     await kare(tester);
 
     ses.soyle('Atatürk caddesi', nihai: true);
@@ -297,7 +299,7 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     await formuAc(tester, db);
 
-    await tester.tap(find.bySemanticsLabel('Sesle yaz (Adres)'));
+    await tester.tap(find.bySemanticsLabel('Adres, sesle yaz'));
     await kare(tester);
 
     ses.soyle('Atatürk caddesi', nihai: true);
@@ -307,7 +309,7 @@ void main() {
     // 1. duraklama: motor sessizlik sınırında KENDİ kapanır — kullanıcı düğmeye DOKUNMADI.
     ses.motorKendiKapandi();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Dinleniyor, konuşun'), findsOneWidget,
+    expect(find.bySemanticsLabel('Dinlemeyi durdur'), findsOneWidget,
         reason: 'kullanıcı kapatmadıkça düğme aktif kalmalı');
     expect(ses.dinlemeSayisi, 2, reason: 'motor yeniden başlatılmalı');
 
@@ -335,7 +337,7 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     await formuAc(tester, db);
 
-    await tester.tap(find.bySemanticsLabel('Sesle yaz (Not)'));
+    await tester.tap(find.bySemanticsLabel('Not, sesle yaz'));
     await kare(tester);
 
     for (var i = 0; i < 9; i++) {
@@ -344,7 +346,7 @@ void main() {
     }
 
     expect(ses.dinlemeSayisi, 9, reason: '1 ilk oturum + 8 yenileme');
-    expect(find.text('Dinleniyor, konuşun'), findsNothing, reason: 'sınırda dinleme biter');
+    expect(find.bySemanticsLabel('Dinlemeyi durdur'), findsNothing, reason: 'sınırda dinleme biter');
     // Sessizce sönen düğme, kullanıcının yazılmadığını sonradan fark etmesi demektir.
     expect(find.text('Dinleme süresi doldu. Devam etmek için mikrofona dokunun'),
         findsOneWidget);
@@ -356,16 +358,16 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     await formuAc(tester, db);
 
-    await tester.tap(find.bySemanticsLabel('Sesle yaz (Adres)'));
+    await tester.tap(find.bySemanticsLabel('Adres, sesle yaz'));
     await kare(tester);
-    expect(find.text('Dinleniyor, konuşun'), findsOneWidget);
+    expect(find.bySemanticsLabel('Dinlemeyi durdur'), findsOneWidget);
 
     // Dinlerken etiket "durdur"a döner — düğme kendi durumunu anlatır.
     await tester.tap(find.bySemanticsLabel('Dinlemeyi durdur'));
     await kare(tester);
 
     expect(ses.durdurmaSayisi, 1);
-    expect(find.text('Dinleniyor, konuşun'), findsNothing);
+    expect(find.bySemanticsLabel('Dinlemeyi durdur'), findsNothing);
 
     // Kullanıcının kapattığı mikrofon KAPALI kalır: otomatik devam YALNIZ motorun kendi
     // kapanışında çalışır, kullanıcının kararını geri almaz.
@@ -379,14 +381,14 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     await formuAc(tester, db);
 
-    await tester.tap(find.bySemanticsLabel('Sesle yaz (Ad Soyad)'));
+    await tester.tap(find.bySemanticsLabel('Ad soyad ya da işletme, sesle yaz'));
     await kare(tester);
-    await tester.tap(find.bySemanticsLabel('Sesle yaz (Not)'));
+    await tester.tap(find.bySemanticsLabel('Not, sesle yaz'));
     await kare(tester);
 
     expect(ses.durdurmaSayisi, 1, reason: 'önceki alan kapatılmalı');
     expect(ses.dinlemeSayisi, 2);
-    expect(find.text('Dinleniyor, konuşun'), findsOneWidget, reason: 'tek bant görünür');
+    expect(find.bySemanticsLabel('Dinlemeyi durdur'), findsOneWidget, reason: 'tek bant görünür');
 
     await kapat(tester);
   });
@@ -405,10 +407,10 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     await formuAc(tester, db);
 
-    expect(find.bySemanticsLabel('Sesle yaz (Ad Soyad)'), findsOneWidget,
+    expect(find.bySemanticsLabel('Ad soyad ya da işletme, sesle yaz'), findsOneWidget,
         reason: 'pasif ≠ gizli (Oto Sırala / Ara düğmeleriyle aynı desen)');
 
-    await tester.tap(find.bySemanticsLabel('Sesle yaz (Ad Soyad)'));
+    await tester.tap(find.bySemanticsLabel('Ad soyad ya da işletme, sesle yaz'));
     await kare(tester);
 
     expect(find.text('Mikrofon izni verilmedi — telefon ayarlarından açın'), findsOneWidget);
@@ -423,14 +425,14 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     await formuAc(tester, db);
 
-    await tester.tap(find.bySemanticsLabel('Sesle yaz (Adres)'));
+    await tester.tap(find.bySemanticsLabel('Adres, sesle yaz'));
     await kare(tester);
     ses.hataylaBitir('Ses tanıma için internet gerekiyor — çevrimdışıyken elle yazın');
     await kare(tester);
 
     expect(find.text('Ses tanıma için internet gerekiyor — çevrimdışıyken elle yazın'),
         findsOneWidget);
-    expect(find.text('Dinleniyor, konuşun'), findsNothing);
+    expect(find.bySemanticsLabel('Dinlemeyi durdur'), findsNothing);
 
     await kapat(tester);
   });
@@ -440,7 +442,7 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     await formuAc(tester, db);
 
-    await tester.tap(find.bySemanticsLabel('Sesle yaz (Ad Soyad)'));
+    await tester.tap(find.bySemanticsLabel('Ad soyad ya da işletme, sesle yaz'));
     await kare(tester);
 
     await tester.pumpWidget(const SizedBox.shrink());

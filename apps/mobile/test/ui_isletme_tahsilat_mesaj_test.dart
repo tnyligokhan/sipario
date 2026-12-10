@@ -13,6 +13,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sipario/data/app_database.dart';
+import 'package:sipario/data/mesaj_sablonlari.dart';
 import 'package:sipario/repo/tenant_settings_repository.dart';
 import 'package:sipario/screens/isletme/ayarlar/mesaj_sablonlari_ekrani.dart';
 import 'package:sipario/screens/isletme/ayarlar/tahsilat_ayarlari_ekrani.dart';
@@ -96,7 +97,7 @@ void main() {
       await ekranaKoy(tester, MesajSablonlariEkrani(db: db));
 
       expect(find.text('Borç Hatırlatma'), findsOneWidget);
-      expect(find.text('Varsayılan metin'), findsNWidgets(8),
+      expect(find.text('Varsayılan metin'), findsNWidgets(kMesajTurleri.length + 1), // + borç hatırlatma satırı
           reason: 'bayi "ben bunu değiştirmiş miydim" sorusunu listeden cevaplayabilmeli');
 
       await dokun(tester, find.text('Borç Hatırlatma'));

@@ -12,7 +12,8 @@
 //    ikisi VEYA ile birleşir ("105" hem 105 numaralı müşteriyi hem numarasında 105 geçenleri
 //    getirir). Kod eşleşmesi listede EN ÜSTE çıkar ([oncelik]).
 //  • Karışık metinde 3+ rakam → telefon (son-10 normalizasyonu — arayan tanımanın kuralı).
-//  • Aksi hâlde → ad (`name_folded` üzerinden, bkz. `ad_anahtari.dart`).
+//  • Aksi hâlde → ad (`name_folded` üzerinden, bkz. `ad_anahtari.dart`). [adresteAra] açıksa
+//    adres metni de Türkçe katlanarak aranır (Müşteriler listesi, 2026-12-10).
 
 import 'package:drift/drift.dart';
 
@@ -23,7 +24,7 @@ import 'outbox.dart' show phoneLast10;
 /// Çözülmüş bir müşteri arama sorgusu. Durumu (hangi alanlara bakılacağı) yazımdan bir kez
 /// çıkarır; sorgu üreten davranışlar bu duruma göre işler.
 class MusteriAramasi {
-  MusteriAramasi(String yazim)
+  MusteriAramasi(String yazim, {this.adresteAra = false})
       : metin = yazim.trim(),
         kod = _kodCoz(yazim.trim()),
         telefonGovdesi = _numaraGovdesi(yazim.trim());
@@ -36,6 +37,10 @@ class MusteriAramasi {
 
   /// Telefonun son-10 biçimine indirilmiş gövdesi; 3'ten az rakam varsa null.
   final String? telefonGovdesi;
+
+  /// Ad dalında adres metni de aransın mı? Yalnız Müşteriler listesi açar; çağrı araması ve
+  /// yeni siparişin müşteri adımı adla sınırlı kalır (orada aranan kişidir, kapı değil).
+  final bool adresteAra;
 
   bool get bos => metin.isEmpty;
 
@@ -54,7 +59,9 @@ class MusteriAramasi {
       return telefon == null ? kodEslesmesi : (kodEslesmesi | telefon);
     }
     if (telefon != null) return telefon;
-    return db.customers.nameFolded.like('%${adAnahtari(metin)}%');
+    final anahtar = adAnahtari(metin);
+    final ad = db.customers.nameFolded.like('%$anahtar%');
+    return adresteAra ? (ad | _adresEslesmesi(db, anahtar)) : ad;
   }
 
   /// Kod tam eşleşmesini listenin başına alan sıra terimi; kod aranmıyorsa null.
@@ -64,6 +71,17 @@ class MusteriAramasi {
   OrderingTerm? oncelik($CustomersTable t) {
     final k = kod;
     return k == null ? null : OrderingTerm.desc(t.code.equals(k));
+  }
+
+  /// Adres metni Türkçe katlanarak aranır (adreste katlanmış kolon yok, bkz. [sqlKatla]).
+  static Expression<bool> _adresEslesmesi(AppDatabase db, String anahtar) {
+    final katli = CustomExpression<String>(sqlKatla('customer_addresses.address_text'));
+    final eslesen = db.selectOnly(db.customerAddresses)
+      ..addColumns([db.customerAddresses.id])
+      ..where(db.customerAddresses.customerId.equalsExp(db.customers.id) &
+          db.customerAddresses.deletedAt.isNull() &
+          katli.like('%$anahtar%'));
+    return existsQuery(eslesen);
   }
 
   static Expression<bool> _telefonEslesmesi(AppDatabase db, String govde) {

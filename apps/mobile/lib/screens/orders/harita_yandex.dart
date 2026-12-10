@@ -140,6 +140,8 @@ class _YandexTuvaliState extends State<YandexTuvali> {
 
   y.MapWindow? _pencere;
   YandexCizici? _cizici;
+  late final _ZeminDinleyici _zemin =
+      _ZeminDinleyici((n) => widget.ayar.onZeminDokunusu?.call(n));
   _YandexKamerasi? _kamera;
   bool _hazirBildirildi = false;
   late YandexRenkler _renkler;
@@ -209,6 +211,9 @@ class _YandexTuvaliState extends State<YandexTuvali> {
       },
     )..ciz(widget.ayar.icerik);
     _cizici = cizici;
+    // MapKit dinleyiciyi ZAYIF tutar: alan olarak saklanmazsa çöp toplayıcı onu siler ve
+    // dokunuşlar sessizce kesilir.
+    harita.addInputListener(_zemin);
     _kamera = _YandexKamerasi(pencere, widget.ayar.kenarBoslugu, dpr);
     _ilkKadraj();
   }
@@ -255,6 +260,20 @@ class _YandexTuvaliState extends State<YandexTuvali> {
         ),
     };
   }
+}
+
+/// Haritanın boş yerine dokunuş — pin dokunuşları ayrı (`YandexCizici`) bildirilir.
+class _ZeminDinleyici implements y.MapInputListener {
+  _ZeminDinleyici(this._bildir);
+
+  final void Function(HaritaNoktasi nokta) _bildir;
+
+  @override
+  void onMapTap(y.Map map, y.Point point) =>
+      _bildir(HaritaNoktasi(point.latitude, point.longitude));
+
+  @override
+  void onMapLongTap(y.Map map, y.Point point) {}
 }
 
 /// [HaritaKamerasi]nın MapKit karşılığı.

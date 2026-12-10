@@ -22,10 +22,10 @@ bool karaListede(Customer? musteri) => musteri?.blacklistedAt != null;
 String karaListeSiparisMesaji(String ad) =>
     '$ad kara listede olduğu için yeni sipariş oluşturulamaz';
 
-/// Liste satırındaki ve detaydaki rozet metni.
-const String karaListeRozeti = 'KARA LİSTE';
+/// Detaydaki rozet metni; listede kırmızı kişi ikonunun ekran okuyucu etiketi (prototip, 2026-12-10).
+const String karaListeRozeti = 'Kara listede';
 
-/// Tehlikeli eylemler bölümünün başlığı ve eylem etiketleri.
-const String karaListeyeEkleEtiketi = 'Kara Listeye Ekle';
-const String karaListedenCikarEtiketi = 'Kara Listeden Çıkar';
-const String musteriyiSilEtiketi = 'Müşteriyi Sil';
+/// Müşteri işlemleri penceresinin (⋯) eylem etiketleri (prototip `CustMenuSheet`).
+const String karaListeyeEkleEtiketi = 'Kara listeye al';
+const String karaListedenCikarEtiketi = 'Kara listeden çıkar';
+const String musteriyiSilEtiketi = 'Müşteriyi sil';

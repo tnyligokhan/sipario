@@ -82,6 +82,10 @@ class SahteHaritaTuvali implements HaritaKamerasi {
 
   Finder get cihaz => find.byKey(const ValueKey('sahte-cihaz'));
 
+  /// Haritanın boş bir yerine (pin dışı) dokunur — motorun `onMapTap` bildiriminin aynısı.
+  /// Zemin dinleyicisi takılmamış tuvalde sessizce hiçbir şey yapmaz (üretimdeki gibi).
+  void zemineDokun(HaritaNoktasi nokta) => sonAyar!.onZeminDokunusu?.call(nokta);
+
   @override
   Future<void> yakinlastir(double fark) async => komutlar.add(YakinlastirKomutu(fark));
 

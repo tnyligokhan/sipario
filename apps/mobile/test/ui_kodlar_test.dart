@@ -95,7 +95,7 @@ void main() {
     });
   });
 
-  group('Müşteriler ekranı — kod adın başında', () {
+  group('Müşteriler ekranı — kod adın altında (#no)', () {
     testWidgets('kodu olan müşteride kod, olmayanda yalnız ad çizilir', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       await tester.runAsync(() async {
@@ -109,7 +109,7 @@ void main() {
       await tester.pumpWidget(sipKabuk(CustomerListScreen(db: db, writable: true, yetki: tamYetki)));
       await akisiBekle(tester);
 
-      expect(find.text('102'), findsOneWidget);
+      expect(find.text('#102'), findsOneWidget, reason: 'prototip: "#no" adın altında');
       expect(find.text('Kodlu Müşteri'), findsOneWidget);
       expect(find.text('Kodsuz Müşteri'), findsOneWidget);
       expect(find.textContaining('M-'), findsNothing, reason: 'eski sahte kod biçimi gitti');

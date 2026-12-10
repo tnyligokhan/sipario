@@ -207,7 +207,7 @@ void main() {
         hazirla: (db) async {}, // numara defterde YOK
       );
 
-      expect(find.text('Yeni Müşteri'), findsOneWidget,
+      expect(find.text('Yeni müşteri'), findsOneWidget,
           reason: 'kaydet eylemi yeni müşteri sheet\'ini açmalı');
       expect(find.text('0532 999 88 77'), findsOneWidget,
           reason: 'arayan numara forma önceden yazılmalı');

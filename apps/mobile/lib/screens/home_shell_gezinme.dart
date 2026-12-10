@@ -233,8 +233,7 @@ extension _GezinmeYuzeyi on _HomeShellState {
           SipToast.goster(context, 'Müşteri ekleme yetkiniz yok');
           return;
         }
-        final eklendi = await musteriEkleSheet(context, db: widget.db);
-        if (eklendi == true && mounted) SipToast.goster(context, 'Müşteri kaydedildi');
+        await _musteriEkle();
       case RehberGorev.siparis:
         if (!_yazilabilir || !_yetki.siparisAcma) {
           SipToast.goster(context, 'Sipariş açma yetkiniz yok');
@@ -386,8 +385,15 @@ extension _GezinmeYuzeyi on _HomeShellState {
     if (secim == null || !mounted) return;
     if (secim == 'siparis') return _yeniSiparis();
     if (secim == 'gider') return _giderEkle();
-    final eklendi = await musteriEkleSheet(context, db: widget.db);
-    if (eklendi == true && mounted) SipToast.goster(context, 'Müşteri kaydedildi');
+    await _musteriEkle();
+  }
+
+  /// Yeni müşteri penceresi; kayıttan sonra (ya da "Kartı aç" ile) kart açılır (prototip).
+  Future<void> _musteriEkle() async {
+    final sonuc = await musteriEkleSheet(context, db: widget.db);
+    if (sonuc == null || !mounted) return;
+    if (sonuc.yeni) SipToast.goster(context, 'Müşteri kaydedildi');
+    await _musteriAc(sonuc.id);
   }
 
   /// Alt menüden gider. Para oturumdaki kişinin kasasından düşer; başkası adına gider yazmak

@@ -7,11 +7,9 @@
 
 import 'dart:async';
 
-import 'package:drift/drift.dart' show BooleanExpressionOperators;
 import 'package:flutter/material.dart';
 
 import '../../data/app_database.dart';
-import '../../data/musteri_fiyatlari.dart';
 import '../../repo/order_repository.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
@@ -21,6 +19,7 @@ import 'order_list_eylemler.dart' show siparisKuryesiniDegistir;
 import 'order_form_screen.dart';
 import 'order_queries.dart';
 import 'siparis_detay_bolumleri.dart';
+import 'siparis_tekrari.dart';
 import 'teslim_akisi.dart';
 
 class SiparisDetayAltBolumu extends StatefulWidget {
@@ -164,29 +163,7 @@ class _SiparisDetayAltBolumuState extends State<SiparisDetayAltBolumu> {
   /// kalkmış ürün atlanır, katalog dışı iş aynen kopyalanır.
   Future<void> _tekrarAc(Order o) async {
     final db = widget.db;
-    final satirlar = await (db.select(
-      db.orderLines,
-    )..where((l) => l.orderId.equals(o.id) & l.deletedAt.isNull())).get();
-    final idler = [for (final l in satirlar) ?l.productId];
-    final urunler = await (db.select(
-      db.products,
-    )..where((p) => p.id.isIn(idler) & p.isActive.equals(true) & p.deletedAt.isNull())).get();
-    final musteri = o.customerId == null ? null : await musteriOku(db, o.customerId!);
-    final fiyatlar = MusteriFiyatlari.coz(musteri?.productPricesJson);
-    final idden = {for (final u in urunler) u.id: u};
-    final taslak = <LineDraft>[
-      for (final l in satirlar)
-        if (l.productId == null)
-          LineDraft(name: l.productName, unitPriceKurus: l.unitPriceKurus, qty: l.qty)
-        else if (idden[l.productId] case final u?)
-          LineDraft(
-            productId: u.id,
-            name: u.name,
-            unitPriceKurus: fiyatlar.birimFiyat(u.id, u.unitPriceKurus),
-            unit: u.unit,
-            qty: l.qty,
-          ),
-    ];
+    final taslak = await siparisTekrarTaslagi(db, o);
     if (!mounted) return;
     final gezgin = Navigator.of(context);
     await gezgin.maybePop();

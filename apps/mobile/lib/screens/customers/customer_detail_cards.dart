@@ -1,349 +1,140 @@
-// Müşteri detayının üst blokları — CSS `.md-kart` (koyu iletişim kartı), `.md-konum`,
-// `.md-bal*` (bakiye kartı), `.md-akslar`/`.mdakt` (hızlı eylem ızgarası).
-// Kaynak: s-musteriler.jsx `MusteriDetay`.
+// Müşteri detayının blokları — prototip `CustomerDetail` (dilim 5).
 //
-// Hero (koyu) blokların içindeki metin/ikon rengi `DefaultTextStyle`tan miras alınır; bu yüzden
-// bloklar `SipTokens.onHero` ile sarılır ve içeride ayrıca renk verilmez.
+// Sıra: başlık (ad · #no · telefon kopyala · kara liste rozeti) → 3'lü iletişim düğmesi
+// (Ara · WhatsApp · Yol tarifi / Konum ekle) → adres kartı (adres, ilçe, kurye notu, konum durumu)
+// → bakiye kartı (Veresiye borcu / Fazla ödeme / Hesap). Veriyi ve eylemleri ekran bağlar; bu
+// dosya yalnız çizer.
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../../data/app_database.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
+import 'kara_liste.dart';
 
-/// CSS `.md-kart` — adres + konum çipi + telefon + 3'lü iletişim düğmesi.
-class MusteriHeroKart extends StatelessWidget {
-  const MusteriHeroKart({
+/// Başlık: ad (28/800), "#no" çipi, telefon (dokununca kopyalanır), kara liste rozeti.
+///
+/// Telefon MASKELİYSE kopya düğmesi çizilmez: maskeyi koyan yetki, numaranın panoya alınmasını
+/// da kapatır — yoksa maske yalnız göze kapanmış olur.
+class MusteriDetayBaslik extends StatefulWidget {
+  const MusteriDetayBaslik({
     super.key,
-    required this.adres,
+    required this.ad,
+    required this.no,
     required this.telefon,
-    required this.koordinat,
-    required this.onKonumAl,
-    required this.onAra,
-    required this.onWhatsapp,
-    required this.onKonum,
-    this.konumCalisiyor = false,
-    this.onKonumGuncelle,
+    required this.kopyalanacak,
+    required this.karaListede,
   });
 
-  /// Birincil adresin gösterim metni; null ise adres bloğu hiç çizilmez.
-  final String? adres;
+  final String ad;
+  final int? no;
+
+  /// Gösterilen numara (maskeli olabilir); boşsa satır çizilmez.
   final String telefon;
 
-  /// "36.8969, 30.7133" — null ise konum alınmamıştır.
-  final String? koordinat;
-
-  /// Konum yokken çipe dokunulunca (adres varsa) çağrılır — ADRESTEN aday arar.
-  final VoidCallback onKonumAl;
-
-  /// Konum VARKEN çipe dokunulunca çağrılır — CİHAZIN bulunduğu noktayı yazar. Kurye kapının
-  /// önündeyken adresten türetilmiş yaklaşık pini gerçeğe oturtmanın tek yolu budur.
-  /// null ise kayıtlı çip tıklanmaz kalır (eski davranış).
-  final VoidCallback? onKonumGuncelle;
-
-  /// Adres aranıyor ya da cihaz konumu okunuyor.
-  final bool konumCalisiyor;
-
-  final VoidCallback onAra;
-  final VoidCallback onWhatsapp;
-  final VoidCallback onKonum;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    return Container(
-      margin: const EdgeInsets.only(top: SipSpace.xs),
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: t.hero, borderRadius: SipRadius.br3),
-      child: DefaultTextStyle(
-        style: TextStyle(color: SipTokens.onHero, fontFamily: sipFontBody),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (adres != null)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 2),
-                    child: SipIcon(SipIcons.pin,
-                        boyut: 17, kalinlik: 2, renk: SipTokens.onHeroMid),
-                  ),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: Text(
-                      adres!,
-                      style: SipText.metin(14.5, w: 600, h: 1.45)
-                          .copyWith(color: SipTokens.onHero),
-                    ),
-                  ),
-                ],
-              ),
-            if (adres != null)
-              _KonumCipi(
-                koordinat: koordinat,
-                onKonumAl: onKonumAl,
-                onKonumGuncelle: onKonumGuncelle,
-                calisiyor: konumCalisiyor,
-              ),
-            Padding(
-              padding: EdgeInsets.only(left: adres != null ? 26 : 0, top: SipSpace.md),
-              child: Text(
-                telefon,
-                style: SipText.tutar(13, w: 500).copyWith(color: SipTokens.onHeroMid),
-              ),
-            ),
-            const SizedBox(height: 15),
-            Row(
-              children: [
-                _IletDugmesi(ikon: SipIcons.phone, etiket: 'Ara', onTap: onAra),
-                const SizedBox(width: SipSpace.md),
-                _IletDugmesi(ikon: SipIcons.wa, etiket: 'WhatsApp', onTap: onWhatsapp),
-                const SizedBox(width: SipSpace.md),
-                _IletDugmesi(ikon: SipIcons.pin, etiket: 'Konum', onTap: onKonum),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// CSS `.md-konum` — konum kayıtlıysa bilgi çipi, değilse UYARI renginde tıklanır çip.
-class _KonumCipi extends StatelessWidget {
-  const _KonumCipi({
-    required this.koordinat,
-    required this.onKonumAl,
-    required this.onKonumGuncelle,
-    required this.calisiyor,
-  });
-
-  final String? koordinat;
-  final VoidCallback onKonumAl;
-  final VoidCallback? onKonumGuncelle;
-  final bool calisiyor;
-
-  @override
-  Widget build(BuildContext context) {
-    final varMi = koordinat != null;
-    return Padding(
-      padding: const EdgeInsets.only(top: 9),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: SipDokun(
-          // Çalışırken dokunuş YUTULUR: iki paralel arama kotayı iki kez yakar ve hangi sonucun
-          // geldiği belirsizleşir.
-          onTap: calisiyor ? null : (varMi ? onKonumGuncelle : onKonumAl),
-          zemin: varMi
-              ? SipTokens.onHeroFill2
-              // CSS: rgba(255,215,154,.14) — hero üstü uyarı tonu.
-              : SipTokens.onHeroWarn.withValues(alpha: 0.14),
-          basiliZemin: SipTokens.onHeroFill2,
-          radius: SipRadius.brHap,
-          padding: const EdgeInsets.symmetric(horizontal: SipSpace.xl, vertical: 7),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (calisiyor)
-                Text('Konum alınıyor',
-                    style: SipText.metin(12, w: 600).copyWith(color: SipTokens.onHeroStrong))
-              else if (varMi) ...[
-                const SipIcon(SipIcons.check, boyut: 13, kalinlik: 2.6, renk: SipTokens.heroDot),
-                const SizedBox(width: SipSpace.sm),
-                Text('Konum kayıtlı: ',
-                    style: SipText.metin(12, w: 600).copyWith(color: SipTokens.onHeroStrong)),
-                Flexible(
-                  child: Text(koordinat!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: SipText.tutar(12, w: 700).copyWith(color: SipTokens.onHeroStrong)),
-                ),
-                // Kayıtlı konum artık DEĞİŞTİRİLEBİLİR: adresten türetilen pin sokağı bulur,
-                // kapıyı bulmaz — kurye kapının önünde bunu düzeltebilmeli.
-                if (onKonumGuncelle != null) ...[
-                  const SizedBox(width: SipSpace.sm),
-                  const SipIcon(SipIcons.sync, boyut: 12, kalinlik: 2.2, renk: SipTokens.onHeroMid),
-                ],
-              ] else ...[
-                Text('Konum kayıtlı değil. ',
-                    style: SipText.metin(12, w: 600).copyWith(color: SipTokens.onHeroStrong)),
-                Text('Konum Al',
-                    style: SipText.metin(12, w: 800).copyWith(color: SipTokens.onHeroWarn)),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// CSS `.md-ilet button` — hero üstünde 42 yüksek hap düğme.
-class _IletDugmesi extends StatelessWidget {
-  const _IletDugmesi({required this.ikon, required this.etiket, required this.onTap});
-
-  final String ikon;
-  final String etiket;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: SipDokun(
-        onTap: onTap,
-        zemin: SipTokens.onHeroFill2,
-        basiliZemin: SipTokens.onHeroFill2,
-        radius: SipRadius.brHap,
-        child: SizedBox(
-          height: 42,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SipIcon(ikon, boyut: 16, kalinlik: 2.1, renk: SipTokens.onHero),
-              const SizedBox(width: SipSpace.sm),
-              Flexible(
-                child: Text(
-                  etiket,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SipText.metin(12.5, w: 700).copyWith(color: SipTokens.onHero),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// CSS `.md-bakiye` — İNCE bakiye şeridi: "Bakiye" + tutar/durum, bakiyeye göre soft zemin.
-///
-/// Tasarım (s-musteriler.jsx:113-116) eski 34 px'lik hero kartını bu şeride indirdi; `.md-bal*`
-/// CSS'te kalmış ölü sınıflar. Bakiye 0'da tutar yerine "Temiz" yazılır ve zemin — borç/alacak
-/// ayrımı olmadığı için — YEŞİL soft kalır.
-class MusteriBakiyeKarti extends StatelessWidget {
-  const MusteriBakiyeKarti({super.key, required this.kurus});
-
-  final int kurus;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    return Container(
-      margin: const EdgeInsets.only(top: SipSpace.lg),
-      padding: const EdgeInsets.symmetric(horizontal: SipSpace.x2, vertical: 11),
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: kurus == 0 ? t.okSoft : t.bakiyeSoft(kurus),
-        borderRadius: SipRadius.br2,
-      ),
-      child: Row(
-        children: [
-          Text(
-            'Bakiye',
-            style: SipText.metin(12, w: 600).copyWith(color: t.ink2),
-          ),
-          const SizedBox(width: 9), // CSS `.md-bakiye { gap: 9px }`
-          Flexible(
-            child: Text(
-              kurus == 0
-                  ? 'Temiz'
-                  : '${sipTutar(kurus.abs())} ${SipTokens.bakiyeEtiket(kurus)}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: SipText.tutar(14).copyWith(color: t.bakiyeRenk(kurus)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// CSS `.md-akslar` + `.mdakt` — hızlı eylem ızgarası (verilen eylemler eşit paylaşır).
-class MusteriAksiyonlari extends StatelessWidget {
-  const MusteriAksiyonlari({super.key, required this.eylemler});
-
-  final List<MusteriEylemi> eylemler;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: SipSpace.xl),
-      child: Row(
-        children: [
-          for (var i = 0; i < eylemler.length; i++) ...[
-            if (i > 0) const SizedBox(width: SipSpace.md),
-            Expanded(child: _AksiyonKutusu(eylem: eylemler[i])),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class MusteriEylemi {
-  const MusteriEylemi({required this.ikon, required this.etiket, required this.onTap});
-
-  final String ikon;
-  final String etiket;
-  final VoidCallback onTap;
-}
-
-/// TEHLİKELİ EYLEMLER — kara listeye alma/çıkarma ve müşteriyi silme.
-///
-/// NEDEN EN ALTTA VE AYRI BİR BAŞLIK ALTINDA: bu iki eylem hızlı eylem ızgarasının (Sipariş /
-/// Tahsilat) yanına konsaydı, günde onlarca kez basılan düğmelerin komşusu olurlardı. Ayırmak
-/// yanlış dokunuşu ucuzlatmaz — pahalılaştırır, kasten.
-///
-/// Silme onay ALIR (çağıran tarafta), kara liste almaz: kara liste tek dokunuşla geri alınabilir,
-/// silme ise ürün olarak geri alınamaz.
-class MusteriTehlikeliEylemler extends StatelessWidget {
-  const MusteriTehlikeliEylemler({
-    super.key,
-    required this.karaListede,
-    required this.karaListeEtiketi,
-    required this.silEtiketi,
-    required this.onKaraListe,
-    required this.onSil,
-  });
-
+  /// Panoya alınacak ham numara; null ise kopya kapalı.
+  final String? kopyalanacak;
   final bool karaListede;
-  final String karaListeEtiketi;
-  final String silEtiketi;
-  final VoidCallback onKaraListe;
-  final VoidCallback onSil;
+
+  @override
+  State<MusteriDetayBaslik> createState() => _MusteriDetayBaslikState();
+}
+
+class _MusteriDetayBaslikState extends State<MusteriDetayBaslik> {
+  bool _kopyalandi = false;
+  Timer? _sayac;
+
+  @override
+  void dispose() {
+    _sayac?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _kopyala(String numara) async {
+    await Clipboard.setData(ClipboardData(text: numara));
+    if (!mounted) return;
+    setState(() => _kopyalandi = true);
+    _sayac?.cancel();
+    _sayac = Timer(const Duration(milliseconds: 1400), () {
+      if (mounted) setState(() => _kopyalandi = false);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
+    final kopya = widget.kopyalanacak;
+    final telefonStili = SipText.tutar(15, w: 600).copyWith(color: t.muted);
     return Padding(
-      padding: const EdgeInsets.only(top: SipSpace.x3),
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'TEHLİKELİ İŞLEMLER',
-            style: SipText.metin(10.5, w: 700).copyWith(color: t.muted, letterSpacing: .6),
+            widget.ad,
+            style: SipText.metin(28, w: 800, h: 1.1).copyWith(color: t.ink, letterSpacing: -1),
           ),
-          const SizedBox(height: SipSpace.md),
-          // Kara listeye ALMA uyarı, ÇIKARMA nötr renktedir: geri alma bir tehlike değildir ve
-          // kırmızı bir "çıkar" düğmesi kullanıcıya yanlış şeyi yaptığını söyler.
-          _TehlikeSatiri(
-            ikon: SipIcons.ban,
-            etiket: karaListeEtiketi,
-            renk: karaListede ? t.ink2 : t.warn,
-            onTap: onKaraListe,
-          ),
-          const SizedBox(height: SipSpace.sm),
-          _TehlikeSatiri(
-            ikon: SipIcons.trash,
-            etiket: silEtiketi,
-            renk: t.danger,
-            onTap: onSil,
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (widget.no != null)
+                Container(
+                  height: 28,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: t.ink.withValues(alpha: .07),
+                    borderRadius: SipRadius.brHap,
+                  ),
+                  child: Center(
+                    widthFactor: 1,
+                    child: Text('#${widget.no}',
+                        style: SipText.tutar(12.5, w: 800).copyWith(color: t.ink)),
+                  ),
+                ),
+              if (widget.telefon.isNotEmpty)
+                if (kopya == null)
+                  Text(widget.telefon, style: telefonStili)
+                else
+                  Semantics(
+                    button: true,
+                    label: 'Numarayı kopyala',
+                    excludeSemantics: true,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _kopyala(kopya),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(widget.telefon, style: telefonStili),
+                            const SizedBox(width: 6),
+                            SipIcon(
+                              _kopyalandi ? 'Check' : 'Copy',
+                              boyut: 14,
+                              renk: _kopyalandi ? t.ok : t.muted,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              if (widget.karaListede)
+                SipPil(
+                  etiket: karaListeRozeti,
+                  ikon: 'UserX',
+                  renk: t.ink,
+                  zemin: t.dangerSoft,
+                ),
+            ],
           ),
         ],
       ),
@@ -351,17 +142,48 @@ class MusteriTehlikeliEylemler extends StatelessWidget {
   }
 }
 
-class _TehlikeSatiri extends StatelessWidget {
-  const _TehlikeSatiri({
-    required this.ikon,
-    required this.etiket,
-    required this.renk,
-    required this.onTap,
+/// Üçlü iletişim sırası: Ara · WhatsApp · (konum varsa) Yol tarifi / (yoksa) Konum ekle.
+class MusteriIletisimSirasi extends StatelessWidget {
+  const MusteriIletisimSirasi({
+    super.key,
+    required this.onAra,
+    required this.onWhatsapp,
+    required this.konumVar,
+    required this.onYolTarifi,
+    required this.onKonumEkle,
   });
+
+  final VoidCallback onAra;
+  final VoidCallback onWhatsapp;
+  final bool konumVar;
+  final VoidCallback onYolTarifi;
+  final VoidCallback onKonumEkle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: _IletisimDugmesi(ikon: 'Phone', etiket: 'Ara', onTap: onAra)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _IletisimDugmesi(ikon: 'MessageCircle', etiket: 'WhatsApp', onTap: onWhatsapp),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: konumVar
+              ? _IletisimDugmesi(ikon: 'Navigation', etiket: 'Yol tarifi', onTap: onYolTarifi)
+              : _IletisimDugmesi(ikon: 'MapPinPlus', etiket: 'Konum ekle', onTap: onKonumEkle),
+        ),
+      ],
+    );
+  }
+}
+
+class _IletisimDugmesi extends StatelessWidget {
+  const _IletisimDugmesi({required this.ikon, required this.etiket, required this.onTap});
 
   final String ikon;
   final String etiket;
-  final Color renk;
   final VoidCallback onTap;
 
   @override
@@ -370,19 +192,162 @@ class _TehlikeSatiri extends StatelessWidget {
     return SipDokun(
       onTap: onTap,
       zemin: t.surface,
-      radius: SipRadius.br2,
-      padding: const EdgeInsets.symmetric(horizontal: SipSpace.x2, vertical: 13),
-      child: Row(
-        children: [
-          SipIcon(ikon, boyut: 16, kalinlik: 2.2, renk: renk),
-          const SizedBox(width: SipSpace.md),
-          Expanded(
-            child: Text(
-              etiket,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: SipText.metin(13, w: 600).copyWith(color: renk),
+      radius: SipRadius.br18,
+      golge: SipGolge.soft,
+      olcekle: true,
+      child: SizedBox(
+        height: 52,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SipIcon(ikon, boyut: 18, kalinlik: 2.2, renk: t.ink),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                etiket,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: SipText.metin(13.5, w: 700).copyWith(color: t.ink),
+              ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Adres kartı: adres + ilçe (ya da "Adres girilmemiş" + "Adres ekle"), kurye notu (kara
+/// listede değilse), alt çizgide konum durumu.
+class MusteriAdresKarti extends StatelessWidget {
+  const MusteriAdresKarti({
+    super.key,
+    required this.adres,
+    required this.ilce,
+    required this.not,
+    required this.karaListede,
+    required this.konumVar,
+    required this.onAdresEkle,
+    required this.onKonumEkle,
+    this.konumCalisiyor = false,
+  });
+
+  final String? adres;
+  final String? ilce;
+  final String? not;
+  final bool karaListede;
+  final bool konumVar;
+  final VoidCallback onAdresEkle;
+  final VoidCallback onKonumEkle;
+
+  /// Konum aranıyor/okunuyor: düğme bu sırada dokunuş kabul etmez.
+  final bool konumCalisiyor;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    final a = adres;
+    final i = ilce?.trim() ?? '';
+    final n = not?.trim() ?? '';
+    return SipKart(
+      radius: SipRadius.br24,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: SipIcon('MapPin', boyut: 20, kalinlik: 2.2, renk: t.muted),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: a != null
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(a,
+                              style: SipText.metin(16, w: 700, h: 1.35).copyWith(color: t.ink)),
+                          const SizedBox(height: 2),
+                          Text(i.isEmpty ? 'İlçe girilmemiş' : i,
+                              style: SipText.metin(13.5).copyWith(color: t.muted)),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Adres girilmemiş',
+                              style: SipText.metin(16, w: 700).copyWith(color: t.ink)),
+                          const SizedBox(height: 2),
+                          GestureDetector(
+                            onTap: onAdresEkle,
+                            child: Text(
+                              'Adres ekle',
+                              style: SipText.metin(13, w: 700).copyWith(
+                                color: t.muted,
+                                decoration: TextDecoration.underline,
+                                decorationColor: t.muted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ],
+          ),
+          if (!karaListede && n.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: t.butter.withValues(alpha: .45),
+                borderRadius: SipRadius.br14,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: SipIcon('StickyNote', boyut: 15, renk: t.ink),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(n, style: SipText.metin(13, w: 600).copyWith(color: t.ink)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Container(height: 1, color: t.ink.withValues(alpha: .08)),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    SipIcon(konumVar ? 'MapPinCheck' : 'MapPinOff',
+                        boyut: 15, kalinlik: 2.4, renk: konumVar ? t.ok : t.danger),
+                    const SizedBox(width: 6),
+                    Text(
+                      konumVar ? 'Konum kayıtlı' : 'Konum alınmadı',
+                      style: SipText.metin(13, w: 700)
+                          .copyWith(color: konumVar ? t.ok : t.danger),
+                    ),
+                  ],
+                ),
+              ),
+              if (!konumVar)
+                SipButon(
+                  etiket: konumCalisiyor ? 'Konum alınıyor' : 'Konum ekle',
+                  yukseklik: SipButonBoy.kucuk,
+                  genisle: false,
+                  yukleniyor: konumCalisiyor,
+                  onTap: konumCalisiyor ? null : onKonumEkle,
+                ),
+            ],
           ),
         ],
       ),
@@ -390,31 +355,130 @@ class _TehlikeSatiri extends StatelessWidget {
   }
 }
 
-class _AksiyonKutusu extends StatelessWidget {
-  const _AksiyonKutusu({required this.eylem});
+/// Bakiye kartı: "Veresiye borcu" (kırmızı) · "Fazla ödeme" (yeşil) · "Hesap / Borcu yok".
+/// Borç varken sağda "Borcu hatırlat" ve "Tahsilat al" durur.
+class MusteriBakiyeKarti extends StatelessWidget {
+  const MusteriBakiyeKarti({
+    super.key,
+    required this.kurus,
+    this.onHatirlat,
+    this.onTahsilat,
+  });
 
-  final MusteriEylemi eylem;
+  final int kurus;
+  final VoidCallback? onHatirlat;
+  final VoidCallback? onTahsilat;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    return SipDokun(
-      onTap: eylem.onTap,
-      zemin: t.surface,
-      radius: SipRadius.br2,
-      padding: const EdgeInsets.symmetric(horizontal: SipSpace.xs, vertical: SipSpace.xl),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+    final baslik = kurus > 0 ? 'Veresiye borcu' : (kurus < 0 ? 'Fazla ödeme' : 'Hesap');
+    final renk = kurus > 0 ? t.danger : (kurus < 0 ? t.ok : t.ink);
+    return SipKart(
+      radius: SipRadius.br24,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
         children: [
-          SipIcon(eylem.ikon, boyut: 20, kalinlik: 2.3, renk: t.accent),
-          const SizedBox(height: SipSpace.sm),
-          Text(
-            eylem.etiket,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: SipText.metin(10.5, w: 600).copyWith(color: t.ink2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(baslik, style: SipText.metin(12.5, w: 600).copyWith(color: t.muted)),
+                Text(
+                  kurus == 0 ? 'Borcu yok' : sipPara(kurus.abs()),
+                  style: SipText.tutar(19, w: 800)
+                      .copyWith(color: renk, letterSpacing: -.4, height: 1.25),
+                ),
+              ],
+            ),
           ),
+          if (kurus > 0) ...[
+            if (onHatirlat != null) ...[
+              SipIkonButon(
+                ikon: 'MessageCircle',
+                etiket: 'Borcu hatırlat',
+                tur: SipYuvarlakTur.hayalet,
+                cap: 40,
+                onTap: onHatirlat,
+              ),
+              const SizedBox(width: 8),
+            ],
+            if (onTahsilat != null)
+              SipButon(
+                etiket: 'Tahsilat al',
+                yukseklik: SipButonBoy.kucuk,
+                genisle: false,
+                onTap: onTahsilat,
+              ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// Bölüm başlığı (prototip `SectionHead`): 17/700, sola yaslı.
+class MusteriBolumBasligi extends StatelessWidget {
+  const MusteriBolumBasligi(this.metin, {super.key});
+
+  final String metin;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Text(
+          metin,
+          style: SipText.metin(17, w: 700).copyWith(color: context.sip.ink, letterSpacing: -.34),
+        ),
+      );
+}
+
+/// Adres metninin gösterimi; boşsa null (kart "Adres girilmemiş" yazar).
+String? adresGosterimiDetay(String? ham) {
+  final a = ham?.trim() ?? '';
+  return a.isEmpty ? null : a;
+}
+
+/// Alt sabit bölüm: "Sipariş oluştur" ve (tekrarlanacak sipariş varsa) "Son siparişi tekrarla".
+class MusteriDetayAlti extends StatelessWidget {
+  const MusteriDetayAlti({super.key, required this.sonSiparis, required this.onSiparis, required this.onTekrar});
+
+  final Stream<Order?> sonSiparis;
+  final VoidCallback onSiparis;
+  final void Function(Order son) onTekrar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: StreamBuilder<Order?>(
+        stream: sonSiparis,
+        builder: (context, snap) {
+          final son = snap.data;
+          return Row(
+            children: [
+              Expanded(
+                child: SipButon(
+                  etiket: 'Sipariş oluştur',
+                  ikon: 'Plus',
+                  yukseklik: 62,
+                  onTap: onSiparis,
+                ),
+              ),
+              if (son != null) ...[
+                const SizedBox(width: 10),
+                SipIkonButon(
+                  ikon: 'Repeat',
+                  etiket: 'Son siparişi tekrarla',
+                  tur: SipYuvarlakTur.butter,
+                  cap: 62,
+                  ikonBoyut: 22,
+                  onTap: () => onTekrar(son),
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }

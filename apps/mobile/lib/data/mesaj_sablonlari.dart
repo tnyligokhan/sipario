@@ -176,7 +176,19 @@ const List<MesajTuru> kMesajTurleri = [
         '\n'
         '$_imza',
   ),
+  kKonumIsteMesaji,
 ];
+
+/// "Konum iste" — siparişe bağlı DEĞİL, müşteri detayının WhatsApp penceresinde konumu kayıtlı
+/// olmayan müşteriye sunulur (dilim 5). Durum kümesi boş: sipariş ayrıntısında hiç çıkmaz.
+const MesajTuru kKonumIsteMesaji = MesajTuru(
+  anahtar: 'konum_iste',
+  baslik: 'Konum iste',
+  aciklama: 'Konumu kayıtlı olmayan müşteride görünür',
+  durumlar: {},
+  varsayilan: 'Merhaba *musteriadi*, siparişinizi doğru adrese getirebilmemiz için konumunuzu '
+      'paylaşabilir misiniz?',
+);
 
 /// Bayinin kendi eklediği mesaj.
 class OzelMesaj {

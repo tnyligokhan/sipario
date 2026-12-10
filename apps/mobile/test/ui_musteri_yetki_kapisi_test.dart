@@ -53,6 +53,13 @@ void main() {
     return telefon;
   }
 
+  /// Tehlikeli eylemler (dilim 5'ten beri) sağ üstteki "Müşteri işlemleri" menüsündedir; menü
+  /// açılmadan aranırsa "yok" iddiası hiçbir şey kanıtlamaz.
+  Future<void> menuyuAc(WidgetTester tester) async {
+    await tester.tap(find.bySemanticsLabel('Müşteri işlemleri'));
+    await tester.pumpAndSettle();
+  }
+
   /// Bayinin `cagriGunlugu`nu AÇTIĞI kurye — açığın tam senaryosu. Diğer izinler varsayılan.
   final cagriGunluguAcikKurye = yetkiler(
     rol: 'kurye',
@@ -64,6 +71,7 @@ void main() {
     // Karşı kutup. Bu olmadan aşağıdaki "yok" iddiaları hiçbir şey kanıtlamaz: eylemler
     // ekranda HİÇ olmasaydı da testler yeşil geçerdi.
     final telefon = await kartiAc(tester, tamYetki);
+    await menuyuAc(tester);
 
     expect(find.text(musteriyiSilEtiketi), findsOneWidget);
     expect(find.text(karaListeyeEkleEtiketi), findsOneWidget);
@@ -79,6 +87,7 @@ void main() {
     // dokunmaz. Bir yetkinin açılması yanındakileri açıyorsa, matris bir yetki listesi değil
     // süslü bir "her şey açık" düğmesidir.
     await kartiAc(tester, cagriGunluguAcikKurye);
+    await menuyuAc(tester);
 
     expect(find.text(musteriyiSilEtiketi), findsNothing);
     expect(find.text(karaListeyeEkleEtiketi), findsNothing);

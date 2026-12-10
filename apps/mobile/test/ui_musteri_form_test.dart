@@ -9,7 +9,6 @@ import 'package:sipario/screens/customers/customer_form_ops.dart';
 import 'package:sipario/screens/customers/customer_form_screen.dart';
 import 'package:sipario/screens/customers/customer_widgets.dart';
 import 'package:sipario/theme/app_theme.dart';
-import 'package:sipario/theme/components/atoms.dart';
 import 'support/yetki_yardimcilari.dart';
 
 /// SİPARİO 3.0 müşteri ekranları — liste satırı, bakiye kartı, tahsilat, düzeltme, çoklu telefon,
@@ -77,8 +76,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  group('Defter (CSS .dhar — HAREKET_META etiketleri)', () {
-    testWidgets('etiketler tasarımın dört sözcüğü: Borç · Tahsilat · Alacak · Düzeltme',
+  group('Defter (prototip hesap hareketleri)', () {
+    testWidgets('etiketler prototipin sözcükleri: Veresiye · Tahsilat · Alacak',
         (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       late String id;
@@ -92,9 +91,11 @@ void main() {
 
       await ekranaKoy(tester, CustomerDetailScreen(db: db, customerId: id, writable: true, yetki: tamYetki));
 
-      expect(find.text('Borç'), findsOneWidget);
-      expect(find.text('Tahsilat'), findsWidgets, reason: 'hızlı eylemde de aynı sözcük var');
+      expect(find.text('Veresiye'), findsOneWidget);
+      expect(find.text('Tahsilat'), findsOneWidget);
+      expect(find.text('· Nakit'), findsOneWidget, reason: 'tahsilatın türü başlığın yanında');
       expect(find.text('Alacak'), findsOneWidget);
+      expect(find.text('Borç'), findsNothing, reason: 'eski etiket');
       // Tasarımda olmayan iki etiket:
       expect(find.text('Sipariş borcu'), findsNothing);
       expect(find.text('Alacak / indirim'), findsNothing);
@@ -102,7 +103,7 @@ void main() {
       await kapat(tester);
     });
 
-    testWidgets('hareket satırına dokunmak ters kayıt AÇMAZ (tasarımda .dhar tıklanmaz)',
+    testWidgets('hareket satırına dokunmak ters kayıt AÇMAZ (prototipte satır tıklanmaz)',
         (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       late String id;
@@ -113,7 +114,7 @@ void main() {
 
       await ekranaKoy(tester, CustomerDetailScreen(db: db, customerId: id, writable: true, yetki: tamYetki));
 
-      await tester.tap(find.text('Borç'));
+      await tester.tap(find.text('Veresiye'));
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(find.text('Ters kayıtla düzelt'), findsNothing);
@@ -128,28 +129,34 @@ void main() {
     });
   });
 
-  group('Tahsilat tutarı (çip TAM LİRA, alan KURUŞ — s-musteriler.jsx:88,160-161)', () {
-    testWidgets('"Yarısı" TAM LİRAYA yuvarlar: 85,50 ₺ borçta 43', (tester) async {
+  group('Tahsilat tutarı (çip yuvarlak tutar, alan KURUŞ)', () {
+    testWidgets('kısayollar borçtan küçük tutarlardır; Tamamı kuruşuyla doldurur', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       late String id;
       await tester.runAsync(() async {
         id = await CustomerRepository(db).create(name: 'Küsuratlı Borç');
-        await LedgerRepository(db).borcEkle(id, 8550);
+        await LedgerRepository(db).borcEkle(id, 35050);
       });
 
       await ekranaKoy(tester, CustomerDetailScreen(db: db, customerId: id, writable: true, yetki: tamYetki));
-      await tester.tap(find.text('Tahsilat'));
+      await tester.tap(find.text('Tahsilat al'));
       await tester.pumpAndSettle();
 
       final alan = find.byType(TextField).first;
       // Ön dolgu açık borcun TAMAMI, kuruşuyla: "borcu tam kapat" en sık iştir ve kart/havale
       // tahsilatında kuruş gerçektir (payment_type nakit|kart|havale).
-      expect(tester.widget<TextField>(alan).controller?.text, '85,50');
+      expect(tester.widget<TextField>(alan).controller?.text, '350,50');
+      expect(find.text('Yarısı'), findsNothing, reason: 'prototipte yok');
+      expect(find.text('₺500'), findsNothing, reason: 'borçtan büyük kısayol önerilmez');
 
-      await tester.tap(find.text('Yarısı'));
+      await tester.tap(find.text('₺100'));
       await tester.pump();
-      expect(tester.widget<TextField>(alan).controller?.text, '43',
-          reason: 'çip bir KISAYOL: Math.round(8550/200) = 43 — 42,75 değil');
+      expect(tester.widget<TextField>(alan).controller?.text, '100');
+      expect(find.text('Kalan borç ₺250,50'), findsOneWidget);
+
+      await tester.tap(find.text('Tamamı'));
+      await tester.pump();
+      expect(tester.widget<TextField>(alan).controller?.text, '350,50');
 
       // Kuruş YAZILABİLİR: ayraç süzülmez, TR yazımını `parseKurus` çözer.
       await tester.enterText(alan, '12,34');
@@ -160,50 +167,155 @@ void main() {
     });
   });
 
-  group('Müşteri formu (CSS .ym-*)', () {
+  group('Müşteri formu (prototip CustomerFormSheet / CustomerEditSheet)', () {
+    /// Mükerrer numara sorgusu gerçek drift'e gider — yazdıktan sonra gerçek zamanda beklenir.
+    Future<void> yazVeBekle(WidgetTester tester, Finder alan, String metin) async {
+      await tester.enterText(alan, metin);
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await tester.pump();
+    }
+
+    Finder ipucuylu(String ipucu) =>
+        find.byWidgetPredicate((w) => w is TextField && w.decoration?.hintText == ipucu);
+
+    Future<(Customer, List<CustomerPhone>, CustomerAddressesData)> kayitliMusteri(
+        WidgetTester tester, AppDatabase db) async {
+      late Customer musteri;
+      late List<CustomerPhone> telefonlar;
+      late CustomerAddressesData adres;
+      await tester.runAsync(() async {
+        final id = await CustomerRepository(db).create(
+          name: 'Düzenlenen',
+          phones: [PhoneInput(phoneE164: '+905321112233', isPrimary: true)],
+          addresses: [
+            AddressInput(
+                addressText: 'Bahçe Sk. no:5', region: 'Kepez', lat: 36.9, lng: 30.7, isPrimary: true),
+          ],
+        );
+        musteri = await (db.select(db.customers)..where((c) => c.id.equals(id))).getSingle();
+        telefonlar = await db.select(db.customerPhones).get();
+        adres = await db.select(db.customerAddresses).getSingle();
+      });
+      return (musteri, telefonlar, adres);
+    }
+
+    Future<void> duzenlemeyiAc(WidgetTester tester, AppDatabase db, Customer m,
+        List<CustomerPhone> tel, CustomerAddressesData adres) async {
+      await ekranaKoy(
+        tester,
+        Builder(
+          builder: (ctx) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () =>
+                    musteriDuzenleSheet(ctx, db: db, musteri: m, telefonlar: tel, adres: adres),
+                child: const Text('AÇ'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('AÇ'));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await tester.pump();
+    }
+
+    testWidgets('gruplar prototipteki gibi; konum formda değil, kayıttan sonra karttan', (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      await formuAc(tester, db);
+
+      expect(find.text('Yeni müşteri'), findsOneWidget);
+      expect(find.text('Ad ve telefon yeterli, gerisi sonra da eklenir'), findsOneWidget);
+      for (final baslik in ['Kişi', 'Teslimat adresi', 'Kurye notu']) {
+        expect(find.text(baslik), findsOneWidget);
+      }
+      expect(find.text('İlçe'), findsOneWidget, reason: 'ilçe geri geldi (ENVANTER karar 28)');
+      expect(find.text('Konum Al'), findsNothing);
+      expect(find.text('Konumu kayıttan sonra müşteri kartından ekleyebilirsiniz'), findsOneWidget);
+
+      await kapat(tester);
+    });
+
     testWidgets('telefon alanı eklenip silinebilir (en çok 3)', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       await formuAc(tester, db);
 
-      // Açılışta: ad · telefon · adres · bölge · not
-      expect(find.byType(TextField), findsNWidgets(4));
+      // Açılışta: ad · telefon · adres · ilçe · not
+      expect(find.byType(TextField), findsNWidgets(5));
       expect(find.text('Telefon ekle (1/3)'), findsOneWidget);
 
       await tester.tap(find.text('Telefon ekle (1/3)'));
       await tester.pumpAndSettle();
-      expect(find.byType(TextField), findsNWidgets(5));
+      expect(find.byType(TextField), findsNWidgets(6));
       expect(find.text('Telefon 2'), findsOneWidget);
       expect(find.text('Telefon ekle (2/3)'), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel('Telefonu sil'));
       await tester.pumpAndSettle();
-      expect(find.byType(TextField), findsNWidgets(4));
+      expect(find.byType(TextField), findsNWidgets(5));
       expect(find.text('Telefon 2'), findsNothing);
 
       await kapat(tester);
     });
 
-    testWidgets('aynı numara başka müşteride varsa uyarı çıkar, kayıt olmaz', (tester) async {
+    testWidgets('kaydet düğmesi eksik olanı söyler', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
+      await formuAc(tester, db);
+
+      expect(find.text('Ad ve telefon girin'), findsOneWidget);
+      await yazVeBekle(tester, ipucuylu('Örn. Gül Tekin'), 'Gül Tekin');
+      expect(find.text('Telefonu tamamlayın'), findsOneWidget);
+      await yazVeBekle(tester, ipucuylu('05xx xxx xx xx'), '0532');
+      expect(find.text('Telefonu tamamlayın'), findsOneWidget);
+      await yazVeBekle(tester, ipucuylu('05xx xxx xx xx'), '0532 444 55 66');
+      expect(find.text('Müşteriyi kaydet'), findsOneWidget);
+      await yazVeBekle(tester, ipucuylu('Örn. Gül Tekin'), '');
+      expect(find.text('Ad girin'), findsOneWidget);
+
+      await kapat(tester);
+    });
+
+    testWidgets('aynı numara başka müşterideyse kayıt DURUR, "Kartı aç" o müşteriyi döner',
+        (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      late String ayse;
       await tester.runAsync(() async {
-        await CustomerRepository(db).create(
+        ayse = await CustomerRepository(db).create(
             name: 'Ayşe Yılmaz',
             phones: [PhoneInput(phoneE164: '+905321112233', isPrimary: true)]);
       });
-      await formuAc(tester, db);
+      MusteriFormSonucu? sonuc;
+      await ekranaKoy(
+        tester,
+        Builder(
+          builder: (ctx) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () async => sonuc = await musteriEkleSheet(ctx, db: db),
+                child: const Text('AÇ'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('AÇ'));
+      await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField).at(0), 'Yeni Kişi');
-      await tester.enterText(find.byType(TextField).at(1), '0532 111 22 33');
-      await tester.pump();
-      await kaydetVeBekle(tester, 'Müşteriyi Kaydet');
+      await yazVeBekle(tester, ipucuylu('Örn. Gül Tekin'), 'Yeni Kişi');
+      await yazVeBekle(tester, ipucuylu('05xx xxx xx xx'), '0532 111 22 33');
 
-      expect(find.text('Bu numara zaten kayıtlı: Ayşe Yılmaz'), findsOneWidget);
-      expect(find.text('Müşteriyi Kaydet'), findsOneWidget, reason: 'sheet açık kalmalı');
+      expect(find.text('Bu numara kayıtlı'), findsNWidgets(2), reason: 'satır hatası + düğme');
+      expect(find.textContaining('bu numarayla kayıtlı', findRichText: true), findsOneWidget);
+
+      await tester.tap(find.text('Kartı aç'));
+      await tester.pumpAndSettle();
+      expect(sonuc?.id, ayse);
+      expect(sonuc?.yeni, isFalse);
 
       late List<Customer> hepsi;
-      await tester.runAsync(() async {
-        hepsi = await db.select(db.customers).get();
-      });
+      await tester.runAsync(() async => hepsi = await db.select(db.customers).get());
       expect(hepsi.map((c) => c.name), ['Ayşe Yılmaz'], reason: 'mükerrer kayıt yazılmaz');
 
       await kapat(tester);
@@ -216,104 +328,97 @@ void main() {
       await tester.tap(find.text('Telefon ekle (1/3)'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField).at(0), 'Tek Numara');
-      await tester.enterText(find.byType(TextField).at(1), '0532 111 22 33');
-      await tester.enterText(find.byType(TextField).at(2), '0532 111 22 33');
-      await tester.pump();
-      await kaydetVeBekle(tester, 'Müşteriyi Kaydet');
-
-      // Tasarım mükerreri yalnız KAYITLI müşterilerde arar (s-musteriler.jsx:241-245).
-      expect(find.text('Bu numarayı zaten yazdınız'), findsNothing);
+      final teller = ipucuylu('05xx xxx xx xx');
+      await yazVeBekle(tester, ipucuylu('Örn. Gül Tekin'), 'Tek Numara');
+      await yazVeBekle(tester, teller.at(0), '0532 111 22 33');
+      await yazVeBekle(tester, teller.at(1), '0532 111 22 33');
+      await kaydetVeBekle(tester, 'Müşteriyi kaydet');
 
       late List<CustomerPhone> telefonlar;
-      await tester.runAsync(() async {
-        telefonlar = await db.select(db.customerPhones).get();
-      });
+      await tester.runAsync(() async => telefonlar = await db.select(db.customerPhones).get());
       expect(telefonlar, hasLength(1), reason: 'aynı numara bir kez yazılır');
       expect(telefonlar.single.phoneE164, '+905321112233');
 
       await kapat(tester);
     });
 
-    testWidgets('düzenleme sheet\'inde de Konum Al VAR', (tester) async {
+    testWidgets('ilçe yazılır ve kayıtlı ilçeler öneri olarak gelir', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
-      late Customer musteri;
-      late List<CustomerPhone> telefonlar;
-      late CustomerAddressesData adres;
-      await tester.runAsync(() async {
-        final id = await CustomerRepository(db).create(
-          name: 'Düzenlenen',
-          phones: [PhoneInput(phoneE164: '+905321112233', isPrimary: true)],
-          addresses: [AddressInput(addressText: 'Bahçe Sk. no:5', region: 'Kepez', isPrimary: true)],
-        );
-        musteri = await (db.select(db.customers)..where((c) => c.id.equals(id))).getSingle();
-        telefonlar = await db.select(db.customerPhones).get();
-        adres = await db.select(db.customerAddresses).getSingle();
-      });
-
-      await ekranaKoy(
-        tester,
-        Builder(
-          builder: (ctx) => Scaffold(
-            body: Center(
-              child: TextButton(
-                onPressed: () => musteriDuzenleSheet(ctx,
-                    db: db, musteri: musteri, telefonlar: telefonlar, adres: adres),
-                child: const Text('AÇ'),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('AÇ'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Değişiklikleri Kaydet'), findsOneWidget, reason: 'düzenleme sheet\'i açık');
-      expect(find.text(trBuyuk('Adres')), findsOneWidget);
-      // KULLANICI KARARI DEĞİŞTİ (2026-07-29): "müşteri bilgisi düzenlerken konum aldır
-      // çıkmıyor". Önceki davranış tasarım dosyasını izliyordu (`MusteriDuzenle` düz etiket
-      // gösteriyordu, s-musteriler.jsx:353) ve konumun tek yolu müşteri DETAYIYDI. Sahada
-      // tutmadı: adres yanlışsa bayi zaten düzenleme ekranındadır ve konumu orada almak ister.
-      // Tasarım dosyası ölçü/renk çatışmalarında bağlayıcıdır; bu bir ÜRÜN kararıdır.
-      expect(find.text('Konum Al'), findsOneWidget);
-
-      await kapat(tester);
-    });
-
-    testWidgets('yeni müşteri sheet\'inde de Konum Al DURUYOR', (tester) async {
-      final db = AppDatabase(NativeDatabase.memory());
+      await kayitliMusteri(tester, db); // Kepez'de bir müşteri
       await formuAc(tester, db);
-
-      expect(find.text('Konum Al'), findsOneWidget);
-
-      await kapat(tester);
-    });
-
-    testWidgets('formda BÖLGE ALANI YOK; adres tek başına kaydedilir', (tester) async {
-      // 2026-07-28 kullanıcı kararı: "Bölge'ye gerek yok, tamamen kaldır". Semt/ilçe adres
-      // metninin içine yazılır — iki alan aynı bilgiyi iki kez soruyordu.
-      final db = AppDatabase(NativeDatabase.memory());
-      await formuAc(tester, db);
-
-      expect(find.text('Bölge'), findsNothing, reason: 'alan tamamen kalkmalı');
-      expect(find.bySemanticsLabel('Sesle yaz (Bölge)'), findsNothing,
-          reason: 'kalkan alanın mikrofonu da kalkmalı');
-
-      await tester.enterText(find.byType(TextField).at(0), 'Adresli Kişi');
-      await tester.enterText(find.byType(TextField).at(1), '0532 999 88 77');
-      await tester.enterText(find.byType(TextField).at(2), 'Bahçe Sk. no:5, Kepez');
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
       await tester.pump();
-      await kaydetVeBekle(tester, 'Müşteriyi Kaydet');
 
-      late CustomerAddressesData adres;
+      await yazVeBekle(tester, ipucuylu('Örn. Gül Tekin'), 'İlçeli Kişi');
+      await yazVeBekle(tester, ipucuylu('05xx xxx xx xx'), '0532 999 88 77');
+      await yazVeBekle(tester, ipucuylu('Mahalle, sokak, kapı no'), 'Lara Cad. no:3');
+      await tester.tap(find.text('Kepez'));
+      await tester.pump();
+      await kaydetVeBekle(tester, 'Müşteriyi kaydet');
+
+      late List<CustomerAddressesData> adresler;
+      await tester.runAsync(() async => adresler = await db.select(db.customerAddresses).get());
+      final yeni = adresler.firstWhere((a) => a.addressText == 'Lara Cad. no:3');
+      expect(yeni.region, 'Kepez');
+      expect(yeni.lat, isNull, reason: 'konum formdan alınmaz');
+
+      await kapat(tester);
+    });
+
+    testWidgets('düzenleme: değişiklik yokken kaydet kapalı, adres aynıysa konum KORUNUR',
+        (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      final (m, tel, adres) = await kayitliMusteri(tester, db);
+      await duzenlemeyiAc(tester, db, m, tel, adres);
+
+      expect(find.text('Bilgileri düzenle'), findsOneWidget);
+      expect(find.text('Değişiklik yok'), findsOneWidget);
+      expect(find.text('Kurye bu notu siparişin üstünde görür'), findsOneWidget);
+
+      await yazVeBekle(tester, ipucuylu('Örn. zil bozuk, kapıyı çalın'), 'Zil bozuk');
+      await kaydetVeBekle(tester, 'Değişiklikleri kaydet');
+
+      late Customer sonra;
+      late CustomerAddressesData adresSonra;
       await tester.runAsync(() async {
-        adres = await db.select(db.customerAddresses).getSingle();
+        sonra = await (db.select(db.customers)..where((c) => c.id.equals(m.id))).getSingle();
+        adresSonra = await db.select(db.customerAddresses).getSingle();
       });
+      expect(sonra.note, 'Zil bozuk');
+      expect(adresSonra.lat, 36.9, reason: 'adres değişmedi, konum yerinde');
+      expect(adresSonra.region, 'Kepez');
 
-      expect(adres.addressText, 'Bahçe Sk. no:5, Kepez');
-      // Kolon şemada DURUYOR (senkronlanan bir kolonu düşürmek eski kayıtları siler) ama
-      // yeni kayıtlarda artık HİÇ doldurulmaz.
-      expect(adres.region, isNull);
+      await kapat(tester);
+    });
+
+    testWidgets('düzenleme: adres değişince eski konum DÜŞER', (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      final (m, tel, adres) = await kayitliMusteri(tester, db);
+      await duzenlemeyiAc(tester, db, m, tel, adres);
+
+      await yazVeBekle(tester, ipucuylu('Mahalle, sokak, kapı no'), 'Yeni Sk. no:9');
+      await kaydetVeBekle(tester, 'Değişiklikleri kaydet');
+
+      late CustomerAddressesData adresSonra;
+      await tester.runAsync(() async => adresSonra = await db.select(db.customerAddresses).getSingle());
+      expect(adresSonra.addressText, 'Yeni Sk. no:9');
+      expect(adresSonra.lat, isNull, reason: 'eski koordinat başka adrese aittir');
+
+      await kapat(tester);
+    });
+
+    testWidgets('düzenleme: numara başka müşterideyse sahibinin adı yazılır', (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      final (m, tel, adres) = await kayitliMusteri(tester, db);
+      await tester.runAsync(() async {
+        await CustomerRepository(db).create(
+            name: 'Başka Biri', phones: [PhoneInput(phoneE164: '+905324445566', isPrimary: true)]);
+      });
+      await duzenlemeyiAc(tester, db, m, tel, adres);
+
+      await yazVeBekle(tester, ipucuylu('05xx xxx xx xx'), '0532 444 55 66');
+      expect(find.text('Başka Biri bu numarayla kayıtlı'), findsOneWidget);
+      expect(find.text('Bu numara başka müşteride'), findsOneWidget);
 
       await kapat(tester);
     });
@@ -342,7 +447,7 @@ void main() {
 
     test('tutarGirdisi kuruşu ayrıştırılabilir metne çevirir', () {
       expect(tutarGirdisi(12345), '123,45');
-      expect(tutarGirdisi(10000), '100,00');
+      expect(tutarGirdisi(10000), '100', reason: 'tam lirada kuruş yazılmaz');
     });
   });
 

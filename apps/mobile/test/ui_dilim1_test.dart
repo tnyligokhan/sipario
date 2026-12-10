@@ -267,8 +267,9 @@ void main() {
       // SİPARİO 3.0 bakiye dili: liste satırında çip YALNIZCA bakiye ≠ 0 iken çizilir.
       // "0,00 ₺" gösterip her satırı gürültüye boğmak yerine, bakışın borçluya gitmesi istenir.
       // (Eski tasarım her müşteride rozet gösteriyordu — bu test o yüzden değişti.)
-      expect(find.text('340,00 ₺'), findsOneWidget, reason: 'borçlunun çipi görünmeli');
-      expect(find.text('0,00 ₺'), findsNothing,
+      // v2 (dilim 5): tutar yeni para biçimiyle yazılır — "₺340".
+      expect(find.text('₺340'), findsWidgets, reason: 'borçlunun tutarı görünmeli');
+      expect(find.text('₺0'), findsNothing,
           reason: 'bakiyesi temiz müşteride çip hiç çizilmez');
 
       // Kapanış temizliği: ağacı boşalt + sahte saati ilerlet (bekleyen widget zamanlayıcıları
@@ -291,14 +292,16 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: CustomerListScreen(db: db, writable: false, yetki: tamYetki)));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
       await tester.pump();
-      await tester.tap(find.text('Yeni'));
+      // 2026-12-10 (dilim 5): ekleme başlıktaki "Müşteri ekle" yuvarlağında; boş bayide
+      // karşılama kartının düğmesi de aynı kapıdan geçer.
+      await tester.tap(find.bySemanticsLabel('Müşteri ekle').first);
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.text('Aboneliğiniz sona erdiği için yeni kayıt eklenemiyor'), findsOneWidget);
-      // Form sheet'i açılmamalı — başlığı ağaçta olmamalı.
+      // Form sheet'i açılmamalı — hiçbir metin alanı ağaçta olmamalı (boş bayide arama da yok).
       expect(find.text('Yeni müşteri'), findsNothing);
-      expect(find.byType(TextField), findsOneWidget,
-          reason: 'yalnız arama alanı olmalı; form alanları açılmamış olmalı');
+      expect(find.byType(TextField), findsNothing,
+          reason: 'form alanları açılmamış olmalı');
 
       // Toast'ın 2,2 sn'lik sayacı sönsün + ağaç boşalsın (üstteki teste bak; db bilerek kapatılmaz).
       await tester.pump(const Duration(seconds: 5));

@@ -154,8 +154,9 @@ void main() {
       expect(find.text('Borçlu Bayi'), findsOneWidget);
       expect(find.text('Temiz Hesap'), findsNothing,
           reason: 'ekranın tamamı borçlulara ayrılmıştır');
-      expect(find.text('1 müşteri, toplam 200,00 ₺'), findsOneWidget);
-      expect(find.text('Tahsilat Al (200,00 ₺)'), findsOneWidget);
+      // Yeni arayüz (dilim 5e): toplam koyu özette, tahsilat düğmesi tutarsız.
+      expect(find.text('1 müşteride'), findsOneWidget);
+      expect(find.text('Tahsilat al'), findsOneWidget);
 
       await kapat(tester);
     });
@@ -171,7 +172,7 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 250)));
       await tester.pump();
 
-      expect(find.text('Ödenmemiş sipariş yok; borç elle girilmiş'), findsOneWidget);
+      expect(find.text('Ödenmemiş sipariş yok, borç elle girilmiş'), findsOneWidget);
 
       await kapat(tester);
     });

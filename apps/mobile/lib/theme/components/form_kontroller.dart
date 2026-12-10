@@ -84,6 +84,72 @@ class SipSegment extends StatelessWidget {
   }
 }
 
+/// Prototip sıralama seçicisi (Müşteriler "A–Z / Son sipariş / Borç", Borçlular) — ince çizgi
+/// zeminli küçük hap grubu; seçili hap beyaz kart + yumuşak gölge, mürekkep yazı. Etiket kadar
+/// geniştir ([SipSegment] gibi eşit dilim değil), satırın sağına oturur.
+class SipSiraSecici extends StatelessWidget {
+  const SipSiraSecici({
+    super.key,
+    required this.secenekler,
+    required this.secili,
+    required this.onSec,
+    this.etiket = 'Sıralama',
+  });
+
+  final List<String> secenekler;
+  final int secili;
+  final ValueChanged<int> onSec;
+
+  /// Ekran okuyucu için grup adı.
+  final String etiket;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return Semantics(
+      container: true,
+      label: etiket,
+      child: Container(
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(color: t.ink.withValues(alpha: .06), borderRadius: SipRadius.brHap),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < secenekler.length; i++) ...[
+              if (i > 0) const SizedBox(width: 2),
+              Semantics(
+                button: true,
+                selected: i == secili,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onSec(i),
+                  child: AnimatedContainer(
+                    duration: SipHareket.sure(context, const Duration(milliseconds: 200)),
+                    height: 32,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: i == secili ? t.surface : Colors.transparent,
+                      borderRadius: SipRadius.brHap,
+                      boxShadow: i == secili && !t.koyu ? SipGolge.soft : null,
+                    ),
+                    child: Text(
+                      secenekler[i],
+                      maxLines: 1,
+                      style: SipText.metin(12, w: 700)
+                          .copyWith(color: i == secili ? t.ink : t.muted),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Prototip `FToggle` — etiketli açma/kapama satırı. Alt başlık İŞLEVİ anlatır, durumu yazmaz
 /// (kullanıcı tercihi 2026-08-18); durum sağdaki anahtardadır.
 ///

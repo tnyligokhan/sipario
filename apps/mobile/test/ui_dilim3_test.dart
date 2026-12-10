@@ -20,10 +20,11 @@ import 'support/yetki_yardimcilari.dart';
 /// (widget-test sahte zamanı drift akışlarında güvenilmez — Dilim 1/2 dersi).
 void main() {
   group('imzaliTutarText (para — işaretli gösterim)', () {
-    test('+borç, −ödeme; formatKurus negatifi U+2212 ile yazar', () {
-      expect(imzaliTutarText(1000), '+10,00 ₺');
-      expect(imzaliTutarText(-500), '−5,00 ₺');
-      expect(imzaliTutarText(0), '0,00 ₺');
+    test('+borç, −ödeme; eksi U+2212 ile, yeni para biçimiyle yazılır (dilim 5)', () {
+      expect(imzaliTutarText(1000), '+₺10');
+      expect(imzaliTutarText(-500), '−₺5');
+      expect(imzaliTutarText(-12345), '−₺123,45');
+      expect(imzaliTutarText(0), '+₺0');
     });
   });
 
@@ -164,8 +165,9 @@ void main() {
 
       final rows = await watchLedger(db, cid).first;
       final etiketler = rows.map(defterHareketEtiketi).toSet();
-      expect(etiketler.contains('Borç'), isTrue);
-      expect(etiketler.contains('Tahsilat, Havale'), isTrue);
+      // Dilim 5 (prototip): borç satırı "Veresiye", ödeme tipi "·" ile yazılır.
+      expect(etiketler.contains('Veresiye'), isTrue);
+      expect(etiketler.contains('Tahsilat · Havale'), isTrue);
 
       // Tasarımın (`HAREKET_META`) dört sözcüğü var: Borç · Tahsilat · Alacak · Düzeltme.
       // "Sipariş borcu" ayrı bir etiket DEĞİL — sipariş bağı etikette değil `relatedOrderId`
@@ -174,7 +176,7 @@ void main() {
           reason: 'sipariş borcu ayrı etiket taşımaz (tasarımda o sözcük yok)');
       final siparisBorcu = rows.where((e) => e.relatedOrderId != null).toList();
       expect(siparisBorcu, hasLength(1), reason: 'veresiye teslim deftere bir debit yazar');
-      expect(defterHareketEtiketi(siparisBorcu.single), 'Borç');
+      expect(defterHareketEtiketi(siparisBorcu.single), 'Veresiye');
       expect(siparisBorcu.single.relatedOrderId, oid,
           reason: 'etiket birleşti ama siparişe giden bağ KAYBOLMADI');
     });
@@ -342,6 +344,7 @@ void main() {
       late String cid;
       await tester.runAsync(() async {
         cid = await CustomerRepository(db).create(name: 'Salt Okunur');
+        await LedgerRepository(db).borcEkle(cid, 5000);
       });
 
       await tester.pumpWidget(MaterialApp(
@@ -350,9 +353,12 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
       await tester.pump();
 
-      await tester.tap(find.text('Tahsilat'));
+      // Dilim 5: tahsilat bakiye kartındaki "Tahsilat al" düğmesinde.
+      await tester.tap(find.text('Tahsilat al'));
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('Aboneliğiniz sona erdiği için yeni kayıt eklenemiyor'), findsOneWidget);
+      expect(find.text('Tahsil edilen'), findsNothing,
+          reason: 'pencere hiç açılmamalı');
       expect(find.text('Tahsilat kaydedildi'), findsNothing,
           reason: 'sheet hiç açılmamalı, kayıt oluşmamalı');
 
@@ -381,8 +387,11 @@ void main() {
       // SİPARİO 3.0: düzeltme artık hızlı eylem ızgarasında DEĞİL, defter başlığının sağındaki
       // "± Bakiye Düzeltme" bağlantısında (tasarım s-musteriler.jsx:125). Kapı yer değiştirdi,
       // kural değişmedi.
-      await tester.tap(find.text('Bakiye Düzeltme'));
-      await tester.pump(const Duration(milliseconds: 100));
+      // Dilim 5: düzeltme müşteri işlemleri menüsünde ("…").
+      await tester.tap(find.bySemanticsLabel('Müşteri işlemleri'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bakiye düzeltme'));
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Aboneliğiniz sona erdiği için yeni kayıt eklenemiyor'), findsOneWidget);
       expect(find.text('Düzeltme deftere işlendi'), findsNothing,
           reason: 'salt-okunurda düzeltme sheet\'i hiç açılmamalı');
@@ -410,8 +419,8 @@ void main() {
       // SİPARİO 3.0: düzeltme artık bir açılır menüde (PopupMenuButton) değil — hareket
       // satırına DOKUNMAK onay diyaloğunu açıyor. Salt-okunurda `onDuzelt` null verildiği için
       // dokunma hiçbir şey yapmaz; kanıtı diyaloğun açılmamasıdır.
-      expect(find.text('Borç'), findsOneWidget, reason: 'hareket listelenir');
-      await tester.tap(find.text('Borç'));
+      expect(find.text('Veresiye'), findsOneWidget, reason: 'hareket listelenir');
+      await tester.tap(find.text('Veresiye'));
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Ters kayıtla düzelt'), findsNothing,
           reason: 'salt-okunurda düzeltme diyaloğu açılmamalı (onDuzelt null)');
@@ -481,7 +490,7 @@ void main() {
         yazilan = await (db.select(db.ledgerEntries)..where((t) => t.customerId.equals(cid))).getSingle();
       });
       expect(find.text(imzaliTutarText(yazilan.amountKurus)), findsOneWidget);
-      expect(find.text('+123,45 ₺'), findsOneWidget, reason: 'küsurat kaybolmadan 12345 kuruş göründü');
+      expect(find.text('+₺123,45'), findsOneWidget, reason: 'küsurat kaybolmadan 12345 kuruş göründü');
 
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpWidget(const SizedBox.shrink());
@@ -525,7 +534,9 @@ void main() {
       // SİPARİO 3.0: bakiye 34 px'lik hero kartından `.md-bakiye` İNCE şeridine indi ve tutarla
       // durumu TEK metinde yazıyor ("630,00 ₺ Borç"; 0 bakiyede "Temiz"). Tutar tek başına bir
       // Text değil, o yüzden `find.text(sipTutar(...))` artık eşleşmez.
-      expect(find.text('${sipTutar(gercekBakiye)} Borç'), findsOneWidget);
+      // Dilim 5: kart "Veresiye borcu" başlığı altında tutarı yazar.
+      expect(find.text('Veresiye borcu'), findsOneWidget);
+      expect(find.text(sipPara(gercekBakiye)), findsWidgets);
 
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpWidget(const SizedBox.shrink());

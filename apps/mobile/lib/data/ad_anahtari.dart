@@ -49,3 +49,17 @@ extension _Harfler on String {
   /// böler ve anahtarı bozardı. `runes` bunu güvenli yapar.
   Iterable<String> characters8() => runes.map(String.fromCharCode);
 }
+
+/// [adAnahtari]nın SQL karşılığı: verilen kolonun Türkçe harflerini katlayıp küçülten ifade.
+///
+/// Katlanmış kolonu olmayan metinler (adres) için. `replace` zinciri Türkçe harfleri ASCII'ye
+/// indirir, `lower` kalan ASCII'yi küçültür; sonuç [adAnahtari] ile üretilmiş bir arama
+/// anahtarıyla `LIKE` karşılaştırılabilir. Boşluk sadeleştirmesi yapılmaz (arama için gereksiz).
+String sqlKatla(String kolon) {
+  var ifade = kolon;
+  for (final e in _katlama.entries) {
+    if (e.key == 'I') continue; // ASCII; lower() zaten indirir
+    ifade = "replace($ifade, '${e.key}', '${e.value}')";
+  }
+  return 'lower($ifade)';
+}

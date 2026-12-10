@@ -23,7 +23,7 @@
 | 2 | Bugün | ✅ 2026-12-03 (açıklar aşağıda) | 1.24.0 | değişmedi |
 | 3 | Siparişler, sipariş detayı, teslim, atama, harita | ✅ 3a–3d bitti (2026-12-04): harita kapsül pinleri, kart rayı, üst düğmeler, oto sıralama penceresi | 1.31.0 | değişmedi |
 | 4 | Yeni sipariş (Composer) | ✅ 2026-12-03: adım 1, katalog, tuş takımı, kontrol penceresi, kaydederken uyarı, yeni müşteri, tezgâh, Aynısını tekrar aç (kategori çipleri dilim 8'de) | 1.30.0 | değişmedi |
-| 5 | Müşteriler | ⬜ | | |
+| 5 | Müşteriler | ✅ 2026-12-10: liste, müşteri kartı, menü, ara/WhatsApp/konum/özel fiyat/tahsilat pencereleri, yeni müşteri ve düzenleme formu, Borçlular, toplu hatırlatma (açıklar aşağıda) | 1.32.0 | değişmedi |
 | 6 | Kasa ve gider | ⬜ | | |
 | 7 | Raporlar | ⬜ | | |
 | 8 | Yönetim ve uygulama sayfaları | ⬜ | | |
@@ -275,6 +275,15 @@ Yandex logosu (lisans gereği görünür) dikey 128 payla başlığın altına i
 - Cam yüzeylerin gölgesi kutunun içinden görünüyordu (gri şerit); `SipCamKutu` gölgeyi yalnız dışarıda çizer (alt çubuk, harita başlığı, lejant, boş sepet ipucu).
 - Golden `d3_harita.png` sahte zeminle (düz renk) üretilir; üst katman, kart rayı ve kapsül pinler gerçek çizimdir. Yandex zemini cihazda kontrol edilmeli.
 
+**Dilim 5 açıkları:**
+- Hatırlatma izi cihazda tutulur; aynı bayinin ikinci telefonu görmez.
+- Yeni müşteri formunda konum yok, kayıttan sonra müşteri kartı açılır ve konum oradan eklenir. "Konum ilk teslimde kendiliğinden kaydedilir" notu taşınmadı (teslim konumu kaydedilmiyor, dilim 3c açığı).
+- Telefon alanlarında mikrofon yok (yanlış numara riski, bileşen kuralı). "Telefon ekle (n/3)" prototipte yok; çoklu numara kodun iş kuralı olduğu için kaldı.
+- Borçlular kartı tek tek siparişleri listelemez (prototip); siparişler müşteri kartının Siparişler sekmesinde. Yaş kovaları defterden (ödemeler en eski borçtan düşülür), ödenmemiş sipariş sayısı sipariş bazlı kalandan.
+- Toplu hatırlatmada sıradaki kişiye uygulamaya dönülünce geçilir; WhatsApp 3 sn içinde öne gelmezse beklemeden geçilir.
+- WhatsApp penceresinde mikrofon metin kutusunun ortasında (prototipte üst köşede).
+- Sipariş detayındaki konum seçici ve bilgilendirme mesajı bölümü hâlâ eski biçimde (dilim 3b açığı sürüyor).
+
 **Dilim 3c açıkları:**
 - Teslim konumu kaydedilmiyor; prototipin "Konum teslimle kaydedilir" satırı bu yüzden taşınmadı. Gerçekleşmesi `delivered` yüküne konum ve sunucuda okuma ister (ayrı iş, API MINOR).
 - "Farklı tutar" alanı kuruşlu yazımı ("120,50") kabul eder; prototipin alanı yalnız tam lira.
@@ -287,7 +296,7 @@ Yandex logosu (lisans gereği görünür) dikey 128 payla başlığın altına i
 
 **Dilim 3a açıkları (3b–3e'de kapanır):**
 - Grup başlığında "Rota sıralı" etiketi yok (sıranın oto sıralamadan mı elle mi geldiği ayrı tutulmuyor).
-- Eski satır parçaları (`order_row.dart` `SiparisSatiri`, `order_list_parts.dart` `SiparisListesi`) müşteri detayı ve borçlular sayfasında hâlâ kullanılıyor; dilim 5'te kalkar. `siparis_arac_seridi.dart` ve `ElleBant` artık hiçbir ekranda yok, dilim 3 sonunda silinir.
+- ✅ 2026-12-10 (1.32.0): eski satır parçaları (`order_row.dart` `SiparisSatiri`, `order_list_parts.dart` `SiparisListesi`, `musteri_siparisleri.dart`) silindi. `siparis_arac_seridi.dart` ve `ElleBant` artık hiçbir ekranda yok, dilim 3 sonunda silinir.
 - Arama bütün geçmişte en yeni 50 siparişe bakar (prototip yalnız bugünü arar).
 
 ### B.3 Siparişler ve Yeni sipariş: yeni davranışlar
@@ -329,19 +338,19 @@ Cihaz tüm sipariş ve defter geçmişini tutar (ilk eşitleme tarih sınırsız
 
 | Prototip bileşeni | Uygulamadaki dosya | Durum | Veri / API değişikliği | Etkilenen testler | Kanca |
 |---|---|---|---|---|---|
-| CustomersScreen | `customers/customer_list_screen.dart` `CustomerListScreen`; `customer_list_sorgulari.dart` `watchCustomerRows`, `MusteriSirasi` | FARKLI – davranış değişir | Süzgeç çipleri (Borçlu, Konumsuz, Bugün eklenen, Kara liste), Toplam alacak kutusu, sıralar A–Z / Son sipariş / Borç, satırda son sipariş saati, adreste arama; "Bugün eklenen" UUIDv7 kimlikten | ui_musteri_test, ui_kara_liste_test, ui_kodlar_test, ui_kurye_kisitlari_test, ui_dilim1_test, ui_temel_test, musteri_siralama_test, musteri_turkce_arama_test, musteri_kod_arama_test, ui_kabuk_test | `#tab=customers` |
-| CustomerDetail | `customers/customer_detail_screen.dart`; `customer_detail_cards.dart`; `customer_ledger.dart`; `musteri_siparisleri.dart`; `musteri_favorileri.dart`; `musteri_urun_tercihleri.dart` | FARKLI – davranış değişir | Hesap / Siparişler sekmeleri, satır satır bakiye (istemcide), ⋯ menüsü, alt çubukta "Sipariş oluştur" + "Son siparişi tekrarla" | ui_musteri_test, ui_dilim3_test, ui_musteri_detay_eylem_test, ui_musteri_yetki_kapisi_test, ui_kara_liste_test, ui_musteri_konum_test, ui_cagri_eylem_test, ui_saha_listesi_test | `#page=customer:k4` (k10 kara listede) |
-| CustMenuSheet (⋯) | dağınık: düzenle ikonu, `MusteriOzelFiyatlari`, `_KonumCipi`, `MusteriTehlikeliEylemler` | FARKLI – davranış değişir | Eylemler menüde toplanır; "Müşteriyi sil" ve "Bakiye düzeltme" menüye girer (C) | ui_kara_liste_test, ui_musteri_yetki_kapisi_test | `#sheet=custMenu:k4` |
-| LocSheet + MiniMap | `customers/customer_location_picker.dart` `konumSecSheet`; `konum/cihaz_konumu.dart` | FARKLI – davranış değişir | Haritaya iğne bırakma (Yandex), "Bulunduğum yeri kullan"; sahte MiniMap taşınmaz | ui_musteri_konum_test, ui_musteri_form_test | `#sheet=loc:k3`, `#sheet=loc:k1` |
-| CallOutSheet | `orders/musteri_numara_secici.dart` `MusteriNumaraSecici.ara` | FARKLI – davranış değişir | Yok; 3 numaraya kadar seçim kodda kalır | ui_cagri_eylem_test, ui_musteri_detay_eylem_test | `#sheet=callout:k1` |
-| WaSheet (şablon çipli WhatsApp) | `MusteriNumaraSecici.whatsapp`; `data/mesaj_sablonlari.dart`; `orders/bilgilendirme_mesaji.dart` | FARKLI – davranış değişir | Şablon seçici + düzenlenebilir metin müşteri detayında | bilgilendirme_mesajlari_test, ui_isletme_tahsilat_mesaj_test | `#sheet=wa:k1`, `#sheet=remind:k4` |
-| CustomerEditSheet | `customers/customer_form_screen.dart` `musteriDuzenleSheet`; `customer_form_ops.dart` | FARKLI – davranış değişir | Gruplu düzen, İlçe + Kayıtlı ilçeler (`customer_addresses.region` kolonu duruyor), "Değişiklik yok", canlı mükerrer kontrolü | ui_musteri_form_test, ui_musteri_sesli_test | `#sheet=custEdit:k1` |
-| CustomerFormSheet | `musteriEkleSheet`; `musteri_formu_eylemler.dart` | FARKLI – davranış değişir | Gruplu form, ilçe önerileri, mükerrerde "Kartı aç", kayıttan sonra detaya geçiş | ui_musteri_form_test, ui_musteri_konum_test, ui_musteri_sesli_test, ui_dilim1_test, ui_musteri_test, ui_cagri_eylem_test | `#sheet=custForm` |
-| PriceSheet (Özel fiyat) | `customers/musteri_ozel_fiyatlari.dart`; `data/musteri_fiyatlari.dart` | VAR – yeniden giydir | %5/10/15/20 çipleri; "Liste fiyatına döndür" | saha_listesi_test | `#sheet=price:k4` |
-| CollectSheet (Tahsilat) | `customers/customer_sheets.dart` `tahsilatSheet`, `borcTahsilatiAc` | VAR – yeniden giydir | Çipler Tamamı/100/200/500; fazla tahsilat uyarısı kalır | ui_tahsilat_ekran_test, ui_musteri_test, ui_borclular_test | `#sheet=collect:k4` |
-| RemindSheet | `customers/borc_hatirlatma.dart` | VAR – yeniden giydir | Prototipte WaSheet'i borç şablonuyla açar | ui_isletme_tahsilat_mesaj_test, bilgilendirme_mesajlari_test | `#sheet=remind:k4` |
-| DebtorsPage (Borçlular) | `customers/borclular_ekrani.dart`; `borclu_karti.dart`; `borclular_verisi.dart` | FARKLI – davranış değişir | Yaş kovaları (0–7 / 8–30 / 30+, sipariş bazlı kalandan), arama, üç sıralama, "N gündür", hatırlatma izi | ui_borclular_test, ui_kabuk_ana_test, yetki_matrisi_test | `#page=debtors` |
-| BulkRemindSheet (Toplu hatırlatma) | yok | YOK – yeni özellik | IBAN ve şablon var; hatırlatma izi yeni | — | `#page=debtors&sheet=bulkRemind` |
+| CustomersScreen | `customers/customer_list_screen.dart` `CustomerListScreen`; `customer_list_sorgulari.dart` `watchCustomerRows`, `MusteriSirasi` | ✅ FARKLI – davranış değişir | Süzgeç çipleri (Borçlu, Konumsuz, Bugün eklenen, Kara liste), Toplam alacak kutusu, sıralar A–Z / Son sipariş / Borç, satırda son sipariş saati, adreste arama; "Bugün eklenen" UUIDv7 kimlikten | ui_musteri_test, ui_kara_liste_test, ui_kodlar_test, ui_kurye_kisitlari_test, ui_dilim1_test, ui_temel_test, musteri_siralama_test, musteri_turkce_arama_test, musteri_kod_arama_test, ui_kabuk_test | `#tab=customers` |
+| CustomerDetail | `customers/customer_detail_screen.dart`; `customer_detail_cards.dart`; `customer_ledger.dart`; `musteri_siparisleri.dart`; `musteri_favorileri.dart`; `musteri_urun_tercihleri.dart` | ✅ FARKLI – davranış değişir | Hesap / Siparişler sekmeleri, satır satır bakiye (istemcide), ⋯ menüsü, alt çubukta "Sipariş oluştur" + "Son siparişi tekrarla" | ui_musteri_test, ui_dilim3_test, ui_musteri_detay_eylem_test, ui_musteri_yetki_kapisi_test, ui_kara_liste_test, ui_musteri_konum_test, ui_cagri_eylem_test, ui_saha_listesi_test | `#page=customer:k4` (k10 kara listede) |
+| CustMenuSheet (⋯) | dağınık: düzenle ikonu, `MusteriOzelFiyatlari`, `_KonumCipi`, `MusteriTehlikeliEylemler` | ✅ FARKLI – davranış değişir | Eylemler menüde toplanır; "Müşteriyi sil" ve "Bakiye düzeltme" menüye girer (C) | ui_kara_liste_test, ui_musteri_yetki_kapisi_test | `#sheet=custMenu:k4` |
+| LocSheet + MiniMap | `customers/customer_location_picker.dart` `konumSecSheet`; `konum/cihaz_konumu.dart` | ✅ FARKLI – davranış değişir | Haritaya iğne bırakma (Yandex), "Bulunduğum yeri kullan"; sahte MiniMap taşınmaz | ui_musteri_konum_test, ui_musteri_form_test | `#sheet=loc:k3`, `#sheet=loc:k1` |
+| CallOutSheet | `orders/musteri_numara_secici.dart` `MusteriNumaraSecici.ara` | ✅ FARKLI – davranış değişir | Yok; 3 numaraya kadar seçim kodda kalır | ui_cagri_eylem_test, ui_musteri_detay_eylem_test | `#sheet=callout:k1` |
+| WaSheet (şablon çipli WhatsApp) | `MusteriNumaraSecici.whatsapp`; `data/mesaj_sablonlari.dart`; `orders/bilgilendirme_mesaji.dart` | ✅ FARKLI – davranış değişir | Şablon seçici + düzenlenebilir metin müşteri detayında | bilgilendirme_mesajlari_test, ui_isletme_tahsilat_mesaj_test | `#sheet=wa:k1`, `#sheet=remind:k4` |
+| CustomerEditSheet | `customers/customer_form_screen.dart` `musteriDuzenleSheet`; `customer_form_ops.dart` | ✅ FARKLI – davranış değişir | Gruplu düzen, İlçe + Kayıtlı ilçeler (`customer_addresses.region` kolonu duruyor), "Değişiklik yok", canlı mükerrer kontrolü | ui_musteri_form_test, ui_musteri_sesli_test | `#sheet=custEdit:k1` |
+| CustomerFormSheet | `musteriEkleSheet`; `musteri_formu_eylemler.dart` | ✅ FARKLI – davranış değişir | Gruplu form, ilçe önerileri, mükerrerde "Kartı aç", kayıttan sonra detaya geçiş | ui_musteri_form_test, ui_musteri_konum_test, ui_musteri_sesli_test, ui_dilim1_test, ui_musteri_test, ui_cagri_eylem_test | `#sheet=custForm` |
+| PriceSheet (Özel fiyat) | `customers/musteri_ozel_fiyatlari.dart`; `data/musteri_fiyatlari.dart` | ✅ VAR – yeniden giydir | %5/10/15/20 çipleri; "Liste fiyatına döndür" | saha_listesi_test | `#sheet=price:k4` |
+| CollectSheet (Tahsilat) | `customers/customer_sheets.dart` `tahsilatSheet`, `borcTahsilatiAc` | ✅ VAR – yeniden giydir | Çipler Tamamı/100/200/500; fazla tahsilat uyarısı kalır | ui_tahsilat_ekran_test, ui_musteri_test, ui_borclular_test | `#sheet=collect:k4` |
+| RemindSheet | `customers/borc_hatirlatma.dart` | ✅ VAR – yeniden giydir | Prototipte WaSheet'i borç şablonuyla açar | ui_isletme_tahsilat_mesaj_test, bilgilendirme_mesajlari_test | `#sheet=remind:k4` |
+| DebtorsPage (Borçlular) | `customers/borclular_ekrani.dart`; `borclu_karti.dart`; `borclular_verisi.dart` | ✅ FARKLI – davranış değişir | Yaş kovaları (0–7 / 8–30 / 30+, sipariş bazlı kalandan), arama, üç sıralama, "N gündür", hatırlatma izi | ui_borclular_test, ui_kabuk_ana_test, yetki_matrisi_test | `#page=debtors` |
+| BulkRemindSheet (Toplu hatırlatma) | yok | ✅ YOK – yeni özellik | IBAN ve şablon var; hatırlatma izi yeni | — | `#page=debtors&sheet=bulkRemind` |
 
 ### B.5 Müşteriler: yeni davranışlar
 
@@ -353,7 +362,7 @@ Cihaz tüm sipariş ve defter geçmişini tutar (ilk eşitleme tarih sınırsız
 | Haritaya iğne bırakarak konum | LocSheet | `konumKaydet`, Yandex | Karolar internet ister; GPS seçeneği çevrimdışı | `musteriDuzenleme` | `haritaTuvaliUret` dikişi + koordinat testi |
 | İlçe alanı + Kayıtlı ilçeler (Picks) | CustomerFormSheet, EditSheet | `customer_addresses.region` (kolon var) + farklı değerler sorgusu | Yerel | `musteriDuzenleme` | Form ve öneri sırası testi |
 | Borç yaşı kovaları, arama, sıralama, "N gündür" | DebtorsPage | `borcluListesiKur` (sipariş bazlı kalan) | Yerel | `toplamBorclulariGorme` | Kova toplamı = defter toplamı |
-| Hatırlatma izi ("Hatırlatma gönderildi", son hatırlatma) | DebtorsPage, BulkRemindSheet | Müşteri satırının mevcut JSON alanına `son_hatirlatma` (yeni varlık değil; payload TAM SATIR). Sunucu JSON'u olduğu gibi saklıyorsa API değişmez, doğrulanacak | Yerel yazılır, outbox | `borcHatirlatma` | İz yazımı ve senkron gidiş-dönüş |
+| Hatırlatma izi ("Hatırlatma gönderildi", son hatırlatma) | DebtorsPage, BulkRemindSheet | ✅ Cihaz-yerel dosya (`hatirlatma_izi.dart`, 30 gün); müşteri yükü TAM SATIR olduğu için alan eklemek API değişikliği isterdi | Yerel, senkronlanmaz | `borcHatirlatma` | İz yazımı ve senkron gidiş-dönüş |
 | Toplu hatırlatma (sırayla WhatsApp) | BulkRemindSheet | Borçlular, `iban`, `ibanOwnerName`, `reminderTemplate` | WhatsApp açılır | `borcHatirlatma` + sayfa kapısı | IBAN yoksa pasif; sahte url_launcher ile sıralı açılış |
 
 ### A.6 Kasa ve gider (dilim 6)

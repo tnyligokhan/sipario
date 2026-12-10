@@ -6,7 +6,7 @@
 // ignore_for_file: constant_identifier_names
 
 abstract final class SipLucide {
-  static const String alertCircle = 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0|Mundefined undefinedLundefined undefined|Mundefined undefinedLundefined undefined';
+  static const String alertCircle = 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0|M12 8L12 12|M12 16L12.01 16';
   static const String alertTriangle = 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3|M12 9v4|M12 17h.01';
   static const String arrowDown = 'M12 5v14|m19 12-7 7-7-7';
   static const String arrowDownLeft = 'M17 7 7 17|M17 17H7V7';
@@ -36,7 +36,6 @@ abstract final class SipLucide {
   static const String calendarClock = 'M16 14v2.2l1.6 1|M16 2v3|M21 7.338V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h2.338|M3 9h5.859|M8 2v3|M10 16a6 6 0 1 0 12 0a6 6 0 1 0 -12 0';
   static const String calendarDays = 'M8 2v3|M16 2v3|M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z|M3 9h18|M8 13h.01|M12 13h.01|M16 13h.01|M8 17h.01|M12 17h.01|M16 17h.01';
   static const String calendarRange = 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z|M16 2v3|M3 9h18|M8 2v3|M17 13h-6|M13 17H7|M7 13h.01|M17 17h.01';
-  static const String calendarX = 'M8 2v3|M16 2v3|M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z|M3 9h18|m14 13-4 4|m10 13 4 4';
   static const String chartColumn = 'M3 3v16a2 2 0 0 0 2 2h16|M18 17V9|M13 17V5|M8 17v-3';
   static const String check = 'M20 6 9 17l-5-5';
   static const String checkCheck = 'M18 6 7 17l-5-5|m22 10-7.5 7.5L13 16';
@@ -46,7 +45,7 @@ abstract final class SipLucide {
   static const String chevronRight = 'm9 18 6-6-6-6';
   static const String chevronUp = 'm18 15-6-6-6 6';
   static const String chevronsRight = 'm6 17 5-5-5-5|m13 17 5-5-5-5';
-  static const String circleAlert = 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0|Mundefined undefinedLundefined undefined|Mundefined undefinedLundefined undefined';
+  static const String circleAlert = 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0|M12 8L12 12|M12 16L12.01 16';
   static const String circleCheck = 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0|m16 9-5.5 5.5L8 12';
   static const String circleHelp = 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0|M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5|M12 17h.01';
   static const String circleUser = 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0|M9 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0|M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662';
@@ -63,8 +62,8 @@ abstract final class SipLucide {
   static const String compass = 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0|m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z';
   static const String contact = 'M16 2v2|M7 21v-2a2 2 0 012-2h6a2 2 0 012 2v2|M8 2v2|M9 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0|M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z';
   static const String copy = 'M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2Z|M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2';
-  static const String creditCard = 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2Z|Mundefined undefinedLundefined undefined|M6 14h2';
-  static const String crosshair = 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0|Mundefined undefinedLundefined undefined|Mundefined undefinedLundefined undefined|Mundefined undefinedLundefined undefined|Mundefined undefinedLundefined undefined';
+  static const String creditCard = 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2Z|M2 10L22 10|M6 14h2';
+  static const String crosshair = 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0|M22 12L18 12|M6 12L2 12|M12 6L12 2|M12 22L12 18';
   static const String cupSoda = 'm6 8 1.75 12.28a2 2 0 0 0 2 1.72h4.54a2 2 0 0 0 2-1.72L18 8|M5 8h14|M7 15a6.47 6.47 0 0 1 5 0 6.47 6.47 0 0 0 5 0|m12 8 1-6h2';
   static const String delete = 'M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z|m12 9 6 6|m18 9-6 6';
   static const String doorClosed = 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16|M2 21h20|M9 12h.01';
@@ -78,7 +77,7 @@ abstract final class SipLucide {
   static const String fuel = 'M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5|M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16|M2 21h13|M3 9h11';
   static const String gripVertical = 'M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0|M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0|M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0|M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0|M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0|M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0';
   static const String handCoins = 'M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17|m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9|m2 16 6 6|M13.1 9a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0|M3 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0';
-  static const String hash = 'Mundefined undefinedLundefined undefined|Mundefined undefinedLundefined undefined|Mundefined undefinedLundefined undefined|Mundefined undefinedLundefined undefined';
+  static const String hash = 'M4 9L20 9|M4 15L20 15|M10 3L8 21|M16 3L14 21';
   static const String headset = 'M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z|M21 16v2a4 4 0 0 1-4 4h-5';
   static const String helpCircle = 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0|M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5|M12 17h.01';
   static const String home = 'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8|M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z';
@@ -86,7 +85,7 @@ abstract final class SipLucide {
   static const String house = 'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8|M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z';
   static const String idCard = 'M13 19a4 4 0 00-8 0|M16 10h2|M16 14h2|M6 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0|M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2Z';
   static const String info = 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0|M12 16v-4|M12 8h.01';
-  static const String italic = 'Mundefined undefinedLundefined undefined|Mundefined undefinedLundefined undefined|Mundefined undefinedLundefined undefined';
+  static const String italic = 'M19 4L10 4|M14 20L5 20|M15 4L9 20';
   static const String keyRound = 'M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z|M16 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0';
   static const String landmark = 'M10 18v-7|M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z|M14 18v-7|M18 18v-7|M3 22h18|M6 18v-7';
   static const String layoutList = 'M4 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1Z|M4 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1Z|M14 4h7|M14 9h7|M14 15h7|M14 20h7';
@@ -94,7 +93,7 @@ abstract final class SipLucide {
   static const String list = 'M3 5h.01|M3 12h.01|M3 19h.01|M8 5h13|M8 12h13|M8 19h13';
   static const String listChecks = 'M13 5h8|M13 12h8|M13 19h8|m3 17 2 2 4-4|m3 7 2 2 4-4';
   static const String listStart = 'M3 5h6|M3 12h13|M3 19h13|m16 8-3-3 3-3|M21 19V7a2 2 0 0 0-2-2h-6';
-  static const String locateFixed = 'Mundefined undefinedLundefined undefined|Mundefined undefinedLundefined undefined|Mundefined undefinedLundefined undefined|Mundefined undefinedLundefined undefined|M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0|M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0';
+  static const String locateFixed = 'M2 12L5 12|M19 12L22 12|M12 2L12 5|M12 19L12 22|M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0|M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0';
   static const String lock = 'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-7a2 2 0 0 1 2 -2Z|M7 11V7a5 5 0 0 1 10 0v4';
   static const String lockKeyhole = 'M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0|M5 10h14a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2Z|M7 10V7a5 5 0 0 1 10 0v3';
   static const String logIn = 'm10 17 5-5-5-5|M15 12H3|M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4';
@@ -123,7 +122,7 @@ abstract final class SipLucide {
   static const String partyPopper = 'M5.8 11.3 2 22l10.7-3.79|M4 3h.01|M22 8h.01|M15 2h.01|M22 20h.01|m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10|m22 13-.82-.33c-.86-.34-1.82.2-1.98 1.11c-.11.7-.72 1.22-1.43 1.22H17|m11 2 .33.82c.34.86-.2 1.82-1.11 1.98C9.52 4.9 9 5.52 9 6.23V7|M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z';
   static const String penLine = 'M13 21h8|M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z';
   static const String pencil = 'M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z|m15 5 4 4';
-  static const String percent = 'Mundefined undefinedLundefined undefined|M4 6.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0|M15 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0';
+  static const String percent = 'M19 5L5 19|M4 6.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0|M15 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0';
   static const String phone = 'M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384';
   static const String phoneCall = 'M13 2a9 9 0 0 1 9 9|M13 6a5 5 0 0 1 5 5|M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384';
   static const String phoneIncoming = 'M16 2v6h6|m22 2-6 6|M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384';
@@ -143,10 +142,11 @@ abstract final class SipLucide {
   static const String scanBarcode = 'M3 7V5a2 2 0 0 1 2-2h2|M17 3h2a2 2 0 0 1 2 2v2|M21 17v2a2 2 0 0 1-2 2h-2|M7 21H5a2 2 0 0 1-2-2v-2|M8 7v10|M12 7v10|M17 7v10';
   static const String scanLine = 'M3 7V5a2 2 0 0 1 2-2h2|M17 3h2a2 2 0 0 1 2 2v2|M21 17v2a2 2 0 0 1-2 2h-2|M7 21H5a2 2 0 0 1-2-2v-2|M7 12h10';
   static const String search = 'm21 21-4.34-4.34|M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0';
+  static const String searchX = 'm13.5 8.5-5 5|m8.5 8.5 5 5|M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0|m21 21-4.3-4.3';
   static const String send = 'M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z|m21.854 2.147-10.94 10.939';
   static const String settings = 'M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915|M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0';
   static const String settings2 = 'M14 17H5|M19 7h-9|M14 17a3 3 0 1 0 6 0a3 3 0 1 0 -6 0|M4 7a3 3 0 1 0 6 0a3 3 0 1 0 -6 0';
-  static const String share2 = 'M15 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0|M3 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0|M15 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0|Mundefined undefinedLundefined undefined|Mundefined undefinedLundefined undefined';
+  static const String share2 = 'M15 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0|M3 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0|M15 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0|M8.59 13.51L15.42 17.49|M15.41 6.51L8.59 10.49';
   static const String shieldAlert = 'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z|M12 8v4|M12 16h.01';
   static const String shieldCheck = 'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z|m9 12 2 2 4-4';
   static const String shieldOff = 'm2 2 20 20|M5 5a1 1 0 0 0-1 1v7c0 5 3.5 7.5 7.67 8.94a1 1 0 0 0 .67.01c2.35-.82 4.48-1.97 5.9-3.71|M9.309 3.652A12.252 12.252 0 0 0 11.24 2.28a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1v7a9.784 9.784 0 0 1-.08 1.264';
@@ -158,14 +158,14 @@ abstract final class SipLucide {
   static const String square = 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z';
   static const String stickyNote = 'M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z|M15 3v5a1 1 0 0 0 1 1h5';
   static const String store = 'M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5|M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244|M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05';
-  static const String strikethrough = 'M16 4H9a3 3 0 0 0-2.83 4|M14 12a4 4 0 0 1 0 8H6|Mundefined undefinedLundefined undefined';
+  static const String strikethrough = 'M16 4H9a3 3 0 0 0-2.83 4|M14 12a4 4 0 0 1 0 8H6|M4 12L20 12';
   static const String sun = 'M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0|M12 2v2|M12 20v2|m4.93 4.93 1.41 1.41|m17.66 17.66 1.41 1.41|M2 12h2|M20 12h2|m6.34 17.66-1.41 1.41|m19.07 4.93-1.41 1.41';
   static const String sunrise = 'M12 2v8|m4.93 10.93 1.41 1.41|M2 18h2|M20 18h2|m19.07 10.93-1.41 1.41|M22 22H2|m8 6 4-4 4 4|M16 18a4 4 0 0 0-8 0';
   static const String sunset = 'M12 10V2|m4.93 10.93 1.41 1.41|M2 18h2|M20 18h2|m19.07 10.93-1.41 1.41|M22 22H2|m16 6-4 4-4-4|M16 18a4 4 0 0 0-8 0';
-  static const String tablet = 'M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2Z|Mundefined undefinedLundefined undefined';
+  static const String tablet = 'M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2Z|M12 18L12.01 18';
   static const String tag = 'M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z|M7 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0';
   static const String tags = 'M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z|M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193|M10 6.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0';
-  static const String timer = 'Mundefined undefinedLundefined undefined|Mundefined undefinedLundefined undefined|M4 14a8 8 0 1 0 16 0a8 8 0 1 0 -16 0';
+  static const String timer = 'M10 2L14 2|M12 14L15 11|M4 14a8 8 0 1 0 16 0a8 8 0 1 0 -16 0';
   static const String toolbox = 'M16 12v4|M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2|M17 6a2 2 0 011.414.586l3 3A2 2 0 0122 11v8a2 2 0 01-2 2H4a2 2 0 01-2-2v-8a2 2 0 01.586-1.414l3-3A2 2 0 017 6z|M2 14h20|M8 12v4';
   static const String trash2 = 'M10 11v6|M14 11v6|M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6|M3 6h18|M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2';
   static const String trendingDown = 'M16 17h6v-6|m22 17-8.5-8.5-5 5L2 7';
@@ -176,9 +176,9 @@ abstract final class SipLucide {
   static const String user = 'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2|M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0';
   static const String userCircle = 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0|M9 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0|M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662';
   static const String userCog = 'M10 15H6a4 4 0 0 0-4 4v2|m14.305 16.53.923-.382|m15.228 13.852-.923-.383|m16.852 12.228-.383-.923|m16.852 17.772-.383.924|m19.148 12.228.383-.923|m19.53 18.696-.382-.924|m20.772 13.852.924-.383|m20.772 16.148.924.383|M15 15a3 3 0 1 0 6 0a3 3 0 1 0 -6 0|M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0';
-  static const String userPlus = 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2|M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0|Mundefined undefinedLundefined undefined|Mundefined undefinedLundefined undefined';
+  static const String userPlus = 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2|M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0|M19 8L19 14|M22 11L16 11';
   static const String userRound = 'M7 8a5 5 0 1 0 10 0a5 5 0 1 0 -10 0|M20 21a8 8 0 0 0-16 0';
-  static const String userX = 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2|M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0|Mundefined undefinedLundefined undefined|Mundefined undefinedLundefined undefined';
+  static const String userX = 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2|M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0|M17 8L22 13|M22 8L17 13';
   static const String users = 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2|M16 3.128a4 4 0 0 1 0 7.744|M22 21v-2a4 4 0 0 0-3-3.87|M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0';
   static const String utensils = 'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2|M7 2v20|M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7';
   static const String wallet = 'M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1|M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4';
@@ -219,7 +219,6 @@ abstract final class SipLucide {
     'CalendarClock': calendarClock,
     'CalendarDays': calendarDays,
     'CalendarRange': calendarRange,
-    'CalendarX': calendarX,
     'ChartColumn': chartColumn,
     'Check': check,
     'CheckCheck': checkCheck,
@@ -326,6 +325,7 @@ abstract final class SipLucide {
     'ScanBarcode': scanBarcode,
     'ScanLine': scanLine,
     'Search': search,
+    'SearchX': searchX,
     'Send': send,
     'Settings': settings,
     'Settings2': settings2,

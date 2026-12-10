@@ -1,10 +1,12 @@
-// Müşteriler listesi — CSS `.mliste` / `.mrow*`, kaynak s-musteriler.jsx `MusterilerEkran`.
-// Üstte başlık + borçlu sayısı, altında hap arama çubuğu, sonra kart satırları:
-// avatar · ad · telefon · adres (konum varsa pin YEŞİL) · sağda bakiye çipi (0 ise çip YOK).
+// Müşteriler — prototip `CustomersScreen` (docs/tasarim/sipario-v2.html, dilim 5, 2026-12-10).
+// Üstte "N müşteri" + başlık + Müşteri ekle + menü; arama (ad, telefon, adres, müşteri no);
+// süzgeç çipleri (Tümü, Borçlu, Konumsuz, Bugün eklenen, Kara liste); borçluda Toplam alacak;
+// "N sonuç" + sıra seçici (A–Z, Son sipariş, Borç); satırlar tek kartın içinde.
 //
-// Sorgu mantığı ekrandan bağımsız fonksiyonlardadır (watchCustomerRows/watchCustomers/
-// watchDebtCount) — saf async testle sınanır; widget-test sahte zamanı drift akışlarında
-// güvenilmez (Dilim 1 dersi).
+// Sorgu mantığı ekrandan bağımsız fonksiyonlardadır (watchCustomerRows/watchMusteriSayilari/
+// watchDebtCount) — saf async testle sınanır.
+
+import 'dart:async';
 
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
@@ -22,12 +24,10 @@ import '../../theme/components/states.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
-import '../orders/order_queries.dart' show musteriKodu;
 import '../team.dart';
 import 'customer_detail_screen.dart';
 import 'customer_form_screen.dart';
-import 'customer_widgets.dart';
-import 'kara_liste.dart';
+import 'musteri_liste_satiri.dart';
 
 // Liste SORGULARI buradan ayrıldı — 500 satır sınırı. AYNI KÜTÜPHANEDİR (`part`), yani
 // `watchCustomerRows` gibi adları import eden hiçbir yer değişmedi; gerekçe o dosyanın başlığında.
@@ -41,6 +41,7 @@ class CustomerListScreen extends StatefulWidget {
     required this.yetki,
     this.onMenu,
     this.userId,
+    this.basHarf,
   });
 
   final AppDatabase db;
@@ -54,8 +55,11 @@ class CustomerListScreen extends StatefulWidget {
   /// boyunca akıyor. Test/önizleme yolu kapanmadı: `yetkiler(rol: 'patron', atamaHedefiVar: true)`.
   final RolYetkileri yetki;
 
-  /// Çekmeceyi açan geri çağrım (kabuk verir). null ise hamburger çizilmez.
+  /// Çekmeceyi açan geri çağrım (kabuk verir). null ise menü düğmesi yerine rehber düğmesi.
   final VoidCallback? onMenu;
+
+  /// Menü düğmesindeki baş harfler (kabuk verir).
+  final String? basHarf;
 
   /// Oturumdaki kullanıcı — `yetki.tumMusterileriGorme` KAPALIYSA liste bu kişinin kapsamına
   /// kilitlenir (kendi siparişlerinin müşterileri). `OrderListScreen.userId` deseninin ikizi.
@@ -72,19 +76,44 @@ class CustomerListScreen extends StatefulWidget {
 class _CustomerListScreenState extends State<CustomerListScreen> {
   final _arama = TextEditingController();
   String _sorgu = '';
+  MusteriSuzgeci _suzgec = MusteriSuzgeci.tumu;
 
   /// Seçili sıra. EKRAN DURUMUNDA tutulur, ayara yazılmaz (kullanıcı isteği 2026-09-12'nin
-  /// kapsamı): sıra tercihi anlıktır — bayi bir müşteriyi ada göre arar, sonra borçluya bakar.
-  /// Kalıcı bir ayar yapmak, dün seçtiği sırayı bugün hatırlamayan kullanıcıyı şaşırtırdı.
-  MusteriSirasi _sira = MusteriSirasi.eklenme;
+  /// kapsamı): sıra tercihi anlıktır. Varsayılan A–Z (D.27, prototip).
+  MusteriSirasi _sira = MusteriSirasi.ad;
+
+  static const _siralar = [MusteriSirasi.ad, MusteriSirasi.sonSiparis, MusteriSirasi.bakiye];
 
   /// Sorguya gidecek kapsam: kısıtlıysa oturum kullanıcısı, değilse null (bayinin tamamı).
   String? get _kapsamKullanicisi =>
       widget.yetki.tumMusterileriGorme ? null : widget.userId;
 
-  // Başlıktaki borçlu sayısı — bir kez abone ol (tuş başına yeniden abonelik/titreme olmasın).
-  late final Stream<int> _borcluSayisi =
-      watchDebtCount(widget.db, kullaniciId: _kapsamKullanicisi);
+  // Sayılar ve liste akışları bir kez kurulur; yalnız girdileri değişince yenilenir (tuş başına
+  // yeniden abonelik titreme yapardı).
+  late final Stream<MusteriSayilari> _sayilar =
+      watchMusteriSayilari(widget.db, kullaniciId: _kapsamKullanicisi);
+  Stream<List<CustomerRow>>? _liste;
+  String? _listeAnahtari;
+
+  /// Borçlu süzgecinde sıra borçtur (prototip: "en yüksek üstte"), seçici gizlenir.
+  MusteriSirasi get _etkinSira =>
+      _suzgec == MusteriSuzgeci.borclu ? MusteriSirasi.bakiye : _sira;
+
+  Stream<List<CustomerRow>> _listeAkisi() {
+    final anahtar = '$_sorgu|${_suzgec.name}|${_etkinSira.name}';
+    if (_liste == null || _listeAnahtari != anahtar) {
+      _listeAnahtari = anahtar;
+      _liste = watchCustomerRows(
+        widget.db,
+        _sorgu,
+        kullaniciId: _kapsamKullanicisi,
+        sira: _etkinSira,
+        suzgec: _suzgec,
+        adresteAra: true,
+      );
+    }
+    return _liste!;
+  }
 
   @override
   void dispose() {
@@ -92,27 +121,31 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     super.dispose();
   }
 
-  Future<void> _yeniMusteri() async {
+  Future<void> _yeniMusteri({String? ad, String? telefon}) async {
     if (!widget.writable) {
       SipToast.goster(context, 'Aboneliğiniz sona erdiği için yeni kayıt eklenemiyor');
       return;
     }
-    // Kurye yetkisi (2026-08-04). Ekranın "Yeni" düğmesi burada GİZLENMEZ (listeye giriş
-    // yetkiden bağımsız) ama eylem durur ve sebebini söyler — kabuğun FAB menüsünde satır
-    // zaten hiç çizilmiyor, yani bu yol ikinci kapıdır.
+    // Kurye yetkisi (2026-08-04). Düğme GİZLENMEZ (listeye giriş yetkiden bağımsız) ama eylem
+    // durur ve sebebini söyler — kabuğun FAB menüsünde satır zaten hiç çizilmiyor.
     if (!(widget.yetki.musteriDuzenleme)) {
       SipToast.goster(context, 'Müşteri ekleme yetkiniz yok');
       return;
     }
-    final eklendi = await musteriEkleSheet(context, db: widget.db);
-    if (eklendi == true && mounted) SipToast.goster(context, 'Müşteri kaydedildi');
+    final sonuc = await musteriEkleSheet(context, db: widget.db, onTel: telefon, onAd: ad);
+    if (sonuc == null || !mounted) return;
+    // Prototip: kayıttan sonra (ya da "Kartı aç" ile) müşterinin kartı açılır.
+    if (sonuc.yeni) SipToast.goster(context, 'Müşteri kaydedildi');
+    _acId(sonuc.id);
   }
 
-  void _ac(Customer c) {
+  void _ac(Customer c) => _acId(c.id);
+
+  void _acId(String id) {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => CustomerDetailScreen(
         db: widget.db,
-        customerId: c.id,
+        customerId: id,
         writable: widget.writable,
         yetki: widget.yetki,
       ),
@@ -122,307 +155,275 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            StreamBuilder<int>(
-              stream: _borcluSayisi,
-              builder: (context, snap) {
-                final n = snap.data ?? 0;
-                return SipUst(
-                  baslik: 'Müşteriler',
-                  // DARALTMA SESSİZ OLAMAZ (bu deponun yerleşik kuralı; sipariş listesinde de
-                  // aynı çözüm var): kapsam kısıtlıysa üst şerit bunu SÖYLER. Söylemeseydi
-                  // kurye eksik bir defter görüp "müşterim kaybolmuş" derdi.
-                  alt: _kapsamKullanicisi != null
-                      ? 'Yalnız sizin siparişlerinizin müşterileri'
-                      : (n > 0 ? '$n borçlu müşteri' : 'Tüm hesaplar temiz'),
-                  onMenu: widget.onMenu,
-                  sag: [
-                    SipMetinButon(
-                      etiket: 'Yeni',
-                      ikon: SipIcons.plus,
-                      onTap: _yeniMusteri,
-                    ),
-                    const RehberYardimDugmesi(yuzey: RehberYuzey.musteriler),
+        child: StreamBuilder<MusteriSayilari>(
+          stream: _sayilar,
+          builder: (context, sayiSnap) {
+            final sayilar = sayiSnap.data;
+            return StreamBuilder<List<CustomerRow>>(
+              stream: _listeAkisi(),
+              builder: (context, snap) => RefreshIndicator(
+                onRefresh: yenile,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverToBoxAdapter(child: _baslik(sayilar)),
+                    ..._govde(sayilar, snap),
+                    const SliverToBoxAdapter(child: SizedBox(height: 144)),
                   ],
-                );
-              },
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(SipSpace.govde, SipSpace.xs, SipSpace.govde, SipSpace.xl),
-              child: RehberHedef(
-                id: 'musteri.arama',
-                child: SipArama(
-                  controller: _arama,
-                  ipucu: 'Ad, telefon ya da kod ara',
-                  onChanged: (v) => setState(() => _sorgu = v),
-                  onTemizle: () {
-                    _arama.clear();
-                    setState(() => _sorgu = '');
-                  },
                 ),
               ),
-            ),
-            _siraSecici(),
-            Expanded(
-              child: StreamBuilder<List<CustomerRow>>(
-                stream: watchCustomerRows(widget.db, _sorgu,
-                    kullaniciId: _kapsamKullanicisi, sira: _sira),
-                builder: (context, snap) {
-                  if (snap.hasError) return const SipHataEkran();
-                  final rows = snap.data;
-                  if (rows == null) {
-                    return const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: SipSpace.govde),
-                      child: SipIskelet(),
-                    );
-                  }
-                  if (rows.isEmpty) return _bosDurum();
-                  return RefreshIndicator(
-                    onRefresh: yenile,
-                    child: ListView.separated(
-                      padding:
-                          const EdgeInsets.fromLTRB(SipSpace.govde, 2, SipSpace.govde, 104),
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      itemCount: rows.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 7),
-                      // REHBER YALNIZ İLK SATIRI İŞARET EDER (`i == 0`): rehber "bir müşteri
-                      // satırı" göstermek istiyor, hepsini değil — ve hedef adı tek olmalı
-                      // (kayıt aynı adı taşıyan son monte edileni seçer, kaydırılan bir
-                      // listede bu her karede başka satır demek olurdu).
-                      itemBuilder: (context, i) => rehberSar(
-                        i == 0 ? 'musteri.satir' : null,
-                        _MusteriSatiri(
-                          satir: rows[i],
-                          maskeli: widget.yetki.telefonMaskeleme,
-                          onAc: () => _ac(rows[i].customer),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
   }
 
-  /// SIRA SEÇİCİ (kullanıcı isteği 2026-09-12) — yatay kaydırılabilir çip satırı.
-  ///
-  /// NEDEN ÇİP, NEDEN `SipSegment` DEĞİL: segment sabit genişlikte eşit dilimler çizer; dört
-  /// etiketin en uzunu ("Çok borçlu") dar telefonda kırpılırdı. Aynı gerekçe çağrı günlüğünde
-  /// de yazılı.
-  ///
-  /// NEDEN YATAY KAYDIRMA: büyük yazı tipi ayarında dört çip satıra sığmaz ve taşma hatası
-  /// verirdi (bu depoda widget testi ~1.8x geniş font kullanır, yani taşma testte görünür).
-  Widget _siraSecici() {
-    const secenekler = [
-      (MusteriSirasi.eklenme, 'Eklenme'),
-      (MusteriSirasi.ad, 'Ada göre'),
-      (MusteriSirasi.kod, 'Koda göre'),
-      (MusteriSirasi.bakiye, 'Çok borçlu'),
-    ];
+  Widget _baslik(MusteriSayilari? s) => SipSekmeBaslik(
+        // DARALTMA SESSİZ OLAMAZ (bu deponun yerleşik kuralı): kapsam kısıtlıysa üst satır bunu
+        // SÖYLER. Söylemeseydi kurye eksik bir defter görüp "müşterim kaybolmuş" derdi.
+        ust: _kapsamKullanicisi != null
+            ? 'Yalnız sizin siparişlerinizin müşterileri'
+            : (s == null ? null : (s.toplam == 0 ? 'Henüz kayıt yok' : '${s.toplam} müşteri')),
+        baslik: 'Müşteriler',
+        sag: [
+          SipIkonButon(ikon: 'UserPlus', etiket: 'Müşteri ekle', onTap: _yeniMusteri),
+          if (widget.onMenu != null)
+            SipMenuDugmesi(basHarf: widget.basHarf ?? '', onTap: widget.onMenu)
+          else
+            const RehberYardimDugmesi(yuzey: RehberYuzey.musteriler),
+        ],
+      );
 
+  List<Widget> _govde(MusteriSayilari? s, AsyncSnapshot<List<CustomerRow>> snap) {
+    // Hiç müşterisi olmayan bayi: arama ve çipler yerine tek karşılama kartı (prototip).
+    if (s != null && s.toplam == 0 && _kapsamKullanicisi == null && _sorgu.trim().isEmpty) {
+      return [SliverToBoxAdapter(child: _ilkMusteri())];
+    }
+    final satirlar = snap.data;
+    return [
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(SipSpace.govde, 16, SipSpace.govde, 16),
+          child: RehberHedef(
+            id: 'musteri.arama',
+            child: SipArama(
+              controller: _arama,
+              ipucu: 'Ad, telefon, adres ya da müşteri no',
+              onChanged: (v) => setState(() => _sorgu = v),
+              onTemizle: () {
+                _arama.clear();
+                setState(() => _sorgu = '');
+              },
+            ),
+          ),
+        ),
+      ),
+      SliverToBoxAdapter(child: _suzgecler(s ?? const MusteriSayilari())),
+      if (_suzgec == MusteriSuzgeci.borclu && s != null)
+        SliverToBoxAdapter(child: _toplamAlacak(s)),
+      SliverToBoxAdapter(child: _sonucSatiri(satirlar?.length)),
+      if (snap.hasError)
+        const SliverToBoxAdapter(child: SipHataEkran())
+      else if (satirlar == null)
+        const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: SipSpace.govde),
+            child: SipIskelet(),
+          ),
+        )
+      else if (satirlar.isEmpty)
+        SliverToBoxAdapter(child: _bosSonuc())
+      else
+        _kart(satirlar),
+    ];
+  }
+
+  Widget _suzgecler(MusteriSayilari s) {
+    final cipler = <(MusteriSuzgeci, String, int?)>[
+      (MusteriSuzgeci.tumu, 'Tümü', null),
+      (MusteriSuzgeci.borclu, 'Borçlu', s.borclu),
+      (MusteriSuzgeci.konumsuz, 'Konumsuz', s.konumsuz),
+      // Sayısı sıfır olan bu iki çip çizilmez (prototip); seçiliyken sayı düşse de kalır.
+      if (s.bugunEklenen > 0 || _suzgec == MusteriSuzgeci.bugunEklenen)
+        (MusteriSuzgeci.bugunEklenen, 'Bugün eklenen', s.bugunEklenen),
+      if (s.karaListe > 0 || _suzgec == MusteriSuzgeci.karaListe)
+        (MusteriSuzgeci.karaListe, 'Kara liste', s.karaListe),
+    ];
+    // Yatay kaydırma: büyük yazı tipinde beş çip satıra sığmaz (widget testi ~1.8x geniş font).
     return SizedBox(
-      height: 48,
+      height: 52,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(SipSpace.govde, 0, SipSpace.govde, SipSpace.md),
-        itemCount: secenekler.length,
-        separatorBuilder: (_, _) => const SizedBox(width: SipSpace.sm),
+        padding: const EdgeInsets.fromLTRB(SipSpace.govde, 0, SipSpace.govde, 12),
+        itemCount: cipler.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
-          final (deger, etiket) = secenekler[i];
+          final (deger, etiket, sayi) = cipler[i];
           return SipCip(
             etiket: etiket,
-            secili: _sira == deger,
-            onTap: () => setState(() => _sira = deger),
+            sayi: sayi,
+            secili: _suzgec == deger,
+            onTap: () => setState(() => _suzgec = deger),
           );
         },
       ),
     );
   }
 
-  Widget _bosDurum() {
-    final arama = _sorgu.trim();
-    if (arama.isNotEmpty) {
-      return SipBosDurum(
-        ikon: SipIcons.search,
-        baslik: 'Sonuç yok',
-        aciklama: '"$arama" için müşteri bulunamadı',
-      );
-    }
-    // BOŞ DURUM KAPSAMI BİLİR (çağrı günlüğündeki süzgeç dersinin aynısı): kısıtlı kuryeye
-    // "henüz müşteri yok" demek, bayinin defterinin boş olduğunu söylerdi — oysa yalnız ONA
-    // düşen bir iş yok.
-    if (_kapsamKullanicisi != null) {
-      return const SipBosDurum(
-        ikon: SipIcons.users,
-        baslik: 'Size düşen müşteri yok',
-        aciklama: 'Size sipariş atandığında müşterisi burada görünür',
-      );
-    }
-    return SipBosDurum(
-      ikon: SipIcons.users,
-      baslik: 'Henüz müşteri yok',
-      aciklama: 'Gelen çağrıdan ya da alttaki ekle düğmesinden kaydedin',
-      aksiyon: 'Yeni Müşteri',
-      onAksiyon: _yeniMusteri,
+  Widget _toplamAlacak(MusteriSayilari s) {
+    final t = context.sip;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(SipSpace.govde, 4, SipSpace.govde, 16),
+      child: SipKart(
+        radius: SipRadius.br3,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Toplam alacak', style: SipText.metin(12.5, w: 600).copyWith(color: t.muted)),
+                  Text(sipPara(s.toplamAlacakKurus),
+                      style: SipText.tutar(20, w: 800).copyWith(color: t.danger, height: 1.25)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text('${s.borclu} müşteri · en yüksek üstte',
+                style: SipText.tutar(12.5, w: 600).copyWith(color: t.muted)),
+          ],
+        ),
+      ),
     );
   }
-}
 
-/// CSS `.mrow` — (ad / telefon / adres) + bakiye çipi.
-///
-/// AVATAR YOK: tasarımın `MusteriSatir`ı (s-musteriler.jsx:7-19) avatar çizmiyor; `.mrow-av`
-/// CSS'te kalmış ölü bir sınıf.
-class _MusteriSatiri extends StatelessWidget {
-  const _MusteriSatiri({required this.satir, required this.onAc, this.maskeli = false});
-
-  final CustomerRow satir;
-  final VoidCallback onAc;
-  final bool maskeli;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _sonucSatiri(int? adet) {
     final t = context.sip;
-    final c = satir.customer;
-    final adres = satir.adres;
-    final konumVar = adres?.lat != null && adres?.lng != null;
-    final adresMetni = adresGosterimi(adres?.addressText);
-
-    return SipDokun(
-      onTap: onAc,
-      zemin: t.surface,
-      radius: SipRadius.br2,
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(SipSpace.govde + 4, 0, SipSpace.govde, 16),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    if (c.code != null) ...[
-                      Text(
-                        musteriKodu(c.code)!,
-                        style: SipText.satirAd.copyWith(color: t.muted),
-                      ),
-                      const SizedBox(width: 6),
-                    ],
-                    Flexible(
-                      child: Text(
-                        c.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SipText.satirAd.copyWith(color: t.ink),
-                      ),
-                    ),
-                    if (karaListede(c)) ...[
-                      const SizedBox(width: 6),
-                      const _KaraListeRozeti(),
-                    ],
-                  ],
-                ),
-                if (satir.phone != null) ...[
-                  const SizedBox(height: 3),
-                  _AltSatir(
-                    ikon: SipIcons.phone,
-                    ikonRenk: t.muted,
-                    kalinlik: 2,
-                    metin: maskeli ? telefonMaskele(satir.phone!) : sipTelefon(satir.phone!),
-                    stil: SipText.satirTel.copyWith(color: t.ink2),
-                  ),
-                ],
-                if (adresMetni != null) ...[
-                  const SizedBox(height: 3),
-                  _AltSatir(
-                    ikon: SipIcons.pin,
-                    // Konumu kayıtlı adres YEŞİL pin — kurye için "bu kapı bulunur" işareti.
-                    ikonRenk: konumVar ? t.ok : t.muted,
-                    kalinlik: 2.2,
-                    metin: adresMetni,
-                    stil: SipText.satirAdres.copyWith(color: t.ink2),
-                    satirlar: 2,
-                  ),
-                ],
-              ],
-            ),
+            child: Text(adet == null ? '' : '$adet sonuç',
+                style: SipText.tutar(13, w: 600).copyWith(color: t.muted)),
           ),
-          // Bakiye 0'da çip HİÇ çizilmez (tasarım); öndeki boşluk da o zaman hayalet kalmasın.
-          if (c.balanceKurus != 0) ...[
-            const SizedBox(width: SipSpace.xl), // CSS `.mrow { gap: 12px }`
-            SipBakiyeCipi(kurus: c.balanceKurus),
-          ],
+          if (_suzgec != MusteriSuzgeci.borclu)
+            SipSiraSecici(
+              secenekler: const ['A–Z', 'Son sipariş', 'Borç'],
+              secili: _siralar.indexOf(_sira),
+              onSec: (i) => setState(() => _sira = _siralar[i]),
+            ),
         ],
       ),
     );
   }
-}
 
-/// Liste satırındaki kara liste rozeti — küçük, kırmızı, metinli hap.
-///
-/// SALT İKON DEĞİL: yasak işareti tek başına "pasif", "kilitli" ya da "sessize alındı" diye de
-/// okunabilir. Kelime belirsizliği kapatır ve ekran okuyucuya da aynı şeyi söyler.
-class _KaraListeRozeti extends StatelessWidget {
-  const _KaraListeRozeti();
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _kart(List<CustomerRow> satirlar) {
     final t = context.sip;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(color: t.dangerSoft, borderRadius: SipRadius.brHap),
-      child: Text(
-        karaListeRozeti,
-        style: SipText.metin(9, w: 800).copyWith(color: t.danger, letterSpacing: .3),
+    return SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: SipSpace.govde),
+      sliver: DecoratedSliver(
+        decoration: BoxDecoration(
+          color: t.surface,
+          borderRadius: SipRadius.br24,
+          boxShadow: t.koyu ? null : SipGolge.soft,
+        ),
+        sliver: SliverList.separated(
+          itemCount: satirlar.length,
+          separatorBuilder: (_, _) =>
+              Divider(height: 1, thickness: 1, color: t.ink.withValues(alpha: .06)),
+          // REHBER YALNIZ İLK SATIRI İŞARET EDER (`i == 0`): hedef adı tek olmalı.
+          itemBuilder: (context, i) => rehberSar(
+            i == 0 ? 'musteri.satir' : null,
+            MusteriListeSatiri(
+              satir: satirlar[i],
+              maskeli: widget.yetki.telefonMaskeleme,
+              ilk: i == 0,
+              son: i == satirlar.length - 1,
+              onAc: () => _ac(satirlar[i].customer),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _bosSonuc() {
+    final arama = _sorgu.trim();
+    // BOŞ DURUM KAPSAMI BİLİR: kısıtlı kuryeye "müşteri yok" demek bayinin defterinin boş
+    // olduğunu söylerdi — oysa yalnız ONA düşen bir iş yok.
+    final kapsamli = _kapsamKullanicisi != null && arama.isEmpty && _suzgec == MusteriSuzgeci.tumu;
+    final rakamli = RegExp(r'\d').hasMatch(arama);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: SipSpace.govde),
+      child: SipKart(
+        radius: SipRadius.br24,
+        child: kapsamli
+            ? const SipBosDurum(
+                ikon: 'Users',
+                baslik: 'Size düşen müşteri yok',
+                aciklama: 'Size sipariş atandığında müşterisi burada görünür',
+              )
+            : SipBosDurum(
+                ikon: 'Users',
+                baslik: 'Müşteri bulunamadı',
+                aciklama: 'Farklı bir arama deneyin ya da yeni müşteri ekleyin',
+                aksiyon: 'Müşteri ekle',
+                onAksiyon: () => _yeniMusteri(
+                  ad: rakamli || arama.isEmpty ? null : arama,
+                  telefon: rakamli ? arama : null,
+                ),
+              ),
+      ),
+    );
+  }
+
+  /// Hiç müşterisi olmayan bayinin karşılama kartı (prototip "İlk müşterinizi ekleyin").
+  Widget _ilkMusteri() {
+    final t = context.sip;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(SipSpace.govde, 20, SipSpace.govde, 0),
+      child: SipKart(
+        radius: SipRadius.br4,
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: t.butter, borderRadius: SipRadius.br3),
+              child: SipIcon('Users', boyut: 28, renk: t.butterInk),
+            ),
+            const SizedBox(height: 16),
+            Text('İlk müşterinizi ekleyin',
+                textAlign: TextAlign.center,
+                style: SipText.metin(19, w: 800).copyWith(color: t.ink, letterSpacing: -.4)),
+            const SizedBox(height: 12),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 270),
+              child: Text(
+                'Telefon çaldığında numara kendiliğinden gelir, sipariş açarken müşteri de kaydedilir',
+                textAlign: TextAlign.center,
+                style: SipText.metin(14, h: 1.6).copyWith(color: t.muted),
+              ),
+            ),
+            const SizedBox(height: 20),
+            SipButon(
+              etiket: 'Müşteri ekle',
+              ikon: 'UserPlus',
+              yukseklik: SipButonBoy.buyuk,
+              genisle: true,
+              onTap: _yeniMusteri,
+            ),
+          ],
+        ),
       ),
     );
   }
 }
-
-/// `.mrow-tel` / `.mrow-adres` — küçük ikon + metin satırı.
-class _AltSatir extends StatelessWidget {
-  const _AltSatir({
-    required this.ikon,
-    required this.ikonRenk,
-    required this.kalinlik,
-    required this.metin,
-    required this.stil,
-    this.satirlar = 1,
-  });
-
-  final String ikon;
-  final Color ikonRenk;
-  final double kalinlik;
-  final String metin;
-  final TextStyle stil;
-  final int satirlar;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 1),
-          child: SipIcon(ikon, boyut: 13, kalinlik: kalinlik, renk: ikonRenk),
-        ),
-        const SizedBox(width: SipSpace.sm),
-        Expanded(
-          child: Text(metin, maxLines: satirlar, overflow: TextOverflow.ellipsis, style: stil),
-        ),
-      ],
-    );
-  }
-}
-

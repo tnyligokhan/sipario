@@ -16,16 +16,15 @@ import '../../repo/customer_repository.dart';
 
 /// Formun topladığı alanlar. Telefonlar E.164 ("+905321112233"), para yok, konum opsiyonel.
 ///
-/// BÖLGE YOK (kullanıcı kararı 2026-07-28: "gerek yok, tamamen kaldır"). Semt/ilçe adres
-/// metninin içinde yazılır; iki ayrı alan aynı bilgiyi iki kez soruyordu. `customer_addresses.
-/// region` kolonu şemada DURUYOR ama artık yazılmaz — senkronlanan bir kolonu düşürmek şema +
-/// senkron sözleşmesi değişikliğidir ve eski kayıtların verisini siler (kırmızı çizgi #2'nin
-/// ruhu). Kolon uykuda kalır; eski kayıtlardaki değer korunur, hiçbir ekranda gösterilmez.
+/// İLÇE GERİ GELDİ (dilim 5, ENVANTER karar 28 — 2026-07-28 "tamamen kaldır" kararı prototiple
+/// değişti). `customer_addresses.region` kolonu hiç düşürülmemişti; eski kayıtlardaki değer
+/// olduğu gibi görünür.
 class MusteriFormVerisi {
   const MusteriFormVerisi({
     required this.ad,
     required this.telefonlar,
     this.adres,
+    this.ilce,
     this.not,
     this.lat,
     this.lng,
@@ -34,6 +33,7 @@ class MusteriFormVerisi {
   final String ad;
   final List<String> telefonlar;
   final String? adres;
+  final String? ilce;
   final String? not;
   final double? lat;
   final double? lng;
@@ -55,9 +55,9 @@ Future<String> musteriOlustur(AppDatabase db, MusteriFormVerisi v) {
     ],
     addresses: [
       if (adres != null && adres.isNotEmpty)
-        // region VERİLMEZ (null): yeni kayıtlarda bölge kolonu artık hiç doldurulmaz.
         AddressInput(
           addressText: adres,
+          region: v.ilce,
           label: 'Ev',
           lat: v.lat,
           lng: v.lng,
@@ -97,9 +97,7 @@ Future<void> musteriGuncelle(
   final girdi = AddressInput(
     addressText: adres,
     label: eskiAdres?.label ?? 'Ev',
-    // Eski kaydın bölgesi KORUNUR, null'lanmaz. Alan ekrandan kalktı diye kayıttaki değeri
-    // ilgisiz bir düzenlemede silmek sessiz veri kaybı olurdu; kolon uykuda ama dolu kalır.
-    region: eskiAdres?.region,
+    region: v.ilce,
     lat: v.lat,
     lng: v.lng,
     isPrimary: true,
@@ -107,6 +105,7 @@ Future<void> musteriGuncelle(
   if (eskiAdres == null) {
     await repo.addAddress(customerId, girdi);
   } else if (adres != eskiAdres.addressText ||
+      v.ilce != eskiAdres.region ||
       v.lat != eskiAdres.lat ||
       v.lng != eskiAdres.lng) {
     await repo.updateAddress(eskiAdres.id, customerId, girdi);
@@ -128,6 +127,21 @@ Future<void> konumKaydet(AppDatabase db, CustomerAddressesData adres, double lat
         isPrimary: adres.isPrimary,
       ),
     );
+
+/// Kayıtlı ilçeler (prototip "Kayıtlı ilçeler" önerisi): silinmemiş adreslerdeki dolu ilçeler,
+/// en çok kullanılan önce, en çok [adet].
+Future<List<String>> kayitliIlceler(AppDatabase db, {int adet = 5}) async {
+  final sayi = db.customerAddresses.id.count();
+  final q = db.selectOnly(db.customerAddresses)
+    ..addColumns([db.customerAddresses.region, sayi])
+    ..where(db.customerAddresses.deletedAt.isNull() &
+        db.customerAddresses.region.isNotNull() &
+        db.customerAddresses.region.equals('').not())
+    ..groupBy([db.customerAddresses.region])
+    ..orderBy([OrderingTerm.desc(sayi), OrderingTerm.asc(db.customerAddresses.region)])
+    ..limit(adet);
+  return [for (final r in await q.get()) r.read(db.customerAddresses.region)!];
+}
 
 /// Bu numara BAŞKA bir müşteride kayıtlı mı? Kayıtlıysa o müşterinin adını döner (CSS `.ym-err`
 /// mükerrer uyarısı). Eşleşme kuralı arayan-tanımayla aynı: son 10 hane.

@@ -21,6 +21,7 @@ import 'rehber/rehber_deposu.dart';
 import 'repo/bildirim_kutusu.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
+import 'screens/customers/hatirlatma_izi.dart';
 import 'screens/orders/tutamac_deposu.dart';
 import 'screens/products/product_form_sheet.dart';
 import 'screens/sihirbaz/izin_sihirbazi.dart';
@@ -122,6 +123,8 @@ class _SiparioAppState extends State<SiparioApp> {
     // içinde senkron verilir. Yükleme yetişmezse depo "hiçbir şey görülmemiş" der — en kötü
     // hâlde bir tur bir kez fazla oynar (ilk ekran zaten `rehberGecikmesi` kadar bekliyor).
     rehberDeposu.yukle();
+    // Borçlulara giden hatırlatmaların izi (cihaz-yerel, "Hatırlatma gönderildi · Bugün 14:05").
+    hatirlatmaIzi.yukle();
     // Bildirim altyapısı: kanalları kurar, saat dilimini bağlar, kayıtlı tercihleri okur.
     // İZİN İSTEMEZ — izin, bayi Ayarlar'dan bildirimleri açtığında istenir; açılışta izin
     // diyaloğu göstermek kurulum sürtünmesini artırır (BRIEF korku #3). Beklenmez: kurulum

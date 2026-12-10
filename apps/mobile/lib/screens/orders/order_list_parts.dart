@@ -1,4 +1,5 @@
-// Siparişler ekranının parçaları — liste gövdesi, elle sıralama bandı ve kurye süzgeci sheet'i.
+// Siparişler ekranının parçaları — kurye süzgeci ve tutamaç tercihi. Eski liste gövdesi
+// (`SiparisListesi`) dilim 5'te kalktı; liste artık `siparis_karti.dart` kartlarını çizer.
 // `order_list_screen.dart` 500 satır sınırını aştığı için buraya ayrıldı; ekran yalnız DURUM ve
 // akış birleştirmesi yapar, çizim burada.
 
@@ -6,15 +7,10 @@ import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter/material.dart';
 
 import '../../data/app_database.dart';
-import '../../sync/yenileme.dart';
 import '../../theme/components/overlays.dart';
 import '../../theme/icons.dart';
-import '../../theme/tokens.dart';
 import 'order_queries.dart';
-import 'musteri_numara_secici.dart';
-import 'order_row.dart';
 import 'order_sheets.dart' show SecimSatiri;
-import '../team.dart';
 
 /// Kurye süzgeci sheet'inin "hepsi" yanıtı. `null` VAZGEÇMEK demektir; ikisi ayrı olmalı,
 /// yoksa sheet'i kapatan kullanıcının süzgeci sessizce sıfırlanırdı.
@@ -66,132 +62,6 @@ String kuryeSuzgecEtiketi(String? seciliId, List<User> adaylar) {
 /// Bu dosya depoyu İMPORT ETMEZ (tersi geçerli): çizim katmanı `dart:io`ya bağlanmasın, widget
 /// testleri platform kanalı olmadan koşabilsin.
 bool tutamacSagdaTercihi = true;
-
-// ═══════════════════════════════════════════════════════════════════════════════════════════
-// Gövde — yedi akış tek listede birleşir
-// ═══════════════════════════════════════════════════════════════════════════════════════════
-
-// ═══════════════════════════════════════════════════════════════════════════════════════════
-// Liste — CSS `.sliste`
-// ═══════════════════════════════════════════════════════════════════════════════════════════
-
-/// Elle kipinde sürüklenebilir, normalde düz liste. İki kip AYNI satır bileşenini çizer (görsel
-/// ayrışmasın); fark yalnız tutamaç ve sürükleme tanıyıcısıdır.
-class SiparisListesi extends StatelessWidget {
-  const SiparisListesi({
-    super.key,
-    required this.db,
-    required this.liste,
-    required this.satirlar,
-    this.tahsilatlar = const {},
-    this.kodTercihi = 'musteri',
-    required this.adresler,
-    required this.telefonlar,
-    required this.ekip,
-    required this.elle,
-    required this.tutamacSagda,
-    required this.onAc,
-    required this.onKuryeAc,
-    required this.onBildir,
-    required this.onSirala,
-    this.onTeslim,
-  });
-
-  final AppDatabase db;
-  final List<OrderListItem> liste;
-  final Map<String, List<OrderLine>> satirlar;
-
-  /// orderId → o siparişe işlenmiş tahsilat (pozitif kuruş). Eksik anahtar 0 sayılır —
-  /// akış henüz gelmemişken satır "borç yok" gösterir, uydurma bir rakam GÖSTERMEZ.
-  final Map<String, int> tahsilatlar;
-
-  /// Satır rozetinde hangi kod görünsün (`musteri` | `siparis`) — bayi ayarı.
-  final String kodTercihi;
-
-  final Map<String, AdresBilgi> adresler;
-  final Map<String, String> telefonlar;
-  final List<User> ekip;
-  final bool elle;
-  final bool tutamacSagda;
-  final ValueChanged<OrderListItem> onAc;
-  final ValueChanged<OrderListItem>? onKuryeAc;
-  final ValueChanged<String> onBildir;
-  final ValueChanged<List<OrderListItem>> onSirala;
-
-  /// Satırın "Teslim" düğmesi. `null` = salt-okunur kip (düğme hiç çizilmez).
-  final ValueChanged<OrderListItem>? onTeslim;
-
-  static const _dolgu = EdgeInsets.fromLTRB(SipSpace.govde, 0, SipSpace.govde, 96);
-
-  Widget _satir(BuildContext context, int i, {Key? key}) {
-    final item = liste[i];
-    final musteriId = item.order.customerId;
-    return Padding(
-      key: key,
-      padding: EdgeInsets.only(top: i == 0 ? 0 : SipSpace.md),
-      child: SiparisSatiri(
-        item: item,
-        satirlar: satirlar[item.order.id] ?? const [],
-        tahsilKurus: tahsilatlar[item.order.id] ?? 0,
-        musteriCode: item.customerCode,
-        kodTercihi: kodTercihi,
-        kuryeAdi: kullaniciAdi(ekip, item.order.assignedUserId),
-        adres: musteriId == null ? null : adresler[musteriId],
-        telefon: musteriId == null ? null : telefonlar[musteriId],
-        numaraSecici: musteriId == null
-            ? null
-            : MusteriNumaraSecici(
-                db: db,
-                customerId: musteriId,
-                yedekNumara: telefonlar[musteriId],
-              ),
-        elle: elle,
-        tutamacSagda: tutamacSagda,
-        tutamac: elle
-            ? (child) => ReorderableDragStartListener(index: i, child: child)
-            : null,
-        onAc: () => onAc(item),
-        onKuryeAc: onKuryeAc == null ? null : () => onKuryeAc!(item),
-        onBildir: onBildir,
-        onTeslim: onTeslim == null ? null : () => onTeslim!(item),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!elle) {
-      return RefreshIndicator(
-        onRefresh: yenile,
-        child: ListView.builder(
-          padding: _dolgu,
-          physics: const AlwaysScrollableScrollPhysics(),
-          itemCount: liste.length,
-          itemBuilder: (context, i) => _satir(context, i),
-        ),
-      );
-    }
-    // ELLE SIRALAMA kipinde yenileme YOK: aşağı çekme ile sürükleme aynı jesttir ve ikisi
-    // birlikte açıkken kullanıcı sırayı bozmadan listeyi kaydıramaz.
-    return ReorderableListView.builder(
-      padding: _dolgu,
-      buildDefaultDragHandles: false, // tutamaç tasarımda `.srow-grip`, satırın tamamı değil
-      itemCount: liste.length,
-      itemBuilder: (context, i) =>
-          _satir(context, i, key: ValueKey(liste[i].order.id)),
-      onReorder: (eski, yeni) {
-        final kopya = [...liste];
-        final tasinan = kopya.removeAt(eski);
-        kopya.insert(yeni > eski ? yeni - 1 : yeni, tasinan);
-        onSirala(kopya);
-      },
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════════════════
-// Elle sıralama bandı — CSS `.elle-bant`
-// ═══════════════════════════════════════════════════════════════════════════════════════════
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 // Kurye süzgeci sheet'i — saha hatası 6

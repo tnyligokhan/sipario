@@ -15,6 +15,7 @@ ekle(/\bn="([A-Z][A-Za-z0-9]+)"/g);
 ekle(/["']([A-Z][a-z]+(?:[A-Z][a-z0-9]+)+)["']/g);
 // Tek kelimelik adlar (Wallet, User, Bell…): Lucide'da olmayanlar (Türkçe sözcükler) 404 döner ve atlanır.
 ekle(/["']([A-Z][a-z0-9]+)["']/g);
+ekle(/\bicon="([A-Z][A-Za-z0-9]+)"/g);
 ekle(/\b(?:icon|n)\s*:\s*\[?["']([A-Z][A-Za-z0-9]+)["']/g);
 ekle(/\?\s*["']([A-Z][A-Za-z0-9]+)["']\s*:\s*["']([A-Z][A-Za-z0-9]+)["']/g);
 for (const m of kaynak.matchAll(/n=\$\{\[([^\]]+)\]\}/g)) for (const x of m[1].matchAll(/["']([A-Z][A-Za-z0-9]+)["']/g)) adlar.add(x[1]);
@@ -59,7 +60,7 @@ function svgCoz(svg) {
   const parcalar = [];
   for (const m of svg.matchAll(/<(path|circle|ellipse|rect|line|polyline|polygon)\b([^>]*?)\/?>/g)) {
     const a = {};
-    for (const x of m[2].matchAll(/([a-zA-Z-]+)="([^"]*)"/g)) a[x[1]] = x[2];
+    for (const x of m[2].matchAll(/([a-zA-Z0-9-]+)="([^"]*)"/g)) a[x[1]] = x[2]; // x1, y1… rakamlı adlar dahil
     const d = ogeyiYolaCevir(m[1], a);
     if (d) parcalar.push(d);
   }

@@ -65,13 +65,9 @@ extension _CagriYuzeyi on _HomeShellState {
       SipToast.goster(context, 'Aboneliğiniz sona erdiği için müşteri eklenemiyor');
       return;
     }
-    final eklendi = await musteriEkleSheet(context, db: widget.db, onTel: arama.numara);
-    if (eklendi != true || !mounted) return;
-
-    final yeni = await cagriKisiCoz(widget.db, arama.numara);
-    final yeniId = yeni.musteriId;
-    if (yeniId == null || !mounted) return;
-    await _musteriAc(yeniId);
+    final sonuc = await musteriEkleSheet(context, db: widget.db, onTel: arama.numara);
+    if (sonuc == null || !mounted) return;
+    await _musteriAc(sonuc.id);
   }
 
   /// Çağrı kartını HAM numaradan açar. Kartın modelini `cagriKisiCoz` kurar (defterden çözer);
@@ -139,15 +135,12 @@ extension _CagriYuzeyi on _HomeShellState {
           SipToast.goster(context, 'Aboneliğiniz sona erdiği için müşteri eklenemiyor');
           return;
         }
-        final eklendi =
+        final sonuc =
             await musteriEkleSheet(context, db: widget.db, onTel: kisi.numara);
-        if (eklendi != true || !mounted) return;
+        if (sonuc == null || !mounted) return;
         // Tasarım `s-uygulama.jsx:116`: kayıttan sonra müşteri sekmesine geçilir ve YENİ
-        // müşterinin defteri açılır. Kimliği çözücüden yeniden okuyoruz — sheet yalnız
-        // "kaydedildi" bilgisini döndürür, numara ise az önce deftere yazıldı.
-        final yeni = await cagriKisiCoz(widget.db, kisi.numara);
-        final yeniId = yeni.musteriId;
-        if (yeniId == null || !mounted) return;
+        // müşterinin defteri açılır (ya da "Kartı aç" ile numaranın kayıtlı olduğu müşterinin).
+        final yeniId = sonuc.id;
         _durumDegisti(() => _sekme = SipSekme.musteri);
         await _git(CustomerDetailScreen(
           db: widget.db,

@@ -108,11 +108,14 @@ Stream<List<OrderListItem>> watchOrders(
   OrderFilter filter, {
   String? assignedTo,
   DateTime? gun,
+  String? musteriId,
 }) {
   final q = db.select(db.orders).join([
     leftOuterJoin(db.customers, db.customers.id.equalsExp(db.orders.customerId)),
   ]);
   q.where(db.orders.deletedAt.isNull());
+  // [musteriId]: müşteri detayının "Siparişler" sekmesi (dilim 5) — aynı kart, tek müşteri.
+  if (musteriId != null) q.where(db.orders.customerId.equals(musteriId));
   if (assignedTo == kAtanmamisKurye) {
     q.where(db.orders.assignedUserId.isNull());
   } else if (assignedTo != null) {

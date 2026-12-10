@@ -1,12 +1,13 @@
-// BORÇLULAR listesinin tek kartı: ad + toplam borç · ödenmemiş siparişleri · "Tahsilat Al" ·
-// "Hatırlat".
+// BORÇLULAR listesinin tek kartı (prototip DebtorsPage kartı): ad · numara · borç · borcun yaşı,
+// altında defter özeti (ödenmemiş siparişler · sipariş dışı borç · son ödeme · hatırlatma izi),
+// en altta "Tahsilat al" ve "Hatırlat".
 //
-// NEDEN AYRI DOSYA: `borclular_ekrani.dart` 533 satıra çıkmıştı (500 satır kuralı). Sınır kendini
-// gösteriyordu: o dosyanın üst yarısı VERİDİR (borçlu kümesi, sipariş eşleme, saf `borcluListesiKur`)
-// ve saf async testle sınanır; bu dosya ise tek bir müşterinin kartını çizer ve kartın üç eylemini
-// (müşteri detayı · tahsilat · WhatsApp hatırlatma) yürütür. Kart kendi veri akışını KURMAZ —
-// ihtiyacı olan her şey (telefon, IBAN, şablon) yukarıdaki akışlardan hazır iner.
+// NEDEN AYRI DOSYA: `borclular_ekrani.dart` 500 satır kuralını aşmıştı. Kart kendi veri akışını
+// KURMAZ — ihtiyacı olan her şey (telefon, IBAN, şablon, defter özeti) yukarıdaki akışlardan
+// hazır iner. Sipariş satırları yeni arayüzde kartta listelenmez (prototip): tek tek siparişler
+// müşteri kartının hesap hareketlerindedir, kart yalnız özeti verir.
 
+import 'package:drift/drift.dart' show BooleanExpressionOperators;
 import 'package:flutter/material.dart';
 
 import '../../data/app_database.dart';
@@ -15,17 +16,15 @@ import '../../theme/components/overlays.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
-import '../isletme/iban.dart' show ibanNormal;
 import '../orders/musteri_numara_secici.dart';
-import '../orders/order_detail_screen.dart' show siparisDetaySheetAc;
-import '../orders/order_queries.dart' show saatBicimi;
 import '../team.dart';
-import 'borc_hatirlatma.dart';
 import 'borclular_verisi.dart';
 import 'customer_detail_screen.dart';
 import 'customer_sheets.dart' show borcTahsilatiAc;
+import 'hatirlatma_izi.dart';
+import 'musteri_iletisim_sheetleri.dart';
 
-/// Bir borçlunun kartı: ad + toplam borç · ödenmemiş siparişleri · "Tahsilat Al".
+/// Bir borçlunun kartı.
 class BorcluKarti extends StatelessWidget {
   const BorcluKarti({
     super.key,
@@ -33,35 +32,22 @@ class BorcluKarti extends StatelessWidget {
     required this.veri,
     required this.writable,
     required this.yetki,
-    required this.canAssign,
     this.telefon,
-    this.iban,
-    this.isletmeAdi,
-    this.ibanAliciAdi,
-    this.sablon,
-    this.isletmeTelefonu,
+    this.iz,
   });
 
   final AppDatabase db;
   final BorcluMusteri veri;
   final bool writable;
   final RolYetkileri yetki;
-  final bool canAssign;
 
-  /// Müşterinin birincil telefonu (E.164). Yoksa hatırlatma gönderilemez.
+  /// Müşterinin birincil telefonu (E.164).
   final String? telefon;
 
-  /// Bayinin IBAN'ı ve unvanı — mesajın içine girer (İşletme Profili'nden).
-  final String? iban;
-  final String? isletmeAdi;
+  /// Hatırlatma izi; verilmezse uygulamanınki.
+  final HatirlatmaIzi? iz;
 
-  /// Hesap sahibinin ad soyadı (boşsa işletme adına düşülür) ve bayinin kendi mesaj şablonu
-  /// (boşsa varsayılan metin) — ikisi de İşletme Profili'nden gelir.
-  final String? ibanAliciAdi;
-  final String? sablon;
-
-  /// Mesajdaki iletişim numarası (İşletme Profili).
-  final String? isletmeTelefonu;
+  HatirlatmaIzi get _iz => iz ?? hatirlatmaIzi;
 
   Future<void> _musteriAc(BuildContext context) => Navigator.of(context).push(
         MaterialPageRoute(
@@ -83,163 +69,108 @@ class BorcluKarti extends StatelessWidget {
     if (ok == true && context.mounted) SipToast.goster(context, 'Tahsilat kaydedildi');
   }
 
-  /// Tek tuşla WhatsApp hatırlatması (kullanıcı isteği 2026-08-04).
-  ///
-  /// Ön koşullar SESSİZCE DEĞİL, dokunuşta söylenir (tasarımın "dokunuşu yutma" ilkesi): eksik
-  /// telefon ve tanımsız IBAN iki AYRI sorundur ve çözümleri de ayrıdır — tek bir soluk düğme
-  /// bayiye hangisini düzelteceğini söylemezdi.
+  /// WhatsApp penceresini borç hatırlatma şablonuyla açar (prototip `remind` = WaSheet tpl borc).
   ///
   /// SALT-OKUNUR KİP ENGELLEMEZ: bu bir YAZMA değil, mesaj hazırlama eylemidir. Abonelik bittiğinde
-  /// bile bayi alacağını isteyebilmeli — kilit yeni kayıt girişini durdurur, tahsilatı değil.
+  /// bile bayi alacağını isteyebilmeli. Yetkisi olmayana dokunuşta sebep söylenir.
   Future<void> _hatirlat(BuildContext context) async {
     if (!yetki.borcHatirlatma) {
       SipToast.goster(context, 'Hatırlatma gönderme yetkiniz yok');
       return;
     }
-    if (ibanNormal(iban) == null) {
-      SipToast.goster(context, ibanEksikUyarisi);
-      return;
-    }
-    final mesaj = borcHatirlatmaMesaji(
-      musteriAd: veri.musteri.name,
-      borcKurus: veri.borcKurus,
-      iban: iban,
-      isletmeAdi: isletmeAdi,
-      ibanAliciAdi: ibanAliciAdi,
-      sablon: sablon,
-      isletmeTelefonu: isletmeTelefonu,
-      hesap: await hatirlatmaHesapOzeti(db, veri),
-    );
+    final adresler = await (db.select(db.customerAddresses)
+          ..where((a) => a.customerId.equals(veri.musteri.id) & a.deletedAt.isNull()))
+        .get();
     if (!context.mounted) return;
-    final gerekce = await MusteriNumaraSecici(
-      db: db,
-      customerId: veri.musteri.id,
-      yedekNumara: telefon,
-    ).whatsapp(context, mesaj: mesaj);
-    if (gerekce != null && context.mounted) SipToast.goster(context, gerekce);
+    await whatsappSheetAc(
+      context,
+      kaynak: MusteriWaSablonlari(
+        db: db,
+        musteri: veri.musteri,
+        konumVar: adresler.any((a) => a.lat != null && a.lng != null),
+        borcHatirlatma: yetki.borcHatirlatma,
+      ),
+      alici: veri.musteri.name,
+      numaraSecici: MusteriNumaraSecici(
+        db: db,
+        customerId: veri.musteri.id,
+        yedekNumara: telefon,
+      ),
+      ilk: WaSablon.borc,
+      onAcildi: (anahtar) {
+        if (anahtar == WaSablon.borc) _iz.isaretle([veri.musteri.id]);
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    return Container(
-      decoration: BoxDecoration(color: t.surface, borderRadius: SipRadius.br2),
-      padding: const EdgeInsets.fromLTRB(15, 13, 15, 11),
+    final m = veri.musteri;
+    final ozet = veri.ozet;
+    final kimlik = [
+      if (m.code != null) '#${m.code}',
+      if (telefon != null) sipTelefon(telefon!),
+    ].join(' · ');
+    return SipKart(
+      radius: SipRadius.br26,
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Ad + toplam borç. Dokunuş müşteri detayına gider (defterin tamamı oradadır).
           SipDokun(
             onTap: () => _musteriAc(context),
-            zemin: t.surface,
-            basiliZemin: t.surface2,
-            radius: SipRadius.br1,
+            radius: SipRadius.br2,
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Text(
-                    veri.musteri.name,
-                    style: SipText.satirAdSip.copyWith(color: t.ink),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(m.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SipText.metin(16, w: 800).copyWith(color: t.ink)),
+                      if (kimlik.isNotEmpty)
+                        Text(kimlik, style: SipText.tutar(12.5, w: 500).copyWith(color: t.muted)),
+                    ],
                   ),
                 ),
-                const SizedBox(width: SipSpace.md),
-                Text(sipTutar(veri.borcKurus),
-                    style: SipText.satirTutarBuyuk.copyWith(color: t.danger)),
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(sipPara(veri.borcKurus),
+                        style: SipText.tutar(20, w: 800).copyWith(color: t.danger, height: 1.25)),
+                    const SizedBox(height: 4),
+                    _YasPili(gun: ozet.yasGun),
+                  ],
+                ),
               ],
             ),
           ),
-          const SizedBox(height: SipSpace.sm),
-
-          if (veri.siparisler.isEmpty)
-            // Borç var ama ödenmemiş sipariş yok: kaynağı sipariş dışı bir defter kaydıdır.
-            // Boş bir kart bırakmak yerine sebebi söylenir.
-            Text('Ödenmemiş sipariş yok; borç elle girilmiş',
-                style: SipText.metin(12, w: 600).copyWith(color: t.muted))
-          else
-            for (final s in veri.siparisler)
-              _SiparisSatiri(
-                siparis: s,
-                onTap: () => siparisDetaySheetAc(
-                  context,
-                  db: db,
-                  orderId: s.order.id,
-                  writable: writable,
-                  canAssign: canAssign,
-                  baslik: veri.musteri.name,
-                ),
-              ),
-
-          // Siparişlere bağlanamayan fark — yalnız varsa. Sessiz kalmak, kartın toplamıyla
-          // satırların toplamını tutturamayan bayiye "rakamlar yanlış" dedirtirdi.
-          if (veri.siparisler.isNotEmpty && veri.farkKurus > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: SipSpace.xs),
-              child: Text(
-                'Bu siparişler dışında ${sipTutar(veri.farkKurus)} borç (defter kaydı)',
-                style: SipText.metin(12, w: 600).copyWith(color: t.muted),
-              ),
-            ),
-
-          const SizedBox(height: SipSpace.md),
+          const SizedBox(height: 12),
+          _Ozet(veri: veri, izZamani: _iz.son(m.id)),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
-                child: SipDokun(
+                child: SipButon(
+                  etiket: 'Tahsilat al',
+                  ikon: 'HandCoins',
+                  yukseklik: 44,
                   onTap: () => _tahsilat(context),
-                  zemin: t.surface2,
-                  basiliZemin: t.line,
-                  radius: SipRadius.br2,
-                  olcekle: true,
-                  child: SizedBox(
-                    height: 40,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        SipIcon(SipIcons.wallet, boyut: 15, kalinlik: 2.2, renk: t.ink2),
-                        const SizedBox(width: 7),
-                        Flexible(
-                          child: Text('Tahsilat Al (${sipTutar(veri.borcKurus)})',
-                              style: SipText.metin(13, w: 700).copyWith(color: t.ink2),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis),
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
               ),
-              const SizedBox(width: SipSpace.sm),
-              // "Hatırlat" — WhatsApp'ı hazır metinle açar. Ön koşulu (IBAN/telefon) eksik olsa
-              // da ÇİZİLİR ve dokunulabilir kalır: sebebini söyleyen bir düğme, sessizce yok olan
-              // ya da açıklamasız soluk duran bir düğmeden iyidir.
-              Semantics(
-                button: true,
-                label: 'Hatırlat',
-                child: SipDokun(
+              const SizedBox(width: 8),
+              Expanded(
+                child: SipButon(
+                  etiket: 'Hatırlat',
+                  ikon: 'MessageCircle',
+                  tur: SipButonTuru.ikincil,
+                  yukseklik: 44,
                   onTap: () => _hatirlat(context),
-                  zemin: t.surface2,
-                  basiliZemin: t.line,
-                  radius: SipRadius.br2,
-                  olcekle: true,
-                  child: SizedBox(
-                    height: 40,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 13),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // WhatsApp yeşili — marka rengi, jetonlaştırılmaz (eylem şeridiyle aynı).
-                          SipIcon(SipIcons.wa,
-                              boyut: 15, kalinlik: 1.9, renk: const Color(0xFF1FA855)),
-                          const SizedBox(width: 7),
-                          Text('Hatırlat',
-                              style: SipText.metin(13, w: 700).copyWith(color: t.ink2)),
-                        ],
-                      ),
-                    ),
-                  ),
                 ),
               ),
             ],
@@ -250,34 +181,87 @@ class BorcluKarti extends StatelessWidget {
   }
 }
 
-/// Kart içindeki tek sipariş satırı: tarih/saat · kalan borç. Dokunuş sipariş detayını açar.
-class _SiparisSatiri extends StatelessWidget {
-  const _SiparisSatiri({required this.siparis, required this.onTap});
+/// Borcun yaşı: "12 gündür" (30+ kırmızı, 8–30 tereyağı) ya da "Bugün".
+class _YasPili extends StatelessWidget {
+  const _YasPili({required this.gun});
 
-  final BorcluSiparis siparis;
-  final VoidCallback onTap;
+  final int gun;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    return SipDokun(
-      onTap: onTap,
-      zemin: t.surface,
-      basiliZemin: t.surface2,
-      radius: SipRadius.br1,
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
+    final (Color zemin, Color yazi) = gun > 30
+        ? (t.danger, Colors.white)
+        : gun > 7
+            ? (t.butter, t.butterInk)
+            : (t.ink.withValues(alpha: .07), t.muted);
+    return Container(
+      height: 24,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: zemin, borderRadius: SipRadius.brHap),
+      child: Text(gun > 0 ? '$gun gündür' : 'Bugün',
+          style: SipText.tutar(11, w: 700).copyWith(color: yazi)),
+    );
+  }
+}
+
+/// Kartın kâğıt kutusu: siparişler · sipariş dışı borç · son ödeme · hatırlatma izi.
+class _Ozet extends StatelessWidget {
+  const _Ozet({required this.veri, required this.izZamani});
+
+  final BorcluMusteri veri;
+  final String? izZamani;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    final sade = SipText.metin(12.5, w: 500).copyWith(color: t.muted);
+    final kalin = SipText.tutar(12.5, w: 700).copyWith(color: t.ink);
+    Widget satir(String sol, String sag) => Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: Text(sol, style: sade)),
+            const SizedBox(width: 12),
+            Text(sag, style: kalin),
+          ],
+        );
+    final siparisler = veri.siparisler;
+    final son = veri.ozet.sonOdeme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(color: t.bg, borderRadius: SipRadius.br2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 4,
         children: [
-          SipIcon(SipIcons.box, boyut: 13, kalinlik: 2.1, renk: t.muted),
-          const SizedBox(width: SipSpace.md),
-          Expanded(
-            child: Text(saatBicimi(siparis.order.occurredAt),
-                style: SipText.metin(12.5, w: 600).copyWith(color: t.ink2)),
+          if (siparisler.isEmpty)
+            Text('Ödenmemiş sipariş yok, borç elle girilmiş', style: sade)
+          else
+            satir(
+              '${siparisler.length} ödenmemiş sipariş · en eskisi '
+              '${gunEtiketi(siparisler.last.order.occurredAt)}',
+              sipPara(veri.siparisToplami),
+            ),
+          if (siparisler.isNotEmpty && veri.farkKurus > 0)
+            satir('Bu siparişler dışında defter kaydı', sipPara(veri.farkKurus)),
+          satir(
+            'Son ödeme',
+            son == null
+                ? 'Hiç ödeme yok'
+                : '${gunEtiketi(son.occurredAt)} · ${sipPara(son.amountKurus.abs())}',
           ),
-          Text(sipTutar(siparis.kalanKurus),
-              style: SipText.metin(12.5, w: 700).copyWith(color: t.danger)),
-          const SizedBox(width: SipSpace.xs),
-          SipIcon(SipIcons.right, boyut: 13, kalinlik: 2.2, renk: t.muted),
+          if (izZamani != null)
+            Row(
+              children: [
+                SipIcon('Check', boyut: 13, kalinlik: 2.6, renk: t.ok),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text('Hatırlatma gönderildi · ${hatirlatmaZamani(izZamani!)}',
+                      style: SipText.metin(12.5, w: 600).copyWith(color: t.ok)),
+                ),
+              ],
+            ),
         ],
       ),
     );

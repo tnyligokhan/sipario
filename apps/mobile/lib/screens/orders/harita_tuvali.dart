@@ -39,7 +39,12 @@ class HaritaTuvaliAyari {
     required this.onDokunus,
     required this.onHazir,
     this.kenarBoslugu = EdgeInsets.zero,
+    this.onZeminDokunusu,
   });
+
+  /// Haritanın BOŞ bir yerine dokunuş (pin değil) — konum seçicide iğne bırakmak için
+  /// (dilim 5, LocSheet). null ise bildirilmez.
+  final void Function(HaritaNoktasi nokta)? onZeminDokunusu;
 
   final HaritaIcerigi icerik;
 

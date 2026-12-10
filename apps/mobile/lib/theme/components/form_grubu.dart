@@ -122,6 +122,10 @@ class SipFormSatiri extends StatefulWidget {
 }
 
 class _SipFormSatiriState extends State<SipFormSatiri> {
+  /// O an dinleyen satır. Ses motoru tektir: ikinci bir satırın mikrofonu öncekini KAPATIR,
+  /// yoksa önceki satır "dinliyor" görünür ama hiçbir şey yazmaz.
+  static _SipFormSatiriState? _dinleyen;
+
   TextEditingController? _ic;
   TextEditingController get _d => widget.controller ?? (_ic ??= TextEditingController());
   final FocusNode _odak = FocusNode();
@@ -138,6 +142,7 @@ class _SipFormSatiriState extends State<SipFormSatiri> {
 
   @override
   void dispose() {
+    if (_dinleyen == this) _dinleyen = null;
     _d.removeListener(_yenile);
     _odak.dispose();
     _surucu?.durdur();
@@ -155,12 +160,18 @@ class _SipFormSatiriState extends State<SipFormSatiri> {
       (widget.klavye?.index != TextInputType.phone.index &&
           widget.klavye?.index != TextInputType.number.index);
 
+  Future<void> _durdur() async {
+    if (_dinleyen == this) _dinleyen = null;
+    if (mounted) setState(() => _dinliyor = false);
+    await _surucu?.durdur();
+  }
+
   Future<void> _mikrofon() async {
-    if (_dinliyor) {
-      setState(() => _dinliyor = false);
-      await _surucu?.durdur();
-      return;
-    }
+    if (_dinliyor) return _durdur();
+    final onceki = _dinleyen;
+    if (onceki != null && onceki != this) await onceki._durdur();
+    if (!mounted) return;
+    _dinleyen = this;
     _ses ??= sesliGirisUret();
     _surucu ??= DikteSurucusu(ses: _ses!, canli: () => mounted);
     setState(() => _dinliyor = true);
@@ -172,6 +183,7 @@ class _SipFormSatiriState extends State<SipFormSatiri> {
         widget.onChanged?.call(m);
       },
       bitti: (g) {
+        if (_dinleyen == this) _dinleyen = null;
         if (!mounted) return;
         setState(() => _dinliyor = false);
         if (g != null) SipToast.goster(context, g, hata: true);

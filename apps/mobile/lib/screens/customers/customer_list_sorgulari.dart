@@ -17,8 +17,111 @@ part of 'customer_list_screen.dart';
 // Sorgular
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 
-/// Liste satırının verisi: müşteri + görüntü telefonu + birincil adres.
-typedef CustomerRow = ({Customer customer, String? phone, CustomerAddressesData? adres});
+/// Liste satırının verisi: müşteri + görüntü telefonu + birincil adres + son siparişin anı
+/// (`orders.occurred_at`, ISO; hiç siparişi yoksa null).
+typedef CustomerRow = ({
+  Customer customer,
+  String? phone,
+  CustomerAddressesData? adres,
+  String? sonSiparis,
+});
+
+/// Müşteriler ekranının süzgeç çipleri (prototip `CustomersScreen`, 2026-12-10).
+enum MusteriSuzgeci {
+  tumu,
+
+  /// Bakiyesi sıfırdan büyük.
+  borclu,
+
+  /// Koordinatı kayıtlı adresi olmayan (adresi hiç olmayan da sayılır).
+  konumsuz,
+
+  /// Bugün eklenen — UUIDv7 kimliğin zaman damgasından ([bugunEklenenEsigi]).
+  bugunEklenen,
+
+  /// Kara listede.
+  karaListe,
+}
+
+/// Bugünün başlangıcının UUIDv7 öneki: `id >= önek` bugün ve sonrasında üretilmiş kimliktir.
+///
+/// UUIDv7'nin ilk 48 biti milisaniye zaman damgasıdır ve metinde ilk 12 onaltılık hanededir
+/// (`xxxxxxxx-xxxx-7…`); küçük harf onaltılık metin sözlük sırasında zaman sırasını verir.
+/// Sunucunun ürettiği başka sürüm kimlikler (`orderedUuid`, v4) sorguda sürüm hanesiyle elenir.
+String bugunEklenenEsigi(DateTime simdi) {
+  final yerel = simdi.toLocal();
+  final ms = DateTime(yerel.year, yerel.month, yerel.day).millisecondsSinceEpoch;
+  final h = ms.toRadixString(16).padLeft(12, '0');
+  return '${h.substring(0, 8)}-${h.substring(8, 12)}';
+}
+
+/// Süzgecin SQL koşulu (dış sorgunun `customers` satırına bağlı).
+Expression<bool> _suzgecKosulu(AppDatabase db, MusteriSuzgeci suzgec, DateTime simdi) =>
+    switch (suzgec) {
+      MusteriSuzgeci.tumu => const Constant(true),
+      MusteriSuzgeci.borclu => db.customers.balanceKurus.isBiggerThanValue(0),
+      MusteriSuzgeci.karaListe => db.customers.blacklistedAt.isNotNull(),
+      MusteriSuzgeci.konumsuz => const CustomExpression<bool>(_konumsuzSql),
+      MusteriSuzgeci.bugunEklenen => CustomExpression<bool>(
+          "(substr(customers.id, 15, 1) = '7' AND customers.id >= '${bugunEklenenEsigi(simdi)}')"),
+    };
+
+const String _konumsuzSql = '(NOT EXISTS (SELECT 1 FROM customer_addresses ka '
+    'WHERE ka.customer_id = customers.id AND ka.deleted_at IS NULL '
+    'AND ka.lat IS NOT NULL AND ka.lng IS NOT NULL))';
+
+/// Çiplerin sayıları ve borçlu süzgecindeki "Toplam alacak". Kapsam listeyle AYNIDIR.
+class MusteriSayilari {
+  const MusteriSayilari({
+    this.toplam = 0,
+    this.borclu = 0,
+    this.konumsuz = 0,
+    this.bugunEklenen = 0,
+    this.karaListe = 0,
+    this.toplamAlacakKurus = 0,
+  });
+
+  final int toplam;
+  final int borclu;
+  final int konumsuz;
+  final int bugunEklenen;
+  final int karaListe;
+  final int toplamAlacakKurus;
+}
+
+/// Süzgeç sayılarının canlı akışı — tek sorgu, müşteri tablosunun tek taraması.
+Stream<MusteriSayilari> watchMusteriSayilari(
+  AppDatabase db, {
+  String? kullaniciId,
+  DateTime? simdi,
+}) {
+  final esik = bugunEklenenEsigi(simdi ?? DateTime.now());
+  final kapsam = kullaniciId == null
+      ? ''
+      : ' AND EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = customers.id '
+          'AND (o.assigned_user_id = ?1 OR o.delivered_by_user_id = ?1))';
+  return db
+      .customSelect(
+        'SELECT COUNT(*) AS toplam, '
+        'COALESCE(SUM(balance_kurus > 0), 0) AS borclu, '
+        'COALESCE(SUM($_konumsuzSql), 0) AS konumsuz, '
+        "COALESCE(SUM(substr(customers.id, 15, 1) = '7' AND customers.id >= '$esik'), 0) AS yeni, "
+        'COALESCE(SUM(blacklisted_at IS NOT NULL), 0) AS kara, '
+        'COALESCE(SUM(MAX(balance_kurus, 0)), 0) AS alacak '
+        'FROM customers WHERE deleted_at IS NULL$kapsam',
+        variables: [if (kullaniciId != null) Variable.withString(kullaniciId)],
+        readsFrom: {db.customers, db.customerAddresses, db.orders},
+      )
+      .watchSingle()
+      .map((r) => MusteriSayilari(
+            toplam: r.read<int>('toplam'),
+            borclu: r.read<int>('borclu'),
+            konumsuz: r.read<int>('konumsuz'),
+            bugunEklenen: r.read<int>('yeni'),
+            karaListe: r.read<int>('kara'),
+            toplamAlacakKurus: r.read<int>('alacak'),
+          ));
+}
 
 /// LİSTENİN TEK SIRA KURALI: "en son kaydedilen en üstte" (kullanıcı isteği 2026-08-06).
 ///
@@ -148,9 +251,16 @@ Expression<bool> _kuryeKapsami(AppDatabase db, String kullaniciId) {
 ///
 /// [limit] verilirse en fazla o kadar MÜŞTERİ döner (seçim listeleri için — sipariş ekranı
 /// 9.047 müşterinin hepsini çizmeye çalışırken donuyordu). null = sınırsız.
+///
+/// [suzgec] Müşteriler ekranının çipidir; [adresteAra] adres metnini de arar.
 Stream<List<CustomerRow>> watchCustomerRows(AppDatabase db, String query,
-    {String? kullaniciId, MusteriSirasi sira = MusteriSirasi.eklenme, int? limit}) {
-  final arama = MusteriAramasi(query);
+    {String? kullaniciId,
+    MusteriSirasi sira = MusteriSirasi.eklenme,
+    int? limit,
+    MusteriSuzgeci suzgec = MusteriSuzgeci.tumu,
+    bool adresteAra = false,
+    DateTime? simdi}) {
+  final arama = MusteriAramasi(query, adresteAra: adresteAra);
   final siraTerimleri = _aramaSirasi(arama, sira);
   final kapsam =
       kullaniciId == null ? const Constant(true) : _kuryeKapsami(db, kullaniciId);
@@ -170,7 +280,10 @@ Stream<List<CustomerRow>> watchCustomerRows(AppDatabase db, String query,
 
   // ⚠️ KAPSAM ARAMAYA DA UYGULANIR: yalnız boş sorguda süzmek, kuryenin numarayı yazarak
   // görmemesi gereken müşteriye ulaşması demekti — yetkiyi arama kutusuyla atlatmak.
-  final kosul = db.customers.deletedAt.isNull() & arama.eslesme(db) & kapsam;
+  final kosul = db.customers.deletedAt.isNull() &
+      arama.eslesme(db) &
+      kapsam &
+      _suzgecKosulu(db, suzgec, simdi ?? DateTime.now());
   if (limit == null) {
     sel.where(kosul);
   } else {
@@ -185,6 +298,8 @@ Stream<List<CustomerRow>> watchCustomerRows(AppDatabase db, String query,
     sel.where(db.customers.id.isInQuery(ilkler));
   }
 
+  sel.addColumns([_sonSiparisAni]);
+
   // isPrimary terimleri SİLİNEMEZ ve sıra kuralının ARDINDA kalmak zorundadır: aşağıdaki
   // tekilleştirme "ilk gelen satır kazanır" der, yani müşterinin hangi telefon/adresinin
   // görüneceğini bu iki terim seçer. Önlerine geçselerdi yanlış telefon çizilirdi.
@@ -194,7 +309,7 @@ Stream<List<CustomerRow>> watchCustomerRows(AppDatabase db, String query,
     OrderingTerm.desc(db.customerAddresses.isPrimary),
   ]);
 
-  return sel.watch().map((rows) {
+  return _siparislerleIzle(db, sel).map((rows) {
     // JOIN çarpımını müşteri başına tek satıra indir: ilk gelen (sıralama gereği birincil) kazanır.
     final byId = <String, CustomerRow>{};
     for (final r in rows) {
@@ -206,11 +321,61 @@ Stream<List<CustomerRow>> watchCustomerRows(AppDatabase db, String query,
         customer: c,
         phone: mevcut?.phone ?? p?.phoneE164,
         adres: mevcut?.adres ?? a,
+        sonSiparis: r.read(_sonSiparisAni),
       );
     }
     return byId.values.toList();
   });
 }
+
+/// JOIN'in tablolarına ek olarak `orders`ı da izleyen canlı sorgu. Son sipariş anı ve sırası bir
+/// alt sorgudan gelir; drift alt sorgunun tablosunu görmez, `watch()` yeni siparişte tazelenmezdi.
+///
+/// `async*` DEĞİL, denetleyici: üreteç `await for` içinde beklerken abonelik iptali bir sonraki
+/// tablo olayına kadar asılı kalır (testte ölçüldü). Okuma sürerken gelen olaylar tek bir yeniden
+/// okumaya katlanır.
+Stream<List<TypedResult>> _siparislerleIzle(AppDatabase db, JoinedSelectStatement sel) {
+  late final StreamController<List<TypedResult>> cikis;
+  StreamSubscription<Set<TableUpdate>>? tetik;
+  var okuyor = false;
+  var bekleyen = false;
+
+  Future<void> oku() async {
+    if (okuyor) {
+      bekleyen = true;
+      return;
+    }
+    okuyor = true;
+    try {
+      do {
+        bekleyen = false;
+        final satirlar = await sel.get();
+        if (!cikis.isClosed) cikis.add(satirlar);
+      } while (bekleyen && !cikis.isClosed);
+    } catch (e, s) {
+      if (!cikis.isClosed) cikis.addError(e, s);
+    } finally {
+      okuyor = false;
+    }
+  }
+
+  cikis = StreamController<List<TypedResult>>(
+    onListen: () {
+      oku();
+      tetik = db
+          .tableUpdates(TableUpdateQuery.onAllTables(
+              [db.customers, db.customerPhones, db.customerAddresses, db.orders]))
+          .listen((_) => oku());
+    },
+    onCancel: () => tetik?.cancel(),
+  );
+  return cikis.stream;
+}
+
+/// Müşterinin son siparişinin anı (silinmemiş siparişler; iptal de sayılır — müşteri aramıştır).
+const Expression<String> _sonSiparisAni = CustomExpression<String>(
+    '(SELECT MAX(o.occurred_at) FROM orders o '
+    'WHERE o.customer_id = customers.id AND o.deleted_at IS NULL)');
 
 /// Başlıktaki "N borçlu müşteri" için canlı sayım (bakiyesi + olan müşteriler).
 ///

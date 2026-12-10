@@ -169,13 +169,14 @@ void main() {
       await dokun(tester, find.text('tahsilat-ac'));
       await sheetAnimasyonu(tester);
 
-      // Sheet başlığı müşterinin adıdır: borçlu listesinden gelen kullanıcının arkasında
-      // hangi kaydı işlediğini gösteren bir ekran yok.
-      expect(find.text('Borçlu Müşteri'), findsOneWidget);
+      // Sayfanın alt başlığı müşterinin adı ve borcudur: borçlu listesinden gelen kullanıcının
+      // arkasında hangi kaydı işlediğini gösteren bir ekran yok.
+      expect(find.text('Borçlu Müşteri, borcu ₺500'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField).first, '200');
       await akislariBekle(tester);
-      await dokun(tester, find.text('Tahsilatı Kaydet'));
+      expect(find.text('Kalan borç ₺300'), findsOneWidget);
+      await dokun(tester, find.text('₺200 tahsil et'));
       await sheetAnimasyonu(tester);
 
       expect(sonuc, isTrue);
@@ -215,9 +216,9 @@ void main() {
       await tester.enterText(find.byType(TextField).first, '600');
       await akislariBekle(tester);
 
-      expect(find.textContaining('alacaklı duruma geçecek'), findsOneWidget);
+      expect(find.text('Fark müşterinin alacağı olarak kalır'), findsOneWidget);
 
-      await dokun(tester, find.text('Tahsilatı Kaydet'));
+      await dokun(tester, find.text('₺600 tahsil et'));
       await sheetAnimasyonu(tester);
 
       await tester.runAsync(() async {
@@ -260,11 +261,12 @@ void main() {
 
       await tester.tap(find.textContaining('Tahsilat Al'));
       await akisiBekle(tester, ms: 300);
-      expect(find.text('Veresiyeli Teslim'), findsWidgets, reason: 'sheet başlığı müşteri adı');
+      expect(find.text('Veresiyeli Teslim, borcu ₺200'), findsOneWidget,
+          reason: 'sayfa alt başlığı müşteri adı ve borcu');
 
       await tester.enterText(find.byType(TextField).first, '120');
       await akisiBekle(tester);
-      await tester.tap(find.text('Tahsilatı Kaydet'));
+      await tester.tap(find.text('₺120 tahsil et'));
       await akisiBekle(tester, ms: 300);
 
       await tester.runAsync(() async {
@@ -319,7 +321,7 @@ void main() {
       await akisiBekle(tester, ms: 300);
 
       expect(find.text('Aboneliğiniz sona erdiği için yeni kayıt eklenemiyor'), findsOneWidget);
-      expect(find.text('Tahsilatı Kaydet'), findsNothing, reason: 'sheet hiç açılmamalı');
+      expect(find.text('Tahsil edilen'), findsNothing, reason: 'sheet hiç açılmamalı');
 
       await tester.runAsync(() async {
         final odemeler = await (db.select(db.ledgerEntries)
@@ -331,7 +333,7 @@ void main() {
       await ekraniKapat(tester);
     });
 
-    testWidgets('borcu olmayan müşteride tahsilat formu çizilmez', (tester) async {
+    testWidgets('borcu olmayan müşteride form AVANS olarak açılır, tutar boş gelir', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       late String cid;
       await tester.runAsync(() async {
@@ -355,8 +357,12 @@ void main() {
       await dokun(tester, find.text('tahsilat-ac'));
       await sheetAnimasyonu(tester);
 
-      expect(find.text('Bu müşterinin açık borcu yok'), findsOneWidget);
-      expect(find.text('Tahsilatı Kaydet'), findsNothing);
+      // Prototip `CollectSheet`: borç yoksa da tahsilat alınır (peşin ödeme müşterinin alacağı
+      // olur). Ön dolgu YOK — doldurulacak bir borç tutarı yok.
+      expect(find.text('Temiz Müşteri, borcu yok'), findsOneWidget);
+      expect(tester.widget<TextField>(find.byType(TextField).first).controller?.text, isEmpty);
+      expect(find.text('Tutar girin'), findsOneWidget, reason: 'boş tutarla kayıt düğmesi kapalı');
+      expect(find.text('Tamamı'), findsNothing);
       await kapat(tester);
     });
   });

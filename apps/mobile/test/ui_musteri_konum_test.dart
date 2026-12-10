@@ -21,10 +21,11 @@ import 'package:sipario/data/app_database.dart';
 import 'package:sipario/konum/cihaz_konumu.dart';
 import 'package:sipario/repo/customer_repository.dart';
 import 'package:sipario/screens/customers/customer_detail_screen.dart';
-import 'package:sipario/screens/customers/customer_form_screen.dart';
 import 'package:sipario/screens/customers/customer_location_picker.dart';
+import 'package:sipario/screens/orders/harita_icerigi.dart';
 import 'package:sipario/sync/geocode_api.dart';
 import 'package:sipario/theme/app_theme.dart';
+import 'support/sahte_harita_tuvali.dart';
 import 'support/yetki_yardimcilari.dart';
 
 void main() {
@@ -206,204 +207,31 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Future<void> formuAc(WidgetTester tester, AppDatabase db) async {
-      await ekranaKoy(
-        tester,
-        Builder(
-          builder: (ctx) => Scaffold(
-            body: Center(
-              child: TextButton(
-                onPressed: () => musteriEkleSheet(ctx, db: db),
-                child: const Text('AÇ'),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('AÇ'));
-      await tester.pumpAndSettle();
-    }
-
     Future<void> kapat(WidgetTester tester) async {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 5));
     }
 
-    testWidgets('adresten konum: adaylar çizilir, SEÇİLEN koordinat kaydedilir', (tester) async {
-      final db = AppDatabase(NativeDatabase.memory());
-      bulucuKur(const [
-        AdresAdayi(metin: 'Antalya, Kepez, Bahçe Sk.', lat: 36.9014, lng: 30.7221, kesinlik: 'sokak'),
-        AdresAdayi(metin: 'Antalya, Kepez, Bahçe Sk., 5', lat: 36.8969, lng: 30.7133, kesinlik: 'bina'),
-      ]);
-      await formuAc(tester, db);
+    /// Detayın "Müşteri işlemleri" menüsünden konum sayfasını açar (prototip `LocSheet`).
+    Future<void> konumSayfasiniAc(WidgetTester tester) async {
+      await tester.tap(find.bySemanticsLabel('Müşteri işlemleri'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Konumu güncelle'));
+      await tester.pumpAndSettle();
+    }
 
-      await tester.enterText(find.byType(TextField).at(0), 'Konumlu Kişi');
-      await tester.enterText(find.byType(TextField).at(1), '0532 111 22 33');
-      await tester.enterText(find.byType(TextField).at(2), 'Bahçe Sk. no:5');
+    /// Sayfanın ana düğmesine basıp gerçek drift yazımının bitmesini bekler.
+    Future<void> konumuKaydet(WidgetTester tester) async {
+      await tester.tap(find.text('Konumu kaydet'));
       await tester.pump();
-
-      await tester.tap(find.text('Konum Al'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
       await tester.pumpAndSettle();
+    }
 
-      // Servise giden TEK şey adres metnidir (bölge alanı 2026-07-28'de kaldırıldı; semt/ilçe
-      // artık adresin içine yazılır).
-      expect(aramalar.single, 'Bahçe Sk. no:5');
-
-      // Konum OTOMATİK atanmaz: iki aday da listede, hiçbiri seçili değil.
-      expect(find.text('Antalya, Kepez, Bahçe Sk.'), findsOneWidget);
-      expect(find.text('Antalya, Kepez, Bahçe Sk., 5'), findsOneWidget);
-      expect(find.textContaining('Konum alındı'), findsNothing);
-      // Kapı kesinliği olmayan aday uyarısıyla gösterilir.
-      expect(find.text('sokak yaklaşık'), findsOneWidget);
-
-      await tester.tap(find.text('Antalya, Kepez, Bahçe Sk., 5'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Konum alındı: 36.8969, 30.7133'), findsOneWidget);
-      expect(find.text('Antalya, Kepez, Bahçe Sk.'), findsNothing, reason: 'aday listesi kapanır');
-
-      await tester.tap(find.text('Müşteriyi Kaydet'));
-      await tester.pumpAndSettle();
-
-      late CustomerAddressesData adres;
+    Future<String> konumluMusteri(WidgetTester tester, AppDatabase db) async {
+      late String id;
       await tester.runAsync(() async {
-        adres = await db.select(db.customerAddresses).getSingle();
-      });
-      expect(adres.lat, 36.8969);
-      expect(adres.lng, 30.7133);
-      expect(adres.addressText, 'Bahçe Sk. no:5', reason: 'adres metni adayla EZİLMEZ');
-      // Bölge alanı kalktı: yeni kayıtlarda region HİÇ doldurulmaz.
-      expect(adres.region, isNull);
-
-      await kapat(tester);
-    });
-
-    testWidgets('adres metni değişince alınmış konum DÜŞER', (tester) async {
-      // Koordinat artık o adrese ait değildir; sessizce tutmak yanlış kapı üretir.
-      final db = AppDatabase(NativeDatabase.memory());
-      bulucuKur(const [AdresAdayi(metin: 'Aday', lat: 36.8969, lng: 30.7133, kesinlik: 'bina')]);
-      await formuAc(tester, db);
-
-      await tester.enterText(find.byType(TextField).at(2), 'Bahçe Sk. no:5');
-      await tester.pump();
-      await tester.tap(find.text('Konum Al'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Aday'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Konum alındı'), findsOneWidget);
-
-      await tester.enterText(find.byType(TextField).at(2), 'Bahçe Sk. no:7');
-      await tester.pumpAndSettle();
-
-      expect(find.textContaining('Konum alındı'), findsNothing);
-      expect(find.text('Konum Al'), findsOneWidget);
-
-      await kapat(tester);
-    });
-
-    testWidgets('sonuç yoksa ARIZA denmez — adresi açık yazması istenir', (tester) async {
-      final db = AppDatabase(NativeDatabase.memory());
-      bulucuKur(const []);
-      await formuAc(tester, db);
-
-      await tester.enterText(find.byType(TextField).at(2), 'zzz qqq');
-      await tester.pump();
-      await tester.tap(find.text('Konum Al'));
-      await tester.pumpAndSettle();
-
-      expect(find.text(konumBulunamadiMesaji), findsOneWidget);
-
-      await kapat(tester);
-    });
-
-    testWidgets('servis arızası ile "bulunamadı" AYRI cümlelerdir', (tester) async {
-      final db = AppDatabase(NativeDatabase.memory());
-      bulucuPatlat('Adres servisine ulaşılamadı — birazdan tekrar deneyin.');
-      await formuAc(tester, db);
-
-      await tester.enterText(find.byType(TextField).at(2), 'Bahçe Sk. no:5');
-      await tester.pump();
-      await tester.tap(find.text('Konum Al'));
-      await tester.pumpAndSettle();
-
-      // Kullanıcı beklemeli; adresi tekrar tekrar düzeltmemeli.
-      expect(find.text('Adres servisine ulaşılamadı — birazdan tekrar deneyin.'), findsOneWidget);
-      expect(find.text(konumBulunamadiMesaji), findsNothing);
-
-      await kapat(tester);
-    });
-
-    testWidgets('adres boşken servise HİÇ gidilmez', (tester) async {
-      final db = AppDatabase(NativeDatabase.memory());
-      bulucuKur(const [AdresAdayi(metin: 'Aday', lat: 36.9, lng: 30.7)]);
-      await formuAc(tester, db);
-
-      await tester.tap(find.text('Konum Al'));
-      await tester.pumpAndSettle();
-
-      expect(aramalar, isEmpty, reason: 'boş sorgu kota yakar, sunucu da reddederdi');
-      expect(find.text('Önce adresi yazın'), findsOneWidget);
-
-      await kapat(tester);
-    });
-
-    testWidgets('konum alındıktan sonra çipe dokunmak CİHAZ konumuyla günceller', (tester) async {
-      final db = AppDatabase(NativeDatabase.memory());
-      bulucuKur(const [AdresAdayi(metin: 'Aday', lat: 36.9014, lng: 30.7221, kesinlik: 'sokak')]);
-      cihazKonumuOku = () async =>
-          const CihazKonumu(lat: 36.8969, lng: 30.7133, dogrulukM: 8);
-      await formuAc(tester, db);
-
-      await tester.enterText(find.byType(TextField).at(2), 'Bahçe Sk. no:5');
-      await tester.pump();
-      await tester.tap(find.text('Konum Al'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Aday'));
-      await tester.pumpAndSettle();
-      expect(find.text('Konum alındı: 36.9014, 30.7221'), findsOneWidget);
-
-      // Adresten türetilen "sokak" pini, kapının önünde alınan ölçümle değişir.
-      await tester.tap(find.text('Konum alındı: 36.9014, 30.7221'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Konum alındı: 36.8969, 30.7133'), findsOneWidget);
-
-      await kapat(tester);
-    });
-
-    testWidgets('konum izni yoksa sebep SÖYLENİR, form çalışmaya devam eder', (tester) async {
-      final db = AppDatabase(NativeDatabase.memory());
-      bulucuKur(const [AdresAdayi(metin: 'Aday', lat: 36.9014, lng: 30.7221)]);
-      cihazKonumuOku = () async => throw const KonumHatasi(
-            'Konum izni kapalı — telefon ayarlarından Sipario için konum iznini açın.',
-            ayarlaraYonlendir: true,
-          );
-      await formuAc(tester, db);
-
-      await tester.enterText(find.byType(TextField).at(2), 'Bahçe Sk. no:5');
-      await tester.pump();
-      await tester.tap(find.text('Konum Al'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Aday'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Konum alındı: 36.9014, 30.7221'));
-      await tester.pumpAndSettle();
-
-      expect(find.textContaining('telefon ayarlarından'), findsOneWidget);
-      // Eski konum KORUNUR — hata yüzünden kayıtlı veri silinmez.
-      expect(find.text('Konum alındı: 36.9014, 30.7221'), findsOneWidget);
-      expect(find.text('Müşteriyi Kaydet'), findsOneWidget, reason: 'form kullanılabilir kalır');
-
-      await kapat(tester);
-    });
-
-    testWidgets('detayda kayıtlı konum CİHAZ konumuyla güncellenir, adres metni bozulmaz',
-        (tester) async {
-      final db = AppDatabase(NativeDatabase.memory());
-      late String customerId;
-      await tester.runAsync(() async {
-        customerId = await CustomerRepository(db).create(
+        id = await CustomerRepository(db).create(
           name: 'Konumlu',
           phones: [PhoneInput(phoneE164: '+905321112233', isPrimary: true)],
           addresses: [
@@ -418,13 +246,161 @@ void main() {
           ],
         );
       });
+      return id;
+    }
+
+    // ── Konum penceresi (prototip LocSheet) ──────────────────────────────────────────────
+    // Dilim 5'ten beri konum formda alınmaz; müşteri kartındaki "Konum ekle" / menüdeki
+    // "Konumu güncelle" penceresinden alınır. Adres araması, cihaz konumu ve haritaya dokunma
+    // aynı pencerededir.
+
+    Future<String> konumsuzMusteri(WidgetTester tester, AppDatabase db, {String? adres}) async {
+      late String id;
+      await tester.runAsync(() async {
+        id = await CustomerRepository(db).create(
+          name: 'Konumsuz',
+          phones: [PhoneInput(phoneE164: '+905321112233', isPrimary: true)],
+          addresses: [if (adres != null) AddressInput(addressText: adres, isPrimary: true)],
+        );
+      });
+      return id;
+    }
+
+    /// Detaydaki ilk "Konum ekle" düğmesiyle konum penceresini açar.
+    Future<void> konumEkle(WidgetTester tester) async {
+      await tester.tap(find.text('Konum ekle').first);
+      await tester.pumpAndSettle();
+    }
+
+    /// Penceredeki bir seçeneğe dokunup gerçek zamanlı işin (sahte servis) bitmesini bekler.
+    Future<void> secenek(WidgetTester tester, String metin) async {
+      await tester.tap(find.text(metin));
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('adresten bul: adaylar çizilir, SEÇİLEN koordinat kaydedilir', (tester) async {
+      SahteHaritaTuvali.kur();
+      final db = AppDatabase(NativeDatabase.memory());
+      bulucuKur(const [
+        AdresAdayi(metin: 'Antalya, Kepez, Bahçe Sk.', lat: 36.9014, lng: 30.7221, kesinlik: 'sokak'),
+        AdresAdayi(metin: 'Antalya, Kepez, Bahçe Sk., 5', lat: 36.8969, lng: 30.7133, kesinlik: 'bina'),
+      ]);
+      final id = await konumsuzMusteri(tester, db, adres: 'Bahçe Sk. no:5');
+      await ekranaKoy(tester, CustomerDetailScreen(db: db, customerId: id, writable: true, yetki: tamYetki));
+      await konumEkle(tester);
+
+      expect(find.text('Konum ekle'), findsWidgets, reason: 'pencere başlığı');
+      expect(find.text('Haritada bir nokta seçin'), findsOneWidget, reason: 'iğne yokken kayıt kapalı');
+      await secenek(tester, 'Adresten bul');
+
+      // Servise giden TEK şey adres metnidir.
+      expect(aramalar.single, 'Bahçe Sk. no:5');
+      // Konum OTOMATİK atanmaz: iki aday da listede, hiçbiri seçili değil.
+      expect(find.text('Antalya, Kepez, Bahçe Sk.'), findsOneWidget);
+      expect(find.text('Antalya, Kepez, Bahçe Sk., 5'), findsOneWidget);
+      expect(find.text('Haritada bir nokta seçin'), findsOneWidget);
+      // Kapı kesinliği olmayan aday uyarısıyla gösterilir.
+      expect(find.text('sokak yaklaşık'), findsOneWidget);
+
+      await tester.tap(find.text('Antalya, Kepez, Bahçe Sk., 5'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Konumu kaydet'));
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await tester.pumpAndSettle();
+
+      late CustomerAddressesData adres;
+      await tester.runAsync(() async => adres = await db.select(db.customerAddresses).getSingle());
+      expect(adres.lat, 36.8969);
+      expect(adres.lng, 30.7133);
+      expect(adres.addressText, 'Bahçe Sk. no:5', reason: 'adres metni adayla EZİLMEZ');
+
+      await kapat(tester);
+    });
+
+    testWidgets('sonuç yoksa ARIZA denmez — adresi açık yazması istenir', (tester) async {
+      SahteHaritaTuvali.kur();
+      final db = AppDatabase(NativeDatabase.memory());
+      bulucuKur(const []);
+      final id = await konumsuzMusteri(tester, db, adres: 'zzz qqq');
+      await ekranaKoy(tester, CustomerDetailScreen(db: db, customerId: id, writable: true, yetki: tamYetki));
+      await konumEkle(tester);
+      await secenek(tester, 'Adresten bul');
+
+      expect(find.text(konumBulunamadiMesaji), findsOneWidget);
+
+      await kapat(tester);
+    });
+
+    testWidgets('servis arızası ile "bulunamadı" AYRI cümlelerdir', (tester) async {
+      SahteHaritaTuvali.kur();
+      final db = AppDatabase(NativeDatabase.memory());
+      bulucuPatlat('Adres servisine ulaşılamadı — birazdan tekrar deneyin.');
+      final id = await konumsuzMusteri(tester, db, adres: 'Bahçe Sk. no:5');
+      await ekranaKoy(tester, CustomerDetailScreen(db: db, customerId: id, writable: true, yetki: tamYetki));
+      await konumEkle(tester);
+      await secenek(tester, 'Adresten bul');
+
+      // Kullanıcı beklemeli; adresi tekrar tekrar düzeltmemeli.
+      expect(find.text('Adres servisine ulaşılamadı — birazdan tekrar deneyin.'), findsOneWidget);
+      expect(find.text(konumBulunamadiMesaji), findsNothing);
+
+      await kapat(tester);
+    });
+
+    testWidgets('adres yokken pencere açılmaz, servise HİÇ gidilmez', (tester) async {
+      SahteHaritaTuvali.kur();
+      final db = AppDatabase(NativeDatabase.memory());
+      bulucuKur(const [AdresAdayi(metin: 'Aday', lat: 36.9, lng: 30.7)]);
+      final id = await konumsuzMusteri(tester, db);
+      await ekranaKoy(tester, CustomerDetailScreen(db: db, customerId: id, writable: true, yetki: tamYetki));
+      await konumEkle(tester);
+
+      expect(aramalar, isEmpty, reason: 'boş sorgu kota yakar, sunucu da reddederdi');
+      expect(find.text('Önce müşteriye adres ekleyin'), findsOneWidget);
+      expect(find.text('Bulunduğum yeri kullan'), findsNothing);
+
+      await kapat(tester);
+    });
+
+    testWidgets('konum izni yoksa sebep SÖYLENİR, kayıtlı konum korunur', (tester) async {
+      final harita = SahteHaritaTuvali.kur();
+      final db = AppDatabase(NativeDatabase.memory());
+      cihazKonumuOku = () async => throw const KonumHatasi(
+            'Konum izni kapalı — telefon ayarlarından Sipario için konum iznini açın.',
+            ayarlaraYonlendir: true,
+          );
+      final id = await konumsuzMusteri(tester, db, adres: 'Bahçe Sk. no:5');
+      await ekranaKoy(tester, CustomerDetailScreen(db: db, customerId: id, writable: true, yetki: tamYetki));
+      await konumEkle(tester);
+      harita.zemineDokun(const HaritaNoktasi(36.9014, 30.7221));
+      await tester.pumpAndSettle();
+
+      await secenek(tester, 'Bulunduğum yeri kullan');
+
+      expect(find.textContaining('telefon ayarlarından'), findsOneWidget);
+      // Haritadan konan iğne hata yüzünden silinmez; pencere kullanılabilir kalır.
+      expect(find.text('Konumu kaydet'), findsOneWidget);
+
+      await kapat(tester);
+    });
+
+    testWidgets('detayda kayıtlı konum CİHAZ konumuyla güncellenir, adres metni bozulmaz',
+        (tester) async {
+      SahteHaritaTuvali.kur();
+      final db = AppDatabase(NativeDatabase.memory());
+      final customerId = await konumluMusteri(tester, db);
       cihazKonumuOku = () async => const CihazKonumu(lat: 36.8969, lng: 30.7133, dogrulukM: 9);
 
       await ekranaKoy(tester, CustomerDetailScreen(db: db, customerId: customerId, writable: true, yetki: tamYetki));
 
-      expect(find.text('36.9014, 30.7221'), findsOneWidget);
-      await tester.tap(find.text('36.9014, 30.7221'));
+      expect(find.text('Konum kayıtlı'), findsOneWidget);
+      await konumSayfasiniAc(tester);
+      await tester.tap(find.text('Bulunduğum yeri kullan'));
       await tester.pumpAndSettle();
+      await konumuKaydet(tester);
 
       late CustomerAddressesData adres;
       await tester.runAsync(() async {
@@ -436,6 +412,34 @@ void main() {
       expect(adres.addressText, 'Bahçe Sk. no:5');
       expect(adres.region, 'Kepez');
       expect(adres.label, 'Ev');
+
+      await kapat(tester);
+    });
+
+    testWidgets('haritaya dokunulan nokta kaydedilir; dokunmadan kaydet kapalıdır', (tester) async {
+      final harita = SahteHaritaTuvali.kur();
+      final db = AppDatabase(NativeDatabase.memory());
+      final customerId = await konumluMusteri(tester, db);
+
+      await ekranaKoy(tester, CustomerDetailScreen(db: db, customerId: customerId, writable: true, yetki: tamYetki));
+      await konumSayfasiniAc(tester);
+      expect(find.text('Kapının yerine dokunun'), findsNothing, reason: 'iğne varken ipucu gizli');
+
+      // Kayıtlı iğne zaten var ama DEĞİŞMEDİ: aynı noktayı yeniden yazmak boş bir outbox olayıdır.
+      await konumuKaydet(tester);
+      late CustomerAddressesData once;
+      await tester.runAsync(() async => once = await db.select(db.customerAddresses).getSingle());
+      expect(once.lat, 36.9014, reason: 'değişmeyen iğne yazılmaz');
+
+      harita.zemineDokun(const HaritaNoktasi(36.88, 30.70));
+      await tester.pumpAndSettle();
+      await konumuKaydet(tester);
+
+      late CustomerAddressesData adres;
+      await tester.runAsync(() async => adres = await db.select(db.customerAddresses).getSingle());
+      expect(adres.lat, 36.88);
+      expect(adres.lng, 30.70);
+      expect(adres.addressText, 'Bahçe Sk. no:5', reason: 'yalnız koordinat yazılır');
 
       await kapat(tester);
     });
@@ -458,9 +462,11 @@ void main() {
         return const CihazKonumu(lat: 36.8969, lng: 30.7133, dogrulukM: 9);
       };
 
+      SahteHaritaTuvali.kur();
       await ekranaKoy(tester, CustomerDetailScreen(db: db, customerId: customerId, writable: false, yetki: tamYetki));
-      await tester.tap(find.text('36.9014, 30.7221'));
-      await tester.pumpAndSettle();
+      await konumSayfasiniAc(tester);
+      expect(find.text('Bulunduğum yeri kullan'), findsNothing, reason: 'sayfa hiç açılmamalı');
+      expect(find.text('Aboneliğiniz sona erdiği için yeni kayıt eklenemiyor'), findsOneWidget);
 
       // Yazma kapısı ÖNCE çalışır: izin yokken cihazın konumu hiç okunmaz (izin diyaloğu bile
       // açılmaz — kullanıcıya yapamayacağı bir işi teklif etmeyiz).

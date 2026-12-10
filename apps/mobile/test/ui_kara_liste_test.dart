@@ -153,8 +153,9 @@ void main() {
 
       expect(find.text('Kara Listelik'), findsOneWidget);
       expect(find.text('Temiz Müşteri'), findsOneWidget);
-      expect(find.text(karaListeRozeti), findsOneWidget,
-          reason: 'rozet YALNIZ kara listedeki satırda');
+      // Prototip: listede metin rozeti yerine kırmızı kişi ikonu; etiketi ekran okuyucuya söyler.
+      expect(find.bySemanticsLabel(RegExp(karaListeRozeti)), findsOneWidget,
+          reason: 'işaret YALNIZ kara listedeki satırda');
 
       await ekraniKapat(tester);
     });
@@ -192,6 +193,12 @@ void main() {
       return (db, id);
     }
 
+    /// Tehlikeli işlemler prototipteki gibi sağ üstteki "Müşteri işlemleri" menüsündedir.
+    Future<void> menuyuAc(WidgetTester tester) async {
+      await tester.tap(find.bySemanticsLabel('Müşteri işlemleri'));
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('patronda sil ve kara listeye ekle görünür', (tester) async {
       late AppDatabase db;
       late String id;
@@ -205,6 +212,7 @@ void main() {
         yetki: yetkiler(rol: 'patron', atamaHedefiVar: false),
       )));
       await akisiBekle(tester);
+      await menuyuAc(tester);
 
       expect(find.text(musteriyiSilEtiketi), findsOneWidget);
       expect(find.text(karaListeyeEkleEtiketi), findsOneWidget);
@@ -228,6 +236,7 @@ void main() {
       await akisiBekle(tester);
 
       expect(find.text('Ayşe Yılmaz'), findsWidgets, reason: 'ekran açıldı');
+      await menuyuAc(tester);
       expect(find.text(musteriyiSilEtiketi), findsNothing);
       expect(find.text(karaListeyeEkleEtiketi), findsNothing);
       expect(find.text(karaListedenCikarEtiketi), findsNothing);
@@ -248,10 +257,11 @@ void main() {
         yetki: RolYetkileri.tumu,
       )));
       await akisiBekle(tester);
+      expect(find.text(karaListeRozeti), findsOneWidget, reason: 'rozet başlıkta, menüsüz görünür');
+      await menuyuAc(tester);
 
       expect(find.text(karaListedenCikarEtiketi), findsOneWidget);
       expect(find.text(karaListeyeEkleEtiketi), findsNothing);
-      expect(find.text(karaListeRozeti), findsOneWidget);
 
       await ekraniKapat(tester);
     });
@@ -269,13 +279,17 @@ void main() {
         yetki: RolYetkileri.tumu,
       )));
       await akisiBekle(tester);
+      await menuyuAc(tester);
 
       await tester.tap(find.text(karaListeyeEkleEtiketi));
+      await tester.pumpAndSettle();
       await akisiBekle(tester);
 
       final c = await tester.runAsync(() async =>
           (db.select(db.customers)..where((t) => t.id.equals(id))).getSingle());
       expect(c!.blacklistedAt, isNotNull);
+      expect(find.text(karaListeRozeti), findsOneWidget);
+      await menuyuAc(tester);
       expect(find.text(karaListedenCikarEtiketi), findsOneWidget);
 
       await ekraniKapat(tester);
@@ -294,9 +308,10 @@ void main() {
         yetki: RolYetkileri.tumu,
       )));
       await akisiBekle(tester);
+      await menuyuAc(tester);
 
       await tester.tap(find.text(musteriyiSilEtiketi));
-      await akisiBekle(tester);
+      await tester.pumpAndSettle();
       expect(find.text('Ayşe Yılmaz silinsin mi?'), findsOneWidget);
 
       await tester.tap(find.text('Vazgeç'));
@@ -324,13 +339,14 @@ void main() {
         yetki: RolYetkileri.tumu,
       )));
       await akisiBekle(tester);
+      await menuyuAc(tester);
 
       await tester.tap(find.text(musteriyiSilEtiketi));
-      await akisiBekle(tester);
+      await tester.pumpAndSettle();
 
-      // Çıplak tutar ARANMAZ: detay ekranındaki "125,50 ₺ Borç" rozeti de eşleşir ve iki widget
-      // bulunur (tam koşuda görüldü). Aranan, DİYALOĞUN kendi cümlesindeki tutardır.
-      expect(find.textContaining('125,50 ₺ borcu var'), findsOneWidget);
+      // Çıplak tutar ARANMAZ: detaydaki bakiye kartı da aynı tutarı yazar. Aranan, DİYALOĞUN
+      // kendi cümlesindeki tutardır.
+      expect(find.textContaining('₺125,50 borcu var'), findsOneWidget);
 
       await ekraniKapat(tester);
     });
@@ -348,9 +364,10 @@ void main() {
         yetki: RolYetkileri.tumu,
       )));
       await akisiBekle(tester);
+      await menuyuAc(tester);
 
       await tester.tap(find.text(musteriyiSilEtiketi));
-      await akisiBekle(tester);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Sil'));
       await akisiBekle(tester);
 
@@ -363,7 +380,7 @@ void main() {
   });
 
   group('Sipariş engeli', () {
-    testWidgets('detaydaki Sipariş kısayolu kara listede DURUR ve gerekçe yazar', (tester) async {
+    testWidgets('detaydaki Sipariş oluştur kara listede DURUR ve gerekçe yazar', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       late String id;
       await tester.runAsync(() async {
@@ -381,7 +398,7 @@ void main() {
       )));
       await akisiBekle(tester);
 
-      await tester.tap(find.text('Sipariş'));
+      await tester.tap(find.text('Sipariş oluştur'));
       await akisiBekle(tester);
 
       expect(find.text(karaListeSiparisMesaji('Ayşe Yılmaz')), findsOneWidget);

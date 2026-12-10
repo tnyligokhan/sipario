@@ -30,15 +30,96 @@ class BorcluSiparis {
   final int kalanKurus;
 }
 
+/// Defterden çıkan özet: borcun yaşı ve son ödeme (prototip `debtInfo`).
+class BorcOzeti {
+  const BorcOzeti({this.yasGun = 0, this.sonOdeme});
+
+  static const BorcOzeti bos = BorcOzeti();
+
+  /// Kapanmamış en eski borç kaydının yaşı (gün). 0 ise borç bugün doğmuş ya da defter yok.
+  final int yasGun;
+
+  /// İptal edilmemiş son tahsilat; hiç yoksa null.
+  final LedgerEntry? sonOdeme;
+}
+
+/// Müşterinin defterinden borç yaşı ve son ödemeyi çıkarır. SAF — widget kurmadan sınanır.
+///
+/// YAŞ KURALI (prototip `debtInfo`): borcu azaltan her kayıt (tahsilat, alacak, eksi düzeltme)
+/// EN ESKİ borçtan düşülür; tamamen kapanmayan ilk borç kaydının günü borcun yaşıdır. Gün sayımı
+/// takvim günüdür (yerel saat): dün akşam yazılan borç bugün "1 gündür" olur.
+BorcOzeti borcOzeti(List<LedgerEntry> girisler, DateTime bugun) {
+  final sirali = [...girisler]..sort((a, b) {
+      final z = a.occurredAt.compareTo(b.occurredAt);
+      return z != 0 ? z : a.id.compareTo(b.id);
+    });
+  var odenen = sirali.fold<int>(0, (s, e) => e.amountKurus < 0 ? s - e.amountKurus : s);
+  DateTime? enEski;
+  for (final e in sirali.where((e) => e.amountKurus > 0)) {
+    final dusen = odenen < e.amountKurus ? odenen : e.amountKurus;
+    odenen -= dusen;
+    if (e.amountKurus - dusen > 0) {
+      enEski = DateTime.tryParse(e.occurredAt)?.toLocal();
+      break;
+    }
+  }
+  final iptalEdilen = {for (final e in sirali) ?e.reversesEntryId};
+  final sonOdeme = sirali.reversed
+      .where((e) =>
+          e.entryType == 'payment' && e.reversesEntryId == null && !iptalEdilen.contains(e.id))
+      .firstOrNull;
+  return BorcOzeti(
+    yasGun: enEski == null ? 0 : _gunFarki(enEski, bugun),
+    sonOdeme: sonOdeme,
+  );
+}
+
+int _gunFarki(DateTime once, DateTime sonra) {
+  final a = DateTime(once.year, once.month, once.day);
+  final b = DateTime(sonra.year, sonra.month, sonra.day);
+  final fark = (b.difference(a).inHours / 24).round();
+  return fark < 0 ? 0 : fark;
+}
+
+const List<String> _aylar = [
+  'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
+  'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
+];
+
+/// "Bugün" · "Dün" · "24 Kasım" (başka yıl ise "24 Kasım 2025"). [iso] okunamazsa boş.
+String gunEtiketi(String iso, {DateTime? simdi}) {
+  final an = DateTime.tryParse(iso)?.toLocal();
+  if (an == null) return '';
+  final bugun = simdi ?? DateTime.now();
+  final fark = _gunFarki(an, bugun);
+  if (fark == 0) return 'Bugün';
+  if (fark == 1) return 'Dün';
+  final gun = '${an.day} ${_aylar[an.month - 1]}';
+  return an.year == bugun.year ? gun : '$gun ${an.year}';
+}
+
+/// Hatırlatma izinin etiketi: "Bugün 14:05" · "Dün 09:30" · "24 Kasım".
+String hatirlatmaZamani(String iso, {DateTime? simdi}) {
+  final gun = gunEtiketi(iso, simdi: simdi);
+  if (gun != 'Bugün' && gun != 'Dün') return gun;
+  final an = DateTime.parse(iso).toLocal();
+  String iki(int n) => n.toString().padLeft(2, '0');
+  return '$gun ${iki(an.hour)}:${iki(an.minute)}';
+}
+
 /// Ekranın bir kartı: müşteri + defter bakiyesi + ödenmemiş siparişleri.
 class BorcluMusteri {
   const BorcluMusteri({
     required this.musteri,
     required this.borcKurus,
     required this.siparisler,
+    this.ozet = BorcOzeti.bos,
   });
 
   final Customer musteri;
+
+  /// Borcun yaşı ve son ödeme (defterden).
+  final BorcOzeti ozet;
 
   /// DEFTER bakiyesi (`customers.balance_kurus`) — tahsilat bu büyüklükten yapılır.
   final int borcKurus;
@@ -82,6 +163,25 @@ Stream<List<Order>> watchBorcluSiparisleri(AppDatabase db, List<String> musteriI
       .watch();
 }
 
+/// Verilen müşterilerin defter kayıtları, müşteriye göre gruplu (borç yaşı ve son ödeme için).
+/// Sorgu borçlu kümesiyle DARALTILIR.
+Stream<Map<String, List<LedgerEntry>>> watchBorcluDefteri(
+  AppDatabase db,
+  List<String> musteriIdler,
+) {
+  if (musteriIdler.isEmpty) return Stream.value(const {});
+  return (db.select(db.ledgerEntries)..where((t) => t.customerId.isIn(musteriIdler)))
+      .watch()
+      .map((satirlar) {
+    final gruplu = <String, List<LedgerEntry>>{};
+    for (final e in satirlar) {
+      final id = e.customerId;
+      if (id != null) gruplu.putIfAbsent(id, () => []).add(e);
+    }
+    return gruplu;
+  });
+}
+
 /// Hatırlatma mesajının hesap özeti. Son ödeme yalnız müşterinin parasıdır: iptal satırı ve
 /// tutarı iptal edilmiş bir tahsilat müşteriye "son ödemeniz" diye yazılmamalı.
 Future<HatirlatmaHesapOzeti> hatirlatmaHesapOzeti(AppDatabase db, BorcluMusteri veri) async {
@@ -118,11 +218,16 @@ Stream<TenantSetting?> watchIsletmeProfili(AppDatabase db) =>
 ///
 /// Ödenmiş siparişler listeye GİRMEZ (kalan 0), müşteri kartı yine durur: borcu sipariş dışı bir
 /// kayıttan geliyor olabilir ve o müşteriyi listeden düşürmek borcu görünmez yapardı.
+///
+/// [defter] verilirse her kartın borç yaşı ve son ödemesi [borcOzeti] ile hesaplanır.
 List<BorcluMusteri> borcluListesiKur(
   List<Customer> musteriler,
   List<Order> siparisler,
-  Map<String, int> tahsilatlar,
-) {
+  Map<String, int> tahsilatlar, {
+  Map<String, List<LedgerEntry>> defter = const {},
+  DateTime? bugun,
+}) {
+  final simdi = bugun ?? DateTime.now();
   final gruplu = <String, List<BorcluSiparis>>{};
   for (final o in siparisler) {
     final musteriId = o.customerId;
@@ -141,6 +246,7 @@ List<BorcluMusteri> borcluListesiKur(
         musteri: c,
         borcKurus: c.balanceKurus,
         siparisler: gruplu[c.id] ?? const [],
+        ozet: defter.containsKey(c.id) ? borcOzeti(defter[c.id]!, simdi) : BorcOzeti.bos,
       ),
   ];
 }

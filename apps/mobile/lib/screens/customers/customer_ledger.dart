@@ -1,22 +1,23 @@
-// Müşteri detayındaki DEFTER bölümü — CSS `.defter` / `.dhar*`, kaynak s-musteriler.jsx
-// `MusteriDetay` hareket listesi.
+// Müşteri detayındaki HESAP HAREKETLERİ — prototip `CustomerDetail` "Hesap hareketleri" sekmesi.
 //
-// Sorgu mantığı ekrandan AYRI top-level fonksiyonlardadır (watchLedger) — saf
-// async testle sınanır (widget-test sahte zamanı drift akışlarında güvenilmez; Dilim 1/2 dersi).
-// Para HER YERDE int kuruş.
+// Satır: tonlu ikon kutusu · tür (+ ödeme tipi) · "gün saat · not" · imzalı tutar · o anki bakiye.
+// Sorgu mantığı ekrandan AYRI top-level fonksiyonlardadır (watchLedger, watchHesapHareketleri) —
+// saf async testle sınanır. Para HER YERDE int kuruş.
+//
 // Silme/EZME YOK (kırmızı çizgi #2): bir hareketi "geri almak" ancak ters kayıtla olur
-// (LedgerRepository.duzeltme) — kaynak satır defterde durur. Bu bölüm hiçbir kaydı ne siler
-// ne değiştirir; yalnız okur (düzeltme sheet'i başlıktaki bağlantıdan açılır).
+// (LedgerRepository.duzeltme) — kaynak satır defterde durur. Bu bölüm yalnız okur; düzeltme
+// müşteri menüsündeki "Bakiye düzeltme" satırından açılır.
 
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 
 import '../../data/app_database.dart';
+import '../../data/tr_gun.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/components/states.dart';
-import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
+import '../isletme/gun_kapatma_sheet.dart' show gunSaatBicimi;
 import 'customer_widgets.dart';
 
 /// Müşterinin defter hareketleri — en yeni önce. occurred_at eşitse id (uuid7) son tiebreak.
@@ -26,160 +27,161 @@ Stream<List<LedgerEntry>> watchLedger(AppDatabase db, String customerId) {
   return q.watch();
 }
 
-/// Hareket tipinin Türkçe etiketi — s-musteriler.jsx `HAREKET_META` (58-63): tasarımın dört
-/// sözcüğü **Borç · Tahsilat · Alacak · Düzeltme**'dir. Sipariş borcu ayrı bir etiket DEĞİL
-/// (tasarımda yok; siparişin kendisi `relatedOrderId` ile deftere bağlı kalır). Ödeme tipi de
-/// burada yok, ROZETE ayrıldı (CSS `.dhar-odeme`).
+/// Ekranın bir satırı: hareket + bağlı siparişin numarası + o hareketten SONRAKİ bakiye.
+typedef HesapHareketi = ({LedgerEntry e, int? siparisNo, int bakiye});
+
+/// Hesap hareketleri — en yeni önce, her satırda o andaki bakiye (prototip "bakiye ₺X").
+///
+/// Bakiye en ESKİDEN toplanır: defter append-only olduğu için her satırın ardından kalan bakiye
+/// kendisinden önceki hareketlerin toplamıdır. Bağlı siparişin numarası "Sipariş #1042" notu için
+/// aynı sorguda okunur (satır başına ayrı sorgu yok).
+Stream<List<HesapHareketi>> watchHesapHareketleri(AppDatabase db, String customerId) {
+  final q = db.select(db.ledgerEntries).join([
+    leftOuterJoin(db.orders, db.orders.id.equalsExp(db.ledgerEntries.relatedOrderId)),
+  ])
+    ..where(db.ledgerEntries.customerId.equals(customerId))
+    ..orderBy([
+      OrderingTerm.asc(db.ledgerEntries.occurredAt),
+      OrderingTerm.asc(db.ledgerEntries.id),
+    ]);
+  return q.watch().map((satirlar) {
+    var bakiye = 0;
+    final liste = <HesapHareketi>[];
+    for (final r in satirlar) {
+      final e = r.readTable(db.ledgerEntries);
+      bakiye += e.amountKurus;
+      liste.add((e: e, siparisNo: r.readTableOrNull(db.orders)?.code, bakiye: bakiye));
+    }
+    return liste.reversed.toList();
+  });
+}
+
+/// Hareket türünün Türkçe adı — prototip: Veresiye · Tahsilat · Düzeltme kaydı; uygulamanın
+/// fazladan iki türü Alacak ve İskonto aynı dille adlandırılır.
 String defterTipEtiketi(LedgerEntry e) => switch (e.entryType) {
-      'debit' => 'Borç',
+      'debit' => 'Veresiye',
       'payment' => 'Tahsilat',
       'credit' => 'Alacak',
-      'correction' => 'Düzeltme',
+      'correction' => 'Düzeltme kaydı',
+      'discount' => 'İskonto',
       _ => e.entryType,
     };
 
-/// Tek satırlık tam etiket (tip + ödeme tipi) — onay diyaloğu ve testler için.
-/// DB değeri değişmez: 'debit'/'payment'/… olduğu gibi durur.
+/// Tek satırlık tam etiket (tür + ödeme tipi) — "Tahsilat · Havale". DB değeri değişmez.
 String defterHareketEtiketi(LedgerEntry e) {
-  final tip = e.paymentType != null ? ', ${odemeEtiketi(e.paymentType!)}' : '';
-  return switch (e.entryType) {
-    'debit' => defterTipEtiketi(e),
-    'credit' => defterTipEtiketi(e),
-    _ => '${defterTipEtiketi(e)}$tip',
-  };
+  final tip = e.paymentType;
+  return e.entryType == 'payment' && tip != null
+      ? '${defterTipEtiketi(e)} · ${odemeEtiketi(tip)}'
+      : defterTipEtiketi(e);
 }
 
-/// İmzalı tutar metni: +borç, −ödeme (sipTutar negatifi zaten U+2212 ile yazar).
+/// İmzalı tutar: bakiyeyi artıran "+", düşüren "−" (U+2212). Prototip `+₺480` / `−₺120`.
 String imzaliTutarText(int amountKurus) =>
-    amountKurus > 0 ? '+${sipTutar(amountKurus)}' : sipTutar(amountKurus);
+    '${amountKurus < 0 ? '−' : '+'}${sipPara(amountKurus.abs())}';
 
-/// Hareketin rengi — s-musteriler.jsx `HAREKET_META`: borç danger, tahsilat/alacak ok,
-/// düzeltme nötr (yönü tutarın işaretinde okunur).
-Color hareketRengi(SipTokens t, LedgerEntry e) => switch (e.entryType) {
-      'debit' => t.danger,
-      'payment' || 'credit' => t.ok,
-      _ => t.muted,
+/// Satırın ikonu ve ton zemini — prototip: Veresiye peach ArrowUpRight, Tahsilat mint
+/// ArrowDownLeft, Düzeltme kaydı lilac Undo2.
+({String ikon, Color zemin}) hareketGorunumu(SipTokens t, String entryType) =>
+    switch (entryType) {
+      'debit' => (ikon: 'ArrowUpRight', zemin: t.dangerSoft),
+      'payment' || 'credit' => (ikon: 'ArrowDownLeft', zemin: t.ton),
+      'discount' => (ikon: 'Percent', zemin: t.ton2),
+      _ => (ikon: 'Undo2', zemin: t.ton2),
     };
 
-/// Hareket ikonu — `HAREKET_META.ikon`.
-String hareketIkonu(String entryType) => switch (entryType) {
-      'debit' => SipIcons.box,
-      'payment' || 'credit' => SipIcons.wallet,
-      'correction' => SipIcons.edit,
-      _ => SipIcons.receipt,
-    };
-
-/// Defter bölümü — müşteri detayının listesine gömülür (kendi başına scroll AÇMAZ).
-/// Tahsilat düğmesi burada DEĞİL: tasarımda hızlı eylem ızgarasında (CSS `.md-akslar`) duruyor.
-/// Başlığın sağındaki "± Bakiye Düzeltme" bağlantısı (CSS `.md-duzelt-link`) buraya aittir.
+/// Hesap hareketleri kartı — müşteri detayının listesine gömülür (kendi başına scroll AÇMAZ).
 class CustomerLedgerSection extends StatelessWidget {
   const CustomerLedgerSection({
     super.key,
     required this.db,
     required this.customerId,
     this.writable = true,
-    this.onDuzelt,
   });
 
   final AppDatabase db;
   final String customerId;
 
-  /// KULLANILMIYOR — korundu: satıra dokunup ters kayıt atma kalktı (tasarımda `.dhar`
-  /// tıklanmaz bir div), bölüm artık hiçbir şey yazmıyor. Salt-okunur/yetki kapıları
-  /// [onDuzelt]'i veren ekrandadır. Parametre, kipi geçirerek bu bölümü kuran mevcut çağrı
-  /// yerleri derlenmeye devam etsin diye duruyor.
+  /// KULLANILMIYOR — bölüm hiçbir şey yazmaz; parametre mevcut çağrı yerleri için duruyor.
   final bool writable;
-
-  /// Başlığın sağındaki "± Bakiye Düzeltme" bağlantısı (s-musteriler.jsx:125). null ise
-  /// bağlantı çizilmez.
-  final VoidCallback? onDuzelt;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SipBolumBaslik(
-          'Defter Hareketleri',
-          sag: onDuzelt == null
-              ? null
-              // CSS `.md-duzelt-link` — accent, 12/700, `padding: 4px 0`.
-              : SipDokun(
-                  onTap: onDuzelt,
-                  radius: SipRadius.br1,
-                  padding: const EdgeInsets.symmetric(vertical: SipSpace.xs),
-                  child: Text(
-                    'Bakiye Düzeltme',
-                    style: SipText.metin(12, w: 700).copyWith(color: t.accent),
-                  ),
+    return StreamBuilder<List<HesapHareketi>>(
+      stream: watchHesapHareketleri(db, customerId),
+      builder: (context, snap) {
+        final satirlar = snap.data;
+        if (satirlar == null) return const SipIskelet(adet: 3);
+        if (satirlar.isEmpty) {
+          return SipKart(
+            radius: SipRadius.br4,
+            padding: EdgeInsets.zero,
+            child: SipBosDurum(
+              ikon: 'NotebookPen',
+              baslik: 'Hesap kaydı yok',
+              aciklama: 'Veresiye teslim ya da tahsilat olunca burada görünür',
+              ton: t.ton,
+            ),
+          );
+        }
+        final bugun = trGunu(DateTime.now());
+        return SipKart(
+          radius: SipRadius.br4,
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final h in satirlar) _HareketSatiri(h: h, bugun: bugun),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                child: Text(
+                  'Kayıtlar silinmez. Yanlış kayıt düzeltme kaydıyla kapatılır, eskisi görünür kalır',
+                  style: SipText.metin(12, h: 1.6).copyWith(color: t.muted),
                 ),
-        ),
-        StreamBuilder<List<LedgerEntry>>(
-          stream: watchLedger(db, customerId),
-          builder: (context, snap) {
-            final entries = snap.data;
-            if (entries == null) return const SipIskelet(adet: 3);
-            if (entries.isEmpty) {
-              return const SipBosDurum(
-                ikon: SipIcons.book,
-                baslik: 'Hareket yok',
-                aciklama: 'Tahsilat ve borç kayıtları burada görünür',
-              );
-            }
-            return Column(
-              children: [
-                for (var i = 0; i < entries.length; i++)
-                  Padding(
-                    padding: EdgeInsets.only(top: i == 0 ? 0 : SipSpace.sm),
-                    child: _HareketSatiri(e: entries[i]),
-                  ),
-              ],
-            );
-          },
-        ),
-      ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
 
-/// CSS `.dhar` — ikon + tip (+ ödeme rozeti) + saat/not + imzalı tutar.
-///
-/// TIKLANMAZ: tasarımda `.dhar` bir div'dir (s-musteriler.jsx:132), satıra dokunmakla ters kayıt
-/// atılmaz. Append-only kırmızı çizgisi değişmedi — düzeltme başlıktaki "± Bakiye Düzeltme"
-/// sheet'iyle yapılır ve kaynak satır defterde durur.
+/// Prototip hareket satırı. TIKLANMAZ — append-only: satıra dokunmakla kayıt değişmez.
 class _HareketSatiri extends StatelessWidget {
-  const _HareketSatiri({required this.e});
+  const _HareketSatiri({required this.h, required this.bugun});
 
-  final LedgerEntry e;
+  final HesapHareketi h;
+  final DateTime bugun;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    final renk = hareketRengi(t, e);
-    final not = e.note;
+    final e = h.e;
+    final gorunum = hareketGorunumu(t, e.entryType);
+    final not = e.note?.trim();
     final alt = [
-      defterSaati(e.occurredAt),
-      if (not != null && not.isNotEmpty) not,
-    ].join(', ');
+      gunSaatBicimi(e.occurredAt, bugun: bugun),
+      if (not != null && not.isNotEmpty)
+        not
+      else if (h.siparisNo != null)
+        'Sipariş #${h.siparisNo}',
+    ].join(' · ');
+    final tip = e.paymentType;
 
-    return Container(
-      decoration: BoxDecoration(color: t.surface, borderRadius: SipRadius.br2),
-      padding: const EdgeInsets.symmetric(horizontal: SipSpace.x2, vertical: SipSpace.xl),
+    return Padding(
+      padding: const EdgeInsets.all(12),
       child: Row(
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              // CSS: color-mix(in srgb, <renk> 12%, transparent)
-              color: renk.withValues(alpha: 0.12),
-              borderRadius: SipRadius.brHap,
-            ),
-            child: SipIcon(hareketIkonu(e.entryType), boyut: 17, kalinlik: 2, renk: renk),
+          SipIkonKutu(
+            ikon: gorunum.ikon,
+            cap: 44,
+            radius: 16,
+            ikonBoyut: 18,
+            kalinlik: 2.3,
+            zemin: gorunum.zemin,
           ),
-          const SizedBox(width: SipSpace.xl),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -191,12 +193,15 @@ class _HareketSatiri extends StatelessWidget {
                         defterTipEtiketi(e),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: SipText.govdeKalin.copyWith(color: t.ink),
+                        style: SipText.metin(14.5, w: 700).copyWith(color: t.ink),
                       ),
                     ),
-                    if (e.paymentType != null) ...[
-                      const SizedBox(width: 7),
-                      _OdemeRozeti(tip: e.paymentType!),
+                    if (e.entryType == 'payment' && tip != null) ...[
+                      const SizedBox(width: 6),
+                      Text(
+                        '· ${odemeEtiketi(tip)}',
+                        style: SipText.metin(14.5, w: 500).copyWith(color: t.muted),
+                      ),
                     ],
                   ],
                 ),
@@ -205,38 +210,27 @@ class _HareketSatiri extends StatelessWidget {
                   alt,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: SipText.metin(11.5).copyWith(color: t.muted),
+                  style: SipText.metin(12).copyWith(color: t.muted),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: SipSpace.md),
-          Text(
-            imzaliTutarText(e.amountKurus),
-            // CSS `.dhar-amt` — font-d 700, 13.5.
-            style: SipText.tutar(13.5).copyWith(color: renk),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                imzaliTutarText(e.amountKurus),
+                style: SipText.tutar(15, w: 800)
+                    .copyWith(color: e.entryType == 'payment' ? t.ok : t.ink),
+              ),
+              Text(
+                'bakiye ${sipPara(h.bakiye)}',
+                style: SipText.tutar(11.5, w: 500).copyWith(color: t.faint),
+              ),
+            ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// CSS `.dhar-odeme` — hareketin ödeme tipi rozeti (BÜYÜK HARF).
-class _OdemeRozeti extends StatelessWidget {
-  const _OdemeRozeti({required this.tip});
-
-  final String tip;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(color: t.surface2, borderRadius: SipRadius.brHap),
-      child: Text(
-        trBuyuk(odemeEtiketi(tip)),
-        style: SipText.rozetOdeme.copyWith(color: t.muted),
       ),
     );
   }

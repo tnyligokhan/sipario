@@ -87,6 +87,7 @@ extension _GovdeYuzeyi on _HomeShellState {
           // rol yorumu TEK yerde (kabukta) kalsın.
           userId: _userId,
           onMenu: () => _durumDegisti(() => _cekmece = true),
+          basHarf: SipAvatar.basHarfler(_userName ?? _isletmeAdi),
         ),
       ),
       SipSekme.siparis => RehberSahne(

@@ -1,45 +1,50 @@
-// Yeni / düzenle müşteri — CSS `.ym-*`, kaynak s-musteriler.jsx `YeniMusteri` + `MusteriDuzenle`.
-// Tasarımda bu bir EKRAN DEĞİL, alttan açılan sayfadır (Sheet).
+// Yeni müşteri / bilgileri düzenle — prototip `CustomerFormSheet` + `CustomerEditSheet` (dilim 5).
+// Alttan açılan pencere: "Kişi" (ad, en çok 3 telefon), "Teslimat adresi" (adres, ilçe +
+// kayıtlı ilçeler), "Kurye notu". Durum ve doğrulama `MusteriFormTaslagi`nda; kaydet düğmesi
+// pencerenin alt bölümünde ve metni formun durumunu söyler.
 //
-// Alanlar: ad · ÇOKLU telefon (en çok 3, ekle/sil) · adres + konum · bölge · not.
-// Telefon E.164'e normalize edilir; aynı numara başka müşteride varsa kayıt DURDURULUR
-// (arayan tanıma tek numaraya tek müşteri eşler — mükerrer kayıt sessizce kabul edilmez).
-//
-// SESLİ GİRİŞ (bayi isteği): ad · adres · bölge · not alanlarının yanında mikrofon var.
-// TELEFONDA MİKROFON YOK — gerekçe `_sesleYaz` üstünde.
-
+// SESLİ GİRİŞ: ad, adres, ilçe ve not satırlarında mikrofon var (SipFormSatiri). TELEFONDA
+// MİKROFON YOK — sesle rakam dikte etmek yanlış numara üretir ve arayan tanımayı kör eder
+// (ENVANTER karar 52).
 
 import 'package:flutter/material.dart';
 
 import '../../data/app_database.dart';
-import '../../data/telefon_numarasi.dart';
-import '../../konum/cihaz_konumu.dart';
-import '../../sync/geocode_api.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
-import 'customer_form_ops.dart';
-import 'customer_location_picker.dart';
-import 'customer_widgets.dart';
-import '../../theme/components/sesli_giris.dart';
+import 'musteri_form_taslagi.dart';
 
-// FORM İKİYE BÖLÜNDÜ (2026-08-17, 500 satır kuralı — 559 satırdı): dikte ve konum yüzeyi
-// ayrı parçada; ikisi de formun ÖZEL durumunu yazdığı için `part`tır.
-part 'musteri_formu_eylemler.dart';
+export 'musteri_form_taslagi.dart' show MusteriFormSonucu;
 
-/// Yeni müşteri sheet'i. [onTel] gelen çağrıdan geliyorsa ilk telefon alanı onunla açılır.
-/// `true` dönerse kayıt yapıldı.
-Future<bool?> musteriEkleSheet(BuildContext context, {required AppDatabase db, String? onTel}) {
-  return sipSheet<bool>(
+/// Yeni müşteri penceresi. [onTel] gelen çağrıdan geliyorsa telefon alanı onunla açılır.
+/// Kaydedilince yeni müşterinin, "Kartı aç" seçilince numaranın kayıtlı olduğu müşterinin
+/// kimliğini döner; vazgeçilirse null. Kartı açmak çağıranın işidir (prototip `push`).
+Future<MusteriFormSonucu?> musteriEkleSheet(BuildContext context,
+    {required AppDatabase db, String? onTel, String? onAd}) {
+  final taslak = MusteriFormTaslagi(db: db, onTel: onTel, onAd: onAd)..yukle();
+  // Taslak BURADA ATILMAZ: pencere kapanırken gövde hâlâ çizilir (gerekçe `teslimSheetAc`).
+  return sipSheet<MusteriFormSonucu>(
     context,
-    baslik: 'Yeni Müşteri',
-    govde: (ctx) => _MusteriFormu(db: db, onTel: onTel),
+    baslik: 'Yeni müşteri',
+    alt: 'Ad ve telefon yeterli, gerisi sonra da eklenir',
+    govde: (ctx) => _MusteriFormGovdesi(
+      taslak: taslak,
+      onKartiAc: (c) => Navigator.of(ctx).pop((id: c.id, yeni: false)),
+    ),
+    altBolum: (ctx) => _KaydetDugmesi(
+      taslak: taslak,
+      onKaydet: () async {
+        final id = await taslak.kaydet();
+        if (id != null && ctx.mounted) Navigator.of(ctx).pop((id: id, yeni: true));
+      },
+    ),
   );
 }
 
-/// Mevcut müşteriyi düzenleme sheet'i.
+/// Bilgileri düzenle penceresi; `true` dönerse kaydedildi.
 Future<bool?> musteriDuzenleSheet(
   BuildContext context, {
   required AppDatabase db,
@@ -47,365 +52,201 @@ Future<bool?> musteriDuzenleSheet(
   required List<CustomerPhone> telefonlar,
   CustomerAddressesData? adres,
 }) {
+  final taslak =
+      MusteriFormTaslagi(db: db, musteri: musteri, telefonlar: telefonlar, adres: adres)..yukle();
   return sipSheet<bool>(
     context,
-    baslik: 'Müşteriyi Düzenle',
-    govde: (ctx) => _MusteriFormu(
-      db: db,
-      musteri: musteri,
-      telefonlar: telefonlar,
-      adres: adres,
+    baslik: 'Bilgileri düzenle',
+    alt: musteri.name,
+    govde: (ctx) => _MusteriFormGovdesi(taslak: taslak),
+    altBolum: (ctx) => _KaydetDugmesi(
+      taslak: taslak,
+      onKaydet: () async {
+        final id = await taslak.kaydet();
+        if (id != null && ctx.mounted) Navigator.of(ctx).pop(true);
+      },
     ),
   );
 }
 
-class _MusteriFormu extends StatefulWidget {
-  const _MusteriFormu({
-    required this.db,
-    this.musteri,
-    this.telefonlar = const [],
-    this.adres,
-    this.onTel,
-  });
+class _KaydetDugmesi extends StatelessWidget {
+  const _KaydetDugmesi({required this.taslak, required this.onKaydet});
 
-  final AppDatabase db;
-  final Customer? musteri;
-  final List<CustomerPhone> telefonlar;
-  final CustomerAddressesData? adres;
-  final String? onTel;
+  final MusteriFormTaslagi taslak;
+  final VoidCallback onKaydet;
 
   @override
-  State<_MusteriFormu> createState() => _MusteriFormuState();
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: taslak,
+        builder: (context, _) => SipButon(
+          etiket: taslak.dugmeMetni,
+          ikon: !taslak.duzenleme && taslak.kaydedilebilir ? 'Check' : null,
+          yukseklik: SipButonBoy.buyuk,
+          yukleniyor: taslak.calisiyor,
+          onTap: taslak.kaydedilebilir ? onKaydet : null,
+        ),
+      );
 }
 
-class _MusteriFormuState extends State<_MusteriFormu> {
-  static const int _enFazlaTelefon = 3;
+class _MusteriFormGovdesi extends StatelessWidget {
+  const _MusteriFormGovdesi({required this.taslak, this.onKartiAc});
 
-  late final TextEditingController _ad;
-  late final List<TextEditingController> _teller;
-  late final TextEditingController _adres;
-  late final TextEditingController _not;
+  final MusteriFormTaslagi taslak;
 
-  double? _lat;
-  double? _lng;
-  List<AdresAdayi>? _adaylar;
-
-  /// Adres araması ya da cihaz konumu okuması sürüyor. Aynı anda tek iş; ikinci dokunuş yutulur
-  /// (iki paralel arama kotayı iki kez yakar ve hangi sonucun geldiği belirsizleşir).
-  bool _konumCalisiyor = false;
-
-  static const String _bulunamadiMesaji = konumBulunamadiMesaji;
-
-  String? _adHatasi;
-  String? _adresHatasi;
-  final Map<int, String> _telHatalari = {};
-  bool _calisiyor = false;
-
-  // ── Sesli giriş ────────────────────────────────────────────────────────────────────────
-  late final SesliGiris _ses = sesliGirisUret();
-
-  /// Motor oturumlarını, metin birikimini ve otomatik devamı yürütür — ekran yalnız HANGİ alanın
-  /// dinlendiğini bilir.
-  late final DikteSurucusu _dikte = DikteSurucusu(ses: _ses, canli: () => mounted);
-
-  /// O an dinlenen alanın adı (aynı anda TEK alan dinlenir); null = dinleme yok.
-  String? _dinlenenAlan;
-
-  /// Son ses gerekçesi ve hangi alanın altında gösterileceği.
-  String? _sesMesaji;
-  String? _sesMesajAlani;
-
-  bool get _duzenleme => widget.musteri != null;
+  /// Yalnız yeni müşteride: mükerrer numaranın sahibinin kartını açar.
+  final ValueChanged<Customer>? onKartiAc;
 
   @override
-  void initState() {
-    super.initState();
-    final m = widget.musteri;
-    _ad = TextEditingController(text: m?.name ?? '');
-    _teller = [
-      if (widget.telefonlar.isEmpty)
-        TextEditingController(text: widget.onTel == null ? '' : sipTelefon(widget.onTel!))
-      else
-        for (final p in widget.telefonlar.take(_enFazlaTelefon))
-          TextEditingController(text: sipTelefon(p.phoneE164)),
-    ];
-    _adres = TextEditingController(text: widget.adres?.addressText ?? '');
-    _not = TextEditingController(text: m?.note ?? '');
-    _lat = widget.adres?.lat;
-    _lng = widget.adres?.lng;
-  }
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: taslak,
+        builder: (context, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _kisi(context),
+            if (taslak.mukerrer != null && onKartiAc != null) ...[
+              const SizedBox(height: 8),
+              _MukerrerKarti(musteri: taslak.mukerrer!, onAc: () => onKartiAc!(taslak.mukerrer!)),
+            ],
+            const SizedBox(height: 20),
+            SipFormGrubu(
+              baslik: 'Teslimat adresi',
+              children: [
+                SipFormSatiri(
+                  etiket: 'Adres',
+                  ikon: 'MapPin',
+                  controller: taslak.adresMetni,
+                  ipucu: 'Mahalle, sokak, kapı no',
+                  onChanged: (_) => taslak.degisiklik(),
+                ),
+                SipFormSatiri(
+                  etiket: 'İlçe',
+                  ikon: 'Map',
+                  controller: taslak.ilce,
+                  ipucu: 'Muratpaşa',
+                  buyukHarfKipi: TextCapitalization.words,
+                  onChanged: (_) => taslak.degisiklik(),
+                ),
+              ],
+            ),
+            if (taslak.ilceler.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              SipSecenekler(
+                etiket: 'Kayıtlı ilçeler',
+                secenekler: taslak.ilceler,
+                secili: taslak.ilce.text,
+                onSec: taslak.ilceSec,
+              ),
+            ],
+            const SizedBox(height: 20),
+            SipFormGrubu(
+              baslik: 'Kurye notu',
+              not: taslak.duzenleme
+                  ? 'Kurye bu notu siparişin üstünde görür'
+                  : 'Konumu kayıttan sonra müşteri kartından ekleyebilirsiniz',
+              children: [
+                SipFormSatiri(
+                  etiket: 'Not',
+                  ikon: 'StickyNote',
+                  controller: taslak.not,
+                  ipucu: 'Örn. zil bozuk, kapıyı çalın',
+                  onChanged: (_) => taslak.degisiklik(),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
 
-  @override
-  void dispose() {
-    // Sheet kapanırken mikrofon AÇIK KALMAZ — sahipsiz bir kayıt oturumu bırakmak hem pil
-    // hem güven meselesi.
-    _ses.birak();
-    _ad.dispose();
-    for (final c in _teller) {
-      c.dispose();
-    }
-    _adres.dispose();
-    _not.dispose();
-    super.dispose();
-  }
-
-  /// Durum değişiminin tek kapısı — parça dosyadaki yüzeyler buradan geçer (gerekçe
-  /// `musteri_formu_eylemler.dart` başlığında).
-  void _durumDegisti(VoidCallback f) => setState(f);
-
-  Future<void> _kaydet() async {
-    final ad = _ad.text.trim();
-    _telHatalari.clear();
-    var adHatasi = ad.length < 2 ? 'Ad soyad girin' : null;
-
-    // Telefonlar: ilki ZORUNLU, ek alanlar dolu ise geçerli olmalı (sessizce atılmaz).
-    final numaralar = <String>[];
-    for (var i = 0; i < _teller.length; i++) {
-      final ham = _teller[i].text.trim();
-      if (i > 0 && ham.isEmpty) continue;
-      // TR ve yabancı numara TEK kapıdan geçer (2026-11-05, saha: "yabancı numara eklenemiyor").
-      final e164 = TelefonNumarasi.coz(ham)?.e164;
-      if (e164 == null) {
-        _telHatalari[i] = i == 0
-            ? TelefonNumarasi.gecersizMetni
-            : 'Geçerli telefon girin ya da boş bırakın';
-        continue;
-      }
-      // Aynı numarayı iki alana yazmak HATA DEĞİL: tasarım yalnız KAYITLI müşterilerde arar
-      // (s-musteriler.jsx:241-245). Mükerrer alan sessizce tekilleşir.
-      if (!numaralar.contains(e164)) numaralar.add(e164);
-    }
-    if (numaralar.isEmpty && !_telHatalari.containsKey(0)) {
-      _telHatalari[0] = TelefonNumarasi.gecersizMetni;
-    }
-
-    if (adHatasi == null && _telHatalari.isEmpty) {
-      final sahip = await mukerrerTelefonSahibi(widget.db, numaralar.first,
-          haricCustomerId: widget.musteri?.id);
-      if (sahip != null) _telHatalari[0] = 'Bu numara zaten kayıtlı: $sahip';
-    }
-
-    if (adHatasi != null || _telHatalari.isNotEmpty) {
-      setState(() => _adHatasi = adHatasi);
-      return;
-    }
-
-    setState(() => _calisiyor = true);
-    final veri = MusteriFormVerisi(
-      ad: ad,
-      telefonlar: numaralar,
-      adres: _adres.text.trim().isEmpty ? null : _adres.text.trim(),
-      not: _not.text.trim().isEmpty ? null : _not.text.trim(),
-      lat: _lat,
-      lng: _lng,
-    );
-    if (_duzenleme) {
-      await musteriGuncelle(widget.db,
-          customerId: widget.musteri!.id,
-          v: veri,
-          eskiTelefonlar: widget.telefonlar,
-          eskiAdres: widget.adres);
-    } else {
-      await musteriOlustur(widget.db, veri);
-    }
-    if (mounted) Navigator.of(context).pop(true);
-  }
-
-  /// Alan + yanında mikrofon + altında dinleme/gerekçe satırı. Mikrofon HER ZAMAN çizilir;
-  /// izin yoksa ya da cihazda Türkçe tanıma yoksa soluk görünür ve dokunuş nedenini söyler.
-  Widget _sesliAlan({
-    required String ad,
-    required TextEditingController kontrol,
-    required Widget alan,
-    VoidCallback? degisince,
-    bool ustHizala = false,
-  }) {
+  Widget _kisi(BuildContext context) {
     final t = context.sip;
-    final dinliyor = _dinlenenAlan == ad;
+    final teller = taslak.teller;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SesliAlanSatiri(
-          alan: alan,
-          ustHizala: ustHizala,
-          mikrofon: SesliGirisDugmesi(
-            dinliyor: dinliyor,
-            kapali: _ses.durum == SesDurumu.kapali,
-            alanAdi: ad,
-            onTap: () => _sesleYaz(ad, kontrol, degisince: degisince),
-          ),
+        SipFormGrubu(
+          baslik: 'Kişi',
+          children: [
+            SipFormSatiri(
+              etiket: 'Ad soyad ya da işletme',
+              ikon: 'UserRound',
+              controller: taslak.ad,
+              ipucu: 'Örn. Gül Tekin',
+              otomatikOdak: !taslak.duzenleme && taslak.ad.text.isEmpty,
+              buyukHarfKipi: TextCapitalization.words,
+              onChanged: (_) => taslak.degisiklik(),
+            ),
+            for (var i = 0; i < teller.length; i++)
+              SipFormSatiri(
+                key: ObjectKey(teller[i]),
+                etiket: i == 0 ? 'Telefon' : 'Telefon ${i + 1}',
+                ikon: 'Phone',
+                controller: teller[i],
+                ipucu: '05xx xxx xx xx',
+                klavye: TextInputType.phone,
+                hata: taslak.telefonHatasi(i),
+                onChanged: (_) => taslak.telefonDegisti(),
+                sondaki: i == 0
+                    ? null
+                    : SipIkonButon(
+                        ikon: SipIcons.x,
+                        cap: 36,
+                        ikonBoyut: 15,
+                        tur: SipYuvarlakTur.hayalet,
+                        etiket: 'Telefonu sil',
+                        onTap: () => taslak.telefonCikar(i),
+                      ),
+              ),
+          ],
         ),
-        if (dinliyor)
-          SipHataSatiri(metin: 'Dinleniyor, konuşun', renk: t.accent, ikon: SipIcons.info),
-        if (_sesMesajAlani == ad && _sesMesaji != null)
-          SipHataSatiri(metin: _sesMesaji!, renk: t.warn, ikon: SipIcons.info),
+        if (teller.length < MusteriFormTaslagi.enFazlaTelefon)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SipDokun(
+              onTap: taslak.telefonEkle,
+              padding: const EdgeInsets.fromLTRB(4, 10, 12, 2),
+              radius: SipRadius.br1,
+              child: Text(
+                'Telefon ekle (${teller.length}/${MusteriFormTaslagi.enFazlaTelefon})',
+                style: SipText.metin(13, w: 700).copyWith(color: t.ink2),
+              ),
+            ),
+          ),
       ],
     );
   }
+}
+
+/// Prototip: "<b>Ad</b> bu numarayla kayıtlı · Kartı aç" (butter zemin).
+class _MukerrerKarti extends StatelessWidget {
+  const _MukerrerKarti({required this.musteri, required this.onAc});
+
+  final Customer musteri;
+  final VoidCallback onAc;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SipFormEtiket('Ad Soyad *', ustBosluk: SipSpace.md),
-        _sesliAlan(
-          ad: 'Ad Soyad',
-          kontrol: _ad,
-          degisince: () {
-            if (_adHatasi != null) setState(() => _adHatasi = null);
-          },
-          alan: SipInput(
-            sesli: false, // bu formun mikrofonu alanın yanında (SesliGirisDugmesi)
-            controller: _ad,
-            ipucu: 'Ör. Ayşe Kaya',
-            hata: _adHatasi != null,
-            buyukHarfKipi: TextCapitalization.words,
-            otomatikOdak: !_duzenleme,
-            onChanged: (_) {
-              if (_adHatasi != null) setState(() => _adHatasi = null);
-            },
+    return SipDokun(
+      onTap: onAc,
+      zemin: t.butter.withValues(alpha: 0.5),
+      radius: SipRadius.br20,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: musteri.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                const TextSpan(text: ' bu numarayla kayıtlı'),
+              ]),
+              style: SipText.metin(13.5, h: 1.35).copyWith(color: t.ink),
+            ),
           ),
-        ),
-        if (_adHatasi != null) SipHataSatiri(metin: _adHatasi!),
-        for (var i = 0; i < _teller.length; i++) ...[
-          SipFormEtiket(i == 0 ? 'Telefon *' : 'Telefon ${i + 1}'),
-          Row(
-            children: [
-              Expanded(
-                child: SipInput(
-                  controller: _teller[i],
-                  klavye: TextInputType.phone,
-                  ipucu: '05XX XXX XX XX',
-                  stil: SipText.tutar(15, w: 400),
-                  hata: _telHatalari.containsKey(i),
-                  onChanged: (_) {
-                    if (_telHatalari.remove(i) != null) setState(() {});
-                  },
-                ),
-              ),
-              if (i > 0) ...[
-                const SizedBox(width: SipSpace.md),
-                SipIkonButon(
-                  ikon: SipIcons.x,
-                  cap: 40,
-                  ikonBoyut: 17,
-                  kalinlik: 2.2,
-                  zemin: t.surface2,
-                  renk: t.muted,
-                  etiket: 'Telefonu sil',
-                  onTap: () => setState(() {
-                    _teller.removeAt(i).dispose();
-                    _telHatalari.clear();
-                  }),
-                ),
-              ],
-            ],
-          ),
-          if (_telHatalari.containsKey(i)) SipHataSatiri(metin: _telHatalari[i]!),
+          const SizedBox(width: 8),
+          Text('Kartı aç', style: SipText.metin(13, w: 700).copyWith(color: t.ink)),
+          SipIcon('ChevronRight', boyut: 15, renk: t.ink),
         ],
-        if (_teller.length < _enFazlaTelefon)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: SipDokun(
-              onTap: () => setState(() => _teller.add(TextEditingController())),
-              padding: const EdgeInsets.only(top: SipSpace.lg, bottom: 2, right: SipSpace.md),
-              radius: SipRadius.br1,
-              child: Text(
-                'Telefon ekle (${_teller.length}/$_enFazlaTelefon)',
-                style: SipText.link.copyWith(color: t.accent),
-              ),
-            ),
-          ),
-        // DÜZENLEMEDE DE KONUM ALINIR (kullanıcı isteği 2026-07-29: "müşteri bilgisi
-        // düzenlerken konum aldır çıkmıyor").
-        //
-        // ÖNCESİ: düzenleme kipi düz bir "Adres" etiketine düşüyordu — tasarımın
-        // `MusteriDuzenle`si öyle çiziyordu (s-musteriler.jsx:353-354) ve konumun tek yolu
-        // müşteri DETAYINDAKİ koyu karttı. Sahada bu tutmadı: adres yanlışsa bayi zaten
-        // düzenleme ekranını açıyor, adresi düzeltiyor ve konumu TAM ORADA almak istiyor;
-        // kaydedip detaya dönüp ikinci bir ekrandan almak fazladan üç dokunuş ve akış kesintisi.
-        // Tasarım dosyası ölçü/renk çatışmalarında bağlayıcıdır; bu bir ÜRÜN kararıdır ve
-        // sahibi kullanıcıdır.
-        AdresEtiketSatiri(
-          konumVar: _lat != null && _lng != null,
-          koordinat: (_lat != null && _lng != null) ? konumMetni(_lat!, _lng!) : null,
-          onKonumAl: _konumAl,
-          calisiyor: _konumCalisiyor,
-          // Konum alındıktan sonra çipe dokunmak CİHAZ konumuyla günceller: kayıt çoğu zaman
-          // müşterinin kapısında açılır ve oradaki ölçüm adresten türetilenden iyidir.
-          onKonumGuncelle: _konumGuncelle,
-        ),
-        _sesliAlan(
-          ad: 'Adres',
-          kontrol: _adres,
-          degisince: _adresDegisti,
-          // ÇOK SATIRLI (2026-07-31 saha şikâyeti: "adres kaydı esnasında sesli yazdırırken
-          // uzun adresin sonu gözükmüyor"). Tek satırlık kutuda mahalle-sokak-no-tarif yan yana
-          // akıyor ve kullanıcı SÖYLEDİĞİNİN doğru yazıldığını göremiyordu; göremediğini de
-          // düzeltemiyordu. Üç satır tipik bir adresi bütün olarak gösterir, taşan kısımda ise
-          // imleç sonda tutulduğu için kutu kendi içinde sona kayar.
-          ustHizala: true,
-          alan: SipInput(
-            sesli: false, // bu formun mikrofonu alanın yanında (SesliGirisDugmesi)
-            controller: _adres,
-            satirlar: 3,
-            ipucu: 'Mahalle, sokak, no',
-            hata: _adresHatasi != null,
-            onChanged: (_) => _adresDegisti(),
-          ),
-        ),
-        if (_adresHatasi != null) SipHataSatiri(metin: _adresHatasi!),
-        // Aday listesi DÜZENLEMEDE de çizilir — düğme açıldığı hâlde liste kapalı kalsaydı
-        // "Konum Al" sunucuya gider, adayları alır ve HİÇBİR ŞEY göstermezdi (bu depoda dört
-        // kez ödenen "kopmuş son halka" arızası: hata yok, sonuç da yok).
-        if (_adaylar != null && _lat == null)
-          Padding(
-            padding: const EdgeInsets.only(top: SipSpace.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const AdayBilgi(
-                    metin: 'Doğru adresi seçin'),
-                for (final a in _adaylar!)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: SipSpace.sm),
-                    child: AdaySatiri(
-                      aday: a,
-                      onSec: () => setState(() {
-                        _lat = a.lat;
-                        _lng = a.lng;
-                        _adaylar = null;
-                      }),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        // BÖLGE ALANI KALDIRILDI (kullanıcı kararı 2026-07-28: "gerek yok, tamamen kaldır").
-        // Semt/ilçe zaten adres metninin içine yazılıyordu; iki alan aynı bilgiyi iki kez
-        // soruyor ve esnafın en yavaş adımını (yazmak) uzatıyordu.
-        const SipFormEtiket('Not'),
-        _sesliAlan(
-          ad: 'Not',
-          kontrol: _not,
-          // Çok satırlı kutu büyüdükçe mikrofon ortada asılı kalmasın.
-          ustHizala: true,
-          alan: SipInput(
-            sesli: false, // bu formun mikrofonu alanın yanında (SesliGirisDugmesi)
-            controller: _not,
-            satirlar: 2,
-            ipucu: 'Zil, kapı kodu, özel durum',
-          ),
-        ),
-        const SizedBox(height: SipSpace.x3),
-        SipButon(
-          etiket: _duzenleme ? 'Değişiklikleri Kaydet' : 'Müşteriyi Kaydet',
-          yukleniyor: _calisiyor,
-          onTap: _kaydet,
-        ),
-      ],
+      ),
     );
   }
 }
