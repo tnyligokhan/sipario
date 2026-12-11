@@ -73,3 +73,18 @@ Future<DateTime> bugunTrDuzeltilmis(AppDatabase db) async {
   final meta = await db.syncState();
   return trGunu(DateTime.now().toUtc().add(Duration(milliseconds: meta.serverTimeOffsetMs)));
 }
+
+/// TR gününü KAPSAYAN `occurred_at` metin aralığı — dizinli DARALTMA içindir (HIZ, 2026-12-11).
+///
+/// Gün hesaplarının çoğu tabloyu baştan sona okuyup günü Dart'ta süzüyordu; 10 bin müşterili
+/// bayide Kasa ekranı bu yüzden yüzlerce milisaniye bekliyordu. Bu aralık SQL'de satırları o
+/// güne yakın olanlarla sınırlar (`idx_ledger_occurred`, `idx_orders_occurred`). Bir günlük pay
+/// damgaların biçim/saat dilimi farkları içindir: KESİN gün ataması yine [ayniTrGunIso] ile
+/// yapılır, yani pencere sonucu DEĞİŞTİRMEZ, yalnız okunan satır sayısını küçültür.
+({String alt, String ust}) gunPenceresi(DateTime gun) {
+  final bas = trGunBasiUtc(gun);
+  return (
+    alt: bas.subtract(const Duration(days: 1)).toIso8601String(),
+    ust: bas.add(const Duration(days: 2)).toIso8601String(),
+  );
+}

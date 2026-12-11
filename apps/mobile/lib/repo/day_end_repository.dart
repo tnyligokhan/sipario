@@ -42,7 +42,9 @@ class DayEndRepository {
   /// tanımında üç kez tekrarlandı; süzgeç o yüzden tek yerde durur.
   Future<List<LedgerEntry>> _kasayaDokunanlar(
       DateTime localDate, String? userId, String? haric) async {
-    final query = db.select(db.ledgerEntries)..where((t) => t.paymentType.isNotNull());
+    final p = gunPenceresi(localDate);
+    final query = db.select(db.ledgerEntries)
+      ..where((t) => t.paymentType.isNotNull() & t.occurredAt.isBetweenValues(p.alt, p.ust));
     query.where((t) =>
         defterKapsamSuzgeci(t, userId: userId, haric: haric) ?? const Constant(true));
     final hepsi = await query.get();
@@ -203,7 +205,10 @@ class DayEndRepository {
   /// [userId] verilirse yalnız O KULLANICININ verdiği iskontolar ([kasaOzeti] ile simetrik:
   /// `collected_by_user_id` teslimi yapan kişidir).
   Future<int> iskontoOzeti(DateTime localDate, {String? userId, String? haric}) async {
-    final query = db.select(db.ledgerEntries)..where((t) => t.entryType.equals('discount'));
+    final p = gunPenceresi(localDate);
+    final query = db.select(db.ledgerEntries)
+      ..where((t) =>
+          t.entryType.equals('discount') & t.occurredAt.isBetweenValues(p.alt, p.ust));
     query.where((t) =>
         defterKapsamSuzgeci(t, userId: userId, haric: haric) ?? const Constant(true));
     final kayitlar = await query.get();
@@ -223,8 +228,12 @@ class DayEndRepository {
   /// kalarak, yani aynı olayın iki yarısı iki ayrı kişiye gidiyordu. Kural [siparisSahibiEsit]
   /// içinde tek yerde durur ve günün veresiyesiyle ORTAKTIR.
   Future<int> teslimatSayisi(DateTime localDate, {String? userId, String? haric}) async {
+    final p = gunPenceresi(localDate);
     final query = db.select(db.orders)
-      ..where((t) => t.deletedAt.isNull() & t.status.equals('delivered'));
+      ..where((t) =>
+          t.deletedAt.isNull() &
+          t.status.equals('delivered') &
+          t.occurredAt.isBetweenValues(p.alt, p.ust));
     query.where((t) =>
         siparisKapsamSuzgeci(t, userId: userId, haric: haric) ?? const Constant(true));
     final rows = await query.get();
@@ -232,6 +241,18 @@ class DayEndRepository {
   }
 
   /// Borç durumu: toplam açık veresiye (balance_kurus>0) + borçlu müşteri listesi (çoktan aza).
+  /// Toplam açık veresiye (balance_kurus > 0 toplamı) — TEK SUM sorgusu. Yalnız toplam gereken
+  /// yerde (kapanış önizlemesi) [borcDurumu]nun bütün borçluları satır satır okuması gereksizdi
+  /// (10 bin müşterili bayide ~50 ms, HIZ 2026-12-11). Tanım [borcDurumu] ile AYNI süzgeç.
+  Future<int> toplamAcikBorc() async {
+    final toplam = db.customers.balanceKurus.sum();
+    final r = await (db.selectOnly(db.customers)
+          ..addColumns([toplam])
+          ..where(db.customers.deletedAt.isNull() & db.customers.balanceKurus.isBiggerThanValue(0)))
+        .getSingle();
+    return r.read(toplam) ?? 0;
+  }
+
   Future<BorcDurumu> borcDurumu() async {
     final rows = await (db.select(db.customers)
           ..where((t) => t.deletedAt.isNull() & t.balanceKurus.isBiggerThanValue(0))

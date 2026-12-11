@@ -419,7 +419,7 @@ Future<SenkronTazeligi> senkronTazeligi(AppDatabase db, {DateTime? simdi}) async
 /// kendi kopyasını yazsaydı iki tanım ayrışırdı — bayi hareketsiz bir pazar günü için "gün
 /// kapatmadınız" uyarısı alır ya da tersine gerçekten çalışılmış bir gün listeden düşerdi.
 Future<bool> gunKayitVarMi(AppDatabase db, DateTime localDate) async =>
-    (await KapanmamisGunlerRepository(db).hareketliGunler())
+    (await KapanmamisGunlerRepository(db).hareketliGunler(ilk: localDate, son: localDate))
         .contains(trGunAnahtari(localDate));
 
 /// Aktif kuryelerden bugün hesabı KAPANMAMIŞ olanların adları.

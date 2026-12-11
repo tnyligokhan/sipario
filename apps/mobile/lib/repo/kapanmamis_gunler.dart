@@ -28,6 +28,8 @@
 // Bugün henüz kapanmadı, KAPANMAMIŞ değil. Onu listeye koymak, her sabah kendiliğinden doğan
 // bir uyarı üretirdi.
 
+import 'package:drift/drift.dart';
+
 import '../data/app_database.dart';
 import '../data/tr_gun.dart';
 import 'day_closing_repository.dart';
@@ -109,23 +111,47 @@ class KapanmamisGunlerRepository {
   ///
   /// TEK GEÇİŞ, GÜN BAŞINA SORGU DEĞİL: 14 günü tek tek sormak aynı dört taramayı 56 kez
   /// koşturmak demekti.
-  Future<Set<String>> hareketliGunler() async {
+  ///
+  /// [ilk] / [son] verilirse yalnız o TR günleri arası taranır (HIZ, 2026-12-11: Kasa ekranı her
+  /// açılışta bütün geçmişi tarıyordu — 10 bin müşterili bayide 260 ms yalnız "bu günde kayıt var
+  /// mı" sorusu için). `occurred_at` metin aralığıyla daraltılır (`idx_orders_occurred`,
+  /// `idx_ledger_occurred`); bir günlük pay saat dilimi biçim farkları içindir, gün ataması yine
+  /// TR saatiyle Dart'ta yapılır. Sınırsız çağrı eski davranıştır (takvim).
+  Future<Set<String>> hareketliGunler({DateTime? ilk, DateTime? son}) async {
     final anahtarlar = <String>{};
+    final alt = ilk == null
+        ? null
+        : trGunBasiUtc(ilk).subtract(const Duration(days: 1)).toIso8601String();
+    final ust = son == null
+        ? null
+        : trGunBasiUtc(son).add(const Duration(days: 2)).toIso8601String();
+    final ilkAnahtar = ilk == null ? null : trGunAnahtari(ilk);
+    final sonAnahtar = son == null ? null : trGunAnahtari(son);
     void ekle(String iso) {
       final t = DateTime.tryParse(iso);
-      if (t != null) anahtarlar.add(trGunAnahtari(trGunu(t.toUtc())));
+      if (t == null) return;
+      final a = trGunAnahtari(trGunu(t.toUtc()));
+      if (ilkAnahtar != null && a.compareTo(ilkAnahtar) < 0) return;
+      if (sonAnahtar != null && a.compareTo(sonAnahtar) > 0) return;
+      anahtarlar.add(a);
     }
 
-    for (final o in await (db.select(db.orders)..where((t) => t.deletedAt.isNull())).get()) {
+    Expression<bool> aralik(GeneratedColumn<String> c) =>
+        (alt == null ? const Constant(true) : c.isBiggerOrEqualValue(alt)) &
+        (ust == null ? const Constant(true) : c.isSmallerThanValue(ust));
+
+    for (final o in await (db.select(
+      db.orders,
+    )..where((t) => t.deletedAt.isNull() & aralik(t.occurredAt))).get()) {
       ekle(o.occurredAt);
     }
-    for (final e in await db.select(db.ledgerEntries).get()) {
+    for (final e in await (db.select(db.ledgerEntries)..where((t) => aralik(t.occurredAt))).get()) {
       ekle(e.occurredAt);
     }
-    for (final k in await db.select(db.dayClosings).get()) {
+    for (final k in await (db.select(db.dayClosings)..where((t) => aralik(t.occurredAt))).get()) {
       ekle(k.occurredAt);
     }
-    for (final h in await db.select(db.cashHandovers).get()) {
+    for (final h in await (db.select(db.cashHandovers)..where((t) => aralik(t.occurredAt))).get()) {
       ekle(h.occurredAt);
     }
     return anahtarlar;
@@ -138,7 +164,11 @@ class KapanmamisGunlerRepository {
   Future<List<DateTime>> gunler({int gerideMax = kVarsayilanGerideMax}) async {
     final bugun = await bugunTrDuzeltilmis(db);
     final kapaliAnahtarlar = await DayClosingRepository(db).kapaliGunAnahtarlari();
-    final hareketli = await hareketliGunler();
+    // Tarama en çok [gerideMax] gün geriye bakar; pencere dışını okumak boşa tarama olurdu.
+    final hareketli = await hareketliGunler(
+      ilk: bugun.subtract(Duration(days: gerideMax)),
+      son: bugun,
+    );
 
     // Son kapanışın GÜNÜ: taramanın alt sınırı. Anahtar kümesinden türer — ayrı bir sorgu
     // açmak "geçerli kapanış" tanımının üçüncü bir kopyası olurdu.
@@ -155,8 +185,7 @@ class KapanmamisGunlerRepository {
         sonKapanisGunu: sonKapanis,
         gerideMax: gerideMax,
       ))
-        if (hareketli.contains(trGunAnahtari(g)) && !kapaliAnahtarlar.contains(trGunAnahtari(g)))
-          g,
+        if (hareketli.contains(trGunAnahtari(g)) && !kapaliAnahtarlar.contains(trGunAnahtari(g))) g,
     ];
   }
 
@@ -173,12 +202,14 @@ class KapanmamisGunlerRepository {
     final sonuc = <KapanmamisGun>[];
     for (final g in gunListesi) {
       final kasa = await dayEnd.kasaOzeti(g);
-      sonuc.add(KapanmamisGun(
-        gun: g,
-        teslimat: await dayEnd.teslimatSayisi(g),
-        kasaKurus: kasa.toplam,
-        acikSiparis: await _acikSiparis(g),
-      ));
+      sonuc.add(
+        KapanmamisGun(
+          gun: g,
+          teslimat: await dayEnd.teslimatSayisi(g),
+          kasaKurus: kasa.toplam,
+          acikSiparis: await _acikSiparis(g),
+        ),
+      );
     }
     return sonuc;
   }
@@ -188,10 +219,11 @@ class KapanmamisGunlerRepository {
   /// `acikSiparisSayisi` (ekran katmanı) ile aynı soruyu sorar ama kapsam süzgeci YOKTUR:
   /// gün kapanışı dükkânın tamamını kapatır, kimin siparişi olduğu değişmez.
   Future<int> _acikSiparis(DateTime gun) async {
-    final satirlar = await (db.select(db.orders)
-          ..where((t) => t.deletedAt.isNull())
-          ..where((t) => t.status.equals('open')))
-        .get();
+    final satirlar =
+        await (db.select(db.orders)
+              ..where((t) => t.deletedAt.isNull())
+              ..where((t) => t.status.equals('open')))
+            .get();
     return satirlar.where((o) => ayniTrGunIso(o.occurredAt, gun)).length;
   }
 }

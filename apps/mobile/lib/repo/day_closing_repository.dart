@@ -163,7 +163,7 @@ class DayClosingRepository {
 
     final kasa = await _dayEnd.kasaOzeti(date, userId: courierId);
     final teslimat = await _dayEnd.teslimatSayisi(date, userId: courierId);
-    final borc = await _dayEnd.borcDurumu();
+    final acikBorc = await _dayEnd.toplamAcikBorc();
 
     final handover =
         courierId != null ? await _handovers.onizle(courierId, localDate: date) : null;
@@ -199,7 +199,7 @@ class DayClosingRepository {
       kasa: kasa,
       cerceveKasa: cerceveKasa,
       deliveryCount: teslimat,
-      openCreditKurus: borc.toplamAcikBorc,
+      openCreditKurus: acikBorc,
       // NET NAKİT (gider düşülmüş, 2026-08-25): sayılacak para giderden SONRAKİ paradır. Brüt
       // nakit beklenirse her benzin masrafı kapanışta "EKSİK" olarak arşive KALICI donar —
       // giderin varlık sebebi tam olarak bu yanlış farkı ortadan kaldırmaktır.

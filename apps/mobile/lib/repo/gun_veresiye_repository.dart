@@ -27,6 +27,8 @@
 // borç, "bugün yazılmış veresiye"yi azaltamaz — iki farklı gündür.
 
 
+import 'package:drift/drift.dart';
+
 import '../data/app_database.dart';
 import '../data/tr_gun.dart';
 import 'islem_sahibi.dart';
@@ -141,7 +143,10 @@ class GunVeresiyeRepository {
     String? userId,
     String? haric,
   }) async {
-    final hepsi = await db.select(db.ledgerEntries).get();
+    final p = gunPenceresi(localDate);
+    final hepsi = await (db.select(db.ledgerEntries)
+          ..where((t) => t.occurredAt.isBetweenValues(p.alt, p.ust)))
+        .get();
     final gunun = hepsi.where((e) => ayniTrGunIso(e.occurredAt, localDate)).toList();
     if (gunun.isEmpty) return const [];
 

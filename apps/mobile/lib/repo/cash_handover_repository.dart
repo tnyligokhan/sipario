@@ -198,8 +198,12 @@ class CashHandoverRepository {
   Future<Set<String>> _gunlukKuryeAdaylari(DateTime gun) async {
     final adaylar = <String>{};
 
+    final p = gunPenceresi(gun);
     final hareketler = await (db.select(db.ledgerEntries)
-          ..where((t) => t.paymentType.equals('nakit') & t.collectedByUserId.isNotNull()))
+          ..where((t) =>
+              t.paymentType.equals('nakit') &
+              t.collectedByUserId.isNotNull() &
+              t.occurredAt.isBetweenValues(p.alt, p.ust)))
         .get();
     for (final e in hareketler) {
       if (ayniTrGunIso(e.occurredAt, gun)) adaylar.add(e.collectedByUserId!);
