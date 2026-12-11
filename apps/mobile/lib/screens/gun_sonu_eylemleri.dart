@@ -222,7 +222,9 @@ extension _GunSonuEylemleri on _DayEndScreenState {
     if (!g.bugunMu) return _gecmisGunuKapat(g);
 
     if (!_kapatabilir) return; // düğme zaten kapalı; çift kapı (K2 pazarlıksız)
-    final kapsamAdi = _kapsamAdi(kuryeler);
+    // Kart üstünden kapatılan kurye hesabının adı seçili kapsamdan DEĞİL kuryeden gelir:
+    // gün kapsamındayken "Hepsini aldım" pencereyi "Gün hesabı hesabı" başlığıyla açıyordu.
+    final kapsamAdi = kuryeAdi ?? _kapsamAdi(kuryeler);
     final scope = kid == null ? ClosingScope.day : ClosingScope.courier;
 
     // ÜÇ RAKAM DA REPO'DAN GELİR — ekran hiçbirini çıkarmaz, çıkarmamalı da.

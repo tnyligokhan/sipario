@@ -218,7 +218,8 @@ void main() {
 
       // D.34: aç/kapa anahtarı değil, kuryenin SAYIMLI kapanışı.
       expect(find.byType(SipKaydirOnay), findsOneWidget);
-      expect(find.textContaining('Emre'), findsWidgets);
+      // Başlık kuryenin adını taşır; gün kapsamındaki ekrandan açılsa da "Gün hesabı hesabı" değil.
+      expect(find.text('Emre hesabı'), findsOneWidget);
 
       await kapat(tester);
     });
