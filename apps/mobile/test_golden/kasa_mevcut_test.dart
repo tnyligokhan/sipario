@@ -434,5 +434,23 @@ void main() {
         sonra: (v) => v.dokun(find.text('Nakit').last),
       ),
     );
+    testWidgets(
+      '16 Günün veresiyeleri açık',
+      (t) => cek(
+        t,
+        '16_gunun_veresiyeleri_acik',
+        boyut: const Size(430, 5200),
+        sonra: (v) => v.dokun(find.text('Bugün yazılan veresiye')),
+      ),
+    );
+    testWidgets(
+      '17 Günün teslimatları açık',
+      (t) => cek(
+        t,
+        '17_gunun_teslimatlari_acik',
+        boyut: const Size(430, 6000),
+        sonra: (v) => v.dokun(find.text('Detaylı döküm')),
+      ),
+    );
   }, skip: !autoUpdateGoldenFiles);
 }
