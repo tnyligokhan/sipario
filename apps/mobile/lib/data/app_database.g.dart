@@ -5049,6 +5049,17 @@ class $LedgerEntriesTable extends LedgerEntries
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _occurredAtMeta = const VerificationMeta(
     'occurredAt',
   );
@@ -5093,6 +5104,7 @@ class $LedgerEntriesTable extends LedgerEntries
     relatedOrderId,
     reversesEntryId,
     note,
+    category,
     occurredAt,
     deviceId,
     clientEventId,
@@ -5181,6 +5193,12 @@ class $LedgerEntriesTable extends LedgerEntries
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
     if (data.containsKey('occurred_at')) {
       context.handle(
         _occurredAtMeta,
@@ -5251,6 +5269,10 @@ class $LedgerEntriesTable extends LedgerEntries
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       ),
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      ),
       occurredAt: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}occurred_at'],
@@ -5285,6 +5307,10 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
   final String? relatedOrderId;
   final String? reversesEntryId;
   final String? note;
+
+  /// Gider kategorisi (Yakıt, Yemek…; dilim 6, 2026-12-11). Yalnız 'expense' satırında dolu;
+  /// eski kayıtlarda null kalır ve "Diğer"e sürülmez (sunucu kısıtı da aynı).
+  final String? category;
   final String occurredAt;
   final String? deviceId;
   final String clientEventId;
@@ -5298,6 +5324,7 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
     this.relatedOrderId,
     this.reversesEntryId,
     this.note,
+    this.category,
     required this.occurredAt,
     this.deviceId,
     required this.clientEventId,
@@ -5325,6 +5352,9 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
     }
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
+    }
+    if (!nullToAbsent || category != null) {
+      map['category'] = Variable<String>(category);
     }
     map['occurred_at'] = Variable<String>(occurredAt);
     if (!nullToAbsent || deviceId != null) {
@@ -5355,6 +5385,9 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
           ? const Value.absent()
           : Value(reversesEntryId),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      category: category == null && nullToAbsent
+          ? const Value.absent()
+          : Value(category),
       occurredAt: Value(occurredAt),
       deviceId: deviceId == null && nullToAbsent
           ? const Value.absent()
@@ -5380,6 +5413,7 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
       relatedOrderId: serializer.fromJson<String?>(json['relatedOrderId']),
       reversesEntryId: serializer.fromJson<String?>(json['reversesEntryId']),
       note: serializer.fromJson<String?>(json['note']),
+      category: serializer.fromJson<String?>(json['category']),
       occurredAt: serializer.fromJson<String>(json['occurredAt']),
       deviceId: serializer.fromJson<String?>(json['deviceId']),
       clientEventId: serializer.fromJson<String>(json['clientEventId']),
@@ -5398,6 +5432,7 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
       'relatedOrderId': serializer.toJson<String?>(relatedOrderId),
       'reversesEntryId': serializer.toJson<String?>(reversesEntryId),
       'note': serializer.toJson<String?>(note),
+      'category': serializer.toJson<String?>(category),
       'occurredAt': serializer.toJson<String>(occurredAt),
       'deviceId': serializer.toJson<String?>(deviceId),
       'clientEventId': serializer.toJson<String>(clientEventId),
@@ -5414,6 +5449,7 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
     Value<String?> relatedOrderId = const Value.absent(),
     Value<String?> reversesEntryId = const Value.absent(),
     Value<String?> note = const Value.absent(),
+    Value<String?> category = const Value.absent(),
     String? occurredAt,
     Value<String?> deviceId = const Value.absent(),
     String? clientEventId,
@@ -5433,6 +5469,7 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
         ? reversesEntryId.value
         : this.reversesEntryId,
     note: note.present ? note.value : this.note,
+    category: category.present ? category.value : this.category,
     occurredAt: occurredAt ?? this.occurredAt,
     deviceId: deviceId.present ? deviceId.value : this.deviceId,
     clientEventId: clientEventId ?? this.clientEventId,
@@ -5460,6 +5497,7 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
           ? data.reversesEntryId.value
           : this.reversesEntryId,
       note: data.note.present ? data.note.value : this.note,
+      category: data.category.present ? data.category.value : this.category,
       occurredAt: data.occurredAt.present
           ? data.occurredAt.value
           : this.occurredAt,
@@ -5482,6 +5520,7 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
           ..write('relatedOrderId: $relatedOrderId, ')
           ..write('reversesEntryId: $reversesEntryId, ')
           ..write('note: $note, ')
+          ..write('category: $category, ')
           ..write('occurredAt: $occurredAt, ')
           ..write('deviceId: $deviceId, ')
           ..write('clientEventId: $clientEventId')
@@ -5500,6 +5539,7 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
     relatedOrderId,
     reversesEntryId,
     note,
+    category,
     occurredAt,
     deviceId,
     clientEventId,
@@ -5517,6 +5557,7 @@ class LedgerEntry extends DataClass implements Insertable<LedgerEntry> {
           other.relatedOrderId == this.relatedOrderId &&
           other.reversesEntryId == this.reversesEntryId &&
           other.note == this.note &&
+          other.category == this.category &&
           other.occurredAt == this.occurredAt &&
           other.deviceId == this.deviceId &&
           other.clientEventId == this.clientEventId);
@@ -5532,6 +5573,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerEntry> {
   final Value<String?> relatedOrderId;
   final Value<String?> reversesEntryId;
   final Value<String?> note;
+  final Value<String?> category;
   final Value<String> occurredAt;
   final Value<String?> deviceId;
   final Value<String> clientEventId;
@@ -5546,6 +5588,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerEntry> {
     this.relatedOrderId = const Value.absent(),
     this.reversesEntryId = const Value.absent(),
     this.note = const Value.absent(),
+    this.category = const Value.absent(),
     this.occurredAt = const Value.absent(),
     this.deviceId = const Value.absent(),
     this.clientEventId = const Value.absent(),
@@ -5561,6 +5604,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerEntry> {
     this.relatedOrderId = const Value.absent(),
     this.reversesEntryId = const Value.absent(),
     this.note = const Value.absent(),
+    this.category = const Value.absent(),
     required String occurredAt,
     this.deviceId = const Value.absent(),
     required String clientEventId,
@@ -5580,6 +5624,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerEntry> {
     Expression<String>? relatedOrderId,
     Expression<String>? reversesEntryId,
     Expression<String>? note,
+    Expression<String>? category,
     Expression<String>? occurredAt,
     Expression<String>? deviceId,
     Expression<String>? clientEventId,
@@ -5595,6 +5640,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerEntry> {
       if (relatedOrderId != null) 'related_order_id': relatedOrderId,
       if (reversesEntryId != null) 'reverses_entry_id': reversesEntryId,
       if (note != null) 'note': note,
+      if (category != null) 'category': category,
       if (occurredAt != null) 'occurred_at': occurredAt,
       if (deviceId != null) 'device_id': deviceId,
       if (clientEventId != null) 'client_event_id': clientEventId,
@@ -5612,6 +5658,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerEntry> {
     Value<String?>? relatedOrderId,
     Value<String?>? reversesEntryId,
     Value<String?>? note,
+    Value<String?>? category,
     Value<String>? occurredAt,
     Value<String?>? deviceId,
     Value<String>? clientEventId,
@@ -5627,6 +5674,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerEntry> {
       relatedOrderId: relatedOrderId ?? this.relatedOrderId,
       reversesEntryId: reversesEntryId ?? this.reversesEntryId,
       note: note ?? this.note,
+      category: category ?? this.category,
       occurredAt: occurredAt ?? this.occurredAt,
       deviceId: deviceId ?? this.deviceId,
       clientEventId: clientEventId ?? this.clientEventId,
@@ -5664,6 +5712,9 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerEntry> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
     if (occurredAt.present) {
       map['occurred_at'] = Variable<String>(occurredAt.value);
     }
@@ -5691,6 +5742,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerEntry> {
           ..write('relatedOrderId: $relatedOrderId, ')
           ..write('reversesEntryId: $reversesEntryId, ')
           ..write('note: $note, ')
+          ..write('category: $category, ')
           ..write('occurredAt: $occurredAt, ')
           ..write('deviceId: $deviceId, ')
           ..write('clientEventId: $clientEventId, ')
@@ -15197,6 +15249,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_ledger_related_order',
     'CREATE INDEX idx_ledger_related_order ON ledger_entries (related_order_id)',
   );
+  late final Index idxLedgerOccurred = Index(
+    'idx_ledger_occurred',
+    'CREATE INDEX idx_ledger_occurred ON ledger_entries (occurred_at)',
+  );
   late final Index idxExemptLast10 = Index(
     'idx_exempt_last10',
     'CREATE INDEX idx_exempt_last10 ON exempt_numbers (phone_last10)',
@@ -15243,6 +15299,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxOrderEventsOrder,
     idxLedgerCustomerOccurred,
     idxLedgerRelatedOrder,
+    idxLedgerOccurred,
     idxExemptLast10,
     idxCallLogsOccurred,
     idxCallLogsLast10,
@@ -17541,6 +17598,7 @@ typedef $$LedgerEntriesTableCreateCompanionBuilder =
       Value<String?> relatedOrderId,
       Value<String?> reversesEntryId,
       Value<String?> note,
+      Value<String?> category,
       required String occurredAt,
       Value<String?> deviceId,
       required String clientEventId,
@@ -17557,6 +17615,7 @@ typedef $$LedgerEntriesTableUpdateCompanionBuilder =
       Value<String?> relatedOrderId,
       Value<String?> reversesEntryId,
       Value<String?> note,
+      Value<String?> category,
       Value<String> occurredAt,
       Value<String?> deviceId,
       Value<String> clientEventId,
@@ -17614,6 +17673,11 @@ class $$LedgerEntriesTableFilterComposer
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -17687,6 +17751,11 @@ class $$LedgerEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get occurredAt => $composableBuilder(
     column: $table.occurredAt,
     builder: (column) => ColumnOrderings(column),
@@ -17751,6 +17820,9 @@ class $$LedgerEntriesTableAnnotationComposer
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
 
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
   GeneratedColumn<String> get occurredAt => $composableBuilder(
     column: $table.occurredAt,
     builder: (column) => column,
@@ -17805,6 +17877,7 @@ class $$LedgerEntriesTableTableManager
                 Value<String?> relatedOrderId = const Value.absent(),
                 Value<String?> reversesEntryId = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<String?> category = const Value.absent(),
                 Value<String> occurredAt = const Value.absent(),
                 Value<String?> deviceId = const Value.absent(),
                 Value<String> clientEventId = const Value.absent(),
@@ -17819,6 +17892,7 @@ class $$LedgerEntriesTableTableManager
                 relatedOrderId: relatedOrderId,
                 reversesEntryId: reversesEntryId,
                 note: note,
+                category: category,
                 occurredAt: occurredAt,
                 deviceId: deviceId,
                 clientEventId: clientEventId,
@@ -17835,6 +17909,7 @@ class $$LedgerEntriesTableTableManager
                 Value<String?> relatedOrderId = const Value.absent(),
                 Value<String?> reversesEntryId = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<String?> category = const Value.absent(),
                 required String occurredAt,
                 Value<String?> deviceId = const Value.absent(),
                 required String clientEventId,
@@ -17849,6 +17924,7 @@ class $$LedgerEntriesTableTableManager
                 relatedOrderId: relatedOrderId,
                 reversesEntryId: reversesEntryId,
                 note: note,
+                category: category,
                 occurredAt: occurredAt,
                 deviceId: deviceId,
                 clientEventId: clientEventId,

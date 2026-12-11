@@ -215,4 +215,39 @@ class LedgerExpenseTest extends ApiTestCase
             'payment_type' => 'nakit', 'reverses_entry_id' => $tahsilatId,
         ])])->assertJsonPath('results.0.status', 'rejected');
     }
+
+    /**
+     * GİDER KATEGORİSİ (2026-12-11, dilim 6): kategori gider satırının ALANIDIR; başka türde
+     * yok sayılır (para kaydı kategoriden önemlidir, reddedilmez), boş metin null olur.
+     */
+    #[Test]
+    public function gider_kategorisi_kaydedilir_baska_turde_yok_sayilir(): void
+    {
+        $a = $this->makeTenant('a');
+        $token = $this->tokenFor($a['patron']);
+
+        $gider = $this->ledgerEntry([
+            'entry_type' => 'expense', 'amount_kurus' => self::GIDER,
+            'payment_type' => 'nakit', 'note' => 'Benzin', 'category' => '  Yakıt  ',
+        ]);
+        $this->pushEvents($token, [$gider])
+            ->assertJsonPath('results.0.status', 'applied');
+
+        $tahsilat = $this->ledgerEntry([
+            'entry_type' => 'payment', 'amount_kurus' => -5000,
+            'payment_type' => 'nakit', 'category' => 'Yakıt',
+        ]);
+        $this->pushEvents($token, [$tahsilat])->assertJsonPath('results.0.status', 'applied');
+
+        $bos = $this->ledgerEntry([
+            'entry_type' => 'expense', 'amount_kurus' => 1000,
+            'payment_type' => 'nakit', 'category' => '   ',
+        ]);
+        $this->pushEvents($token, [$bos])->assertJsonPath('results.0.status', 'applied');
+
+        $kategoriler = $this->asOwner(fn () => LedgerEntry::query()->pluck('category', 'id')->all());
+        $this->assertSame('Yakıt', $kategoriler[$gider['payload']['id']]);
+        $this->assertNull($kategoriler[$tahsilat['payload']['id']], 'tahsilat kategori taşımaz');
+        $this->assertNull($kategoriler[$bos['payload']['id']], 'boş kategori null olur');
+    }
 }

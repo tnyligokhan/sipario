@@ -24,7 +24,7 @@
 | 3 | Siparişler, sipariş detayı, teslim, atama, harita | ✅ 3a–3d bitti (2026-12-04): harita kapsül pinleri, kart rayı, üst düğmeler, oto sıralama penceresi | 1.31.0 | değişmedi |
 | 4 | Yeni sipariş (Composer) | ✅ 2026-12-03: adım 1, katalog, tuş takımı, kontrol penceresi, kaydederken uyarı, yeni müşteri, tezgâh, Aynısını tekrar aç (kategori çipleri dilim 8'de) | 1.30.0 | değişmedi |
 | 5 | Müşteriler | ✅ 2026-12-10: liste, müşteri kartı, menü, ara/WhatsApp/konum/özel fiyat/tahsilat pencereleri, yeni müşteri ve düzenleme formu, Borçlular, toplu hatırlatma (açıklar aşağıda) | 1.32.0 | değişmedi |
-| 6 | Kasa ve gider | ⬜ | | |
+| 6 | Kasa ve gider | ✅ 2026-12-11: kasa kartı, kapatmadan önce, günün özeti, gün şeridi, geçmiş gün ve kurye devri, kaydırarak kapatma, ara tahsilat, gider penceresi + kategori, gider ayrıntısı, Giderler sayfası (açıklar aşağıda) | yayınlanmamış (1.18.0'a girer) | yayınlanmamış: `ledger_entries.category` (MINOR) |
 | 7 | Raporlar | ⬜ | | |
 | 8 | Yönetim ve uygulama sayfaları | ⬜ | | |
 | 9 | Kurye görünümü | ⬜ | | |
@@ -274,6 +274,16 @@ Yandex logosu (lisans gereği görünür) dikey 128 payla başlığın altına i
 - Kart rayında kurye için prototipin ayrı kartı (sıra numarası, Yol tarifi düğmesi) yerine listedeki kart kullanıldı; Yol tarifi detaydadır.
 - Cam yüzeylerin gölgesi kutunun içinden görünüyordu (gri şerit); `SipCamKutu` gölgeyi yalnız dışarıda çizer (alt çubuk, harita başlığı, lejant, boş sepet ipucu).
 - Golden `d3_harita.png` sahte zeminle (düz renk) üretilir; üst katman, kart rayı ve kapsül pinler gerçek çizimdir. Yandex zemini cihazda kontrol edilmeli.
+
+**Dilim 6 açıkları:**
+- Kapsam seçici (D.37), kapanmamış gün bandı ve tahsilat / veresiye / teslimat dökümleri prototipte yok; korunuyor, görsel uyarlamaları dilim 11'de (C tablosu).
+- "Kapatmadan önce" listesi D.31 gereği ENGEL olarak çalışır ("Bunlar tamamlanmadan gün kapanmaz"); prototipin "açık kalanlar kapatmayı engellemez" cümlesi taşınmadı. Engel varken "Günü kapat" dokununca sebebini söyler, pencere açılmaz.
+- "Hepsini aldım" kuryenin sayımlı hesap kapanışını açar (D.34); listeden "Geri al" yok, geri alma kapanış kaydından yönetici parolasıyla.
+- Kapatma penceresinde prototipin iki renkli kutusu yerine sayım alanı ve fark kanıtı kaldı (D.32); onay kaydırarak.
+- Gün şeridi son 14 gün; daha eskisi şeridin sonundaki takvimden. Şerit kutusundaki tutar o gün kasaya giren net nakit.
+- Özet kartındaki ödeme türleri SİPARİŞİN ödemesidir; kasaya giren tahsilatın türe göre dökümü ayrı "Tahsilatlar" kartında (dokununca liste).
+- Kategorisiz eski giderler Giderler sayfasında "Kategorisiz" diye gruplanır, "Diğer"e sürülmez. "Yeni kategori" kenarı prototipte kesikli, uygulamada düz.
+- Geçmiş günün gideri Giderler sayfasında açılır ama iptal edilemez (yalnız bugünün gideri).
 
 **Dilim 5 açıkları:**
 - Hatırlatma izi cihazda tutulur; aynı bayinin ikinci telefonu görmez.

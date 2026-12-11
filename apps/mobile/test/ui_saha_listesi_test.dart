@@ -150,7 +150,8 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Yakıt'));
       await tester.pump();
-      await tester.tap(find.text('Gideri Kaydet'));
+      // Kategori çipi artık KAYIT ALANIDIR (dilim 6); düğme tutarı söyler ("₺150 kaydet").
+      await tester.tap(find.textContaining(' kaydet'));
       await o.bekle();
 
       // Gün TR GÜNÜDÜR, makinenin yerel günü değil: CI UTC'de koşar ve 21:00–24:00 UTC arası
@@ -159,7 +160,7 @@ void main() {
       final giderler = await tester.runAsync(
           () => GiderRepository(o.db).gunGiderleri(trGunu(DateTime.now())));
       expect(giderler!.single.kurus, 15000);
-      expect(giderler.single.aciklama, 'Yakıt');
+      expect(giderler.single.kategori, 'Yakıt');
 
       await o.kapat();
     });

@@ -193,6 +193,18 @@ const List<String> kYayinlanmamis = [
       'telefonda ayrı saklanıyor ve yeni hesaba karışmıyor. Önceki hesapla tekrar girdiğinizde '
       'gönderilmemiş kayıtlar kaldığı yerden gönderiliyor',
   'İyileştirmeler ve hata düzeltmeleri',
+  // ── yeni arayüz aşama 6: Kasa (11 Aralık 2026) ──
+  'Kasa ekranı yenilendi, kasada olması gereken nakit, teslim, tahsilat ve gider tek kartta görünür',
+  'Günü kapatmadan önce açık siparişler ve kuryelerdeki nakit bir liste hâlinde gösterilir, '
+      'kuryeden bir kısmını almak ya da hepsini teslim almak listeden yapılır',
+  'Günün özeti eklendi, ciro, sipariş başına ortalama, bekleyen siparişler, saatlere göre '
+      'yoğunluk ve en çok satan ürünler tek bakışta',
+  'Son iki haftanın kasası üstteki şeritte, kapatılmamış günler kırmızı noktayla işaretli',
+  'Gün kaydırarak kapatılır, yanlışlıkla dokunarak kapanmaz',
+  'Giderlere kategori seçilebilir, yeni kategori gider eklerken de oluşturulabilir',
+  'Giderler sayfası eklendi, seçilen tarih aralığında toplam, günlük ortalama ve kategorilere '
+      'göre dağılım görünür',
+  'Bir gidere dokununca ayrıntısı açılır, gönderilip gönderilmediği de yazar',
 ];
 
 /// Sürüm notları — EN YENİSİ EN ÜSTTE. Yalnız YAYINLANMIŞ sürümler; kayıt yayın günü eklenir.

@@ -292,6 +292,7 @@ class OrderEvents extends Table {
 /// paymentType yalnız payment'ta (nakit|kart|havale) — kasa gruplaması. reversesEntryId ters kayıt.
 @TableIndex(name: 'idx_ledger_customer_occurred', columns: {#customerId, #occurredAt})
 @TableIndex(name: 'idx_ledger_related_order', columns: {#relatedOrderId})
+@TableIndex(name: 'idx_ledger_occurred', columns: {#occurredAt})
 class LedgerEntries extends Table {
   TextColumn get id => text()();
   TextColumn get customerId => text().nullable()();
@@ -306,6 +307,10 @@ class LedgerEntries extends Table {
   TextColumn get relatedOrderId => text().nullable()();
   TextColumn get reversesEntryId => text().nullable()();
   TextColumn get note => text().nullable()();
+
+  /// Gider kategorisi (Yakıt, Yemek…; dilim 6, 2026-12-11). Yalnız 'expense' satırında dolu;
+  /// eski kayıtlarda null kalır ve "Diğer"e sürülmez (sunucu kısıtı da aynı).
+  TextColumn get category => text().nullable()();
   TextColumn get occurredAt => text()();
   TextColumn get deviceId => text().nullable()();
   TextColumn get clientEventId => text()();

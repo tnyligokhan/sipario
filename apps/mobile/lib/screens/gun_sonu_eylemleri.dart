@@ -27,6 +27,42 @@ extension _GunSonuEylemleri on _DayEndScreenState {
     if (tazelensin && mounted) _tazele();
   }
 
+  /// "Kapatmadan önce" listesindeki bir kuryenin görünümü — o kuryenin devir kapsamı, BUGÜN.
+  /// Ara tahsilat ve kurye kapanışı bu görünümle çalışır; gün hesabının görünümüyle değil
+  /// (çerçeve notu ve kapalılık kurye kapsamından okunur).
+  Future<GunSonuGorunumu> _kuryeGorunumu(String kuryeId) async => gunSonuGorunumu(
+        widget.db,
+        await bugunTrDuzeltilmis(widget.db),
+        kuryeId: kuryeId,
+        devirKapsami: true,
+      );
+
+  /// "Bir kısmını al" — listedeki kuryeden ara tahsilat (D.34; yetki `gunuKapatma`).
+  Future<void> _kuryedenAraTahsilat(KuryeKasaDurumu k) async {
+    if (!_yetki.gunuKapatma) return; // çift kapı (K2 pazarlıksız)
+    final g = await _kuryeGorunumu(k.kurye.id);
+    if (!mounted || g.kapsamKapali) return;
+    final tazelensin = await araTahsilatAl(
+      context,
+      db: widget.db,
+      gorunum: g,
+      kuryeId: k.kurye.id,
+      kuryeAdi: k.kurye.name,
+      alanUserId: widget.kullaniciId,
+      bugun: _bugun,
+    );
+    if (tazelensin && mounted) _tazele();
+  }
+
+  /// "Hepsini aldım" — kuryenin SAYIMLI devri, yani kurye hesabının kapanışı (D.34). Aç/kapa
+  /// anahtarı değildir; geri alma kapanış kaydından, yönetici parolasıyla yapılır.
+  Future<void> _kuryeHesabiniKapat(List<User> ekip, KuryeKasaDurumu k) async {
+    if (!_yetki.gunuKapatma) return; // çift kapı (K2 pazarlıksız)
+    final g = await _kuryeGorunumu(k.kurye.id);
+    if (!mounted || g.kapsamKapali) return;
+    await _kapat(ekip, g, kuryeId: k.kurye.id, kuryeAdi: k.kurye.name);
+  }
+
   /// Bir ara tahsilatı İPTAL eder (kullanıcı kararı 2026-08-13). Kayıt SİLİNMEZ — repo ters
   /// işaretli ikinci bir devir satırı yazar (BRIEF kırmızı çizgi #2).
   Future<void> _araTahsilatiIptalEt(AraTahsilatKaydi k) async {
@@ -52,7 +88,7 @@ extension _GunSonuEylemleri on _DayEndScreenState {
     if (!_giderEkleyebilir(g)) return;
     final sonuc = await GiderAkisi(
       db: widget.db,
-      kapsamAdi: _kuryeId == null ? 'Gün' : _kapsamAdi(kuryeler),
+      kapsamAdi: _kuryeId == null ? null : _kapsamAdi(kuryeler),
       harcayanId: _kuryeId ?? widget.kullaniciId,
       // Kapsamda ŞU AN görünen nakit — yalnız "bu tutar kasadakinden fazla" uyarısı için.
       // Kayda giden hiçbir rakam bundan türemez.
@@ -73,14 +109,19 @@ extension _GunSonuEylemleri on _DayEndScreenState {
   /// Bir gideri İPTAL eder. Kayıt SİLİNMEZ — repo ters işaretli ikinci bir gider satırı yazar
   /// (BRIEF kırmızı çizgi #2). Onay adımı ZORUNLU: satır kaydırılan bir listenin ortasında duruyor
   /// ve kazara dokunuş kalıcı bir düzeltme kaydı yazardı.
+  /// Gider satırına dokunuş: AYRINTI penceresi (prototip `ExpDetailSheet`). İptal düğmesi
+  /// yalnız `sahaGideri` yetkisiyle çizilir; iptalin kendisi yine yetkiyi sorar (çift kapı).
   Future<void> _giderIptalEt(GiderSatiri s) async {
-    if (!_giderIptalEdebilir) return; // satır zaten dokunulamaz; çift kapı
-    final onay = await giderIptalOnayi(
+    final an = DateTime.parse(s.occurredAt).toUtc().add(kTrOffset);
+    final gun = DateTime(an.year, an.month, an.day);
+    final saat = '${an.hour.toString().padLeft(2, '0')}:${an.minute.toString().padLeft(2, '0')}';
+    final onay = await giderDetaySheet(
       context,
-      tutarKurus: s.kurus,
-      aciklama: s.aciklama,
+      satir: s,
+      zaman: '${gun == _bugun ? 'Bugün' : kasaGunBasligi(gun)} $saat',
+      iptalEdilebilir: _giderIptalEdebilir,
     );
-    if (!onay || !mounted) return;
+    if (!onay || !mounted || !_giderIptalEdebilir) return;
 
     try {
       await GiderRepository(widget.db)
@@ -93,7 +134,7 @@ extension _GunSonuEylemleri on _DayEndScreenState {
     }
     if (!mounted) return;
 
-    SipToast.goster(context, '${sipTutar(s.kurus)} gider iptal edildi');
+    SipToast.goster(context, '${sipPara(s.kurus)} gider iptal edildi');
     _giderTazele();
   }
 
@@ -171,14 +212,18 @@ extension _GunSonuEylemleri on _DayEndScreenState {
     _kapanistanSonraTazele();
   }
 
-  Future<void> _kapat(List<User> kuryeler, GunSonuGorunumu g) async {
+  /// [kuryeId] verilirse seçili kapsam yerine o kuryenin hesabı kapatılır ("Hepsini aldım",
+  /// D.34); [g] o zaman kuryenin görünümüdür ([_kuryeGorunumu]).
+  Future<void> _kapat(List<User> kuryeler, GunSonuGorunumu g,
+      {String? kuryeId, String? kuryeAdi}) async {
+    final kid = kuryeId ?? _kuryeId;
     // GEÇMİŞ GÜN AYRI BİR AKIŞTIR ve burada AYRIŞIR: sayım istenmez, yalnız gün kapsamı
     // kapatılır ve damga seçili güne yazılır (gerekçeler [_gecmisGunuKapat] üzerinde).
     if (!g.bugunMu) return _gecmisGunuKapat(g);
 
     if (!_kapatabilir) return; // düğme zaten kapalı; çift kapı (K2 pazarlıksız)
     final kapsamAdi = _kapsamAdi(kuryeler);
-    final scope = _kuryeId == null ? ClosingScope.day : ClosingScope.courier;
+    final scope = kid == null ? ClosingScope.day : ClosingScope.courier;
 
     // ÜÇ RAKAM DA REPO'DAN GELİR — ekran hiçbirini çıkarmaz, çıkarmamalı da.
     //
@@ -197,15 +242,15 @@ extension _GunSonuEylemleri on _DayEndScreenState {
     // saati 40 dk ileriyken 23:40'ta `bugunTr()` yarını verir ve kapanış yanlış güne yazılırdı.
     final gun = await bugunTrDuzeltilmis(widget.db);
     final onizleme = await DayClosingRepository(widget.db)
-        .onizle(scope, userId: _kuryeId, localDate: gun);
+        .onizle(scope, userId: kid, localDate: gun);
     // Çerçeve satırı YALNIZ kurye kapsamındadır: gün kapsamında sheet de ekran da TAKVİM GÜNÜ
     // konuşur, açıklanacak bir aralık farkı yoktur.
-    final not = _kuryeId == null
+    final not = kid == null
         ? null
         : await cerceveNotu(
             widget.db,
             g,
-            _kuryeId!,
+            kid,
             gun,
             pencereNakit: onizleme.gunNakitKurus,
             pencereTeslim: onizleme.dusulenKurus,
@@ -215,11 +260,11 @@ extension _GunSonuEylemleri on _DayEndScreenState {
     final sonuc = await gunKapatmaSheet(
       context,
       kapsamAdi: kapsamAdi,
-      gunHesabi: _kuryeId == null,
+      gunHesabi: kid == null,
       beklenen: onizleme.expectedCashKurus,
       tamNakit: onizleme.gunNakitKurus,
       teslimat: onizleme.deliveryCount,
-      // ETİKETLER KAPSAMDAN DEĞİL, VERİDEN TÜRER. `_kuryeId == null` diye çıkarım yapmıyoruz:
+      // ETİKETLER KAPSAMDAN DEĞİL, VERİDEN TÜRER. `kid == null` diye çıkarım yapmıyoruz:
       // düşülen tutarın ne olduğunu repo `dusulenKalem` ile SÖYLÜYOR. Çıkarım yapsaydık, tanım
       // bir daha değiştiğinde (bu vardiyada üç kez değişti) ekran sessizce eski anlamı yazmaya
       // devam ederdi; enum ise yeni bir değer eklendiği an derlemeyi kırar.
@@ -275,10 +320,10 @@ extension _GunSonuEylemleri on _DayEndScreenState {
     try {
       await DayClosingRepository(widget.db).kapat(
         scope: scope,
-        userId: _kuryeId,
+        userId: kid,
         countedCashKurus: sonuc.sayilan,
         note: sonuc.not.isEmpty ? null : sonuc.not,
-        alsoHandover: _kuryeId != null,
+        alsoHandover: kid != null,
         localDate: gun,
       );
     } on StateError catch (e) {
@@ -291,7 +336,7 @@ extension _GunSonuEylemleri on _DayEndScreenState {
 
     SipToast.goster(
       context,
-      _kuryeId == null
+      kid == null
           ? 'Gün kapatıldı ve arşivlendi'
           : '$kapsamAdi hesabı kapatıldı ve arşivlendi',
     );

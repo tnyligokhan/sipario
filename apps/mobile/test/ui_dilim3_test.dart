@@ -212,12 +212,12 @@ void main() {
         await tester.pump();
       }
 
-      expect(find.text('Kasa Özeti'), findsOneWidget);
+      expect(find.text('Kasada olması gereken nakit'), findsOneWidget);
       // GÜNÜN VERESİYELERİ (2026-08-18) — birikmiş borcun ÜSTÜNDE, ayrı bölüm. Saha şikâyeti
       // "gün özetinde veresiye işlemleri gözükmüyor"du: ekranda yalnız ANLIK TOPLAM bakiye
       // vardı, bugün yazılanı söyleyen hiçbir şey yoktu.
       expect(find.text('Günün Veresiyeleri'), findsOneWidget);
-      expect(find.text('Açık Veresiye'), findsOneWidget);
+      expect(find.text('Açık veresiye'), findsOneWidget);
       // Kupon üründen kaldırıldı (2026-07-26): gün sonunda kupon bölümü OLMAMALI.
       expect(find.textContaining('Kupon'), findsNothing);
 
@@ -267,7 +267,7 @@ void main() {
 
       expect(find.byType(AppBar), findsNothing,
           reason: 'SİPARİO 3.0 tasarımında AppBar yok; başlık SipUst ile çizilir');
-      expect(find.text('Gün Özeti'), findsWidgets);
+      expect(find.text('Kasa'), findsWidgets);
 
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpWidget(const SizedBox.shrink());

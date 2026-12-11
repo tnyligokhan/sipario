@@ -30,6 +30,7 @@ Future<String> writeLedgerEntry(
   String? relatedOrderId,
   String? reversesEntryId,
   String? note,
+  String? category,
   String? deviceId,
 }) async {
   final entryId = id ?? newId();
@@ -45,6 +46,7 @@ Future<String> writeLedgerEntry(
         relatedOrderId: Value(relatedOrderId),
         reversesEntryId: Value(reversesEntryId),
         note: Value(note),
+        category: Value(category),
         occurredAt: occurredAt,
         deviceId: Value(deviceId),
         clientEventId: ceid,
@@ -71,6 +73,7 @@ Future<String> writeLedgerEntry(
         'related_order_id': relatedOrderId,
         'reverses_entry_id': reversesEntryId,
         'note': note,
+        'category': category,
       });
 
   return entryId;

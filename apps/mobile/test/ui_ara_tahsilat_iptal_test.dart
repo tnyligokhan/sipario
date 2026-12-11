@@ -169,7 +169,7 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'kurye', kullaniciId: 'k1'));
 
-      expect(find.text('Emre için kasa özeti'), findsOneWidget,
+      expect(find.text('Emre elinde olması gereken nakit'), findsOneWidget,
           reason: 'ekranın geri kalanı kuryeye AÇIK kalır — kaldırılan yetki, kapatılan ekran değil');
       expect(tester.widget<DegerSatiri>(satir(4000)).onTap, isNull);
 

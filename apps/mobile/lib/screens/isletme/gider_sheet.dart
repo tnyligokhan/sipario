@@ -4,34 +4,36 @@
 // adıdır. Ayrı bir "Giderler" ekranına konsaydı bayi onu ancak fark çıktıktan SONRA arar, oysa
 // para çekmeceden çıkarken yazılmalı. Kaydın doğduğu yer ile okunduğu yer aynı ekrandır.
 //
-// NEDEN TUTAR + AÇIKLAMA, DAHA FAZLASI DEĞİL: bu bir kâr-zarar defteri değil, bir KASA
-// düzeltmesidir. KDV, fiş görseli ve aylık gider raporu ayrı bir üründür ve hiçbiri "akşam kasa
-// tutmuyor" sorununu çözmez. Kategoriler hazır dokunuşlar olarak duruyor (bayi kendi listesini
-// Gider Kategorileri ekranından kurar, 2026-11-05) ama yazdıkları şey yine serbest açıklamadır:
-// defter satırına alan eklemeden, ve bayinin kendi kelimesini kullanmasına engel olmadan.
+// NEDEN TUTAR + AÇIKLAMA + KATEGORİ, DAHA FAZLASI DEĞİL: bu bir kâr-zarar defteri değil, bir KASA
+// düzeltmesidir. KDV ve fiş görseli ayrı bir üründür. KATEGORİ 2026-12-11'DE KAYIT ALANI OLDU
+// (dilim 6, B.6): Giderler sayfası kategoriye göre kırılım ve süzgeç yapar; eskiden çip yalnız
+// açıklamayı dolduruyordu. Bayi listesini Gider Kategorileri ekranından ya da buradan satır içi
+// "Yeni kategori" ile kurar.
 //
-// TUTAR ZORUNLU, AÇIKLAMA DEĞİL: "200 ₺ çıktı" kasa için tamamlanmış bir bilgidir; ne olduğunu
-// yazmayan bayiyi kaydı hiç girmemeye itmek, kasayı açıklanamaz bırakmaktan kötüdür.
+// TUTAR VE "NE" BİRLİKTE ZORUNLU (prototip `ExpenseSheet`): "ne" bir kategori YA DA serbest
+// açıklamadır — ikisinden biri yeter.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../data/gider_kategorileri.dart';
+import '../../repo/gider_repository.dart' show GiderSatiri;
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 import 'gun_kapatma_sheet.dart' show kurusaCevir;
-import 'isletme_atomlari.dart';
+import 'gun_gider_bolumu.dart' show giderIkonu;
 
-/// Gider sheet'inin sonucu: tutar (kuruş, POZİTİF) + açıklama.
+/// Gider sheet'inin sonucu: tutar (kuruş, POZİTİF) + açıklama + kategori.
 @immutable
 class GiderSonucu {
-  const GiderSonucu({required this.kurus, required this.aciklama});
+  const GiderSonucu({required this.kurus, required this.aciklama, this.kategori});
 
   final int kurus;
   final String aciklama;
+  final String? kategori;
 }
 
 /// Kasadan nakit çıkışı kaydeder. [kapsamAdi] parayı kimin kasasından çıktığını söyler
@@ -39,42 +41,169 @@ class GiderSonucu {
 /// bayi bunu ONAYLAMADAN önce görmeli.
 Future<GiderSonucu?> giderSheet(
   BuildContext context, {
-  required String kapsamAdi,
+  required String? kapsamAdi,
   int? mevcutNakit,
   GiderKategorileri kategoriler = GiderKategorileri.varsayilan,
+  Future<String?> Function(String ad)? yeniKategori,
 }) {
   return sipSheet<GiderSonucu>(
     context,
-    baslik: 'Gider Ekle',
+    baslik: 'Gider ekle',
     govde: (ctx) => _GiderGovdesi(
       kapsamAdi: kapsamAdi,
       mevcutNakit: mevcutNakit,
       kategoriler: kategoriler,
+      yeniKategori: yeniKategori,
     ),
   );
 }
 
-/// GİDER İPTALİ ONAYI — `true` dönerse iptal edilir.
+/// GİDER AYRINTISI (prototip `ExpDetailSheet`, dilim 6) — `true` dönerse iptal istendi.
 ///
-/// Ara tahsilat iptaliyle AYNI gerekçe: satır kaydırılan bir listenin ortasında duruyor ve
-/// kazara dokunuş kalıcı bir düzeltme kaydı yazardı (append-only: iptalin iptali yoktur, yeni
-/// bir gider girmek gerekir).
-Future<bool> giderIptalOnayi(
+/// [iptalEdilebilir] false ise iptal düğmesi HİÇ çizilmez (yetki yok ya da zaten iptal). İptal
+/// AYNI pencerede ikinci bir adımla onaylanır: satır kaydırılan bir listenin ortasında duruyor
+/// ve kazara dokunuş kalıcı bir düzeltme kaydı yazardı (append-only: iptalin iptali yoktur).
+Future<bool> giderDetaySheet(
   BuildContext context, {
-  required int tutarKurus,
-  String? aciklama,
-}) {
-  final ne = (aciklama ?? '').trim();
-  return sipOnay(
+  required GiderSatiri satir,
+  required String zaman,
+  required bool iptalEdilebilir,
+}) async {
+  final sonuc = await sipSheet<bool>(
     context,
-    baslik: 'Gider iptal edilsin mi?',
-    mesaj: ne.isEmpty
-        ? '${sipTutar(tutarKurus)} tutarındaki gider geri alınacak; bu para yine kasada sayılacak.'
-        : '"$ne" için yazılan ${sipTutar(tutarKurus)} geri alınacak; bu para yine kasada sayılacak.',
-    onayEtiketi: 'İptal Et',
-    vazgecEtiketi: 'Vazgeç',
-    tehlike: true,
+    baslik: 'Gider',
+    govde: (ctx) => _GiderDetay(satir: satir, zaman: zaman, iptalEdilebilir: iptalEdilebilir),
   );
+  return sonuc ?? false;
+}
+
+class _GiderDetay extends StatefulWidget {
+  const _GiderDetay({required this.satir, required this.zaman, required this.iptalEdilebilir});
+
+  final GiderSatiri satir;
+  final String zaman;
+  final bool iptalEdilebilir;
+
+  @override
+  State<_GiderDetay> createState() => _GiderDetayState();
+}
+
+class _GiderDetayState extends State<_GiderDetay> {
+  bool _soruyor = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    final g = widget.satir;
+    final ne = (g.aciklama ?? '').trim();
+    final kat = (g.kategori ?? '').trim();
+    if (_soruyor) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Gider iptal edilsin mi?', style: SipText.metin(18, w: 800)),
+          const SizedBox(height: 10),
+          Text(
+            '${sipPara(g.kurus)} kasadaki nakde geri eklenir. '
+            'Kayıt silinmez, iptal edildi olarak kalır',
+            style: SipText.metin(14.5, h: 1.5).copyWith(color: t.muted),
+          ),
+          const SizedBox(height: SipSpace.x3),
+          Row(
+            spacing: 10,
+            children: [
+              Expanded(
+                child: SipButon(
+                  etiket: 'Vazgeç',
+                  tur: SipButonTuru.ikincil,
+                  onTap: () => setState(() => _soruyor = false),
+                ),
+              ),
+              Expanded(
+                child: SipButon(
+                  etiket: 'İptal et',
+                  tur: SipButonTuru.mercan,
+                  onTap: () => Navigator.of(context).pop(true),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+    Widget satir(String etiket, String deger) => SizedBox(
+          height: 48,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                Text(etiket, style: SipText.metin(13).copyWith(color: t.muted)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(deger,
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SipText.tutar(13.5, w: 700)),
+                ),
+              ],
+            ),
+          ),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: t.butter, borderRadius: SipRadius.br18),
+              child: SipIcon(giderIkonu(kat.isEmpty ? ne : kat), boyut: 24, renk: t.butterInk),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(ne.isEmpty ? (kat.isEmpty ? 'Gider' : kat) : ne,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SipText.metin(18, w: 800)),
+                  if (kat.isNotEmpty)
+                    Text(kat, style: SipText.metin(13).copyWith(color: t.muted)),
+                ],
+              ),
+            ),
+            Text('−${sipPara(g.kurus)}',
+                style: SipText.tutar(24, w: 800).copyWith(letterSpacing: -.7)),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Container(
+          decoration: BoxDecoration(color: t.surface2, borderRadius: SipRadius.br20),
+          child: Column(
+            children: [
+              satir('Saat', widget.zaman),
+              satir('Giren', g.harcayanAd.isEmpty ? 'Bilinmiyor' : g.harcayanAd),
+              satir('Kasa etkisi', g.iptalEdildi ? 'İptal edildi, kasaya geri döndü' : 'Nakitten düşüldü'),
+              satir('Durum', g.gonderildi ? 'Gönderildi' : 'Cihazda, internet gelince gönderilir'),
+            ],
+          ),
+        ),
+        if (widget.iptalEdilebilir && !g.iptalEdildi) ...[
+          const SizedBox(height: SipSpace.x3),
+          SipButon(
+            etiket: 'Gideri iptal et',
+            ikon: 'Trash2',
+            tur: SipButonTuru.mercan,
+            onTap: () => setState(() => _soruyor = true),
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 class _GiderGovdesi extends StatefulWidget {
@@ -82,16 +211,20 @@ class _GiderGovdesi extends StatefulWidget {
     required this.kapsamAdi,
     required this.mevcutNakit,
     required this.kategoriler,
+    required this.yeniKategori,
   });
 
-  final String kapsamAdi;
+  final String? kapsamAdi;
 
   /// Kapsamda ŞU AN görünen nakit — girilen tutarın anlık karşılaştırması için. Alt menüden
   /// açılışta bilinmez (null) ve uyarı çizilmez.
   final int? mevcutNakit;
 
-  /// Dokunuşla açıklamayı dolduran kategoriler; dokunuş DOLDURUR, kilitlemez.
+  /// Seçilebilir kategoriler (bayinin listesi).
   final GiderKategorileri kategoriler;
+
+  /// Satır içi "Yeni kategori": kaydeder; hata metni ya da null döner. null ise düğme yok.
+  final Future<String?> Function(String ad)? yeniKategori;
 
   @override
   State<_GiderGovdesi> createState() => _GiderGovdesiState();
@@ -100,11 +233,16 @@ class _GiderGovdesi extends StatefulWidget {
 class _GiderGovdesiState extends State<_GiderGovdesi> {
   final _tutar = TextEditingController();
   final _aciklama = TextEditingController();
+  final _yeni = TextEditingController();
+  late List<String> _kategoriler = [...widget.kategoriler.adlar];
+  String? _kategori;
+  bool _ekleniyor = false;
 
   @override
   void dispose() {
     _tutar.dispose();
     _aciklama.dispose();
+    _yeni.dispose();
     super.dispose();
   }
 
@@ -114,113 +252,148 @@ class _GiderGovdesiState extends State<_GiderGovdesi> {
     return kurusaCevir(s);
   }
 
-  void _kisayol(String ad) {
+  Future<void> _kategoriKaydet() async {
+    final ad = _yeni.text.trim();
+    if (ad.isEmpty) {
+      setState(() => _ekleniyor = false);
+      return;
+    }
+    final hata = await widget.yeniKategori!(ad);
+    if (!mounted) return;
+    if (hata != null) {
+      SipToast.goster(context, hata);
+      return;
+    }
     setState(() {
-      _aciklama.text = ad;
-      _aciklama.selection = TextSelection.collapsed(offset: ad.length);
+      if (!_kategoriler.contains(ad)) _kategoriler = [..._kategoriler, ad];
+      _kategori = ad;
+      _yeni.clear();
+      _ekleniyor = false;
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final t = context.sip;
     final kurus = _kurus;
     final nakit = widget.mevcutNakit;
+    final ne = _aciklama.text.trim();
+    // Prototip: tutar ve "ne" (kategori YA DA açıklama) birlikte zorunlu — "200 ₺ çıktı"
+    // tek başına kasayı açıklar ama listede ne olduğu okunamaz.
+    final tamam = (kurus ?? 0) > 0 && (_kategori != null || ne.isNotEmpty);
+    final ipucu = (kurus ?? 0) <= 0
+        ? 'Tutar girin'
+        : (_kategori == null && ne.isEmpty)
+            ? 'Ne gideri olduğunu yazın'
+            : '${sipPara(kurus!)} kaydet';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // KAYDIN KİME YAZILACAĞI EN ÜSTTE. Gider `collected_by_user_id`ye düşer ve o alan
-        // kuryenin cebindeki parayı ölçen bütün hesapların girdisidir: yanlış kişiye yazılan bir
-        // gider, akşam BAŞKASININ kasasını eksik gösterir. Bayi bunu kaydetmeden önce okumalı.
-        AlanNotu(
-          '${widget.kapsamAdi} kasasından düşülecek',
-          tur: AlanNotuTuru.bilgi,
+        // KAYDIN KİME YAZILACAĞI EN ÜSTTE: gider `collected_by_user_id`ye düşer; yanlış kişiye
+        // yazılan bir gider akşam BAŞKASININ kasasını eksik gösterir.
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16, left: 4),
+          // Gün hesabında kapsam adı verilmez (null): kasa tektir, "Gün kasası" diye bir şey yok.
+          child: Text(
+              widget.kapsamAdi == null
+                  ? 'Nakit kasadan düşülür'
+                  : 'Nakit ${widget.kapsamAdi} kasasından düşülür',
+              style: SipText.metin(13.5).copyWith(color: t.muted)),
         ),
-
-        const SipFormEtiket('TUTAR (₺)', ustBosluk: 2),
-        SipInput(
+        SipTutarAlani(
           controller: _tutar,
-          ipucu: '0',
+          etiket: 'Tutar',
+          otomatikOdak: true,
           klavye: const TextInputType.numberWithOptions(decimal: true),
           girdiFiltreleri: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,]'))],
-          stil: SipText.tutar(22),
-          yukseklik: 56,
-          otomatikOdak: true,
           onChanged: (_) => setState(() {}),
         ),
-
-        // GİRİLEN TUTAR KASADAKİ NAKDİ AŞIYORSA SÖYLENİR ama ENGELLENMEZ: para gerçekten çıkmış
-        // olabilir (kurye kendi cebinden ödeyip kasadan almış, ya da bir tahsilat henüz
-        // senkronla inmemiş). Engellemek, olmuş bir olayı deftere yazdırmamak olurdu — BRIEF'in
-        // "eksik para kanıt olarak görünür kalmalı" kuralının tersi.
+        // KASADAKİNDEN FAZLASI SÖYLENİR ama ENGELLENMEZ: para gerçekten çıkmış olabilir.
         if (kurus != null && nakit != null && kurus > nakit)
-          const AlanNotu(
-            'Bu tutar kasada görünen nakitten fazla; yine de kaydedilir',
-            tur: AlanNotuTuru.uyari,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+            child: Text('Bu tutar kasada görünen nakitten fazla, yine de kaydedilir',
+                style: SipText.metin(12.5, w: 600).copyWith(color: t.danger)),
           ),
-
-        const SipFormEtiket('Ne için? (isteğe bağlı)'),
-        SipInput(
-          controller: _aciklama,
-          ipucu: 'Ör. benzin, lastik tamiri',
-          onChanged: (_) => setState(() {}),
+        const SizedBox(height: 20),
+        SipFormGrubu(
+          children: [
+            SipFormSatiri(
+              ikon: 'PenLine',
+              etiket: 'Ne gideri',
+              controller: _aciklama,
+              ipucu: 'Örn. Benzin, lastik tamiri',
+              onChanged: (_) => setState(() {}),
+            ),
+          ],
         ),
-
+        const SizedBox(height: 20),
         Padding(
-          padding: const EdgeInsets.only(top: SipSpace.md),
-          child: Wrap(
-            spacing: SipSpace.md,
-            runSpacing: SipSpace.md,
-            children: [
-              for (final ad in widget.kategoriler.adlar)
-                _Kisayol(
-                  etiket: ad,
-                  secili: _aciklama.text.trim() == ad,
-                  onTap: () => _kisayol(ad),
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text('Kategori', style: SipText.metin(12.5, w: 700).copyWith(color: t.muted)),
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final ad in _kategoriler)
+              SipCip(
+                etiket: ad,
+                ikon: giderIkonu(ad),
+                secili: _kategori == ad,
+                onTap: () => setState(() => _kategori = _kategori == ad ? null : ad),
+              ),
+            if (widget.yeniKategori != null && !_ekleniyor)
+              SipDokun(
+                onTap: () => setState(() => _ekleniyor = true),
+                radius: SipRadius.brHap,
+                kenarlik: Border.all(color: t.ink.withValues(alpha: .18), width: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SipIcon('Plus', boyut: 14, kalinlik: 2.4, renk: t.muted),
+                    const SizedBox(width: 6),
+                    Text('Yeni kategori',
+                        style: SipText.metin(13, w: 600).copyWith(color: t.muted)),
+                  ],
                 ),
+              ),
+          ],
+        ),
+        if (_ekleniyor) ...[
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: SipInput(
+                  controller: _yeni,
+                  ipucu: 'Örn. Kırtasiye',
+                  otomatikOdak: true,
+                  onSubmitted: (_) => _kategoriKaydet(),
+                ),
+              ),
+              const SizedBox(width: 8),
+              SipIkonButon(
+                ikon: 'Check',
+                etiket: 'Kategoriyi ekle',
+                tur: SipYuvarlakTur.murekkep,
+                onTap: _kategoriKaydet,
+              ),
             ],
           ),
-        ),
-
+        ],
         const SizedBox(height: SipSpace.x3),
         SipButon(
-          etiket: 'Gideri Kaydet',
-          ikon: SipIcons.wallet,
-          // Sıfır tutarlı bir gider hiçbir şey anlatmaz; boş girdi gibi ele alınır.
-          onTap: kurus == null || kurus == 0
+          etiket: ipucu,
+          onTap: !tamam
               ? null
               : () => Navigator.of(context).pop(
-                    GiderSonucu(kurus: kurus, aciklama: _aciklama.text.trim()),
+                    GiderSonucu(kurus: kurus!, aciklama: ne, kategori: _kategori),
                   ),
         ),
       ],
-    );
-  }
-}
-
-/// Açıklama alanını dolduran tek dokunuşluk başlık.
-class _Kisayol extends StatelessWidget {
-  const _Kisayol({required this.etiket, required this.secili, required this.onTap});
-
-  final String etiket;
-  final bool secili;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    return SipDokun(
-      onTap: onTap,
-      zemin: secili ? t.accentSoft : t.surface2,
-      basiliZemin: t.surface2,
-      radius: SipRadius.brHap,
-      kenarlik: Border.all(color: secili ? t.accent : t.line2),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-      child: Text(
-        etiket,
-        style: SipText.metin(12.5, w: 700)
-            .copyWith(color: secili ? t.accent : t.ink2),
-      ),
     );
   }
 }

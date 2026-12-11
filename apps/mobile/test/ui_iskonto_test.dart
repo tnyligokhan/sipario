@@ -25,6 +25,7 @@ import 'package:sipario/repo/day_end_repository.dart';
 import 'package:sipario/repo/ledger_repository.dart';
 import 'package:sipario/repo/order_repository.dart';
 import 'package:sipario/screens/day_end_screen.dart';
+import 'package:sipario/theme/components/atoms.dart' show sipPara;
 import 'package:sipario/screens/isletme/gun_sonu_ozet.dart';
 import 'package:sipario/screens/orders/delivery_sheet.dart';
 import 'package:sipario/screens/orders/order_queries.dart';
@@ -402,8 +403,8 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
 
-      expect(find.text('İskonto (kasaya girmedi)'), findsOneWidget);
-      expect(find.text('20,00 ₺'), findsOneWidget);
+      expect(find.text('Kapıda yapılan iskonto'), findsOneWidget);
+      expect(find.text('−${sipPara(_iskonto)}'), findsOneWidget);
       expect(find.text('400,00 ₺'), findsWidgets,
           reason: 'sayılan nakitle karşılaştırılan rakam tahsilattır, ciro değil');
 
@@ -423,7 +424,7 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
 
-      expect(find.text('İskonto (kasaya girmedi)'), findsNothing,
+      expect(find.text('Kapıda yapılan iskonto'), findsNothing,
           reason: '"İskonto 0,00 ₺" satırı her gün cevapsız bir soru eklerdi');
 
       await kapat(tester);

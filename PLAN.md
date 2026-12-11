@@ -288,7 +288,31 @@
 > `GiTRay Web`, `BoardBankr` → `BoardBankr App`, servisler `Aspendos Telegram Bot` / `RustDesk Server`.
 > Kap adları UUID'den geldiği için çalışan hiçbir şey değişmedi.
 
-### 🔻 VARDİYA DEVİR NOTU — 2026-12-11 (2) — **SÜRÜM KURALI DEĞİŞTİ: YAYIN GÜNÜ BİR KEZ ARTAR** (mobil 1.33.0 → **1.17.0'a geri çekildi**, API 1.36.0 → **1.31.2'ye geri çekildi**)
+### 🔻 VARDİYA DEVİR NOTU — 2026-12-11 (3) — **YENİ ARAYÜZ DİLİM 6 (KASA VE GİDER) KAPANDI** (yayınlanmamış; mobil 1.18.0'a, API 1.32.0'a girer)
+
+Gerekçe DECISIONS 2026-12-11/3, açıklar ENVANTER "Dilim 6 açıkları".
+
+**Yapıldı:**
+- Kasa sekmesi prototip `KasaScreen` düzeninde: başlık (gün + Gün açık/Kapandı rozeti), son 14 günün şeridi (gün başına
+  net nakit, kapatılmamış gün noktası, sonda takvim), kasa kartı (beklenen nakit + Teslim/Tahsilat/Gider, kuryelerde kalan,
+  "Günü kapat · N konu açık"), "Kapatmadan önce" (açık siparişler, kurye satırı "Bir kısmını al"/"Hepsini aldım", gider
+  satırı), "Bugünün özeti" (ciro/ortalama/bekleyen, durum çubuğu, ödeme türleri, saatlere göre, en çok satanlar),
+  Giderler bölümü. Geçmiş gün: "Kasaya giren nakit", kurye devri (Alındı/Bekliyor), kapatılmamışsa uyarı + "Bu günü kapat".
+- Kod: `lib/screens/kasa/` (veri `kasa_verisi.dart`, kart, liste, özet, şerit, Giderler sayfası, ortak tarih aralığı).
+  `DayEndScreen` durumu ve eylemleri korundu; gövde `isletme/gun_ozeti_govdesi.dart` yeniden yazıldı. Silindi:
+  `gun_ozeti_basligi.dart`, `gun_urun_bolumu.dart`, `orders/siparis_tarih_seridi.dart`, alt kapatma çubuğu.
+- Kapatma penceresi kaydırarak onay (sayım ve fark korunur), ara tahsilat penceresi prototip dilinde ("Hepsini al").
+- Gider kategorisi kayıt alanı: API göçü `2026_12_11_000101` + `ChangeApplier` (yalnız expense), Drift v37, outbox yükü,
+  pull eşlemesi. Gider penceresi kategori çipi + satır içi "Yeni kategori" (bayinin listesine yazar), gider ayrıntısı
+  ("cihazda/gönderildi"), Giderler sayfası (aralık, kategori kırılımı ve süzgeci, güne göre gruplar).
+- D.10: `gunCirosu` tek fonksiyon; Bugün ekranı da onu çağırıyor.
+- Doğrulama: mobil tam takım yeşil (2030+), API 1082 test + pint + phpstan yeşil, altın görüntüler `d6_*` prototiple
+  yan yana bakıldı. `kYayinlanmamis` listesine 8 madde.
+
+**Sıradaki:** Dilim 7 Raporlar (ENVANTER A.7/B.7). Tarih aralığı çubuğu hazır (`kasa/tarih_araligi.dart`), ciro
+`gunCirosu`dan.
+
+### 🔻 ÖNCEKİ DEVİR NOTU — 2026-12-11 (2) — **SÜRÜM KURALI DEĞİŞTİ: YAYIN GÜNÜ BİR KEZ ARTAR** (mobil 1.33.0 → **1.17.0'a geri çekildi**, API 1.36.0 → **1.31.2'ye geri çekildi**)
 
 ⚠️ **İKİ GELİŞTİRİCİ İÇİN ÖNCE BUNU OKU — kural değişti** (CLAUDE.md "Sürümleme", DECISIONS 2026-12-11/2):
 - Kullanıcıya görünen iş artık `pubspec.yaml`ı ARTIRMAZ. Bayi dilindeki madde `lib/guncelleme/surum_notlari.dart` →
@@ -376,7 +400,7 @@ Gerekçe DECISIONS.md 2026-12-03. Görev: onaylı prototipi uygulamaya birebir g
 
 **✅ DİLİM 5 BİTTİ (mobil 1.32.0, 2026-12-10):** müşteri listesi (süzgeç çipleri, Toplam alacak, A–Z / Son sipariş / Borç, adreste arama), müşteri kartı (Ara/WhatsApp/Yol tarifi, adres + kurye notu, bakiye kartı, favoriler, Hesap hareketleri / Siparişler sekmeleri, Sipariş oluştur + Son siparişi tekrarla), ⋯ menüsü (düzenle, özel fiyat, konum, tahsilat, bakiye düzeltme, kara liste, sil), pencereler: ara (`musteri_iletisim_sheetleri.dart`), WhatsApp şablon çipli (borç/yolda/konum iste/özel, `MusteriWaSablonlari`), LocSheet gerçek harita + zemine dokunarak pin (`onZeminDokunusu`), özel fiyat, tahsilat (Tamamı/₺100/200/500, tam lirada kuruşsuz). Yeni müşteri/düzenle formu baştan (`musteri_form_taslagi.dart` `MusteriFormTaslagi`, ilçe + Kayıtlı ilçeler, canlı mükerrer + Kartı aç, kayıttan sonra kart açılır, formda konum YOK). Borçlular baştan (koyu özet, yaş kovaları defterden FIFO `borcOzeti`, arama, üç sıralama, "N gündür", son ödeme, hatırlatma izi `hatirlatma_izi.dart` cihaz-yerel) + Toplu hatırlatma (`toplu_hatirlatma.dart`, sırayla WhatsApp, dönüşü bekler; test dikişi `topluWhatsappAc`). Eski satır parçaları (`order_row.dart`, `SiparisListesi`, `musteri_siparisleri.dart`) silindi. Testler: `borclular_sayfasi_test.dart` (sayfa nesnesi `test/support/borclular_sayfasi.dart`), `musteri_detay_sorgulari_test.dart` (fikstür `musteri_detay_ortami.dart`). Golden `d5_*` (liste, detay, kara, menü, borçlular, toplu, form, edit, wa, collect, ara). Açıklar ENVANTER "Dilim 5 açıkları".
 
-**Sıradaki:** Dilim 6 Kasa ve gider (ENVANTER A.6/B.6; 14 günlük aralık sorgusu + `occurred_at` indeks göçü gerekir). Dilim 0–5 tamamen kapandı. (Eski not: 3c Kuryeye ver (toplu atama, öneri, geri al) ve Teslim et (ödeme seçimsiz başlar, farklı tutar çipleri, kaydırarak onay), 3d harita görsel dili. Sonra sıra: dilim 0 (jetonlar, Plus Jakarta Sans, ortak bileşenler) → 1 kabuk → 2 Bugün → 3 siparişler → 4 composer → 5 müşteriler → 6 kasa → 7 raporlar → 8 yönetim → 9 kurye → 10 giriş/uyarılar → 11 C tablosu. Her dilim: analyze + test (+ paket/native varsa APK), `test_golden/` golden'ı ile prototip çekimini yan yana göz kontrolü, ENVANTER satırına ✅, `kYayinlanmamis`e bayi dilinde madde (2026-12-11'den beri sürüm ARTIRILMAZ, yayın günü artar); API sözleşmesi değişirse `config/app.php` YAYINLANMAMIŞ bölümüne paragraf (planlanan alanların hepsi ekleme, MAJOR yok).
+**Sıradaki:** Dilim 7 Raporlar (dilim 6 2026-12-11 kapandı, yukarıdaki devir notu). (Eski not: 3c Kuryeye ver (toplu atama, öneri, geri al) ve Teslim et (ödeme seçimsiz başlar, farklı tutar çipleri, kaydırarak onay), 3d harita görsel dili. Sonra sıra: dilim 0 (jetonlar, Plus Jakarta Sans, ortak bileşenler) → 1 kabuk → 2 Bugün → 3 siparişler → 4 composer → 5 müşteriler → 6 kasa → 7 raporlar → 8 yönetim → 9 kurye → 10 giriş/uyarılar → 11 C tablosu. Her dilim: analyze + test (+ paket/native varsa APK), `test_golden/` golden'ı ile prototip çekimini yan yana göz kontrolü, ENVANTER satırına ✅, `kYayinlanmamis`e bayi dilinde madde (2026-12-11'den beri sürüm ARTIRILMAZ, yayın günü artar); API sözleşmesi değişirse `config/app.php` YAYINLANMAMIŞ bölümüne paragraf (planlanan alanların hepsi ekleme, MAJOR yok).
 
 ### (ÖNCEKİ) VARDİYA DEVİR NOTU — 2026-12-01 (2) — **VERİ BÜTÜNLÜĞÜ PROGRAMI: 1. ADIM (BAYİ AYRIMI) YAZILDI** (mobil 1.17.0 → **1.18.0**, API 1.31.3 → **1.32.0**, şema **v33**)
 

@@ -9,6 +9,7 @@ import 'package:sipario/repo/product_repository.dart';
 import 'package:sipario/screens/day_end_screen.dart';
 import 'package:sipario/screens/isletme/gun_kapatma_sheet.dart';
 import 'package:sipario/screens/isletme/gun_kapsami.dart';
+import 'package:sipario/screens/kasa/kasa_karti.dart';
 import 'package:sipario/screens/products/product_form_sheet.dart';
 import 'package:sipario/screens/products/product_list_screen.dart';
 import 'package:sipario/theme/components/atoms.dart';
@@ -145,14 +146,14 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
 
-      // CSS `.gs-engel`
+      // D.31: engel kodda kalır. Liste maddeyi gösterir, düğme dokununca SEBEBİNİ söyler ve
+      // kapatma penceresi AÇILMAZ.
+      expect(find.text('1 sipariş hâlâ açık'), findsOneWidget);
+      await tester.tap(find.byType(KasaKapatDugmesi));
+      await tester.pump();
       expect(find.text('Önce açık siparişleri kapatın: 1 açık sipariş var'), findsOneWidget);
-
-      final kapatDugmesi = tester.widget<SipButon>(
-        find.widgetWithText(SipButon, 'Günü Kapat'),
-      );
-      expect(kapatDugmesi.onTap, isNull,
-          reason: 'açık sipariş varken kapat düğmesi devre dışıdır');
+      expect(find.byType(SipKaydirOnay), findsNothing,
+          reason: 'açık sipariş varken kapatma penceresi açılmaz');
 
       await kapat(tester);
     });
@@ -173,9 +174,11 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
 
+      await tester.tap(find.byType(KasaKapatDugmesi));
+      await tester.pump();
       expect(find.text('Önce açık kurye hesaplarını kapatın: Ali'), findsOneWidget);
-      final dugme = tester.widget<SipButon>(find.widgetWithText(SipButon, 'Günü Kapat'));
-      expect(dugme.onTap, isNull, reason: 'yarım kalmış devirde gün kapatılamaz');
+      expect(find.byType(SipKaydirOnay), findsNothing,
+          reason: 'yarım kalmış devirde gün kapatılamaz');
 
       await kapat(tester);
     });
@@ -191,9 +194,10 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
 
+      await tester.tap(find.byType(KasaKapatDugmesi));
+      await sheetAnimasyonu(tester);
       expect(find.textContaining('Önce açık kurye hesaplarını'), findsNothing);
-      final dugme = tester.widget<SipButon>(find.widgetWithText(SipButon, 'Günü Kapat'));
-      expect(dugme.onTap, isNotNull);
+      expect(find.byType(SipKaydirOnay), findsOneWidget, reason: 'kapatma penceresi açılır');
 
       await kapat(tester);
     });
@@ -206,7 +210,7 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
 
-      expect(find.text('Tümü'), findsOneWidget,
+      expect(find.descendant(of: find.byType(GunKapsamSecici), matching: find.text('Tümü')), findsOneWidget,
           reason: 'kurye olmasa da kapsam şeridi görünür');
       expect(find.text('Rakamlar defterden türetilir.'), findsNothing,
           reason: 'tasarımda böyle bir alt bilgi yok — ekran kendini açıklamaz');
@@ -254,20 +258,19 @@ void main() {
         DayEndScreen(db: db, rol: 'kurye', kullaniciId: 'k1'),
       );
 
-      expect(find.text('Emre için kasa özeti'), findsOneWidget,
+      expect(find.text('Emre elinde olması gereken nakit'), findsOneWidget,
           reason: 'kurye "Tümü"de değil KENDİ kapsamında açılır (çekmeceden Kasa Devri geldi)');
       expect(find.text('Ali'), findsNothing,
           reason: 'kurye başka kuryenin kapsamını segmentte GÖRMEZ (K2)');
-      expect(find.text('Açık Veresiye'), findsNothing,
+      expect(find.text('Açık veresiye'), findsNothing,
           reason: 'açık veresiye dökümü yalnız gün kapsamında çizilir');
 
-      final dugme = tester.widget<SipButon>(find.widgetWithText(SipButon, 'Hesabı Kapat'));
-      expect(dugme.onTap, isNull, reason: 'kapatma yalnız yöneticidedir (2026-08-11)');
+      expect(find.byType(KasaKapatDugmesi), findsNothing,
+          reason: 'kapatma yalnız yöneticidedir (2026-08-11)');
       expect(
-        find.text('Günü işletme sahibi kapatır. Siz kendi tahsilat ve teslimat '
-            'dökümünüzü görürsünüz.'),
+        find.text('Günü işletme sahibi kapatır, siz kendi dökümünüzü görürsünüz'),
         findsOneWidget,
-        reason: 'sessizce devre dışı bir düğme sebebini söylemeli',
+        reason: 'olmayan düğmenin sebebi yazılır',
       );
 
       await kapat(tester);
@@ -289,9 +292,9 @@ void main() {
         DayEndScreen(db: db, rol: 'kurye', kullaniciId: 'k1'),
       );
 
-      expect(find.text('Tümü'), findsNothing, reason: 'gün hesabı kuryeye kapalı');
+      expect(find.descendant(of: find.byType(GunKapsamSecici), matching: find.text('Tümü')), findsNothing, reason: 'gün hesabı kuryeye kapalı');
       expect(find.byType(SipSegment), findsNothing, reason: 'tek kapsamda segment çizilmez');
-      expect(find.text('Emre için kasa özeti'), findsOneWidget);
+      expect(find.text('Emre elinde olması gereken nakit'), findsOneWidget);
 
       await kapat(tester);
     });
@@ -309,13 +312,12 @@ void main() {
         DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'),
       );
 
-      expect(find.text('Kasa Özeti'), findsOneWidget, reason: 'gün kapsamı');
-      final dugme = tester.widget<SipButon>(find.widgetWithText(SipButon, 'Günü Kapat'));
-      expect(dugme.onTap, isNotNull);
+      expect(find.text('Kasada olması gereken nakit'), findsOneWidget, reason: 'gün kapsamı');
+      expect(find.byType(KasaKapatDugmesi), findsOneWidget);
 
       // KAPSAM ARTIK AÇILIR LİSTE (2026-08-20): ekipte kim olduğu şeritte değil, seçici
       // açıldığında görünür. Seçici kapalıyken YALNIZ seçili kapsamın adı yazar.
-      expect(find.text('Tümü'), findsOneWidget, reason: 'yönetici gün hesabıyla açılır');
+      expect(find.descendant(of: find.byType(GunKapsamSecici), matching: find.text('Tümü')), findsOneWidget, reason: 'yönetici gün hesabıyla açılır');
       expect(find.text('Emre (Kurye)'), findsNothing, reason: 'liste kapalıyken ad yazmaz');
 
       await tester.tap(find.byType(GunKapsamSecici));
@@ -332,7 +334,7 @@ void main() {
       await kapat(tester);
     });
 
-    testWidgets('kapatma sheet: fark eksi iken bile "Kapat ve Arşivle" ETKİN kalır',
+    testWidgets('kapatma sheet: fark eksi iken bile kaydırarak onay ETKİN kalır',
         (tester) async {
       // BRIEF kırmızı çizgisi: eksik para GÖRÜNÜR kalmalı — engelleme YOK.
       await sheetAc(
@@ -353,10 +355,9 @@ void main() {
       expect(find.text('Eksik tutar kayda geçer'),
           findsOneWidget);
 
-      final dugme = tester.widget<SipButon>(
-        find.widgetWithText(SipButon, 'Kapat ve Arşivle'),
-      );
-      expect(dugme.onTap, isNotNull, reason: 'fark ≠ 0 kapatmayı ENGELLEMEZ');
+      final onay = tester.widget<SipKaydirOnay>(find.byType(SipKaydirOnay));
+      expect(onay.pasif, isFalse, reason: 'fark ≠ 0 kapatmayı ENGELLEMEZ');
+      expect(onay.etiket, '₺200 kasayla kapat');
 
       await kapat(tester);
     });

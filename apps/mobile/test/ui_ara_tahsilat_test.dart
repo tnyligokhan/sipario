@@ -33,6 +33,7 @@ import 'package:sipario/repo/cash_handover_repository.dart';
 import 'package:sipario/repo/day_closing_repository.dart';
 import 'package:sipario/screens/day_end_screen.dart';
 import 'package:sipario/screens/isletme/gun_sonu_ozet.dart';
+import 'package:sipario/screens/kasa/kasa_gun_seridi.dart';
 import 'package:sipario/theme/components/atoms.dart';
 
 import 'support/ara_tahsilat_yardimcilari.dart';
@@ -43,15 +44,17 @@ import 'support/kabuk_yardimcilari.dart' show semantikDugme;
 
 void main() {
   group('Adlandırma — "Gün Sonu" → "Gün Özeti"', () {
-    testWidgets('ekran başlığı "Gün Özeti" yazar', (tester) async {
+    testWidgets('ekran başlığı "Kasa" yazar', (tester) async {
       // Metin SÖZLEŞMEDİR: kullanıcıya görünen her yerde ad değişti, iç tanımlayıcılar
       // (`gunSonu` yetki anahtarı, `day_end_*` tabloları, dosya/sınıf adları) DEĞİŞMEDİ.
       final db = AppDatabase(NativeDatabase.memory());
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
 
-      expect(find.text('Gün Özeti'), findsWidgets);
+      // Dilim 6 (2026-12-11): sekmenin ve ekranın adı "Kasa" (D.1).
+      expect(find.text('Kasa'), findsWidgets);
       expect(find.text('Gün Sonu'), findsNothing);
+      expect(find.text('Gün Özeti'), findsNothing);
 
       await kapat(tester);
     });
@@ -70,7 +73,10 @@ void main() {
           reason: 'ayrı ekrana açılan düğme kaldırıldı');
       expect(find.textContaining('Henüz geçmiş gün yok'), findsNothing,
           reason: 'gövdedeki geçmiş listesi de yok');
-      expect(semantikDugme('Önceki gün'), findsOneWidget, reason: 'gün şeridi burada');
+      expect(semantikDugme('Bugün'), findsOneWidget, reason: 'gün şeridi burada');
+      // Takvim şeridin SONUNDA durur (14 günden eskisi için); görünmesi için kaydırılır.
+      await tester.dragUntilVisible(
+          semantikDugme('Takvimden gün seç'), find.byType(KasaGunSeridi), const Offset(-300, 0));
       expect(semantikDugme('Takvimden gün seç'), findsOneWidget);
 
       await kapat(tester);
@@ -116,13 +122,13 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
 
-      expect(find.text('Ara Tahsilat'), findsNothing);
-      expect(find.text('Günü Kapat'), findsOneWidget, reason: 'kapatma yine durur');
+      expect(find.text('Bir kısmını al'), findsNothing);
+      expect(find.text('Günü kapat'), findsOneWidget, reason: 'kapatma yine durur');
 
       await kapat(tester);
     });
 
-    testWidgets('GÜN kapsamında düğme çizilmez — para kuryeden alınır', (tester) async {
+    testWidgets('GÜN kapsamında düğme kurye satırındadır — para kuryeden alınır', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       await tester.runAsync(() async {
         await kuryeEkle(db, id: 'k1', ad: 'Emre');
@@ -131,9 +137,10 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
 
-      // Açılış kapsamı "Tümü" (gün hesabı).
-      expect(find.text('Ara Tahsilat'), findsNothing,
-          reason: 'gün hesabından ara tahsilat alınmaz');
+      // Açılış kapsamı "Tümü" (gün hesabı). Kartta düğme YOK (gün hesabından ara tahsilat
+      // alınmaz); "Kapatmadan önce" listesinde Emre'nin satırında VAR (D.34, prototip).
+      expect(find.text('Bir kısmını al'), findsOneWidget);
+      expect(find.text('Emre nakdi getirecek'), findsOneWidget);
 
       await kapat(tester);
     });
@@ -148,7 +155,7 @@ void main() {
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
       await kapsamaGec(tester, 'Emre');
 
-      expect(find.text('Ara Tahsilat'), findsOneWidget);
+      expect(find.text('Bir kısmını al'), findsOneWidget);
 
       await kapat(tester);
     });
@@ -170,10 +177,10 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'kurye', kullaniciId: 'k1'));
 
-      expect(find.text('Ara Tahsilat'), findsNothing,
+      expect(find.text('Bir kısmını al'), findsNothing,
           reason: 'ara tahsilatı yalnız yönetici alır');
       // Ekranın geri kalanı kuryeye AÇIK kalır — kaldırılan yetki, kapatılan ekran değil.
-      expect(find.text('Emre için kasa özeti'), findsOneWidget);
+      expect(find.text('Emre elinde olması gereken nakit'), findsOneWidget);
 
       await kapat(tester);
     });
@@ -219,8 +226,8 @@ void main() {
       // gerekiyordu.
       await kapsamaGec(tester, 'Emre');
 
-      expect(find.text('Ara Tahsilat'), findsNothing);
-      expect(find.textContaining('kapatıldı'), findsWidgets);
+      expect(find.text('Bir kısmını al'), findsNothing);
+      expect(find.textContaining('kapandı'), findsWidgets);
 
       await kapat(tester);
     });
@@ -237,7 +244,7 @@ void main() {
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
       await kapsamaGec(tester, 'Emre');
 
-      await dokun(tester, find.text('Ara Tahsilat'));
+      await dokun(tester, find.text('Bir kısmını al'));
       await sheetAnimasyonu(tester);
 
       // ETİKET FORMÜL İDDİA ETMEZ: beklenen nakdin tanımı repo'nundur ve değişebilir
@@ -246,27 +253,27 @@ void main() {
       expect(find.text('Kuryede beklenen nakit'), findsOneWidget);
       expect(find.textContaining('Son devirden beri'), findsNothing);
       // İlk tahsilatta beklenen, günün toplanan nakdine eşittir — her iki tanımda da 90 ₺.
-      expect(find.text(sipTutar(9000)), findsWidgets);
+      expect(find.text(sipPara(9000)), findsWidgets);
 
       await tester.enterText(find.byType(TextField).first, '60');
       await akislariBekle(tester);
 
       // Kuryede kalan = 90 − 60 = 30 ₺. Bu bir "EKSİK" damgası DEĞİLDİR: ara tahsilatta sayılan
       // tutar serbesttir (patron para üstü için kuryede para bırakabilir).
-      expect(find.text('KURYEDE KALAN'), findsOneWidget);
+      expect(find.text('Kuryede kalan'), findsOneWidget);
       expect(find.text('EKSİK'), findsNothing, reason: 'ara tahsilat bir mutabakat değildir');
 
-      await dokun(tester, find.text('Tahsilatı Al'));
+      await dokun(tester, find.text('Tahsilatı al'));
       await akislariBekle(tester, tur: 8);
 
       // Gün AÇIK kaldı: kapanış kaydı yazılmadı, kapatma düğmesi hâlâ orada.
       final kapanmaSayisi = await tester
           .runAsync(() => DayClosingRepository(db).watchArchive().first);
       expect(kapanmaSayisi, isEmpty, reason: 'ara tahsilat KAPANIŞ yazmaz');
-      expect(find.text('Hesabı Kapat'), findsOneWidget);
+      expect(find.text('Hesabı kapat'), findsOneWidget);
 
       // Özet kartı ara tahsilatı gösterir.
-      expect(find.text('Ara Tahsilatlar'), findsOneWidget);
+      expect(find.text('Ara tahsilatlar'), findsOneWidget);
       // Etiket "ara tahsilat" der ve DEMEK ZORUNDA: bu toplam kapanışa bağlanmamış devirleri
       // sayar, kapanış sheet'indeki orta satır ise bambaşka bir büyüklüktür (kurye kapsamında
       // teslim edilen, gün kapsamında kuryelerde kalan). Üçünü de "alınan" diye anmak, bayiye
@@ -318,12 +325,13 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
       await kapsamaGec(tester, 'Emre');
-      await dokun(tester, find.text('Ara Tahsilat'));
+      await dokun(tester, find.text('Bir kısmını al'));
       await sheetAnimasyonu(tester);
 
       expect(find.text('Kuryede beklenen nakit'), findsOneWidget);
-      expect(find.text(sipTutar(8000)), findsWidgets, reason: 'sheet PENCEREYİ yazar');
-      expect(find.text(sipTutar(3000)), findsWidgets, reason: 'arkadaki kasa kartı GÜNÜ yazar');
+      expect(find.text(sipPara(8000)), findsWidgets, reason: 'sheet PENCEREYİ yazar');
+      expect(find.textContaining(sipPara(3000)), findsWidgets,
+          reason: 'arkadaki kasa kartının teslim kutusu GÜNÜ yazar');
       expect(
         find.text(
             'Önceki günlerden devreden nakit dahil'),
@@ -343,7 +351,7 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
       await kapsamaGec(tester, 'Emre');
-      await dokun(tester, find.text('Ara Tahsilat'));
+      await dokun(tester, find.text('Bir kısmını al'));
       await sheetAnimasyonu(tester);
 
       expect(find.text('Kuryede beklenen nakit'), findsOneWidget);
@@ -362,11 +370,11 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
       await kapsamaGec(tester, 'Emre');
-      await dokun(tester, find.text('Ara Tahsilat'));
+      await dokun(tester, find.text('Bir kısmını al'));
       await sheetAnimasyonu(tester);
 
       final dugme =
-          tester.widget<SipButon>(find.widgetWithText(SipButon, 'Tahsilatı Al'));
+          tester.widget<SipButon>(find.widgetWithText(SipButon, 'Tahsilatı al'));
       expect(dugme.onTap, isNull, reason: 'boş sayımla tahsilat kaydedilmez');
 
       await kapat(tester);
@@ -397,7 +405,7 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
 
-      expect(find.text('Ara Tahsilatlar'), findsOneWidget);
+      expect(find.text('Ara tahsilatlar'), findsOneWidget);
       expect(find.textContaining('kuryede kalan ${sipTutar(3000)}'), findsOneWidget);
       // Sağdaki tutar SAYILAN paradır; fark onun yerine geçmez.
       expect(find.text(sipTutar(6000)), findsWidgets);
@@ -440,7 +448,7 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
 
-      expect(find.text('Ara Tahsilatlar'), findsOneWidget);
+      expect(find.text('Ara tahsilatlar'), findsOneWidget);
       expect(find.textContaining('kuryede kalan'), findsNothing);
       expect(find.textContaining('beklenenden fazla'), findsNothing);
 

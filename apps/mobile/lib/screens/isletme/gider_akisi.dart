@@ -25,7 +25,7 @@ class GiderAkisi {
   final AppDatabase db;
 
   /// Sheet'in üstünde parayı kimin kasasından çıktığını söyleyen ad.
-  final String kapsamAdi;
+  final String? kapsamAdi;
 
   /// Verilmezse oturumdaki kullanıcıya yazılır.
   final String? harcayanId;
@@ -36,7 +36,8 @@ class GiderAkisi {
   /// Sheet'i açar ve kaydeder. Kapanmış kapsam engeli repodan geldiği gibi gösterilir: sheet
   /// açıkken senkron başka bir cihazdan kapanış indirebilir.
   Future<GiderAkisiSonucu> calistir(BuildContext context) async {
-    final kategoriler = await TenantSettingsRepository(db).giderKategorileri();
+    final ayarlar = TenantSettingsRepository(db);
+    var kategoriler = await ayarlar.giderKategorileri();
     if (!context.mounted) return GiderAkisiSonucu.vazgecildi;
 
     final sonuc = await giderSheet(
@@ -44,6 +45,16 @@ class GiderAkisi {
       kapsamAdi: kapsamAdi,
       mevcutNakit: mevcutNakit,
       kategoriler: kategoriler,
+      // SATIR İÇİ "YENİ KATEGORİ" bayinin listesine yazılır (Gider Kategorileri ekranıyla aynı
+      // kural ve aynı sınırlar: [GiderKategorileri.eklemeHatasi]).
+      yeniKategori: (ad) async {
+        if (kategoriler.adlar.contains(ad.trim())) return null;
+        final hata = kategoriler.eklemeHatasi(ad);
+        if (hata != null) return hata;
+        kategoriler = kategoriler.ile(ad);
+        await ayarlar.giderKategorileriKaydet(kategoriler);
+        return null;
+      },
     );
     if (sonuc == null || !context.mounted) return GiderAkisiSonucu.vazgecildi;
 
@@ -51,13 +62,14 @@ class GiderAkisi {
       await GiderRepository(db).ekle(
         kurus: sonuc.kurus,
         aciklama: sonuc.aciklama,
+        kategori: sonuc.kategori,
         harcayanId: harcayanId,
       );
     } on StateError catch (e) {
       if (context.mounted) SipToast.goster(context, e.message);
       return GiderAkisiSonucu.engellendi;
     }
-    if (context.mounted) SipToast.goster(context, '${sipTutar(sonuc.kurus)} gider kaydedildi');
+    if (context.mounted) SipToast.goster(context, '${sipPara(sonuc.kurus)} gider kaydedildi');
     return GiderAkisiSonucu.kaydedildi;
   }
 }

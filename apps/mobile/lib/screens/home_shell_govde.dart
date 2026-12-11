@@ -157,6 +157,9 @@ extension _GovdeYuzeyi on _HomeShellState {
           disGiderSayaci: _giderSayaci,
           // Oturum YALNIZ yönetici parolası doğrulaması için geçer (kapanışı geri alma).
           session: widget.session,
+          // "Kapatmadan önce" listesindeki "Açık siparişleri gör" Siparişler sekmesine geçer.
+          onSiparisler: () => _sekmeSec(SipSekme.siparis),
+          basHarf: SipAvatar.basHarfler(_userName ?? _isletmeAdi),
         ),
       ),
     };

@@ -397,6 +397,11 @@ return [
     | (ya da bayi kimliğiyle) koşulur, telefon o turda tam denetim yapar. Eski
     | istemci alanı yok sayar.
     |
+    | GİDER KATEGORİSİ (2026-12-11, dilim 6) — MINOR: `ledger_entries.category`
+    | (nullable, en çok 60 karakter, yalnız 'expense' satırında). Push yükündeki
+    | `category` gider satırına yazılır, başka türde yok sayılır; pull/snapshot alanı
+    | modelden taşır. Eski istemci göndermez (null), eski kayıtlar null kalır.
+    |
     | ── (bundan sonraki yayınlanmamış değişiklikler buraya) ──────────────────
     */
 

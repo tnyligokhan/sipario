@@ -436,6 +436,7 @@ extension SyncCekme on SyncEngine {
           relatedOrderId: Value(_sN(m['related_order_id'])),
           reversesEntryId: Value(_sN(m['reverses_entry_id'])),
           note: Value(_sN(m['note'])),
+          category: Value(_sN(m['category'])),
           occurredAt: _s(m['occurred_at']),
           deviceId: Value(_sN(m['device_id'])),
           clientEventId: _s(m['client_event_id']),

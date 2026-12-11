@@ -23,13 +23,14 @@ import 'package:sipario/data/app_database.dart';
 import 'package:sipario/repo/day_closing_repository.dart';
 import 'package:sipario/repo/gider_repository.dart';
 import 'package:sipario/screens/day_end_screen.dart';
+import 'package:sipario/screens/kasa/kasa_gun_seridi.dart';
 import 'package:sipario/screens/isletme/gun_kapsami.dart';
 import 'package:sipario/screens/team.dart' show KuryeIzinleri;
 import 'package:sipario/theme/app_theme.dart';
+import 'package:sipario/theme/components/atoms.dart';
 
 import 'support/ara_tahsilat_yardimcilari.dart';
 import 'support/ekran_yardimcilari.dart';
-import 'support/kabuk_yardimcilari.dart' show semantikDugme;
 
 void main() {
   /// Ekranı patron olarak açar; kasada 90,00 ₺ nakit vardır.
@@ -50,7 +51,7 @@ void main() {
 
   /// Gider sheet'ini açar, tutarı ve açıklamayı yazıp kaydeder.
   Future<void> giderYaz(WidgetTester tester, String tutar, {String? aciklama}) async {
-    await tester.tap(find.text('Gider Ekle'));
+    await tester.tap(find.widgetWithText(SipButon, 'Gider ekle'));
     await sheetAnimasyonu(tester);
     await tester.enterText(find.byType(TextField).first, tutar);
     await akislariBekle(tester);
@@ -58,7 +59,8 @@ void main() {
       await tester.enterText(find.byType(TextField).at(1), aciklama);
       await akislariBekle(tester);
     }
-    await dokun(tester, find.text('Gideri Kaydet'));
+    // Düğme etiketi tutarı söyler ("₺20 kaydet"), prototip `ExpenseSheet`.
+    await dokun(tester, find.textContaining(' kaydet'));
     await sheetAnimasyonu(tester);
     await akislariBekle(tester, tur: 6);
   }
@@ -66,7 +68,7 @@ void main() {
   group('Yetki kapısı — `sahaGideri`', () {
     testWidgets('PATRON düğmeyi görür', (tester) async {
       await nakitliEkran(tester);
-      expect(find.text('Gider Ekle'), findsOneWidget);
+      expect(find.widgetWithText(SipButon, 'Gider ekle'), findsOneWidget);
       await kapat(tester);
     });
 
@@ -74,7 +76,7 @@ void main() {
       // `KuryeIzinleri.sahaGideri` varsayılanı PASİFTİR: kurye kendi yazdığı bir giderle kasadaki
       // eksiği açıklayabilir, yani yetki güvene bağlıdır ve kapalı başlar.
       await nakitliEkran(tester, rol: 'kurye');
-      expect(find.text('Gider Ekle'), findsNothing);
+      expect(find.widgetWithText(SipButon, 'Gider ekle'), findsNothing);
       await kapat(tester);
     });
 
@@ -95,7 +97,7 @@ void main() {
       );
       await akislariBekle(tester, tur: 6);
 
-      expect(find.text('Gider Ekle'), findsOneWidget);
+      expect(find.widgetWithText(SipButon, 'Gider ekle'), findsOneWidget);
       await kapat(tester);
     });
   });
@@ -105,14 +107,14 @@ void main() {
         (tester) async {
       final db = await nakitliEkran(tester);
 
-      expect(find.text('Gider yazılmadı'), findsOneWidget, reason: 'sıfır hâli de yazılır');
+      expect(find.text('Bugün gider girilmedi'), findsOneWidget, reason: 'sıfır hâli de yazılır');
 
       await giderYaz(tester, '20', aciklama: 'Yakıt');
 
-      // KASA KARTI: tahsilat DEĞİŞMEZ, gider ayrı satırda ve NEGATİF işaretle yazılır.
-      expect(find.text('Toplam tahsilat (1 teslimat)'), findsOneWidget);
-      expect(find.text('Gider (kasadan çıktı)'), findsOneWidget);
-      expect(find.text('Kasadan çıkan'), findsOneWidget, reason: 'bölüm başlığı da değişir');
+      // KASA KARTI: gider kutusu NEGATİF işaretle yazar; liste maddesi ve bölüm toplamı da.
+      expect(find.text('− ${sipPara(2000)}'), findsOneWidget, reason: 'kasa kartının gider kutusu');
+      expect(find.text('1 gider girildi · ${sipPara(2000)}'), findsOneWidget);
+      expect(find.text('Bugünün toplamı'), findsOneWidget, reason: 'bölüm toplamı belirir');
 
       // DEFTERE GERÇEKTEN YAZILDI ve atıf oturumdaki kullanıcıya düştü (gün hesabı kapsamı).
       final satirlar = await tester.runAsync(() => (db.select(db.ledgerEntries)
@@ -158,9 +160,7 @@ void main() {
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
       await akislariBekle(tester, tur: 6);
 
-      // Döküm KAPALI başlar (özet bir özettir); satıra ulaşmak için açılır.
-      await tester.tap(find.text('Kasadan çıkan'));
-      await akislariBekle(tester, tur: 6);
+      // İlk üç gider her zaman görünür (prototip `KasaExpenses`).
       expect(find.text('Yakıt'), findsOneWidget);
 
       await tester.tap(find.text('Yakıt'));
@@ -168,10 +168,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await akislariBekle(tester);
 
+      // Satır önce AYRINTIYI açar (prototip `ExpDetailSheet`); iptal ikinci adımda onaylanır.
+      expect(find.text('Nakitten düşüldü'), findsOneWidget);
+      await tester.tap(find.text('Gideri iptal et'));
+      await tester.pump();
       expect(find.text('Gider iptal edilsin mi?'), findsOneWidget,
           reason: 'kazara dokunuş kalıcı bir düzeltme kaydı yazardı');
 
-      await tester.tap(find.text('İptal Et'));
+      await tester.tap(find.text('İptal et'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       await akislariBekle(tester, tur: 8);
@@ -183,9 +187,10 @@ void main() {
       expect(satirlar, hasLength(2));
       expect(satirlar!.where((e) => e.amountKurus == -2000), hasLength(1));
 
-      // Kasa kartındaki gider satırı KAYBOLUR: fiilen çıkan para sıfırlandı.
-      expect(find.text('Gider (kasadan çıktı)'), findsNothing);
-      expect(find.text('Gider yazılmadı'), findsOneWidget);
+      // Fiilen çıkan para sıfırlandı: liste maddesi giderin olmadığını söyler, satır üstü çizili
+      // kalır (kayıt silinmez).
+      expect(find.text('Bugün gider girilmedi'), findsOneWidget);
+      expect(find.text('Yakıt'), findsOneWidget, reason: 'iptal edilen gider listede kalır');
 
       await kapat(tester);
     });
@@ -194,12 +199,15 @@ void main() {
   group('Kapılar — düğme HİÇ çizilmez', () {
     testWidgets('GEÇMİŞ günde yol kapalıdır', (tester) async {
       await nakitliEkran(tester);
-      expect(find.text('Gider Ekle'), findsOneWidget);
+      expect(find.widgetWithText(SipButon, 'Gider ekle'), findsOneWidget);
 
-      await tester.tap(semantikDugme('Önceki gün'));
+      // Şeridin ikinci kutusu dündür.
+      await tester.tap(find
+          .descendant(of: find.byType(KasaGunSeridi), matching: find.byType(SipDokun))
+          .at(1));
       await akislariBekle(tester, tur: 6);
 
-      expect(find.text('Gider Ekle'), findsNothing,
+      expect(find.widgetWithText(SipButon, 'Gider ekle'), findsNothing,
           reason: 'geçmiş bir güne bugünün parası yazılamaz');
       await kapat(tester);
     });
@@ -215,7 +223,7 @@ void main() {
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
       await akislariBekle(tester, tur: 6);
 
-      expect(find.text('Gider Ekle'), findsNothing,
+      expect(find.widgetWithText(SipButon, 'Gider ekle'), findsNothing,
           reason: 'kapanış o anın gerçeğini dondurur');
       await kapat(tester);
     });
@@ -230,7 +238,7 @@ void main() {
       await tester.tap(find.text('Elemanlar'));
       await akislariBekle(tester, tur: 6);
 
-      expect(find.text('Gider Ekle'), findsNothing);
+      expect(find.widgetWithText(SipButon, 'Gider ekle'), findsNothing);
       await kapat(tester);
     });
   });
@@ -266,7 +274,7 @@ void main() {
       // Tepe bloğu gerçekten çizildi (boş bir ekranda "taşma yok" demek anlamsız olurdu).
       // Etiket `trBuyuk` ile büyütülür: Dart'ın `toUpperCase()`i 'i' harfini 'I' yapar ve
       // ekranda "KASADA OLMASI GEREKEN" yerine yanlış bir yazım çıkardı.
-      expect(find.text('KASADA OLMASI GEREKEN'), findsOneWidget);
+      expect(find.text('Kasada olması gereken nakit'), findsOneWidget);
       expect(find.text('Gider'), findsOneWidget, reason: 'gider varken alt satırda yazar');
 
       await kapat(tester);

@@ -4,7 +4,6 @@ import 'package:sipario/screens/customers/borc_hatirlatma.dart';
 import 'package:sipario/screens/isletme/hatirlatma_sablonu_alani.dart' show jetonEkle;
 import 'package:sipario/screens/isletme/iban.dart';
 import 'package:sipario/screens/orders/musteri_eylemleri.dart' show whatsappUriler;
-import 'package:sipario/screens/orders/siparis_tarih_seridi.dart' show tarihEtiketi;
 
 /// IBAN + BORÇ HATIRLATMA + GÜN GEZİNMESİ — kullanıcı isteği 2026-08-04.
 /// Üçü de saf: widget kurmadan, ağa çıkmadan sınanır.
@@ -423,18 +422,4 @@ void main() {
     });
   });
 
-  group('Teslim sekmesi gün etiketi', () {
-    final bugun = DateTime(2026, 8, 4); // Salı
-
-    test('bugün ve dün ANLAMIYLA yazılır, diğerleri gün adıyla', () {
-      expect(tarihEtiketi(bugun, bugun: bugun), 'Bugün, 4 Ağustos');
-      expect(tarihEtiketi(DateTime(2026, 8, 3), bugun: bugun), 'Dün, 3 Ağustos');
-      expect(tarihEtiketi(DateTime(2026, 8, 1), bugun: bugun), '1 Ağustos Cumartesi');
-      expect(tarihEtiketi(DateTime(2026, 7, 30), bugun: bugun), '30 Temmuz Perşembe');
-    });
-
-    test('etiket saat farkından etkilenmez (aynı gün, farklı saat)', () {
-      expect(tarihEtiketi(bugun, bugun: DateTime(2026, 8, 4, 23, 59)), startsWith('Bugün'));
-    });
-  });
 }

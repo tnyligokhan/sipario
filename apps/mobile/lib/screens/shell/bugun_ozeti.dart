@@ -20,6 +20,7 @@ import '../../data/tr_gun.dart';
 import '../../repo/cash_handover_repository.dart';
 import '../../repo/day_closing_repository.dart';
 import '../../repo/day_end_repository.dart';
+import '../kasa/kasa_verisi.dart' show gunCirosu;
 import 'ana_ozet.dart' show trGunSiniri;
 
 /// Gecikme eşiği.
@@ -205,25 +206,10 @@ Future<BugunOzeti> _hesapla(AppDatabase db, {String? assignedTo}) async {
       ),
   ];
 
+  // D.10 CİRO TEK FONKSİYONDAN: Bugün, Kasa ve Raporlar aynı tanımı kullanır ([gunCirosu]).
   Future<(int, int)> ciro(({String bas, String son}) s) async {
-    final r = await db.customSelect(
-      '''
-      SELECT
-        (SELECT COUNT(*) FROM orders
-          WHERE deleted_at IS NULL AND status = 'delivered'
-            AND datetime(occurred_at) >= datetime(?) AND datetime(occurred_at) < datetime(?)) AS adet,
-        (SELECT COALESCE(SUM(total_kurus), 0) FROM orders
-          WHERE deleted_at IS NULL AND status = 'delivered'
-            AND datetime(occurred_at) >= datetime(?) AND datetime(occurred_at) < datetime(?)) AS tutar,
-        (SELECT COALESCE(SUM(e.amount_kurus), 0) FROM ledger_entries e
-           JOIN orders o ON o.id = e.related_order_id
-          WHERE e.entry_type = 'discount' AND o.deleted_at IS NULL AND o.status = 'delivered'
-            AND datetime(o.occurred_at) >= datetime(?) AND datetime(o.occurred_at) < datetime(?)) AS iskonto
-      ''',
-      variables: [for (var i = 0; i < 3; i++) ...[Variable<String>(s.bas), Variable<String>(s.son)]],
-    ).getSingle();
-    // İskonto satırları eksi tutarlıdır (defter kuralı); ciro tutar + iskontodur.
-    return (r.read<int>('adet'), r.read<int>('tutar') + r.read<int>('iskonto'));
+    final c = await gunCirosu(db, s);
+    return (c.teslim, c.kurus);
   }
 
   final (teslim, ciroBugun) = await ciro(b);

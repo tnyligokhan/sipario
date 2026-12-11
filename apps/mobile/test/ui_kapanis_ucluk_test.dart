@@ -46,7 +46,7 @@ void main() {
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
       await kapsamaGec(tester, 'Emre');
 
-      await dokun(tester, find.text('Hesabı Kapat'));
+      await dokun(tester, find.text('Hesabı kapat'));
       await sheetAnimasyonu(tester);
 
       // ÜST SATIR KURYE KAPSAMINDA "GÜNÜN NAKDİ" DEMEZ: orada gösterilen, o kuryenin PENCERE
@@ -103,7 +103,7 @@ void main() {
       });
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
-      await dokun(tester, find.text('Günü Kapat'));
+      await dokun(tester, find.text('Günü kapat'));
       await sheetAnimasyonu(tester);
 
       final onizleme = await tester.runAsync(
@@ -137,7 +137,7 @@ void main() {
       });
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
-      await dokun(tester, find.text('Günü Kapat'));
+      await dokun(tester, find.text('Günü kapat'));
       await sheetAnimasyonu(tester);
 
       // ETİKET GÜN KAPSAMINDA "TESLİM EDİLEN" DEMEZ: düşülen tutar burada kuryelerde KALAN
@@ -183,7 +183,7 @@ void main() {
       });
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
-      await dokun(tester, find.text('Günü Kapat'));
+      await dokun(tester, find.text('Günü kapat'));
       await sheetAnimasyonu(tester);
 
       expect(find.text('Kuryelerde kalan'), findsNothing);
@@ -205,7 +205,7 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
       await kapsamaGec(tester, 'Emre');
-      await dokun(tester, find.text('Hesabı Kapat'));
+      await dokun(tester, find.text('Hesabı kapat'));
       await sheetAnimasyonu(tester);
 
       expect(find.text('Topladığı'), findsNothing);
@@ -235,7 +235,7 @@ void main() {
       });
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
-      await dokun(tester, find.text('Günü Kapat'));
+      await dokun(tester, find.text('Günü kapat'));
       await sheetAnimasyonu(tester);
 
       // ÜÇLÜ KİMLİĞİ NEGATİFTE DE KAPANIR: üst − orta == alt, yani 0 − (−50) = 50.
@@ -288,7 +288,7 @@ void main() {
       });
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
-      await dokun(tester, find.text('Günü Kapat'));
+      await dokun(tester, find.text('Günü kapat'));
       await sheetAnimasyonu(tester);
 
       // Sheet açıkken gün BAŞKA BİR YERDEN kapanır (senkronun indirdiği kapanışın karşılığı).
@@ -299,7 +299,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField).first, '90');
       await akislariBekle(tester);
-      await dokun(tester, find.text('Kapat ve Arşivle'));
+      await kaydirarakOnayla(tester);
       await akislariBekle(tester, tur: 8);
 
       // Mesaj repo'dan geldiği gibi basılır — "bir şeyler ters gitti" demek, NE olduğunu
@@ -312,7 +312,7 @@ void main() {
       expect(arsiv!.length, 1, reason: 'yalnız arkadan gelen kapanış duruyor');
 
       // Ekran gerçeğe döndü: kapsam artık kilitli görünüyor.
-      expect(find.textContaining('kapatıldı'), findsWidgets);
+      expect(find.textContaining('kapandı'), findsWidgets);
 
       SipToast.temizle();
       await kapat(tester);
@@ -347,7 +347,7 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
       await kapsamaGec(tester, 'Emre');
-      await dokun(tester, find.text('Hesabı Kapat'));
+      await dokun(tester, find.text('Hesabı kapat'));
       await sheetAnimasyonu(tester);
 
       final on = await tester.runAsync(
@@ -358,7 +358,8 @@ void main() {
       // İKİ RAKAM AYNI ANDA EKRANDA: sheet'in 80,00 ₺'si ile arkadaki kasa kartının 30,00 ₺'si.
       // Testin asıl konusu bu yan yanalık — açıklama satırı tam olarak bunun için var.
       expect(find.text(sipTutar(8000)), findsWidgets);
-      expect(find.text(sipTutar(3000)), findsWidgets, reason: 'arkadaki kasa kartı GÜNÜ yazar');
+      expect(find.textContaining(sipPara(3000)), findsWidgets,
+          reason: 'arkadaki kasa kartının teslim kutusu GÜNÜ yazar');
       expect(find.text(cerceveSatiri), findsOneWidget);
 
       await kapat(tester);
@@ -382,9 +383,9 @@ void main() {
       await kapsamaGec(tester, 'Emre');
 
       // Kart GÜN süzgeçli: bugün hiç ara tahsilat yok, bölüm hiç çizilmiyor.
-      expect(find.text('Ara Tahsilatlar'), findsNothing);
+      expect(find.text('Ara tahsilatlar'), findsNothing);
 
-      await dokun(tester, find.text('Hesabı Kapat'));
+      await dokun(tester, find.text('Hesabı kapat'));
       await sheetAnimasyonu(tester);
 
       final on = await tester.runAsync(
@@ -415,9 +416,9 @@ void main() {
       await kapsamaGec(tester, 'Emre');
 
       // Kart bugünün tahsilatını gösteriyor — sheet'le aynı parayı konuşuyorlar.
-      expect(find.text('Ara Tahsilatlar'), findsOneWidget);
+      expect(find.text('Ara tahsilatlar'), findsOneWidget);
 
-      await dokun(tester, find.text('Hesabı Kapat'));
+      await dokun(tester, find.text('Hesabı kapat'));
       await sheetAnimasyonu(tester);
 
       expect(find.text('Topladığı'), findsOneWidget, reason: 'üçlü yine çizilir');

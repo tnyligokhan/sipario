@@ -500,6 +500,16 @@ class ChangeApplier
             );
         }
 
+        // GİDER KATEGORİSİ (2026-12-11, dilim 6): yalnız 'expense' satırı taşır; başka türde
+        // gelirse YOK SAYILIR (veritabanı kısıtı da reddederdi — sessiz düşürmek eski/yanlış bir
+        // istemcinin tahsilatını reddetmekten iyidir: para kaydı kategoriden önemlidir).
+        // Boş metin null'dır; 60 karakterden uzunu kırpılır (ekranın sınırı aynı).
+        $category = null;
+        if ($entryType === 'expense' && isset($payload['category'])) {
+            $c = trim((string) $payload['category']);
+            $category = $c === '' ? null : mb_substr($c, 0, 60);
+        }
+
         $entry = new LedgerEntry;
         $entry->forceFill([
             'id' => $id,
@@ -512,6 +522,7 @@ class ChangeApplier
             'related_order_id' => $relatedOrderId,
             'reverses_entry_id' => $reversesEntryId,
             'note' => $payload['note'] ?? null,
+            'category' => $category,
             'occurred_at' => SyncPayload::zaman((string) ($event['occurred_at'] ?? '')),
             'device_id' => $event['device_id'] ?? null,
             'client_event_id' => (string) ($event['client_event_id'] ?? ''),

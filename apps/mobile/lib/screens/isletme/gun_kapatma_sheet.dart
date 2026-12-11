@@ -87,8 +87,8 @@ Future<KapatmaSonucu?> gunKapatmaSheet(
     // BAŞLIK DÜĞMEYLE AYNI OLMAZ: arkadaki çubukta zaten "Hesabı Kapat" düğmesi duruyor; sheet
     // aynı sözü tekrarlarsa bayi hangi yüzeye baktığını ayırt edemez.
     baslik: sayimIstenmiyor
-        ? 'Geçmiş Günü Kapat'
-        : (gunHesabi ? 'Günü Kapat' : '$kapsamAdi Hesabı'),
+        ? 'Geçmiş günü kapat'
+        : (gunHesabi ? 'Günü kapat' : '$kapsamAdi hesabı'),
     govde: (ctx) => _KapatmaGovdesi(
       kapsamAdi: kapsamAdi,
       gunHesabi: gunHesabi,
@@ -280,7 +280,7 @@ class _KapatmaGovdesiState extends State<_KapatmaGovdesi> {
             tur: AlanNotuTuru.bilgi,
           )
         else ...[
-          const SipFormEtiket('SAYILAN NAKİT (₺)', ustBosluk: 2),
+          const SipFormEtiket('Sayılan nakit', ustBosluk: 2),
           // CSS `.kd-input` — 56 yüksek, 22 punto rakam.
           SipInput(
             controller: _sayilan,
@@ -308,20 +308,32 @@ class _KapatmaGovdesiState extends State<_KapatmaGovdesi> {
         const SipFormEtiket('Not (isteğe bağlı)'),
         SipInput(controller: _not, ipucu: 'Fark açıklaması ya da devreden tutar', satirlar: 2),
 
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, SipSpace.xl, 4, 0),
+          child: Text(
+            'Kapanış bir özet kaydıdır, para kayıtları değişmez. '
+            'İstediğinizde yönetici parolasıyla geri alabilirsiniz',
+            style: SipText.metin(12.5, h: 1.5).copyWith(color: t.muted),
+          ),
+        ),
         const SizedBox(height: SipSpace.x3),
-        SipButon(
-          etiket: 'Kapat ve Arşivle',
-          ikon: SipIcons.lock,
-          // GEÇMİŞ GÜNDE DÜĞME KOŞULSUZ AÇIKTIR: bekleyen bir giriş yok. Sayım kipinde ise
-          // tutar girilmeden kapatmak, arşive "0 sayıldı" diye donan bir yalan üretirdi.
-          onTap: !widget.sayimIstenmiyor && sayilan == null
-              ? null
-              : () => Navigator.of(context).pop(
-                    KapatmaSonucu(
-                      sayilan: widget.sayimIstenmiyor ? null : sayilan,
-                      not: _not.text.trim(),
-                    ),
-                  ),
+        // KAYDIRARAK ONAY (prototip `SlideConfirm`, D.32): kapanış arşive donar; yanlış
+        // dokunuşla yazılmamalı. GEÇMİŞ GÜNDE KOŞULSUZ AÇIKTIR (bekleyen giriş yok); sayım
+        // kipinde tutar girilmeden kapatmak arşive "0 sayıldı" diye donan bir yalan üretirdi.
+        SipKaydirOnay(
+          etiket: widget.sayimIstenmiyor
+              ? 'Bu günü kapat'
+              : sayilan == null
+                  ? 'Kapat ve arşivle'
+                  : '${sipPara(sayilan)} kasayla kapat',
+          pasif: !widget.sayimIstenmiyor && sayilan == null,
+          ipucu: 'Önce sayılan nakdi yazın',
+          onOnay: () => Navigator.of(context).pop(
+            KapatmaSonucu(
+              sayilan: widget.sayimIstenmiyor ? null : sayilan,
+              not: _not.text.trim(),
+            ),
+          ),
         ),
       ],
     );

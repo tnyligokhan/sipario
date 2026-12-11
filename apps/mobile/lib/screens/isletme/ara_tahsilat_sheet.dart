@@ -25,6 +25,7 @@ import 'gun_kapatma_sheet.dart' show kurusaCevir;
 // Saat biçimi kartla AYNI yerden gelir: elle yazılmış ikinci bir TR kaydırması, onay metnindeki
 // saati kartta yazandan farklı gösterir ve bayi "ben bu tahsilatı iptal etmiyordum" derdi.
 import 'gun_sonu_kartlari.dart' show araTahsilatSaati;
+import '../customers/customer_widgets.dart' show tutarGirdisi;
 import 'gun_sonu_ozet.dart' show SenkronTazeligi;
 import 'isletme_atomlari.dart';
 import 'senkron_seridi.dart';
@@ -56,7 +57,7 @@ Future<AraTahsilatSonucu?> araTahsilatSheet(
 }) {
   return sipSheet<AraTahsilatSonucu>(
     context,
-    baslik: '$kuryeAdi için ara tahsilat',
+    baslik: 'Ara tahsilat · $kuryeAdi',
     govde: (ctx) => _AraTahsilatGovdesi(
       kuryeAdi: kuryeAdi,
       beklenen: beklenen,
@@ -152,35 +153,45 @@ class _AraTahsilatGovdesiState extends State<_AraTahsilatGovdesi> {
             tur: AlanNotuTuru.uyari,
           ),
 
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 13),
+        // Prototip `PickupSheet`: beklenen nakit tereyağı kutuda, "Hepsini al" kutuyu doldurur.
+        // FORMÜL İDDİA ETMEZ: etiket rakamın NE OLDUĞUNU söyler, nasıl hesaplandığını değil
+        // (beklenen nakdin tanımı repo'dadır ve değişebilir).
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: t.butter, borderRadius: SipRadius.br20),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
-                child: Text(
-                  // FORMÜL İDDİA ETMEZ. Eskiden "Son devirden beri beklenen" yazıyordu; beklenen
-                  // nakdin tanımı repo'da değişebilir (2026-08-06: kümülatif tanıma geçildi) ve
-                  // ekranda donmuş bir formül cümlesi, değiştiği gün SESSİZCE yalan söylerdi.
-                  // Etiket rakamın NE OLDUĞUNU söyler, NASIL hesaplandığını değil.
-                  'Kuryede beklenen nakit',
-                  style: SipText.gsSatirEtiket.copyWith(color: t.ink2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Kuryede beklenen nakit',
+                        style: SipText.metin(12.5, w: 600)
+                            .copyWith(color: t.butterInk.withValues(alpha: .6))),
+                    Text(sipPara(widget.beklenen),
+                        style: SipText.tutar(26, w: 800)
+                            .copyWith(color: t.butterInk, letterSpacing: -.8, height: 1.25)),
+                  ],
                 ),
               ),
-              const SizedBox(width: SipSpace.lg),
-              Text(
-                sipTutar(widget.beklenen),
-                style: SipText.tutar20.copyWith(color: t.ink),
+              SipButon(
+                etiket: 'Hepsini al',
+                yukseklik: 40,
+                genisle: false,
+                onTap: widget.beklenen <= 0
+                    ? null
+                    : () => setState(() => _sayilan.text = tutarGirdisi(widget.beklenen)),
               ),
             ],
           ),
         ),
+        const SizedBox(height: SipSpace.md),
 
         // ÇERÇEVE NOTU RAKAMIN ALTINDA: üstteki tutarın hangi aralığı kapsadığını söyler.
         if (widget.cerceveNotu != null)
           AlanNotu(widget.cerceveNotu!, tur: AlanNotuTuru.bilgi),
 
-        const SipFormEtiket('ALINAN NAKİT (₺)', ustBosluk: 2),
+        const SipFormEtiket('Alınan nakit', ustBosluk: 2),
         SipInput(
           controller: _sayilan,
           ipucu: '0',
@@ -202,7 +213,7 @@ class _AraTahsilatGovdesiState extends State<_AraTahsilatGovdesi> {
 
         const SizedBox(height: SipSpace.x3),
         SipButon(
-          etiket: 'Tahsilatı Al',
+          etiket: 'Tahsilatı al',
           ikon: SipIcons.hand,
           // Sıfır tutarlı bir tahsilat kaydı hiçbir şey anlatmaz; boş girdi gibi ele alınır.
           onTap: sayilan == null || sayilan == 0
@@ -231,20 +242,21 @@ class _KalanSeridi extends StatelessWidget {
       padding: const EdgeInsets.only(top: SipSpace.xl),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-        decoration: BoxDecoration(color: t.surface2, borderRadius: SipRadius.br2),
+        decoration: BoxDecoration(
+          color: fazla ? t.ok.withValues(alpha: .12) : t.surface2,
+          borderRadius: SipRadius.br18,
+        ),
         child: Row(
           children: [
             Expanded(
               child: Text(
-                fazla ? 'BEKLENENDEN FAZLA ALINDI' : 'KURYEDE KALAN',
-                style: SipText.metin(11.5, w: 700)
-                    .copyWith(color: t.ink2, letterSpacing: 0.69),
+                fazla ? 'Beklenenden fazla alındı' : 'Kuryede kalan',
+                style: SipText.metin(13.5, w: 700).copyWith(color: fazla ? t.ok : t.ink),
               ),
             ),
             Text(
-              sipTutar(kalan.abs()),
-              style: SipText.tutar(19, w: 800)
-                  .copyWith(color: fazla ? t.warn : t.ink),
+              sipPara(kalan.abs()),
+              style: SipText.tutar(13.5, w: 700).copyWith(color: fazla ? t.ok : t.ink),
             ),
           ],
         ),

@@ -402,7 +402,7 @@ extension _GezinmeYuzeyi on _HomeShellState {
     final ad = (_userName ?? '').trim();
     final sonuc = await GiderAkisi(
       db: widget.db,
-      kapsamAdi: _kuryeMi && ad.isNotEmpty ? ad : 'Gün',
+      kapsamAdi: _kuryeMi && ad.isNotEmpty ? ad : null,
       harcayanId: _userId,
     ).calistir(context);
     if (sonuc == GiderAkisiSonucu.kaydedildi && mounted) {

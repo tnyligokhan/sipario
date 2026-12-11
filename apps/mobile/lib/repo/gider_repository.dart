@@ -56,7 +56,9 @@ class GiderSatiri {
     required this.harcayanId,
     required this.harcayanAd,
     this.aciklama,
+    this.kategori,
     this.iptalEdildi = false,
+    this.gonderildi = true,
   });
 
   final String id;
@@ -75,6 +77,12 @@ class GiderSatiri {
 
   /// Serbest açıklama ("Benzin", "Lastik tamiri"). Boş olabilir.
   final String? aciklama;
+
+  /// Kategori (Yakıt, Yemek…); eski kayıtlarda null.
+  final String? kategori;
+
+  /// Sunucuya ulaştı mı? false = giden kutusunda bekliyor ("cihazda", prototip `ExpDetailSheet`).
+  final bool gonderildi;
 
   /// Sonradan İPTAL edildi mi? Kayıt silinmez; ters işaretli ikinci bir satır onu geri alır ve
   /// bu bayrak onun izidir (ara tahsilat iptalinin birebir aynı deseni).
@@ -99,6 +107,7 @@ class GiderRepository {
   Future<String> ekle({
     required int kurus,
     String? aciklama,
+    String? kategori,
     String? harcayanId,
   }) async {
     if (kurus <= 0) {
@@ -112,6 +121,7 @@ class GiderRepository {
 
     final at = correctedNowIso(meta.serverTimeOffsetMs);
     final not = (aciklama ?? '').trim();
+    final kat = (kategori ?? '').trim();
 
     late String id;
     await db.transaction(() async {
@@ -122,6 +132,7 @@ class GiderRepository {
         paymentType: 'nakit',
         collectedByUserId: harcayan,
         note: not.isEmpty ? null : not,
+        category: kat.isEmpty ? null : (kat.length > 60 ? kat.substring(0, 60) : kat),
         occurredAt: at,
         deviceId: meta.deviceId,
       );
@@ -178,6 +189,7 @@ class GiderRepository {
         collectedByUserId: hedef.collectedByUserId,
         reversesEntryId: hedef.id,
         note: hedef.note,
+        category: hedef.category,
         occurredAt: at,
         deviceId: meta.deviceId,
       );
@@ -200,9 +212,25 @@ class GiderRepository {
     DateTime localDate, {
     String? userId,
     String? haric,
+  }) =>
+      aralikGiderleri(localDate, localDate, userId: userId, haric: haric);
+
+  /// [ilk] ile [son] TR günleri (ikisi dahil) arasındaki giderler — Giderler sayfası (dilim 6).
+  /// [gunGiderleri] bunun tek günlük hâlidir; iki yol ayrı yazılsaydı sayfanın toplamı Kasa
+  /// ekranının gün toplamından bir gün ayrışırdı.
+  Future<List<GiderSatiri>> aralikGiderleri(
+    DateTime ilk,
+    DateTime son, {
+    String? userId,
+    String? haric,
   }) async {
+    final ilkGun = DateTime(ilk.year, ilk.month, ilk.day);
+    final sonGun = DateTime(son.year, son.month, son.day);
+    // Metin aralığıyla daraltılır (`idx_ledger_occurred`); gün ataması aşağıda TR saatiyle.
+    final altSinir = trGunBasiUtc(ilkGun).subtract(const Duration(days: 1)).toIso8601String();
     final sorgu = db.select(db.ledgerEntries)
-      ..where((t) => t.entryType.equals('expense'));
+      ..where((t) =>
+          t.entryType.equals('expense') & t.occurredAt.isBiggerOrEqualValue(altSinir));
     sorgu.where((t) =>
         defterKapsamSuzgeci(t, userId: userId, haric: haric) ?? const Constant(true));
     final satirlar = await sorgu.get();
@@ -213,11 +241,21 @@ class GiderRepository {
     // gününde iptal edilmemiş gibi görünmeye devam ederdi.
     final iptalliler = await _iptalEdilmisIdler();
     final adlar = {for (final u in await db.select(db.users).get()) u.id: u.name};
+    // Giden kutusunda bekleyen defter satırları — "cihazda, internet gelince gönderilir".
+    final bekleyen = {
+      for (final o in await (db.select(db.outbox)
+            ..where((t) => t.entityType.equals('ledger') & t.status.isNotValue('acked')))
+          .get())
+        o.entityId,
+    };
 
     final sonuc = <GiderSatiri>[];
     for (final e in satirlar) {
       if (e.reversesEntryId != null) continue; // iptal satırının kendisi listelenmez
-      if (!ayniTrGunIso(e.occurredAt, localDate)) continue;
+      final an = DateTime.tryParse(e.occurredAt);
+      if (an == null) continue;
+      final gun = trGunu(an);
+      if (gun.isBefore(ilkGun) || gun.isAfter(sonGun)) continue;
       sonuc.add(GiderSatiri(
         id: e.id,
         kurus: e.amountKurus,
@@ -225,7 +263,9 @@ class GiderRepository {
         harcayanId: e.collectedByUserId,
         harcayanAd: adlar[e.collectedByUserId] ?? '',
         aciklama: e.note,
+        kategori: e.category,
         iptalEdildi: iptalliler.contains(e.id),
+        gonderildi: !bekleyen.contains(e.id),
       ));
     }
     sonuc.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));

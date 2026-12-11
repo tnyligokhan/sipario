@@ -133,7 +133,7 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
 
-      expect(find.text('Bugünün Kapanışları'), findsOneWidget);
+      expect(find.text('Bugünün kapanışları'), findsOneWidget);
       // Satır metni "Bugün 18:05 · 1 teslimat" biçimindedir. Başlıktaki tek başına "Bugün"
       // (üst çubuğun alt satırı) bu desene UYMAZ, yani iddia gerçekten arşiv satırını tutuyor.
       expect(find.textContaining(RegExp(r'^Bugün \d{2}:\d{2}, \d+ teslimat')), findsOneWidget);

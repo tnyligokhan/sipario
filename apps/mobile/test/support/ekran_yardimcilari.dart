@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sipario/data/app_database.dart';
 import 'package:sipario/theme/app_theme.dart';
+import 'package:sipario/theme/components/kaydir_onay.dart';
 
 /// Drift akışlarının çözülmesi için sahte zamanı [tur] kez ilerletir.
 Future<void> akislariBekle(WidgetTester tester, {int tur = 4}) async {
@@ -94,4 +95,15 @@ Future<void> kuryeEkle(
         status: durum,
         phone: Value(telefon),
       ));
+}
+
+/// Kaydırarak onayı (`SipKaydirOnay`) sonuna kadar sürükler — gün kapatma, teslim.
+Future<void> kaydirarakOnayla(WidgetTester tester) async {
+  await tester.timedDrag(
+    find.byKey(SipKaydirOnay.dugumAnahtari),
+    const Offset(800, 0),
+    const Duration(milliseconds: 400),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 600));
 }

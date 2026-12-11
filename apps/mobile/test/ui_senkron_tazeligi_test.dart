@@ -59,7 +59,7 @@ void main() {
   Future<void> kuryeKapanisiAc(WidgetTester tester, AppDatabase db) async {
     await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
     await kapsamaGec(tester, 'Emre'); // kapsam açılır listesi: Tümü · … · Emre · Kurye
-    await dokun(tester, find.text('Hesabı Kapat'));
+    await dokun(tester, find.text('Hesabı kapat'));
     await sheetAnimasyonu(tester);
   }
 
@@ -86,9 +86,8 @@ void main() {
       // ENGEL YOK: sayım girilince düğme çalışır.
       await tester.enterText(find.byType(TextField).first, '90');
       await akislariBekle(tester);
-      final dugme =
-          tester.widget<SipButon>(find.widgetWithText(SipButon, 'Kapat ve Arşivle'));
-      expect(dugme.onTap, isNotNull,
+      final onay = tester.widget<SipKaydirOnay>(find.byType(SipKaydirOnay));
+      expect(onay.pasif, isFalse,
           reason: 'bayatlık SÖYLENİR, kapatma engellenmez — karar bayinin');
 
       await kapat(tester);
@@ -139,7 +138,7 @@ void main() {
       });
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
-      await dokun(tester, find.text('Günü Kapat'));
+      await dokun(tester, find.text('Günü kapat'));
       await sheetAnimasyonu(tester);
 
       expect(find.textContaining('45 dk önce güncellendi'), findsOneWidget);
@@ -156,7 +155,7 @@ void main() {
       });
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
-      await dokun(tester, find.text('Günü Kapat'));
+      await dokun(tester, find.text('Günü kapat'));
       await sheetAnimasyonu(tester);
 
       expect(find.textContaining('Sunucuya son ulaşma'), findsNothing);
@@ -177,7 +176,7 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
       await kapsamaGec(tester, 'Emre');
-      await dokun(tester, find.text('Ara Tahsilat'));
+      await dokun(tester, find.text('Bir kısmını al'));
       await sheetAnimasyonu(tester);
 
       expect(find.textContaining('45 dk önce güncellendi'), findsOneWidget);

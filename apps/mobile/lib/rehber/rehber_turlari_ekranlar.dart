@@ -150,11 +150,10 @@ const List<RehberAdim> gunSonuTuru = [
   RehberAdim(
     hedef: 'gunsonu.gun',
     baslik: 'Geçmiş günlere bakmak',
-    metin: 'Oklarla bir gün geri ya da ileri gidersin\n\n'
-        'Yanındaki takvim düğmesi uzağa atlamanı sağlar ve her günün altında '
-        'o günün kapatılıp kapatılmadığını nokta olarak gösterir',
+    metin: 'Şerit son iki haftayı gösterir, her günün altında o gün kasaya giren nakit yazar\n\n'
+        'Kırmızı nokta kapatılmamış gündür; daha eski günler için sondaki takvim düğmesine dokun',
     kitle: RehberKitle.yonetici,
-    dene: 'Sol oka basıp düne bak',
+    dene: 'Dünün kutusuna dokunup o günün kasasına bak',
   ),
   RehberAdim(
     hedef: 'gunsonu.kapsam',
@@ -168,7 +167,7 @@ const List<RehberAdim> gunSonuTuru = [
   RehberAdim(
     hedef: 'gunsonu.altCubuk',
     baslik: 'Günü kapatmak',
-    metin: 'Alttaki çubuk günün toplamını ve kapatma düğmesini taşır\n\n'
+    metin: 'Kasa kartındaki Günü kapat düğmesi kaç konunun açık kaldığını da söyler\n\n'
         'Günü kapattığında o günün hesabı arşive geçer ve bir daha değişmez\n\n'
         'Yanlışlık olursa kapanış geri alınabilir: kayıt silinmez, ters bir kayıtla '
         'dengelenir, yani akşam gerçekte ne olduğu defterde görünür kalır',
@@ -177,7 +176,7 @@ const List<RehberAdim> gunSonuTuru = [
   RehberAdim(
     hedef: 'gunsonu.altCubuk',
     baslik: 'Kasayı devretmek',
-    metin: 'Alttaki çubuktan devri başlatırsın\n\n'
+    metin: 'Devri kasa kartındaki düğmeden başlatırsın\n\n'
         'Elindeki parayı say ve saydığın tutarı yaz; beklenenden farklıysa fark '
         'kayıtta görünür ve düzeltilmez\n\n'
         'Eksik para bir suçlama değil bir kanıttır: görünür kalması, akşam neyin '

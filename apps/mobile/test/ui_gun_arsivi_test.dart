@@ -27,6 +27,7 @@ import 'package:sipario/repo/order_repository.dart';
 import 'package:sipario/screens/day_end_screen.dart';
 import 'package:sipario/screens/isletme/gun_kapsami.dart';
 import 'package:sipario/screens/isletme/gun_arsivi.dart';
+import 'package:sipario/screens/kasa/kasa_gun_seridi.dart' show kasaGunBasligi;
 
 import 'support/ekran_yardimcilari.dart';
 // Yalnız `semantikDugme`: iki yardımcı dosya da `kapat` tanımlıyor, tam import belirsizlik olur.
@@ -81,15 +82,11 @@ void main() {
     await akislariBekle(tester, tur: 6);
   }
 
-  /// Bir gün geriye gider.
-  Future<void> gerideGit(WidgetTester tester) async {
-    await tester.tap(semantikDugme('Önceki gün'));
-    await akislariBekle(tester, tur: 6);
-  }
-
-  /// "Satılan Ürünler" bölümünün dökümünü açar (varsayılan KAPALI).
-  Future<void> urunDokumunuAc(WidgetTester tester) async {
-    await tester.tap(find.text('Ürün dökümü'));
+  /// Gün şeridinden bir güne geçer (dilim 6: oklar yerine son 14 günün şeridi).
+  Future<void> gunSec(WidgetTester tester, DateTime gun) async {
+    const aylar = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos',
+      'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+    await tester.tap(semantikDugme('${gun.day} ${aylar[gun.month - 1]}'));
     await akislariBekle(tester, tur: 6);
   }
 
@@ -145,14 +142,14 @@ void main() {
       });
 
       await ekraniAc(tester, db);
-      await gerideGit(tester);
+      await gunSec(tester, dun);
       await tester.tap(find.byType(GunKapsamSecici));
       await sheetAnimasyonu(tester);
       await tester.tap(find.text('Hakan (Kurye)'));
       await akislariBekle(tester, tur: 6);
 
       expect(find.text('Hakan bu gün çalışmamış'), findsOneWidget);
-      expect(find.text('Hakan için kasa özeti'), findsNothing,
+      expect(find.text('Kasaya giren nakit'), findsNothing,
           reason: 'sıfırlarla dolu kart, çalışıp kasayı boş getirmiş gibi okunurdu');
       // GÜNÜN kendisi boş DEĞİL — iki boşluk ayrı cümlelerdir.
       expect(find.text('Bu güne ait hareket yok'), findsNothing);
@@ -162,7 +159,7 @@ void main() {
   });
 
   group('Gün gezinmesi — tek ekran, her gün', () {
-    testWidgets('BUGÜNDE açılır; geriye gidince o günün kasası ve ürünleri gelir',
+    testWidgets('BUGÜNDE açılır; şeritte düne geçince o günün kasası ve satılanları gelir',
         (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       await tester.runAsync(() async {
@@ -170,22 +167,23 @@ void main() {
       });
 
       await ekraniAc(tester, db);
-      expect(find.text('29 Temmuz 2026, Çarşamba'), findsOneWidget,
+      expect(find.text('29 Temmuz Çarşamba'), findsOneWidget,
           reason: 'ekran BUGÜNDE açılır — geçmiş bir dokunuş uzakta');
 
-      await gerideGit(tester);
-      expect(find.text('28 Temmuz 2026, Salı'), findsOneWidget,
-          reason: 'başlık altı seçili günü yazar');
-      expect(find.text('Toplam tahsilat (1 teslimat)'), findsOneWidget);
+      await gunSec(tester, dun);
+      expect(find.text('28 Temmuz Salı'), findsOneWidget, reason: 'başlık seçili günü yazar');
+      expect(find.text('Kasaya giren nakit'), findsOneWidget);
+      expect(find.text('Günün özeti'), findsOneWidget);
 
-      await urunDokumunuAc(tester);
-      expect(find.text('Damacana ×4'), findsOneWidget);
-      expect(find.text('Toplam, 4 adet'), findsOneWidget);
+      // "En çok satanlar" (prototip) — eski "Ürün dökümü" bölümünün yerini aldı.
+      expect(find.text('En çok satanlar'), findsOneWidget);
+      expect(find.text('4 adet'), findsOneWidget);
 
       await kapat(tester);
     });
 
-    testWidgets('sol ok bir gün geri gider, sağ ok geri getirir', (tester) async {
+    testWidgets('şeritte günler arasında gidip gelinir, veri günle birlikte değişir',
+        (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       await tester.runAsync(() async {
         await gunEkle(db, dun, urun: 'Damacana', adet: 4, birimKurus: 4500);
@@ -193,44 +191,37 @@ void main() {
       });
 
       await ekraniAc(tester, db);
-      await gerideGit(tester);
-      await urunDokumunuAc(tester);
-      expect(find.text('Damacana ×4'), findsOneWidget);
+      await gunSec(tester, dun);
+      expect(find.text('4 adet'), findsOneWidget);
 
-      await gerideGit(tester);
-      expect(find.text('27 Temmuz 2026, Pazartesi'), findsOneWidget);
+      await gunSec(tester, onceki);
+      expect(find.text('27 Temmuz Pazartesi'), findsOneWidget);
       // AÇIK DÖKÜM GÜN DEĞİŞİNCE TAZELENİR (2026-08-25): eskiden liste bir kez okunup duruyordu
       // ve tek bir günü gösteren ekranda bu görünmüyordu. Artık aynı widget günler arasında
       // gidip geliyor — tazelemeseydi bayi dünün gününde bugünün dökümünü okurdu.
-      expect(find.text('Bardak Su ×3'), findsOneWidget);
-      expect(find.text('Damacana ×4'), findsNothing, reason: 'gün değişti, veri de değişmeli');
+      expect(find.text('3 adet'), findsOneWidget);
+      expect(find.text('4 adet'), findsNothing, reason: 'gün değişti, veri de değişmeli');
 
-      await tester.tap(semantikDugme('Sonraki gün'));
-      await akislariBekle(tester, tur: 6);
+      await gunSec(tester, dun);
 
-      expect(find.text('28 Temmuz 2026, Salı'), findsOneWidget);
-      expect(find.text('Damacana ×4'), findsOneWidget);
+      expect(find.text('28 Temmuz Salı'), findsOneWidget);
+      expect(find.text('4 adet'), findsOneWidget);
 
       await kapat(tester);
     });
 
-    testWidgets('İLERİ OK BUGÜNÜ GEÇEMEZ — bugüne gelince pasifleşir', (tester) async {
+    testWidgets('ŞERİT BUGÜNÜ GEÇEMEZ — yarın hiç çizilmez', (tester) async {
       // Yarının teslimatı yoktur; boş bir ekranda "acaba veri mi kayboldu" diye düşündürmek,
-      // engellemekten pahalıdır. Sınır `SiparisTarihSeridi` içinde TEK yerde tanımlı.
+      // engellemekten pahalıdır. Şerit bugünden geriye 14 gün sayar.
       final db = AppDatabase(NativeDatabase.memory());
       await tester.runAsync(() async {
         await gunEkle(db, bugun, urun: 'Damacana', adet: 1, birimKurus: 4500);
       });
 
       await ekraniAc(tester, db);
-      expect(find.text('29 Temmuz 2026, Çarşamba'), findsOneWidget);
-
-      // Bugündeyiz: bir adım ileri HİÇBİR ŞEY yapmaz (tarih sabit kalır).
-      await tester.tap(semantikDugme('Sonraki gün'));
-      await akislariBekle(tester, tur: 6);
-      expect(find.text('29 Temmuz 2026, Çarşamba'), findsOneWidget,
-          reason: 'bugünün ötesine geçilemez');
-      expect(find.text('30 Temmuz 2026, Perşembe'), findsNothing);
+      expect(find.text('29 Temmuz Çarşamba'), findsOneWidget);
+      expect(semantikDugme('Bugün'), findsOneWidget);
+      expect(semantikDugme('30 Temmuz'), findsNothing, reason: 'bugünün ötesine geçilemez');
 
       await kapat(tester);
     });
@@ -245,10 +236,10 @@ void main() {
       });
 
       await ekraniAc(tester, db);
-      await gerideGit(tester);
+      await gunSec(tester, dun);
 
-      expect(find.textContaining('Bu günün hesabı kapatılmadı'), findsOneWidget);
-      expect(find.text('Toplam tahsilat (1 teslimat)'), findsOneWidget,
+      expect(find.text('Bu gün kapatılmadı'), findsOneWidget);
+      expect(find.text('Kasaya giren nakit'), findsOneWidget,
           reason: 'kapatılmamış gün de rakamlarını gösterir');
 
       await kapat(tester);
@@ -267,12 +258,12 @@ void main() {
       });
 
       await ekraniAc(tester, db);
-      await gerideGit(tester);
+      await gunSec(tester, dun);
 
-      expect(find.textContaining('Bu günün hesabı kapatıldı'), findsOneWidget);
-      expect(find.textContaining('Bu günün hesabı kapatılmadı'), findsNothing);
-      expect(find.text('Kapanış Kayıtları'), findsOneWidget,
-          reason: 'geçmiş günde başlık "Bugünün Kapanışları" olamaz');
+      expect(find.textContaining("'de kapandı"), findsOneWidget);
+      expect(find.text('Bu gün kapatılmadı'), findsNothing);
+      expect(find.text('Kapanış kayıtları'), findsOneWidget,
+          reason: 'geçmiş günde başlık "Bugünün kapanışları" olamaz');
 
       await kapat(tester);
     });
@@ -284,10 +275,10 @@ void main() {
       });
 
       await ekraniAc(tester, db);
-      await gerideGit(tester); // dün — hareket bir gün öncesinde
+      await gunSec(tester, dun); // dün — hareket bir gün öncesinde
 
       expect(find.text('Bu güne ait hareket yok'), findsOneWidget);
-      expect(find.text('Kasa Özeti'), findsNothing,
+      expect(find.text('Kasaya giren nakit'), findsNothing,
           reason: 'boş günde sıfırlarla dolu kart gürültüdür');
 
       await kapat(tester);
@@ -312,7 +303,7 @@ void main() {
       );
       await akislariBekle(tester, tur: 6);
 
-      expect(semantikDugme('Önceki gün'), findsNothing,
+      expect(semantikDugme('28 Temmuz'), findsNothing,
           reason: 'kurye geçmiş güne gidemez; şerit hiç çizilmez');
       expect(semantikDugme('Takvimden gün seç'), findsNothing);
       expect(find.text('Hakan'), findsNothing,
@@ -323,11 +314,15 @@ void main() {
   });
 
   group('Tarih biçimi', () {
-    test('başlık altı TAM tarih yazar — yıl dahil', () {
-      // Yıl BURADA yazılır (gezinme şeridindeki kısa etiketin aksine): geçmişe ok ok gidilirken
-      // hangi yılda olunduğu tek başına ay/gün'den okunamaz.
+    test('arşiv TAM tarih yazar — yıl dahil', () {
+      // Yıl arşiv kaydında yazılır: tek başına ay/gün hangi yıl olduğunu söylemez.
       expect(gunTamBasligi(DateTime(2026, 7, 28)), '28 Temmuz 2026, Salı');
       expect(gunTamBasligi(DateTime(2026, 1, 5)), '5 Ocak 2026, Pazartesi');
+    });
+
+    test('Kasa başlığı gün ve gün adını yazar (prototip "27 Kasım Cuma")', () {
+      expect(kasaGunBasligi(DateTime(2026, 11, 27)), '27 Kasım Cuma');
+      expect(kasaGunBasligi(DateTime(2026, 7, 28)), '28 Temmuz Salı');
     });
   });
 }
