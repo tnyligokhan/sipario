@@ -198,7 +198,7 @@
   "331": "GitHub Sync Coordinator",
   "336": "V3 Swarm Coordination",
   "337": "GitHub Release Manager",
-  "338": "musteri_detay_ortami.dart",
+  "338": "ui_saha_listesi_test.dart",
   "339": "prototip-cek.mjs",
   "344": "BRIEF.md — Sipario",
   "345": "surum_notlari.dart",
@@ -606,5 +606,6 @@
   "1025": "gun_urun_bolumu.dart",
   "1026": "isletme/gun_sonu_kartlari.dart",
   "1027": "orders/siparis_tarih_seridi.dart",
-  "1028": "package:sipario/screens/orders/siparis_tarih_seridi.dart"
+  "1028": "package:sipario/screens/orders/siparis_tarih_seridi.dart",
+  "1029": "oturum_dusurme_test.dart"
 }
