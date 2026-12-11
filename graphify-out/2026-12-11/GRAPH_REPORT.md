@@ -1,7 +1,7 @@
 # Graph Report - sipario  (2026-12-11)
 
 ## Corpus Check
-- 1412 files · ~1,264,022 words
+- 1412 files · ~1,264,084 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 85 file(s) not represented in the graph (top: (none) 27, .xml 25, .woff2 6)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `071e5e27`
+- Built from commit: `55bef4b7`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -840,8 +840,6 @@
 10. `environment` - 74 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` --references--> `goster()`  [INFERRED]
-  DECISIONS.md → apps/api/public/js/alpine.js
 - `KAPILAR` --references--> `SnapshotSayfalamaTest`  [INFERRED]
   PLAN.md → apps/api/tests/Feature/Api/SnapshotSayfalamaTest.php
 - `⚠️ AÇIK İŞ` --references--> `ChangeApplier`  [INFERRED]
@@ -850,6 +848,8 @@
   PLAN.md → apps/api/app/Support/Cerez/CerezEnvanteri.php
 - `⭐ Ne yapıldı` --references--> `RejectRevokedToken`  [INFERRED]
   PLAN.md → apps/api/app/Http/Middleware/RejectRevokedToken.php
+- `⭐ İkinci iş — ölçünce çıktı: takvim çürümesi` --references--> `PanelOdemeEkraniTest`  [INFERRED]
+  PLAN.md → apps/api/tests/Feature/Api/PanelOdemeEkraniTest.php
 
 ## Import Cycles
 - None detected.
@@ -3553,7 +3553,7 @@ Cohesion: 0.67
 Nodes (3): DayEndScreen, _DayEndScreenState, _GunSonuEylemleri
 
 ## Knowledge Gaps
-- **7010 isolated node(s):** `schemaVersion`, `migration`, `syncState`, `watchSyncState`, `watchKarantinaSayisi` (+7005 more)
+- **7010 isolated node(s):** `_adAnahtarlariniDoldur`, `_addColumnIfMissing`, `migration`, `_openOnDevice`, `schemaVersion` (+7005 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 12444 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **339 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -3561,16 +3561,16 @@ Nodes (3): DayEndScreen, _DayEndScreenState, _GunSonuEylemleri
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` connect `ChangeApplier` to `ApiTestCase`, `Eloquent Modelleri`, `AuthFlowTest`, `CallerTema`, `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)`, `Illuminate\Support\Facades\DB`, `CerezEnvanteri`, `Illuminate\Http\JsonResponse`, `SiparioPostasi`, `LatencyLog`, `TenantDetail`, `SiteIcerikTest`, `Tenant`, `CallerCard`, `Illuminate\Foundation\Http\FormRequest`, `Odemeler`, `BayiDamgasiTest.php`, `IyzicoPaymentGateway`, `Controller`, `LivewireKokOgesiTest`, `CustomerImport`, `Node Betikleri`, `SyncZamanNormalizasyonuTest`, `web.php`, `SubscriptionPayment`, `KaroAracisi`, `CallerOverlay.kt`, `HTTP Ara Katmanı ve Token`, `KullaniciAdiUretici`, `VarlikSurumuTest`, `SiteHesapTest`, `SnapshotSayfalayici`, `İptal Onay Akışı Testleri`, `PanelImportService`, `PlanDeposu`, `.onScreenCall`, `Device`, `RolParolaEsitlemeTest`, `GoogleRoutesMotoru`, `PaymentSecurityTest`, `RoleMiddlewareTest.php`, `package:sipario/theme/app_theme.dart`, `BillingPeriod`, `CustomerLookup`, `.configureFlutterEngine`, `User`, `OdemeKayitServisi`, `ProfileChangeApplier`, `RLS Tasarım Testleri`, `OdemeKayitServisi.php`, `.createTenantWithPatron`, `TenantIsolationTest`, `OemBatteryGuide`, `RotaKontoru`, `alpine`, `LiveLocationTest`, `PanelTest`?**
-  _High betweenness centrality (0.293) - this node is a cross-community bridge._
-- **What connects `schemaVersion`, `migration`, `syncState` to the rest of the system?**
+  _High betweenness centrality (0.278) - this node is a cross-community bridge._
+- **What connects `_adAnahtarlariniDoldur`, `_addColumnIfMissing`, `migration` to the rest of the system?**
   _7010 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Drift Veritabanı Şeması` be split into smaller, more focused modules?**
   _Cohesion score 0.011335768551388245 - nodes in this community are weakly interconnected._
 - **Why does `ekranaKoy` connect `package:sipario/theme/app_theme.dart` to `ChangeApplier`?**
-  _High betweenness centrality (0.272) - this node is a cross-community bridge._
+  _High betweenness centrality (0.263) - this node is a cross-community bridge._
 - **Should `ApiTestCase` be split into smaller, more focused modules?**
   _Cohesion score 0.017843071034560395 - nodes in this community are weakly interconnected._
 - **Why does `ApiTestCase` connect `ApiTestCase` to `Eloquent Modelleri`, `SyncTest`, `AuthFlowTest`, `SiteKimlikTest`, `SurumDuyurusuTest.php`, `Illuminate\Support\Facades\DB`, `PanelUyeAcmaTest`, `PanelAdminTest`, `LedgerExpenseTest.php`, `SyncPoisonPillTest.php`, `SyncDesignGapTest`, `SubscriptionTest`, `RotaCizgisiTest`, `SiparioPostasi`, `IptalOnayAkisiTest`, `RotaMotoruTest`, `TenantDetail`, `AutoRouteTest`, `Tenant`, `SnapshotSayfalamaTest`, `PanelSyncVisibilityTest`, `LivewireKokOgesiTest`, `browser-agent`, `CourierSyncTest`, `PushGonderimiTest`, `web.php`, `PanelDashboardTest`, `SubscriptionPayment`, `PanelGuvenlikTest`, `PanelWriteGuardTest`, `SahaListesiSozlesmeTest`, `SyncZamanNormalizasyonuTest`, `SyncTest`, `PanelCsvTest`, `SiteHesapTest`, `AbonelikGuvenlikTest`, `İptal Onay Akışı Testleri`, `PanelWriteUiTest`, `TeamCredentialsTest`, `ParolaSifirlamaApiTest`, `PlanDeposu`, `SubscriptionLockTest`, `Device`, `YeniBayiRotaKontoruTest`, `PanelImportAdimliUiTest`, `PanelImportEdgeTest`, `YedekTest`, `TekCihazOturumuTest`, `PaymentSecurityTest`, `SiteEkipTest`, `PanelIsolationTest`, `PanelExpansionTest`, `PanelImportGenisSutunTest.php`, `BillingPeriod`, `RotaKontoru`, `FavoriVeSatirNotuTest`, `BuildsSyncEvents`, `DuzeltmeAtfiTest`, `ProfileChangeApplier`, `LegalDocsTest`, `OdemeKayitServisi`, `PanelImportGenisSutunTest`, `PanelUyeDetayUiTest`, `RLS Tasarım Testleri`, `.createTenantWithPatron`, `TenantIsolationTest`, `SurumDuyurusuTest`, `PanelPaketGelirEkraniTest`, `GeocodeTest`, `LiveLocationTest`, `PanelCekirdekUiTest`, `PanelTest`, `PanelWriteTest`?**
-  _High betweenness centrality (0.049) - this node is a cross-community bridge._
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
 - **Should `package:sipario/repo/customer_repository.dart` be split into smaller, more focused modules?**
   _Cohesion score 0.022492401215805473 - nodes in this community are weakly interconnected._

@@ -305,6 +305,15 @@ jobs:
           # `surum.json`dur ve o değişmiyor.
           DOSYA_ARM="Sipario-$SURUM-$KANAL-arm64.apk"
           DOSYA_FAT="Sipario-$SURUM-$KANAL-evrensel.apk"
+
+          # DENEME KANALINDA GÖRÜNEN AD YAPIMI TAŞIR (2026-12-11, sürüm kuralı değişti).
+          # Sürüm numarası artık iş başına değil yayın günü artıyor; dev'deki ardışık deneme
+          # derlemeleri aynı "1.33.0"ı taşır. Bant "1.33.0 sürümü indirilebilir" deyip duran bir
+          # şeye dönüşmesin diye deneme kanalında ad "1.33.0 (812)" olur — Hakkında ekranının
+          # yazdığı biçimle aynı. `surum` serbest metindir (uygulama ayrıştırmaz; güncelleme
+          # kararı yalnız `yapim`la verilir). Saha kanalı DEĞİŞMEZ: bayi yalnız sürüm adını görür.
+          GORUNEN_SURUM="$SURUM"
+          if [ "$KANAL" = "test" ]; then GORUNEN_SURUM="$SURUM ($YAPIM)"; fi
           mkdir -p yayin && cd yayin
           cp "../$ARM" "$DOSYA_ARM"
           cp "../$FAT" "$DOSYA_FAT"
@@ -319,7 +328,7 @@ jobs:
           {
             "yapim": $YAPIM,
             "commit": "$(git rev-parse HEAD)",
-            "surum": "$SURUM",
+            "surum": "$GORUNEN_SURUM",
             "apk_arm64": "https://github.com/$DEPO/releases/download/$ETIKET/$DOSYA_ARM",
             "apk_evrensel": "https://github.com/$DEPO/releases/download/$ETIKET/$DOSYA_FAT",
             "boyut_arm64": $(stat -c%s "$DOSYA_ARM"),

@@ -226,8 +226,8 @@ Bu projede sürümün anlamı **istemci–sunucu sözleşmesidir**, kod büyükl
 - **MINOR** — geriye dönük uyumlu yeni davranış/alan/ekran. Eski istemci çalışmaya devam eder.
 - **PATCH** — davranış değiştirmeyen düzeltme.
 
-**Her kullanıcıya görünen değişiklik en az PATCH artırır.** Sürümü artırmayan bir vardiya,
-"neyin ne zaman gittiğini" cevaplayamaz hâle getirir.
+**Sürüm numarası iş başına DEĞİL, yayın günü BİR KEZ artar** (kural, 2026-12-11 — aşağıdaki
+bölüm). Arada "neyin ne zaman yapıldığı" sürüm numarasıyla değil yayınlanmamış notlarla izlenir.
 
 ### Derleme numarası (`+N`) SÜRÜM DEĞİLDİR — silme
 
@@ -241,45 +241,45 @@ Yani: **SemVer insan içindir, derleme numarası makine içindir.** İkisi bir a
 SemVer'e geçmek derleme numarasını kaldırmak DEĞİLDİR. `pubspec.yaml`'daki `+1` CI tarafından
 ezilir, elle güncellenmez.
 
-### 🔴 SÜRÜM ARTIŞI İŞİN PARÇASIDIR — ayrı bir adım değil (kural, 2026-08-13)
+### 🔴 SÜRÜM YAYIN GÜNÜ ARTAR — arada NOT BİRİKİR (kural, 2026-12-11; 2026-08-13 ve 2026-09-30 kurallarının yerini alır)
 
-**Kullanıcıya görünen bir iş, sürümü artırılmadan BİTMİŞ SAYILMAZ.** Kod yeşil, testler yeşil
-ama sürüm sabitse iş yarımdır: "neyin ne zaman gittiği" cevaplanamaz hâle gelir.
+**Neden değişti:** eski kural ("her iş bitince sürüm artar") `dev`de numara harcıyordu ve sahaya
+SIÇRAMA olarak iniyordu. Ölçüldü (2026-12-11): saha 1.17.0 / API 1.31.2'deyken dev 1.33.0 / API
+1.36.0'a varmıştı; bayi aradaki 15 sürümü hiç görmeden 1.17'den 1.33'e atlayacaktı. Yaygın
+uygulama (release-please, Apple'ın sürüm/derleme ayrımı) da budur: bir yayının bütün deneme
+derlemeleri aynı numarayı taşır, numara yayında artar. Kullanıcı kararıyla dev'in numaraları
+canlıya geri çekildi (uygulama 1.17.0, API 1.31.2); aradaki her şey yayınlanmamış sayılır.
 
-Bu kural bir kez çiğnendi ve bedeli ölçüldü (2026-08-13): tek bir vardiyada menü baştan
-kuruldu, ayarlar beş sayfaya bölündü, yeni bir Hesap sayfası eklendi, sessiz saatler açıldı ve
-bir **yetki açığı** kapatıldı — `pubspec.yaml` hiç artmadı. Hata kuralın yokluğu değildi (kural
-yukarıda zaten yazılıydı), kuralın İZİNİN olmamasıydı.
+**Kullanıcıya görünen bir iş, yayınlanmamış notu yazılmadan BİTMİŞ SAYILMAZ** (eski kuralın
+özü korunur — "neyin ne zaman yapıldığı" kaybolmaz, yalnız yeri değişti):
 
-**Her iş kolu bittiğinde, o iş kolunun kapanış adımı şudur:**
+1. Mobil: `lib/guncelleme/surum_notlari.dart` → `kYayinlanmamis` listesinin SONUNA bayi dilinde
+   madde(ler) ekle. `pubspec.yaml`'a DOKUNMA. (Dil ve mağaza taraması bu listeyi de tarar.)
+2. API: sözleşme değiştiyse `apps/api/config/app.php` → "YAYINLANMAMIŞ" bölümünün sonuna paragraf
+   ekle. `'version'`a DOKUNMA. İki hat bağımsızdır.
+3. Yalnız iç düzenleme (kullanıcı farkı görmüyor) not almaz.
 
-1. `apps/mobile/pubspec.yaml` → `version:` işe göre artır (aşağıdaki tablo).
-2. `lib/guncelleme/surum_notlari.dart` → EN ÜSTE o sürümün notunu yaz.
-   (`surum_notlari_test.dart` en üstteki kaydın pubspec ile aynı olmasını zorlar — yani
-   sürümü artırıp not yazmamak testi kırar. Ters yön korumasızdır: not yazmadan sürümü
-   artırmamak sessizce geçer, **dikkat edilmesi gereken taraf budur.**)
-3. Sunucu sözleşmesi değiştiyse `apps/api/config/app.php` → `'version'` AYRICA artır.
-   İki hat bağımsızdır, birbirine eşitlenmez.
+**Yayın günü (dev → main, YALNIZ kullanıcı "yayına al" dediğinde) — sırasıyla:**
 
-| Ne yapıldı | Artış |
-|---|---|
-| Yeni ekran/akış, davranış değişikliği, yetki değişikliği | **MINOR** |
-| Görünen bir hatanın düzeltilmesi, metin/yerleşim onarımı | **PATCH** |
-| Yalnız iç düzenleme (kullanıcı hiçbir farkı görmüyor) | artış YOK |
-| Eski istemci yeni sunucuyla çalışamıyor | **MAJOR** — önce yazılı karar |
+1. Artış türünü seç: yayınlanmamışlarda yeni ekran/akış/davranış/yetki değişikliği varsa
+   **MINOR**, yalnız görünen hata/metin/yerleşim onarımı varsa **PATCH**, eski istemci yeni
+   sunucuyla çalışamıyorsa **MAJOR** — önce yazılı karar (offline-first: telefonlar günlerce
+   eski sürümde kalır).
+2. Mobil: `kYayinlanmamis` maddelerini `kSurumNotlari`nın EN ÜSTÜNE yeni bir `SurumNotu`
+   olarak taşı (yayın tarihiyle; tekrar eden/üstü yazılmış maddeleri birleştir), listeyi boşalt,
+   `pubspec.yaml` → `version:`ı o numaraya çek. (`surum_notlari_test.dart` en üstteki kaydın
+   pubspec ile aynı olmasını zorlar.)
+3. API: YAYINLANMAMIŞ bölümünü tek bir sürüm başlığına çevir, `'version'`ı artır.
+4. dev → main birleştir. Canlı derlenir, saha APK'sı derlenir.
+5. Etiket koy: `mobil-v1.18.0`, `api-v1.32.0` biçiminde.
 
-**Toplu liste = TEK sürüm (kural, 2026-09-30).** Kullanıcı birden çok maddeyi tek bir listede
-verdiğinde bu BİR güncelleme paketidir, maddeler ayrı iş kolu sayılmaz. Sürüm paket bitince
-BİR KEZ artar; artış türü listedeki en yüksek türdür (bir madde MINOR ise paket MINOR, hepsi
-düzeltmeyse PATCH). O sürümün `surum_notlari.dart` notu listedeki kullanıcıya görünen
-maddeleri tek tek sayar; "hangi sürümde ne geldi" sorusu böylece yine cevaplanır.
-Ayrı artış yalnız ayrı zamanlarda verilen, bağımsız işler içindir. Sürümü HİÇ artırmamak
-yasak olmaya devam eder.
+**Deneme (test) kanalı:** dev'deki ardışık APK'lar aynı sürüm adını taşır; ayırt etmek için
+`mobil-apk.yml` deneme kanalında `surum.json`daki adı "1.17.0 (812)" biçiminde yapımla yazar
+(bant ve Hakkında ekranı aynı biçimi gösterir). Saha kanalında ad yalnız sürümdür.
 
 Otomatik commit kancası (`scripts/quality-gate-commit.ps1`) `apps/mobile/lib/**` dokunulan her
-commit'in gövdesine `SURUM:` satırını yazar; sürüm bir önceki commit'le aynıysa bunu açıkça
-belirtir. Kanca **bloklamaz** (bir vardiyada onlarca commit var, her birinde artış SemVer'i
-anlamsızlaştırırdı) — yalnız atlanan sürümü `git log`'da GÖRÜNÜR kılar.
+commit'in gövdesine `SURUM:` satırını yazar ve yayınlanmamış madde sayısını ekler. Kanca
+**bloklamaz** — yalnız izi `git log`'da GÖRÜNÜR kılar.
 
 ## Hız ve veritabanı denetimi — PAZARLIKSIZ (kural, 2026-12-10)
 

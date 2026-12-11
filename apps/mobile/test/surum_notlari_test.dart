@@ -69,10 +69,19 @@ void main() {
     test('EN ÜSTTEKİ kayıt pubspec.yaml sürümüyle AYNI', () async {
       // ASIL BEKÇİ BU. Sürümü artırıp not yazmayı unutmak, bu ekranı sessizce yalancı yapar:
       // bayi güncelleme alır, "Yenilikler"i açar ve orada kendi sürümünü BULAMAZ.
+      // 2026-12-11'den beri sürüm yalnız yayın günü artar; arada işler `kYayinlanmamis`e
+      // yazılır ve bu bekçi değişmeden geçerli kalır (pubspec en üstteki yayınlanmış kayıttadır).
       final pubspec = await _pubspecSurumu();
       expect(kSurumNotlari.first.surum, pubspec,
           reason: 'pubspec.yaml $pubspec sürümünde ama sürüm notu yazılmamış '
               '(lib/guncelleme/surum_notlari.dart)');
+    });
+
+    test('YAYINLANMAMIŞ maddeler boş satır taşımaz', () {
+      // Yayın günü bu maddeler olduğu gibi sürüm notuna taşınır.
+      for (final m in kYayinlanmamis) {
+        expect(m.trim(), isNotEmpty, reason: 'kYayinlanmamis içinde boş madde var');
+      }
     });
 
     test('TEKNİK DİL SIZMAMIŞ — okuru bayidir, geliştirici değil', () {
@@ -82,7 +91,8 @@ void main() {
         'migration', 'şema', 'endpoint', 'uç nokta', 'refactor', 'commit', 'API',
         'LWW', 'outbox', 'null', 'JSON', 'SQL', 'kolon', 'sınıf', 'fonksiyon',
       ];
-      for (final n in kSurumNotlari) {
+      // Yayınlanmamış maddeler de taranır: yayın günü olduğu gibi sürüm notuna taşınırlar.
+      for (final n in _taranacakNotlar()) {
         for (final m in n.maddeler) {
           for (final k in yasak) {
             expect(m.toLowerCase(), isNot(contains(k.toLowerCase())),
@@ -99,7 +109,7 @@ void main() {
       // üreten bir şeye çevirir. Bu depoda yazılı ders: yanlış alarm zararsız değildir,
       // gerçek alarmı görünmez yapar (DECISIONS 2026-08-10, "YAYIN BORCU 384").
       final tl = RegExp(r'\bTL\b');
-      for (final n in kSurumNotlari) {
+      for (final n in _taranacakNotlar()) {
         for (final m in n.maddeler) {
           for (final k in yasak) {
             expect(m.toLowerCase(), isNot(contains(k.toLowerCase())),
@@ -211,6 +221,12 @@ Future<Set<String>> _tumSurumleriTara(WidgetTester tester) async {
   }
   return gorulen;
 }
+
+/// Dil ve mağaza taramasından geçen bütün maddeler: yayınlanmış notlar + yayınlanmamışlar.
+List<SurumNotu> _taranacakNotlar() => [
+      ...kSurumNotlari,
+      const SurumNotu(surum: 'yayinlanmamis', tarih: '-', maddeler: kYayinlanmamis),
+    ];
 
 /// `pubspec.yaml` → `version:` satırındaki SemVer adı (yapı numarası atılır).
 Future<String> _pubspecSurumu() async {

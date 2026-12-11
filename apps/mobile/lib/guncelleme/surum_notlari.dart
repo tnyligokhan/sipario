@@ -44,237 +44,163 @@ class SurumNotu {
   final List<String> maddeler;
 }
 
-/// Sürüm notları — EN YENİSİ EN ÜSTTE. Yeni sürüm çıkaran herkes buraya bir kayıt ekler.
+/// YAYINLANMAMIŞ — `dev`de bitmiş ama henüz sahaya çıkmamış işlerin bayi dilindeki maddeleri.
+///
+/// SÜRÜM KURALI (2026-12-11): sürüm numarası iş başına DEĞİL, yayın günü BİR KEZ artar. Önceki
+/// kural (her iş bitince MINOR/PATCH) `dev`de numara harcıyordu ve sahaya sıçrama olarak
+/// iniyordu: saha 1.17.0'dayken dev 1.33.0'a varmıştı, bayi aradaki 15 sürümü hiç görmeden
+/// 1.17'den 1.33'e atlayacaktı.
+///
+/// GERİ ÇEKİLDİ (2026-12-11, kullanıcı kararı): dev'in numarası sahadaki 1.17.0'a döndü. Eski
+/// kuralla dev'de verilmiş 19 deneme numarasının (1.18.0–1.33.0) maddeleri aşağıda, her grubun
+/// başında hangi numarayla yazıldığı yorum olarak duruyor. Bir sonraki yayın 1.18.0 olur.
+///
+/// Akış: kullanıcıya görünen her iş buraya BİR madde ekler, `pubspec.yaml`a dokunmaz. Yayın
+/// günü bu maddeler [kSurumNotlari]nın en üstüne yeni bir [SurumNotu] olarak taşınır, liste
+/// boşaltılır ve `pubspec.yaml` o numaraya çekilir (artış türü: içinde yeni özellik varsa
+/// MINOR, yalnız düzeltme varsa PATCH). Ayrıntı CLAUDE.md → "Sürümleme".
+///
+/// Bayi bu listeyi görmez; yazım kuralları yine de aynıdır (test tarar), çünkü maddeler
+/// olduğu gibi sürüm notuna taşınır.
+const List<String> kYayinlanmamis = [
+  // ── dev'de 1.33.0 olarak yazılmıştı (10 Aralık 2026) ──
+  'Müşteriler ve Siparişler sekmeleri çok daha hızlı açılır, binlerce müşterili işletmede bile '
+      'liste beklemeden gelir',
+  'Müşteri listesi ilk müşterilerle hemen açılır, aşağı kaydırdıkça devamı yüklenir',
+  'Sekmeler arasında gezinince ekran kaldığı yerde durur, arama ve kaydırma konumu korunur',
+  // ── dev'de 1.32.0 olarak yazılmıştı (10 Aralık 2026) ──
+  'Müşteriler listesi yenilendi, arama ad, telefon, adres ve müşteri numarasıyla çalışır, '
+      'sıralama ve borçlu süzgeci var',
+  'Müşteri kartı yeni düzende, üstte Ara, WhatsApp ve Yol tarifi, altında adres, borç, '
+      'favori ürünler ve hesap hareketleri',
+  'WhatsApp penceresi hazır mesajlarla açılır, borç hatırlatma, sipariş yolda ve konum iste',
+  'Konum haritada kapının yerine dokunarak ya da adresten aranarak kaydedilir',
+  'Tahsilat, bakiye düzeltme ve silme müşteri menüsünde, son siparişi tekrarla tek dokunuşla '
+      'yeni siparişi hazırlar',
+  'Yeni müşteri formu sadeleşti, ilçe seçilebiliyor, kayıtlı bir numara yazılınca o müşterinin '
+      'kartı açılabilir',
+  'Borçlular sayfası yenilendi, toplam alacak, borcun kaç gündür beklediği, arama ve sıralama var',
+  'Toplu hatırlat ile seçtiğiniz borçlulara WhatsApp mesajı sırayla hazırlanır',
+  // ── dev'de 1.31.0 olarak yazılmıştı (4 Aralık 2026) ──
+  'Sipariş haritasının altında sipariş kartları var, kaydırdıkça haritadaki pin seçilir, '
+      'pine dokununca kartı öne gelir',
+  'Haritadaki pinler sipariş numarasını yazıyor, seçili pinin çevresi beyaz',
+  'Oto sıralama haritanın üstündeki rota düğmesinde, her kurye için ayrı Sırala var ve '
+      'sıralanan kuryenin rotası öne çıkıyor',
+  'Kuryeleri haritada gizleyip yeniden gösterebilirsiniz',
+  'Gecikmeye düşen sipariş harita açıkken de kırmızıya dönüyor',
+  'Kurye haritası Teslimatlarım adını aldı, sıradaki teslimat sarı görünüyor',
+  // ── dev'de 1.30.0 olarak yazılmıştı (3 Aralık 2026) ──
+  'Yeni siparişte ürün ekranı yenilendi: ürüne dokunmak sepete bir adet ekler, adede '
+      'dokununca tuş takımıyla istediğiniz sayıyı yazarsınız',
+  'Müşterinin genelde aldıkları ve Son siparişi ekle düğmesi en üstte, tek dokunuşla '
+      'geçen siparişin aynısı sepete gelir',
+  'Sepete git dediğinizde Siparişi kontrol et penceresi açılır: ürünler, not, iskonto ve '
+      'kimin götüreceği tek yerde',
+  'Kurye seçimi artık zorunlu değil, Sonra seçerim diyerek siparişi açabilirsiniz',
+  'Müşterinin açık siparişi varsa uyarı sipariş açılırken bir kez sorulur',
+  'Yeni müşteri siparişle birlikte kaydedilir, numara kayıtlıysa o müşteriyi seçmeniz önerilir',
+  'Kapanmış siparişte Aynısını tekrar aç ile aynı ürünlerle yeni sipariş başlar',
+  // ── dev'de 1.29.0 olarak yazılmıştı (3 Aralık 2026) ──
+  'Sipariş haritasında renkler siparişin durumunu gösteriyor: kuryesiz sarı, kuryede siyah, '
+      'gecikmede kırmızı; üstte renklerin anlamı yazıyor',
+  'Haritada kuryeler sarı motor işaretiyle görünüyor',
+  'Yeni sipariş ilk adımı yenilendi: Kime gidiyor? sorusu, en son sipariş verenler üstte, '
+      'açık siparişi ve borcu olan müşteri satırda belli',
+  'Tezgâh satışı geri geldi: dükkânda teslim edilen siparişi müşteri seçmeden açabilirsiniz',
+  // ── dev'de 1.28.0 olarak yazılmıştı (3 Aralık 2026) ──
+  'Sipariş haritası ekranın tamamını kaplıyor, başlık haritanın üstünde duruyor ve kaç açık '
+      'sipariş olduğunu yazıyor',
+  'İyileştirmeler ve hata düzeltmeleri',
+  // ── dev'de 1.27.0 olarak yazılmıştı (3 Aralık 2026) ──
+  'Kuryeye ver penceresi yenilendi: her kuryenin elindeki açık sipariş sayısı ve kaçının aynı '
+      'semtte olduğu yazıyor, en uygun kurye Öneri etiketiyle çıkıyor',
+  'Ben götürürüm seçeneği ve kuryesi olmayan diğer siparişleri aynı kişiye birlikte verme',
+  'Kuryesi yok grubunda birden çok sipariş varsa Hepsini ver düğmesi çıkıyor',
+  'Kuryedeki siparişi Kuryeden geri al ile geri alabiliyorsunuz',
+  'Teslim et penceresi yenilendi: önce nakit, kart, havale ya da veresiye seçiyorsunuz, müşterinin sık kullandığı '
+      'tipte genelde yazıyor',
+  'Farklı tutar ile eksik ya da fazla tahsilat; Tam tutar, Borcu da kapat ve Yuvarla '
+      'kısayolları',
+  'Sonuç kutusu müşterinin borcunun nasıl değişeceğini yazıyor, teslim kaydırarak onaylanıyor',
+  // ── dev'de 1.26.0 olarak yazılmıştı (3 Aralık 2026) ──
+  'Sipariş ayrıntısı yenilendi: başlıkta sipariş numarası ve ne zaman alındığı, altında '
+      'Alındı, kuryeye verildi ve Teslim adımları saatleriyle',
+  'Müşteri kartında numara, telefon, adres, borç ve kurye notu; Ara, WhatsApp ve Yol tarifi '
+      'düğmeleri, konum yoksa Konum ekle',
+  'Adres satırına dokununca bulunduğunuz yeri müşterinin konumu olarak kaydedebiliyorsunuz',
+  'Teslim et, Kuryeye ver ve İptal düğmeleri pencerenin altında sabit duruyor',
+  'İptalde neden seçiliyor: müşteri vazgeçti, adreste yok, yanlış sipariş ya da stok yok; '
+      'seçilen neden sipariş ayrıntısında görünüyor',
+  'Teslim edilen siparişte ne kadar alındığı ve borca ne yazıldığı ayrıntıda yazıyor',
+  // ── dev'de 1.25.0 olarak yazılmıştı (3 Aralık 2026) ──
+  'Siparişler ekranı yenilendi: Açık, Teslim ve İptal sekmeleri yanlarında sayılarıyla, üstte '
+      'müşteri adı, telefon ya da sipariş numarasıyla arama',
+  'Açık siparişler kuryeye göre gruplanıyor: Kuryesi yok, Sizde ve her kuryenin adı; kuryesiz '
+      'siparişte Kuryeye ver düğmesi çıkıyor',
+  'Her grubun teslim sırasını parmağınızla dizip Sırayı kaydet ile kaydedebiliyorsunuz',
+  'Kırk beş dakikayı geçen sipariş kırmızı görünüyor ve gecikti yazıyor',
+  'Takvim düğmesiyle önceki günlerin teslim ve iptallerine bakabiliyorsunuz',
+  'Ara, WhatsApp ve Konum düğmeleri sipariş kartından sipariş detayına taşındı',
+  // ── dev'de 1.24.0 olarak yazılmıştı (3 Aralık 2026) ──
+  'Ana sayfa yenilendi: üstte "Kim arıyor?" araması, kayıtlı müşteriyi bulup tek dokunuşla '
+      'siparişini açabiliyorsunuz, bulunamazsa yeni müşteriyle sipariş öneriliyor',
+  'Günün dört rakamı: siyah kutuda açık sipariş sayısı, tutarı ve en uzun bekleyen; yanında '
+      'kasadaki nakit, bugünkü ciro ve alacak',
+  'Bugünkü gider, kuryelerin teslim ve açık siparişleri ve son arayan kişi ana sayfada',
+  'Aktif siparişler kart kart yan yana: karta dokununca sipariş açılıyor, onay düğmesiyle '
+      'teslim ediliyor, kuryesiz siparişte Kuryeye ver çıkıyor',
+  'Bulut düğmesi kayıtlarınızın gönderilip gönderilmediğini ve telefonda bekleyen kayıt '
+      'sayısını gösteriyor',
+  'İlk adımlar kartı yenilendi',
+  // ── dev'de 1.23.0 olarak yazılmıştı (3 Aralık 2026) ──
+  'Alt çubuk yenilendi: Bugün, Sipariş, Müşteri ve Kasa sekmeleri, yanında sarı artı düğmesi. '
+      'Açık sipariş varken Sipariş sekmesinde kırmızı nokta görünüyor',
+  'Menü yenilendi: borçlu, cevapsız arama, açık sipariş ve bildirim sayıları satırlarda canlı '
+      'görünüyor. Açık sayfa menüde işaretli, menü sola çekilince kapanıyor',
+  'Menü artık sayfaların başlığından da açılıyor, sayfadan sayfaya hızlı geçilebiliyor',
+  'Artı düğmesi gider, müşteri ve sipariş için ayrı düğmeler açıyor',
+  'Koyu tema ve arayan tanıma ayarları menüden Ayarlar sayfasına taşındı, çıkış Hesap '
+      'sayfasında',
+  // ── dev'de 1.22.0 olarak yazılmıştı (3 Aralık 2026) ──
+  'Uygulamanın görünümü yenilenmeye başladı: yeni renkler, yeni yazı tipi, daha büyük ve '
+      'okunaklı düğmeler ve yazı alanları',
+  'Yazı alanlarında temizle ve sesle yazma düğmesi var. Telefon numarası alanlarında sesle '
+      'yazma, yanlış numara yazılmasın diye kapalı',
+  'Alttan açılan pencereler başlığından aşağı çekilince kapanıyor',
+  // ── dev'de 1.21.1 olarak yazılmıştı (2 Aralık 2026) ──
+  'Çok sayıda müşterisi olan işletmelerde yeni telefonla ilk giriş artık yarıda kalmıyor. '
+      'Veriler inerken bağlantı kesilirse indirme kaldığı yerden devam ediyor',
+  // ── dev'de 1.21.0 olarak yazılmıştı (2 Aralık 2026) ──
+  'Sunucu bakımdan ya da yedekten döndüğünde telefon bunu kendiliğinden fark ediyor ve eksik '
+      'kalan kayıtları hemen tamamlıyor',
+  // ── dev'de 1.20.2 olarak yazılmıştı (1 Aralık 2026) ──
+  'Sunucuda eksik kalıp geri getirilen müşteri ve siparişler artık eski numaralarını koruyor, '
+      'siparişin kuryesi de geri geliyor',
+  // ── dev'de 1.20.1 olarak yazılmıştı (1 Aralık 2026) ──
+  'Sunucuda eksik kalan bir sipariş geri getirilirken kalemleri ve sırası artık her durumda '
+      'doğru gidiyor',
+  // ── dev'de 1.20.0 olarak yazılmıştı (1 Aralık 2026) ──
+  'Siparişler, tahsilatlar, kasa devirleri ve gün kapanışları da telefonla sunucu arasında '
+      'kendiliğinden tamamlanıyor. Bir taraf eksik kalırsa diğer taraf onu bir sonraki '
+      'senkronda geri getiriyor',
+  // ── dev'de 1.19.0 olarak yazılmıştı (1 Aralık 2026) ──
+  'Telefonla sunucu arasında eksik kalan kayıtlar artık kendiliğinden tamamlanıyor. Bir kaydın '
+      'bağlı olduğu müşteri sunucuda yoksa kayıt beklemeye alınıyor, müşteri gönderilince '
+      'kendiliğinden gidiyor ve "gönderilemedi" uyarısı çıkmıyor',
+  // ── dev'de 1.18.0 olarak yazılmıştı (1 Aralık 2026) ──
+  'Aynı telefonda başka bir işletmenin hesabıyla giriş yaptığınızda önceki hesabın kayıtları '
+      'telefonda ayrı saklanıyor ve yeni hesaba karışmıyor. Önceki hesapla tekrar girdiğinizde '
+      'gönderilmemiş kayıtlar kaldığı yerden gönderiliyor',
+  'İyileştirmeler ve hata düzeltmeleri',
+];
+
+/// Sürüm notları — EN YENİSİ EN ÜSTTE. Yalnız YAYINLANMIŞ sürümler; kayıt yayın günü eklenir.
 ///
 /// Sıra listenin kendi sırasıdır, çalışma anında sıralanmaz: SemVer'i doğru sıralamak
 /// (0.9.0 < 0.10.0) metin karşılaştırmasıyla yapılamaz ve bu ekran için üç parçalı bir
 /// sürüm karşılaştırıcısı yazmak, elle korunan 6 satırlık bir liste için fazlasıyla ağırdır.
 const List<SurumNotu> kSurumNotlari = [
-  SurumNotu(
-    surum: '1.33.0',
-    tarih: '10 Aralık 2026',
-    maddeler: [
-      'Müşteriler ve Siparişler sekmeleri çok daha hızlı açılır, binlerce müşterili işletmede bile '
-          'liste beklemeden gelir',
-      'Müşteri listesi ilk müşterilerle hemen açılır, aşağı kaydırdıkça devamı yüklenir',
-      'Sekmeler arasında gezinince ekran kaldığı yerde durur, arama ve kaydırma konumu korunur',
-    ],
-  ),
-  SurumNotu(
-    surum: '1.32.0',
-    tarih: '10 Aralık 2026',
-    maddeler: [
-      'Müşteriler listesi yenilendi, arama ad, telefon, adres ve müşteri numarasıyla çalışır, '
-          'sıralama ve borçlu süzgeci var',
-      'Müşteri kartı yeni düzende, üstte Ara, WhatsApp ve Yol tarifi, altında adres, borç, '
-          'favori ürünler ve hesap hareketleri',
-      'WhatsApp penceresi hazır mesajlarla açılır, borç hatırlatma, sipariş yolda ve konum iste',
-      'Konum haritada kapının yerine dokunarak ya da adresten aranarak kaydedilir',
-      'Tahsilat, bakiye düzeltme ve silme müşteri menüsünde, son siparişi tekrarla tek dokunuşla '
-          'yeni siparişi hazırlar',
-      'Yeni müşteri formu sadeleşti, ilçe seçilebiliyor, kayıtlı bir numara yazılınca o müşterinin '
-          'kartı açılabilir',
-      'Borçlular sayfası yenilendi, toplam alacak, borcun kaç gündür beklediği, arama ve sıralama var',
-      'Toplu hatırlat ile seçtiğiniz borçlulara WhatsApp mesajı sırayla hazırlanır',
-    ],
-  ),
-  SurumNotu(
-    surum: '1.31.0',
-    tarih: '4 Aralık 2026',
-    maddeler: [
-      'Sipariş haritasının altında sipariş kartları var, kaydırdıkça haritadaki pin seçilir, '
-          'pine dokununca kartı öne gelir',
-      'Haritadaki pinler sipariş numarasını yazıyor, seçili pinin çevresi beyaz',
-      'Oto sıralama haritanın üstündeki rota düğmesinde, her kurye için ayrı Sırala var ve '
-          'sıralanan kuryenin rotası öne çıkıyor',
-      'Kuryeleri haritada gizleyip yeniden gösterebilirsiniz',
-      'Gecikmeye düşen sipariş harita açıkken de kırmızıya dönüyor',
-      'Kurye haritası Teslimatlarım adını aldı, sıradaki teslimat sarı görünüyor',
-    ],
-  ),
-  SurumNotu(
-    surum: '1.30.0',
-    tarih: '3 Aralık 2026',
-    maddeler: [
-      'Yeni siparişte ürün ekranı yenilendi: ürüne dokunmak sepete bir adet ekler, adede '
-          'dokununca tuş takımıyla istediğiniz sayıyı yazarsınız',
-      'Müşterinin genelde aldıkları ve Son siparişi ekle düğmesi en üstte, tek dokunuşla '
-          'geçen siparişin aynısı sepete gelir',
-      'Sepete git dediğinizde Siparişi kontrol et penceresi açılır: ürünler, not, iskonto ve '
-          'kimin götüreceği tek yerde',
-      'Kurye seçimi artık zorunlu değil, Sonra seçerim diyerek siparişi açabilirsiniz',
-      'Müşterinin açık siparişi varsa uyarı sipariş açılırken bir kez sorulur',
-      'Yeni müşteri siparişle birlikte kaydedilir, numara kayıtlıysa o müşteriyi seçmeniz önerilir',
-      'Kapanmış siparişte Aynısını tekrar aç ile aynı ürünlerle yeni sipariş başlar',
-    ],
-  ),
-  SurumNotu(
-    surum: '1.29.0',
-    tarih: '3 Aralık 2026',
-    maddeler: [
-      'Sipariş haritasında renkler siparişin durumunu gösteriyor: kuryesiz sarı, kuryede siyah, '
-          'gecikmede kırmızı; üstte renklerin anlamı yazıyor',
-      'Haritada kuryeler sarı motor işaretiyle görünüyor',
-      'Yeni sipariş ilk adımı yenilendi: Kime gidiyor? sorusu, en son sipariş verenler üstte, '
-          'açık siparişi ve borcu olan müşteri satırda belli',
-      'Tezgâh satışı geri geldi: dükkânda teslim edilen siparişi müşteri seçmeden açabilirsiniz',
-    ],
-  ),
-  SurumNotu(
-    surum: '1.28.0',
-    tarih: '3 Aralık 2026',
-    maddeler: [
-      'Sipariş haritası ekranın tamamını kaplıyor, başlık haritanın üstünde duruyor ve kaç açık '
-          'sipariş olduğunu yazıyor',
-      'İyileştirmeler ve hata düzeltmeleri',
-    ],
-  ),
-  SurumNotu(
-    surum: '1.27.0',
-    tarih: '3 Aralık 2026',
-    maddeler: [
-      'Kuryeye ver penceresi yenilendi: her kuryenin elindeki açık sipariş sayısı ve kaçının aynı '
-          'semtte olduğu yazıyor, en uygun kurye Öneri etiketiyle çıkıyor',
-      'Ben götürürüm seçeneği ve kuryesi olmayan diğer siparişleri aynı kişiye birlikte verme',
-      'Kuryesi yok grubunda birden çok sipariş varsa Hepsini ver düğmesi çıkıyor',
-      'Kuryedeki siparişi Kuryeden geri al ile geri alabiliyorsunuz',
-      'Teslim et penceresi yenilendi: önce nakit, kart, havale ya da veresiye seçiyorsunuz, müşterinin sık kullandığı '
-          'tipte genelde yazıyor',
-      'Farklı tutar ile eksik ya da fazla tahsilat; Tam tutar, Borcu da kapat ve Yuvarla '
-          'kısayolları',
-      'Sonuç kutusu müşterinin borcunun nasıl değişeceğini yazıyor, teslim kaydırarak onaylanıyor',
-    ],
-  ),
-  SurumNotu(
-    surum: '1.26.0',
-    tarih: '3 Aralık 2026',
-    maddeler: [
-      'Sipariş ayrıntısı yenilendi: başlıkta sipariş numarası ve ne zaman alındığı, altında '
-          'Alındı, kuryeye verildi ve Teslim adımları saatleriyle',
-      'Müşteri kartında numara, telefon, adres, borç ve kurye notu; Ara, WhatsApp ve Yol tarifi '
-          'düğmeleri, konum yoksa Konum ekle',
-      'Adres satırına dokununca bulunduğunuz yeri müşterinin konumu olarak kaydedebiliyorsunuz',
-      'Teslim et, Kuryeye ver ve İptal düğmeleri pencerenin altında sabit duruyor',
-      'İptalde neden seçiliyor: müşteri vazgeçti, adreste yok, yanlış sipariş ya da stok yok; '
-          'seçilen neden sipariş ayrıntısında görünüyor',
-      'Teslim edilen siparişte ne kadar alındığı ve borca ne yazıldığı ayrıntıda yazıyor',
-    ],
-  ),
-  SurumNotu(
-    surum: '1.25.0',
-    tarih: '3 Aralık 2026',
-    maddeler: [
-      'Siparişler ekranı yenilendi: Açık, Teslim ve İptal sekmeleri yanlarında sayılarıyla, üstte '
-          'müşteri adı, telefon ya da sipariş numarasıyla arama',
-      'Açık siparişler kuryeye göre gruplanıyor: Kuryesi yok, Sizde ve her kuryenin adı; kuryesiz '
-          'siparişte Kuryeye ver düğmesi çıkıyor',
-      'Her grubun teslim sırasını parmağınızla dizip Sırayı kaydet ile kaydedebiliyorsunuz',
-      'Kırk beş dakikayı geçen sipariş kırmızı görünüyor ve gecikti yazıyor',
-      'Takvim düğmesiyle önceki günlerin teslim ve iptallerine bakabiliyorsunuz',
-      'Ara, WhatsApp ve Konum düğmeleri sipariş kartından sipariş detayına taşındı',
-    ],
-  ),
-  SurumNotu(
-    surum: '1.24.0',
-    tarih: '3 Aralık 2026',
-    maddeler: [
-      'Ana sayfa yenilendi: üstte "Kim arıyor?" araması, kayıtlı müşteriyi bulup tek dokunuşla '
-          'siparişini açabiliyorsunuz, bulunamazsa yeni müşteriyle sipariş öneriliyor',
-      'Günün dört rakamı: siyah kutuda açık sipariş sayısı, tutarı ve en uzun bekleyen; yanında '
-          'kasadaki nakit, bugünkü ciro ve alacak',
-      'Bugünkü gider, kuryelerin teslim ve açık siparişleri ve son arayan kişi ana sayfada',
-      'Aktif siparişler kart kart yan yana: karta dokununca sipariş açılıyor, onay düğmesiyle '
-          'teslim ediliyor, kuryesiz siparişte Kuryeye ver çıkıyor',
-      'Bulut düğmesi kayıtlarınızın gönderilip gönderilmediğini ve telefonda bekleyen kayıt '
-          'sayısını gösteriyor',
-      'İlk adımlar kartı yenilendi',
-    ],
-  ),
-  SurumNotu(
-    surum: '1.23.0',
-    tarih: '3 Aralık 2026',
-    maddeler: [
-      'Alt çubuk yenilendi: Bugün, Sipariş, Müşteri ve Kasa sekmeleri, yanında sarı artı düğmesi. '
-          'Açık sipariş varken Sipariş sekmesinde kırmızı nokta görünüyor',
-      'Menü yenilendi: borçlu, cevapsız arama, açık sipariş ve bildirim sayıları satırlarda canlı '
-          'görünüyor. Açık sayfa menüde işaretli, menü sola çekilince kapanıyor',
-      'Menü artık sayfaların başlığından da açılıyor, sayfadan sayfaya hızlı geçilebiliyor',
-      'Artı düğmesi gider, müşteri ve sipariş için ayrı düğmeler açıyor',
-      'Koyu tema ve arayan tanıma ayarları menüden Ayarlar sayfasına taşındı, çıkış Hesap '
-          'sayfasında',
-    ],
-  ),
-  SurumNotu(
-    surum: '1.22.0',
-    tarih: '3 Aralık 2026',
-    maddeler: [
-      'Uygulamanın görünümü yenilenmeye başladı: yeni renkler, yeni yazı tipi, daha büyük ve '
-          'okunaklı düğmeler ve yazı alanları',
-      'Yazı alanlarında temizle ve sesle yazma düğmesi var. Telefon numarası alanlarında sesle '
-          'yazma, yanlış numara yazılmasın diye kapalı',
-      'Alttan açılan pencereler başlığından aşağı çekilince kapanıyor',
-    ],
-  ),
-  SurumNotu(
-    surum: '1.21.1',
-    tarih: '2 Aralık 2026',
-    maddeler: [
-      'Çok sayıda müşterisi olan işletmelerde yeni telefonla ilk giriş artık yarıda kalmıyor. '
-          'Veriler inerken bağlantı kesilirse indirme kaldığı yerden devam ediyor',
-    ],
-  ),
-  SurumNotu(
-    surum: '1.21.0',
-    tarih: '2 Aralık 2026',
-    maddeler: [
-      'Sunucu bakımdan ya da yedekten döndüğünde telefon bunu kendiliğinden fark ediyor ve eksik '
-          'kalan kayıtları hemen tamamlıyor',
-    ],
-  ),
-  SurumNotu(
-    surum: '1.20.2',
-    tarih: '1 Aralık 2026',
-    maddeler: [
-      'Sunucuda eksik kalıp geri getirilen müşteri ve siparişler artık eski numaralarını koruyor, '
-          'siparişin kuryesi de geri geliyor',
-    ],
-  ),
-  SurumNotu(
-    surum: '1.20.1',
-    tarih: '1 Aralık 2026',
-    maddeler: [
-      'Sunucuda eksik kalan bir sipariş geri getirilirken kalemleri ve sırası artık her durumda '
-          'doğru gidiyor',
-    ],
-  ),
-  SurumNotu(
-    surum: '1.20.0',
-    tarih: '1 Aralık 2026',
-    maddeler: [
-      'Siparişler, tahsilatlar, kasa devirleri ve gün kapanışları da telefonla sunucu arasında '
-          'kendiliğinden tamamlanıyor. Bir taraf eksik kalırsa diğer taraf onu bir sonraki '
-          'senkronda geri getiriyor',
-    ],
-  ),
-  SurumNotu(
-    surum: '1.19.0',
-    tarih: '1 Aralık 2026',
-    maddeler: [
-      'Telefonla sunucu arasında eksik kalan kayıtlar artık kendiliğinden tamamlanıyor. Bir kaydın '
-          'bağlı olduğu müşteri sunucuda yoksa kayıt beklemeye alınıyor, müşteri gönderilince '
-          'kendiliğinden gidiyor ve "gönderilemedi" uyarısı çıkmıyor',
-    ],
-  ),
-  SurumNotu(
-    surum: '1.18.0',
-    tarih: '1 Aralık 2026',
-    maddeler: [
-      'Aynı telefonda başka bir işletmenin hesabıyla giriş yaptığınızda önceki hesabın kayıtları '
-          'telefonda ayrı saklanıyor ve yeni hesaba karışmıyor. Önceki hesapla tekrar girdiğinizde '
-          'gönderilmemiş kayıtlar kaldığı yerden gönderiliyor',
-      'İyileştirmeler ve hata düzeltmeleri',
-    ],
-  ),
   SurumNotu(
     surum: '1.17.0',
     tarih: '6 Kasım 2026',

@@ -350,44 +350,57 @@ return [
     | iş tabloları yüklenmemişti); sürüm değişimi telefonların karantina anahtarını
     | (`<yapım>|<api_version>`) değiştirir ve reddedilmiş kayıtlar bir kez daha denenir.
     |
-    | ── 1.31.3 (2026-12-01) — TEST SUNUCUSU ONARIMI SONRASI KARANTİNA TETİĞİ ───
+    | ══ YAYINLANMAMIŞ ══════════════════════════════════════════════════════════
+    | SÜRÜM KURALI (2026-12-11): numara iş başına DEĞİL, yayın günü BİR KEZ artar.
+    | Arada biten sözleşme değişikliği bu bölümün SONUNA başlıksız bir paragraf
+    | olarak yazılır, `version` satırına dokunulmaz. Yayın günü bölüm tek bir
+    | sürüm başlığına dönüşür (içinde MINOR varsa MINOR, yalnız düzeltme PATCH).
+    |
+    | GERİ ÇEKİLDİ (2026-12-11, kullanıcı kararı): canlı 1.31.2'de. Aşağıdaki
+    | 1.31.3–1.36.0 numaraları eski kuralla dev'de verildi ve HİÇ yayınlanmadı;
+    | `version` canlının numarasına döndü. Bir sonraki yayın 1.32.0 olur (içinde
+    | MINOR değişiklikler var). Başlıklar tarihçe için olduğu gibi duruyor.
+    |
+    | ── (dev'de 1.31.3) (2026-12-01) — TEST SUNUCUSU ONARIMI SONRASI KARANTİNA TETİĞİ
     | PATCH: kod davranışı değişmedi. Test veritabanı aynı yedek hatasından
     | onarıldı; sürüm değişimi test telefonlarındaki 317 reddi bir kez daha dener.
     | Canlıya geçince orada da bir kez yeniden deneme olur, idempotent ve zararsız.
     |
-    | ── 1.32.0 (2026-12-01) — BAYİ DAMGASI ─────────────────────────────────────
+    | ── (dev'de 1.32.0) (2026-12-01) — BAYİ DAMGASI ─────────────────────────────────────
     | MINOR: push olayı isteğe bağlı `tenant_id` taşır; oturumdaki bayiyle
     | uyuşmazsa olay uygulanmaz, `wrong_tenant` döner ve processed_events'e
     | yazılmaz. Pull ve push yanıtları `tenant_id` taşır. Damgasız olay bugünkü
     | yoldan geçer, eski istemci etkilenmez. Telefon başka bayiyle girişte önceki
     | bayinin kayıtlarını yeni bayiye yazıyordu (test sunucusunda ölçüldü).
     |
-    | ── 1.33.0 (2026-12-01) — KENDİNİ ONARAN SENKRON ───────────────────────────
+    | ── (dev'de 1.33.0) (2026-12-01) — KENDİNİ ONARAN SENKRON ───────────────────────────
     | MINOR: bağlı kaydı (müşteri/ürün/sipariş) eksik olay `reason=missing_parent`
     | ve `missing={type,id}` ile döner (status yine `rejected`, eski istemci bugünkü
     | gibi işler). Yeni salt-okur uçlar: GET /sync/denetim, GET /sync/denetim/kova,
     | POST /sync/denetim/satirlar. Telefon ile sunucu eksiklerini iki yönde tamamlar.
     |
-    | ── 1.34.0 (2026-12-01) — DENETİM: OLAY TİPLERİ ─────────────────────────────
+    | ── (dev'de 1.34.0) (2026-12-01) — DENETİM: OLAY TİPLERİ ─────────────────────────────
     | MINOR: denetim özeti order, order_line, order_event (anahtar client_event_id),
     | ledger_entry, cash_handover, day_closing tiplerini de taşır (damga 0). Eski
     | istemci tanımadığı tipi yok sayar. İşlenmiş ama izi kaybolmuş olay artık
     | `duplicate` değil yeniden uygulanır (IslenmisIz); izi yerindeyse davranış aynı.
     |
-    | ── 1.35.0 (2026-12-01) — YENİDEN KURULAN KAYDIN NUMARASI ────────────────────
+    | ── (dev'de 1.35.0) (2026-12-01) — YENİDEN KURULAN KAYDIN NUMARASI ────────────────────
     | MINOR: sunucuda olmayan müşteri/sipariş yeniden kurulurken yükteki `code`,
     | sunucu o numarayı o kayda daha önce kendisi verdiyse (sync_changes kanıtı) ve
     | numara boştaysa geri verilir. Kanıtsız numara dayatılamaz (migration 801 kuralı
     | korunur), var olan satırın kodu değişmez. Ölçüm: sipariş 108 → 115 oluyordu.
     |
-    | ── 1.36.0 (2026-12-02) — SENKRON DÖNEMİ ────────────────────────────────────
+    | ── (dev'de 1.36.0) (2026-12-02) — SENKRON DÖNEMİ ────────────────────────────────────
     | MINOR: pull ve push yanıtı `sync_epoch` taşır (tenant_sync_state.epoch). Yedek
     | dönüşü/onarım sonrası `php artisan sipario:senkron-donemi-yenile --hepsi`
     | (ya da bayi kimliğiyle) koşulur, telefon o turda tam denetim yapar. Eski
     | istemci alanı yok sayar.
+    |
+    | ── (bundan sonraki yayınlanmamış değişiklikler buraya) ──────────────────
     */
 
-    'version' => '1.36.0',
+    'version' => '1.31.2',
 
     /*
     |--------------------------------------------------------------------------

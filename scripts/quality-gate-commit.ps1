@@ -347,20 +347,30 @@ $govde = "Hizli kapi: " + (($ran | Select-Object -Unique) -join ', ')
 # SemVer'i anlamsizlastirirdi. Surum artisinin dogru olcegi COMMIT degil, ISTIR.
 #
 # ONUN YERINE GORUNUR KILIYOR: mobil kod degistiginde surum satiri commit govdesine yazilir.
-# `git log` bakildiginda ust uste ayni surumle giden bir mobil degisiklik yigini derhal goze
-# carpar; atlanan surum artik sessiz kalamaz.
+#
+# 2026-12-11 KURAL DEGISTI: surum is basina degil YAYIN GUNU artar; arada isler
+# `surum_notlari.dart` -> `kYayinlanmamis` listesine yazilir. Bu yuzden "surum degismedi" artik
+# uyari degil olagan durumdur; iz olarak yayinlanmamis madde sayisi yazilir. Ust uste mobil
+# degisiklik giderken sayi hic artmiyorsa, not yazilmadigi `git log`da gorunur.
 $mobilDokunuldu = @($staged | Where-Object { $_ -like 'apps/mobile/lib/*' }).Count -gt 0
 if ($mobilDokunuldu) {
   $surumSatiri = (Select-String -Path 'apps/mobile/pubspec.yaml' -Pattern '^version:\s*(.+)$' -ErrorAction SilentlyContinue | Select-Object -First 1)
   $surum = if ($surumSatiri) { $surumSatiri.Matches[0].Groups[1].Value.Trim() } else { 'okunamadi' }
-  # Onceki commit'teki surumle karsilastir: ayniysa bu commit MEVCUT surumun uzerine yaziyor.
-  $oncekiSurum = (git show 'HEAD:apps/mobile/pubspec.yaml' 2>$null | Select-String -Pattern '^version:\s*(.+)$' | Select-Object -First 1)
-  $onceki = if ($oncekiSurum) { $oncekiSurum.Matches[0].Groups[1].Value.Trim() } else { '' }
-  if ($onceki -and $onceki -eq $surum) {
-    $govde += "`nSURUM: $surum (DEGISMEDI - kullaniciya gorunen bir degisiklik ise artirilmali)"
-  } else {
-    $govde += "`nSURUM: $surum"
+  # Yayinlanmamis madde sayisi: liste icinde iki bosluk + tirnakla baslayan satirlar (devam
+  # satirlari alti bosluklu oldugu icin sayilmaz).
+  $bekleyen = 'okunamadi'
+  $notDosyasi = 'apps/mobile/lib/guncelleme/surum_notlari.dart'
+  if (Test-Path $notDosyasi) {
+    $icerde = $false; $sayi = 0
+    foreach ($satir in (Get-Content -Path $notDosyasi -Encoding UTF8)) {
+      if ($satir -like 'const List<String> kYayinlanmamis = `[`];*') { break }
+      if ($satir -like 'const List<String> kYayinlanmamis = `[*') { $icerde = $true; continue }
+      if ($icerde -and $satir -eq '];') { break }
+      if ($icerde -and $satir -match "^  '") { $sayi++ }
+    }
+    $bekleyen = "$sayi"
   }
+  $govde += "`nSURUM: $surum (yayinlanmamis madde: $bekleyen)"
 }
 if ($skipped.Count -gt 0) { $govde += " | atlanan: " + (($skipped | Select-Object -Unique) -join ', ') }
 $govde += "`nTestler CI'da: api-ci (apps/api) · saha-apk/test (apps/mobile)"

@@ -288,7 +288,36 @@
 > `GiTRay Web`, `BoardBankr` → `BoardBankr App`, servisler `Aspendos Telegram Bot` / `RustDesk Server`.
 > Kap adları UUID'den geldiği için çalışan hiçbir şey değişmedi.
 
-### 🔻 VARDİYA DEVİR NOTU — 2026-12-11 — **HIZ: DİZİNLER, TEMBEL LİSTE, CANLI SEKMELER + ZORUNLU DENETİM** (mobil 1.32.0 → **1.33.0**, API değişmedi)
+### 🔻 VARDİYA DEVİR NOTU — 2026-12-11 (2) — **SÜRÜM KURALI DEĞİŞTİ: YAYIN GÜNÜ BİR KEZ ARTAR** (mobil 1.33.0 → **1.17.0'a geri çekildi**, API 1.36.0 → **1.31.2'ye geri çekildi**)
+
+⚠️ **İKİ GELİŞTİRİCİ İÇİN ÖNCE BUNU OKU — kural değişti** (CLAUDE.md "Sürümleme", DECISIONS 2026-12-11/2):
+- Kullanıcıya görünen iş artık `pubspec.yaml`ı ARTIRMAZ. Bayi dilindeki madde `lib/guncelleme/surum_notlari.dart` →
+  **`kYayinlanmamis`** listesinin sonuna yazılır. API sözleşmesi değiştiyse `config/app.php` → "YAYINLANMAMIŞ" bölümünün
+  sonuna paragraf yazılır, `'version'` değişmez.
+- Sürüm yalnız **yayın günü** (kullanıcı "yayına al" dediğinde, dev → main) BİR KEZ artar: maddeler `kSurumNotlari`nın
+  en üstüne taşınır, pubspec/API sürümü çekilir, etiket konur (`mobil-v1.18.0`, `api-v1.32.0`).
+- **CANLIYA ŞU AN HİÇBİR ŞEY GİTMEZ** (kullanıcı kararı): tasarım geçişi (dilim 6–11) bitmeden main'e birleştirme YOK,
+  Sipario Live'a deploy YOK. Eksik tasarımla müşteri büyük sorun yaşar.
+- Sebep ölçüldü: saha 1.17.0 / API 1.31.2'deyken dev 1.33.0 / 1.36.0'a varmıştı; yayında 16 numara sıçrayacaktı.
+  Dev'in numaraları canlıya geri çekildi; 1.18.0–1.33.0 arası 19 deneme numarasının 71 maddesi `kYayinlanmamis`te
+  (her grubun başında eski numarası yorum olarak). **Bir sonraki yayın: mobil 1.18.0, API 1.32.0.**
+- Deneme kanalı APK'ları artık aynı sürüm adını taşır; ayırt etmek için `mobil-apk.yml` deneme kanalında `surum.json`
+  adını "1.17.0 (812)" yazar (bant + Hakkında aynı biçim). Saha kanalı değişmedi.
+- Commit kancası `SURUM:` satırına yayınlanmamış madde sayısını yazar (uyarı metni kalktı).
+- Coolify **Sipario Dev** `watch_paths` = `apps/api/** · docker/** · docker-compose.prod.yml · .dockerignore`
+  (yalnız sunucu kodu değişince otomatik derlenir). Live'a dokunulmadı.
+
+**Ölçülen, yapılmayan (gerekçeli):**
+- "Sunucu yükü test ortamından" varsayımı YANLIŞTI: 9–10 Aralık işlemci tepeleri **GiTRay Web** deploy saatleriyle
+  birebir örtüşüyor (22:10, 23:10, 23:40, 17:50, 19:25). Sipario Dev/Live 2 Aralık'tan beri hiç derlenmedi (o tarihten
+  beri sunucu koduna dokunan commit yok). Bu yüzden derlemeyi GitHub'a taşıma ve test kabına kaynak sınırı YAPILMADI
+  — gereksiz karmaşa olurdu. Sunucu 4 GB'ın 2,8'ini kullanıyor; ileride sıkışırsa yeniden ölçülür.
+- Telefonu bilgisayardan `flutter run` ile sürmek KURULMADI: yerel derleme `com.sipario.app.test` paket adını debug
+  imzayla üretir, telefondaki CI imzalı deneme APK'sıyla çakışır; Android silip yeniden kurar ve gönderilmemiş test
+  verisi gider. Çözüm ayrı paket adı (ör. `.test.gelistirme`) + Firebase'e o paketin eklenmesi (kullanıcı işi) ya da emülatör.
+- API yerelde koşulamadı (Docker kapalıydı); değişiklik yalnız sürüm metni + yorum, api-ci push'ta doğrular.
+
+### 🔻 ÖNCEKİ DEVİR NOTU — 2026-12-11 — **HIZ: DİZİNLER, TEMBEL LİSTE, CANLI SEKMELER + ZORUNLU DENETİM** (mobil 1.32.0 → **1.33.0**, API değişmedi)
 
 Kullanıcı şikâyeti: "müşteri, sipariş ve birçok sayfa yavaş yükleniyor". Telefonda ölçüldü (Galaxy S24 FE,
 deneme 1.32.0, Yük Testi Bayi: 10.001 müşteri, 2.000 sipariş): Müşteriler sekmesi **6,8 sn**, Siparişler 1–1,6 sn,
@@ -347,7 +376,7 @@ Gerekçe DECISIONS.md 2026-12-03. Görev: onaylı prototipi uygulamaya birebir g
 
 **✅ DİLİM 5 BİTTİ (mobil 1.32.0, 2026-12-10):** müşteri listesi (süzgeç çipleri, Toplam alacak, A–Z / Son sipariş / Borç, adreste arama), müşteri kartı (Ara/WhatsApp/Yol tarifi, adres + kurye notu, bakiye kartı, favoriler, Hesap hareketleri / Siparişler sekmeleri, Sipariş oluştur + Son siparişi tekrarla), ⋯ menüsü (düzenle, özel fiyat, konum, tahsilat, bakiye düzeltme, kara liste, sil), pencereler: ara (`musteri_iletisim_sheetleri.dart`), WhatsApp şablon çipli (borç/yolda/konum iste/özel, `MusteriWaSablonlari`), LocSheet gerçek harita + zemine dokunarak pin (`onZeminDokunusu`), özel fiyat, tahsilat (Tamamı/₺100/200/500, tam lirada kuruşsuz). Yeni müşteri/düzenle formu baştan (`musteri_form_taslagi.dart` `MusteriFormTaslagi`, ilçe + Kayıtlı ilçeler, canlı mükerrer + Kartı aç, kayıttan sonra kart açılır, formda konum YOK). Borçlular baştan (koyu özet, yaş kovaları defterden FIFO `borcOzeti`, arama, üç sıralama, "N gündür", son ödeme, hatırlatma izi `hatirlatma_izi.dart` cihaz-yerel) + Toplu hatırlatma (`toplu_hatirlatma.dart`, sırayla WhatsApp, dönüşü bekler; test dikişi `topluWhatsappAc`). Eski satır parçaları (`order_row.dart`, `SiparisListesi`, `musteri_siparisleri.dart`) silindi. Testler: `borclular_sayfasi_test.dart` (sayfa nesnesi `test/support/borclular_sayfasi.dart`), `musteri_detay_sorgulari_test.dart` (fikstür `musteri_detay_ortami.dart`). Golden `d5_*` (liste, detay, kara, menü, borçlular, toplu, form, edit, wa, collect, ara). Açıklar ENVANTER "Dilim 5 açıkları".
 
-**Sıradaki:** Dilim 6 Kasa ve gider (ENVANTER A.6/B.6; 14 günlük aralık sorgusu + `occurred_at` indeks göçü gerekir). Dilim 0–5 tamamen kapandı. (Eski not: 3c Kuryeye ver (toplu atama, öneri, geri al) ve Teslim et (ödeme seçimsiz başlar, farklı tutar çipleri, kaydırarak onay), 3d harita görsel dili. Sonra sıra: dilim 0 (jetonlar, Plus Jakarta Sans, ortak bileşenler) → 1 kabuk → 2 Bugün → 3 siparişler → 4 composer → 5 müşteriler → 6 kasa → 7 raporlar → 8 yönetim → 9 kurye → 10 giriş/uyarılar → 11 C tablosu. Her dilim: analyze + test (+ paket/native varsa APK), `test_golden/` golden'ı ile prototip çekimini yan yana göz kontrolü, ENVANTER satırına ✅, mobil sürüm en az MINOR + sürüm notu; API sözleşmesi değişirse API MINOR (planlanan alanların hepsi ekleme, MAJOR yok).
+**Sıradaki:** Dilim 6 Kasa ve gider (ENVANTER A.6/B.6; 14 günlük aralık sorgusu + `occurred_at` indeks göçü gerekir). Dilim 0–5 tamamen kapandı. (Eski not: 3c Kuryeye ver (toplu atama, öneri, geri al) ve Teslim et (ödeme seçimsiz başlar, farklı tutar çipleri, kaydırarak onay), 3d harita görsel dili. Sonra sıra: dilim 0 (jetonlar, Plus Jakarta Sans, ortak bileşenler) → 1 kabuk → 2 Bugün → 3 siparişler → 4 composer → 5 müşteriler → 6 kasa → 7 raporlar → 8 yönetim → 9 kurye → 10 giriş/uyarılar → 11 C tablosu. Her dilim: analyze + test (+ paket/native varsa APK), `test_golden/` golden'ı ile prototip çekimini yan yana göz kontrolü, ENVANTER satırına ✅, `kYayinlanmamis`e bayi dilinde madde (2026-12-11'den beri sürüm ARTIRILMAZ, yayın günü artar); API sözleşmesi değişirse `config/app.php` YAYINLANMAMIŞ bölümüne paragraf (planlanan alanların hepsi ekleme, MAJOR yok).
 
 ### (ÖNCEKİ) VARDİYA DEVİR NOTU — 2026-12-01 (2) — **VERİ BÜTÜNLÜĞÜ PROGRAMI: 1. ADIM (BAYİ AYRIMI) YAZILDI** (mobil 1.17.0 → **1.18.0**, API 1.31.3 → **1.32.0**, şema **v33**)
 
