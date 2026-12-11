@@ -4110,10 +4110,10 @@
     "semantic_hash": "dcff539f114ee9a290e3240861d7501b"
   },
   "apps/mobile/lib/data/tr_gun.dart": {
-    "mtime": 1786080057.3655517,
-    "seen": 1794073070.8709552,
-    "ast_hash": "e8cf71a0f86f2344fa0c0ce40e38fe18",
-    "semantic_hash": "e8cf71a0f86f2344fa0c0ce40e38fe18"
+    "mtime": 1797021282.8689759,
+    "seen": 1797021654.4449902,
+    "ast_hash": "d13858fb583d957384c166df3d18e557",
+    "semantic_hash": ""
   },
   "apps/mobile/lib/data/urun_secenekleri.dart": {
     "mtime": 1793985994.9794583,
@@ -4296,10 +4296,10 @@
     "semantic_hash": "6b19cd5d29f56a8efa6d44cc4e470139"
   },
   "apps/mobile/lib/repo/cash_handover_repository.dart": {
-    "mtime": 1793985995.0816994,
-    "seen": 1794073070.8710039,
-    "ast_hash": "17f821fcca9b7c86b5d55547f4301ac9",
-    "semantic_hash": "17f821fcca9b7c86b5d55547f4301ac9"
+    "mtime": 1797021282.8720367,
+    "seen": 1797021654.445103,
+    "ast_hash": "a3be3006a08e9197f74a435744d6453f",
+    "semantic_hash": ""
   },
   "apps/mobile/lib/repo/courier_repository.dart": {
     "mtime": 1793985995.086205,
@@ -4326,16 +4326,16 @@
     "semantic_hash": "f981d60eefd5316e1344f63fcd69e3c6"
   },
   "apps/mobile/lib/repo/day_closing_repository.dart": {
-    "mtime": 1793985995.1025372,
-    "seen": 1794073070.8710108,
-    "ast_hash": "a81e9fdba684b4e5c276d5d2eeab3dc9",
-    "semantic_hash": "a81e9fdba684b4e5c276d5d2eeab3dc9"
+    "mtime": 1797021327.7975602,
+    "seen": 1797021654.4451215,
+    "ast_hash": "18ac8859905b6a48facf5fbc65c9c0b9",
+    "semantic_hash": ""
   },
   "apps/mobile/lib/repo/day_end_repository.dart": {
-    "mtime": 1793985995.1045449,
-    "seen": 1794073070.8710122,
-    "ast_hash": "9424ced5816930785746ab5d83c887c5",
-    "semantic_hash": "9424ced5816930785746ab5d83c887c5"
+    "mtime": 1797021327.7970433,
+    "seen": 1797021654.4451249,
+    "ast_hash": "5d3ab5aad46ad2719827c7f25069cc6a",
+    "semantic_hash": ""
   },
   "apps/mobile/lib/repo/exempt_number_repository.dart": {
     "mtime": 1786080057.385969,
@@ -4350,10 +4350,10 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/repo/gun_veresiye_repository.dart": {
-    "mtime": 1793985995.110065,
-    "seen": 1794073070.8710165,
-    "ast_hash": "1b62c11def5c4c69ae0da9b188acb1f5",
-    "semantic_hash": "1b62c11def5c4c69ae0da9b188acb1f5"
+    "mtime": 1797021282.8720367,
+    "seen": 1797021654.4451354,
+    "ast_hash": "c1c95a67efc71c37be05c26a5dc9788f",
+    "semantic_hash": ""
   },
   "apps/mobile/lib/repo/islem_sahibi.dart": {
     "mtime": 1793985995.1120653,
@@ -4362,10 +4362,10 @@
     "semantic_hash": "4ea2a49a40379667e65bf0d1557d162c"
   },
   "apps/mobile/lib/repo/kapanmamis_gunler.dart": {
-    "mtime": 1793985995.1140664,
-    "seen": 1794073070.8710194,
-    "ast_hash": "4d42d9ed2932f07542da5168c67a396f",
-    "semantic_hash": "4d42d9ed2932f07542da5168c67a396f"
+    "mtime": 1797021211.649741,
+    "seen": 1797021654.445142,
+    "ast_hash": "dbdbb49a8944a6eef9222ea9e1c8644a",
+    "semantic_hash": ""
   },
   "apps/mobile/lib/repo/ledger_ops.dart": {
     "mtime": 1797019049.7551687,
@@ -4788,10 +4788,10 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/isletme/gun_sonu_ozet.dart": {
-    "mtime": 1793985995.257399,
-    "seen": 1794073070.8711305,
-    "ast_hash": "5003e9df85b9718a66fa952621e3d274",
-    "semantic_hash": "5003e9df85b9718a66fa952621e3d274"
+    "mtime": 1797021166.1500306,
+    "seen": 1797021654.4454348,
+    "ast_hash": "5e8d6e4ac0b353066052ca95b8701498",
+    "semantic_hash": ""
   },
   "apps/mobile/lib/screens/isletme/gun_tahsilat_detay.dart": {
     "mtime": 1793985995.2680812,
@@ -9279,6 +9279,24 @@
     "mtime": 1797019865.959971,
     "seen": 1797020447.053107,
     "ast_hash": "0197e2da200f211eae73b8629b9365ae",
+    "semantic_hash": ""
+  },
+  "apps/api/app/Console/Commands/DemoBayiDoldur.php": {
+    "mtime": 1797021999.1695368,
+    "seen": 1797022464.5922723,
+    "ast_hash": "803891213b8ba1b5b98b6ced376e0705",
+    "semantic_hash": ""
+  },
+  "apps/api/database/seeders/Demo/GercekciBayi.php": {
+    "mtime": 1797022321.6445565,
+    "seen": 1797022464.5928755,
+    "ast_hash": "5263a3f7a146485a99bcf9e38e9f88b4",
+    "semantic_hash": ""
+  },
+  "apps/api/tests/Feature/DemoBayiDoldurTest.php": {
+    "mtime": 1797022215.790804,
+    "seen": 1797022464.5936966,
+    "ast_hash": "4181b941b60fecff49819fdb3b1ad89b",
     "semantic_hash": ""
   },
   "apps/api/package-lock.json": {
