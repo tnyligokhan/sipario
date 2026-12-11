@@ -4602,9 +4602,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/gun_sonu_eylemleri.dart": {
-    "mtime": 1797019700.1128633,
-    "seen": 1797020447.0516787,
-    "ast_hash": "173edc8c9be03d260694d08242d8d9c0",
+    "mtime": 1797023333.0014555,
+    "seen": 1797023593.6498048,
+    "ast_hash": "de08e9422c76f980020f3446cfce31ea",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/home_shell.dart": {
@@ -9216,9 +9216,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/test/kasa_ekrani_test.dart": {
-    "mtime": 1797020475.763754,
-    "seen": 1797020580.482174,
-    "ast_hash": "eef0e707b7edddb11d1cf496888456ca",
+    "mtime": 1797023342.2212696,
+    "seen": 1797023593.6506774,
+    "ast_hash": "68639d76494f37327ad4589886f94ee6",
     "semantic_hash": ""
   },
   "apps/mobile/test/migration_v37_test.dart": {
@@ -9297,6 +9297,114 @@
     "mtime": 1797022215.790804,
     "seen": 1797022464.5936966,
     "ast_hash": "4181b941b60fecff49819fdb3b1ad89b",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test_golden/kasa_mevcut_test.dart": {
+    "mtime": 1797023646.180543,
+    "seen": 1797023692.1513782,
+    "ast_hash": "6412ce9f48c279f7b637230e042ee473",
+    "semantic_hash": ""
+  },
+  "docs/tasarim/kasa-mevcut/01_tum_sayfa_gun_acik.png": {
+    "mtime": 1797023506.934708,
+    "seen": 1797023593.6524458,
+    "ast_hash": "23a9da3601751c6038dbdcea797c9b08",
+    "semantic_hash": ""
+  },
+  "docs/tasarim/kasa-mevcut/02_ilk_ekran.png": {
+    "mtime": 1797023506.943683,
+    "seen": 1797023593.652448,
+    "ast_hash": "7eea9c274ae86e83b463523787630852",
+    "semantic_hash": ""
+  },
+  "docs/tasarim/kasa-mevcut/03_kapatma_engeli.png": {
+    "mtime": 1797023506.9511552,
+    "seen": 1797023593.6524498,
+    "ast_hash": "c518e6581939e74993ca110247d0f1a1",
+    "semantic_hash": ""
+  },
+  "docs/tasarim/kasa-mevcut/04_gunu_kapat_penceresi.png": {
+    "mtime": 1797023506.960271,
+    "seen": 1797023593.6524518,
+    "ast_hash": "a3928fb32c4d049c75b2e0d30f302c42",
+    "semantic_hash": ""
+  },
+  "docs/tasarim/kasa-mevcut/05_bir_kismini_al.png": {
+    "mtime": 1797023506.966776,
+    "seen": 1797023593.6524534,
+    "ast_hash": "46e1bbeea3de7ab534863423e5645109",
+    "semantic_hash": ""
+  },
+  "docs/tasarim/kasa-mevcut/06_hepsini_aldim.png": {
+    "mtime": 1797023506.9742963,
+    "seen": 1797023593.652455,
+    "ast_hash": "093cfb495512fd7fd66db90039fc3ced",
+    "semantic_hash": ""
+  },
+  "docs/tasarim/kasa-mevcut/07_kapsam_secici.png": {
+    "mtime": 1797023506.9808064,
+    "seen": 1797023593.6524568,
+    "ast_hash": "b5545b8ad3de6e01dabdb0b53aa92eb3",
+    "semantic_hash": ""
+  },
+  "docs/tasarim/kasa-mevcut/08_tum_sayfa_kurye_kapsami.png": {
+    "mtime": 1797023506.9878032,
+    "seen": 1797023593.652459,
+    "ast_hash": "766f589b7ffa3d89a27a0aeaed34e4bf",
+    "semantic_hash": ""
+  },
+  "docs/tasarim/kasa-mevcut/09_tum_sayfa_kurye_rolunde.png": {
+    "mtime": 1797023506.9943147,
+    "seen": 1797023593.6524608,
+    "ast_hash": "5b6905c74413e25f11d6349216d89c25",
+    "semantic_hash": ""
+  },
+  "docs/tasarim/kasa-mevcut/10_tum_sayfa_gun_kapandi.png": {
+    "mtime": 1797023507.0018277,
+    "seen": 1797023593.652462,
+    "ast_hash": "94aecaaca1d3866ae881e4d6d5deba31",
+    "semantic_hash": ""
+  },
+  "docs/tasarim/kasa-mevcut/11_tum_sayfa_gecmis_gun.png": {
+    "mtime": 1797023507.007826,
+    "seen": 1797023593.652464,
+    "ast_hash": "e4092597e90acb8aa5e87fb681d5ef41",
+    "semantic_hash": ""
+  },
+  "docs/tasarim/kasa-mevcut/12_gider_ekle.png": {
+    "mtime": 1797023507.0158682,
+    "seen": 1797023593.6524656,
+    "ast_hash": "e009f6436c740f797737cc810a6be20f",
+    "semantic_hash": ""
+  },
+  "docs/tasarim/kasa-mevcut/13_gider_ayrintisi.png": {
+    "mtime": 1797023507.0223763,
+    "seen": 1797023593.6524673,
+    "ast_hash": "bfaa4a0e4ade1a441a9557b8aa02265b",
+    "semantic_hash": ""
+  },
+  "docs/tasarim/kasa-mevcut/14_giderler_sayfasi.png": {
+    "mtime": 1797023507.0288785,
+    "seen": 1797023593.6524692,
+    "ast_hash": "963cc8249487a0b6cbcc95301caabb98",
+    "semantic_hash": ""
+  },
+  "docs/tasarim/kasa-mevcut/15_tahsilat_dokumu_nakit.png": {
+    "mtime": 1797023507.0359144,
+    "seen": 1797023593.652471,
+    "ast_hash": "715313c245abf7cfa82cd7e77c9c9918",
+    "semantic_hash": ""
+  },
+  "docs/tasarim/kasa-mevcut/16_gunun_veresiyeleri_acik.png": {
+    "mtime": 1797023674.5729837,
+    "seen": 1797023692.1528108,
+    "ast_hash": "e2dd862531932e103dea3f758c167927",
+    "semantic_hash": ""
+  },
+  "docs/tasarim/kasa-mevcut/17_gunun_teslimatlari_acik.png": {
+    "mtime": 1797023674.5820265,
+    "seen": 1797023692.152817,
+    "ast_hash": "51d16b2c180dda2f75785445ce8cc208",
     "semantic_hash": ""
   },
   "apps/api/package-lock.json": {
