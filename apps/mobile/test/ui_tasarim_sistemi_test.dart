@@ -60,6 +60,44 @@ void main() {
       expect(onay, 0);
       await s.kapat();
     });
+
+    testWidgets('alt pencerenin alt bölümünde şerit tam genişliktir, düğüm solda başlar',
+        (tester) async {
+      // Saha hatası (2026-12-13): teslim penceresinde ödeme tipi seçilince şerit düğüm kadar
+      // daralıp ortaya oturuyordu; alt bölüm gevşek genişlik verir. Önceki testler şeridi sıkı
+      // genişlikli bir Padding içinde kurduğu için görmedi.
+      final s = TasarimSahnesi(tester);
+      var onay = 0;
+      await s.kur(Builder(
+        builder: (c) => Center(
+          child: SipButon(
+            etiket: 'Aç',
+            genisle: false,
+            onTap: () => sipSheet<void>(
+              c,
+              baslik: 'Teslim et',
+              govde: (_) => const SizedBox(height: 120),
+              altBolum: (_) => SipKaydirOnay(etiket: '₺900 al', onOnay: () => onay++),
+            ),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('Aç'));
+      await tester.pumpAndSettle();
+
+      final ekran = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+      final serit = tester.getSize(find.byType(SipKaydirOnay));
+      expect(serit.width, greaterThan(ekran * 0.8), reason: 'şerit ortada daralmamalı');
+      expect(tester.getTopLeft(find.byKey(SipKaydirOnay.dugumAnahtari)).dx, lessThan(ekran * 0.2),
+          reason: 'düğüm solda başlamalı');
+
+      final yol = serit.width - 64;
+      await tester.timedDrag(find.byKey(SipKaydirOnay.dugumAnahtari), Offset(yol * 0.9, 0),
+          const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(onay, 1);
+      await s.kapat();
+    });
   });
 
   group('Alt pencere', () {

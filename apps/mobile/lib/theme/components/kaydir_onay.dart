@@ -110,7 +110,11 @@ class _SipKaydirOnayState extends State<SipKaydirOnay> {
             }
             return KeyEventResult.ignored;
           },
+          // Genişlik DAİMA verilen alanın tamamı: gevşek genişlikte (alt pencerenin alt bölümü)
+          // Stack en geniş konumsuz çocuğu olan dolgu kadar (düğüm genişliği) daralıp ortaya
+          // oturuyordu ve kaydırılamıyordu (saha hatası 2026-12-13).
           child: Container(
+            width: double.infinity,
             height: 64,
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
