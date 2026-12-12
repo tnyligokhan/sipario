@@ -275,15 +275,16 @@ Yandex logosu (lisans gereği görünür) dikey 128 payla başlığın altına i
 - Cam yüzeylerin gölgesi kutunun içinden görünüyordu (gri şerit); `SipCamKutu` gölgeyi yalnız dışarıda çizer (alt çubuk, harita başlığı, lejant, boş sepet ipucu).
 - Golden `d3_harita.png` sahte zeminle (düz renk) üretilir; üst katman, kart rayı ve kapsül pinler gerçek çizimdir. Yandex zemini cihazda kontrol edilmeli.
 
-**Dilim 6 açıkları:**
-- Kapsam seçici (D.37), kapanmamış gün bandı ve tahsilat / veresiye / teslimat dökümleri prototipte yok; korunuyor, görsel uyarlamaları dilim 11'de (C tablosu).
-- "Kapatmadan önce" listesi D.31 gereği ENGEL olarak çalışır ("Bunlar tamamlanmadan gün kapanmaz"); prototipin "açık kalanlar kapatmayı engellemez" cümlesi taşınmadı. Engel varken "Günü kapat" dokununca sebebini söyler, pencere açılmaz.
-- "Hepsini aldım" kuryenin sayımlı hesap kapanışını açar (D.34); listeden "Geri al" yok, geri alma kapanış kaydından yönetici parolasıyla.
-- Kapatma penceresinde prototipin iki renkli kutusu yerine sayım alanı ve fark kanıtı kaldı (D.32); onay kaydırarak.
-- Gün şeridi son 14 gün; daha eskisi şeridin sonundaki takvimden. Şerit kutusundaki tutar o gün kasaya giren net nakit.
-- Özet kartındaki ödeme türleri SİPARİŞİN ödemesidir; kasaya giren tahsilatın türe göre dökümü ayrı "Tahsilatlar" kartında (dokununca liste).
-- Kategorisiz eski giderler Giderler sayfasında "Kategorisiz" diye gruplanır, "Diğer"e sürülmez. "Yeni kategori" kenarı prototipte kesikli, uygulamada düz.
-- Geçmiş günün gideri Giderler sayfasında açılır ama iptal edilemez (yalnız bugünün gideri).
+**Dilim 6 açıkları** (2026-12-12'de Kasa, kullanıcının güncellediği prototiple birebir yeniden kuruldu; eski açıkların çoğu kapandı):
+- Kapsam seçici artık prototipin çip sırası; kurye yönetici değilse ve tek kapsamı kalırsa çizilmez. Yöneticide tek seçenek kalsa bile çizilir (D.37, prototip ">1" der).
+- "Kapatmadan önce" D.31 gereği ENGEL olarak kalır: açık sipariş varken ya da kuryelerden bir kısmı devretmişken "Günü kapat" sebebini söyler, pencere açılmaz.
+- Geçmiş gün kapanışı sayım almaz ("Bu gün sayım olmadan kapanır"); prototipte sayım alanı var.
+- İptal edilen ara tahsilat ve gider dökümde üstü çizili kalır ve toplama girmez (kullanıcı kararı 2026-08-13); prototip iptalliyi hiç göstermez. Ara tahsilat satırında ok yerine yasak işareti (dokunuş iptal açar).
+- Ara tahsilat farkı ("Kuryede kalan", "Beklenenden fazla") dökümün alt yazısındadır, fark yoksa yazılmaz; kurye kartındaki madde yalnız saat ve tutarı taşır.
+- Ödeme dökümlerinde (kart, havale, nakit) satır alt yazısı adresi de taşır (kullanıcı isteği 2026-08-11).
+- Ara tahsilat dökümüne yalnız kuryenin kapsamından ulaşılır (prototipteki gibi); "Tümü"de kurye kartının maddesi bilgi verir, iptal açmaz.
+- Kapanış ayrıntısı geçmiş günde de açılır; geri alma yetkisi eskisi gibi (gün kısıtı yok).
+- Dar ekranda (360) "Para hareketleri" tutarı 140 noktayı aşarsa küçülür.
 
 **Dilim 5 açıkları:**
 - Hatırlatma izi cihazda tutulur; aynı bayinin ikinci telefonu görmez.

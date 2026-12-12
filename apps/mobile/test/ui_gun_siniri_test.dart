@@ -119,7 +119,7 @@ void main() {
   });
 
   group('"Bugün/Dün" etiketi düzeltilmiş saatten türer', () {
-    testWidgets('bugün kapatılan hesap arşiv satırında "Bugün" yazar', (tester) async {
+    testWidgets('bugün kapatılan hesabın kapanış ayrıntısında "Bugün" yazar', (tester) async {
       // Kapanış damgası düzeltilmiş saatle yazılır; kelime cihaz saatinden çıksaydı bayi az önce
       // kapattığı hesabın altında "Dün 09:20" okurdu — kapanış append-only olduğu için de o satır
       // kalıcı biçimde yanlış anlaşılırdı.
@@ -133,10 +133,12 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
 
-      expect(find.text('Bugünün kapanışları'), findsOneWidget);
-      // Satır metni "Bugün 18:05 · 1 teslimat" biçimindedir. Başlıktaki tek başına "Bugün"
-      // (üst çubuğun alt satırı) bu desene UYMAZ, yani iddia gerçekten arşiv satırını tutuyor.
-      expect(find.textContaining(RegExp(r'^Bugün \d{2}:\d{2}, \d+ teslimat')), findsOneWidget);
+      // Kapanış kaydı kasa kartının "Ayrıntı"sında açılır (Kasa yeniden tasarımı, 2026-12-12).
+      // Pencerenin alt satırı "Bugün 18:05'de kapandı" biçimindedir; başlıktaki tek başına
+      // "Bugün" bu desene UYMAZ, yani iddia gerçekten kapanış kaydını tutuyor.
+      await dokun(tester, find.text('Ayrıntı'));
+      await sheetAnimasyonu(tester);
+      expect(find.textContaining(RegExp(r"^Bugün \d{2}:\d{2}'de kapandı")), findsOneWidget);
       expect(find.textContaining('Dün '), findsNothing,
           reason: 'cihaz saatinden bakan eski kod burada "Dün" yazıyordu');
 

@@ -27,19 +27,16 @@ class BugununOzeti extends StatelessWidget {
   const BugununOzeti({
     super.key,
     required this.veri,
-    required this.iskonto,
-    required this.eskiBorcKartHavale,
     this.bugunMu = true,
+    this.bosBaslik,
   });
 
   final GunOzetKarti veri;
 
-  /// Kapıda yapılan iskonto (pozitif kuruş).
-  final int iskonto;
-
-  /// Eski borçtan kart ve havale tahsilatı (pozitif kuruş).
-  final int eskiBorcKartHavale;
   final bool bugunMu;
+
+  /// Kişi kapsamındaki boş durum başlığı ("Bu kapsamda sipariş yok"); null ise gün cümlesi.
+  final String? bosBaslik;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +46,7 @@ class BugununOzeti extends StatelessWidget {
         radius: const BorderRadius.all(Radius.circular(30)),
         child: SipBosDurum(
           ikon: 'ChartColumn',
-          baslik: bugunMu ? 'Bugün henüz teslim yok' : 'Bu gün teslim yok',
+          baslik: bosBaslik ?? (bugunMu ? 'Bugün henüz teslim yok' : 'Bu gün teslim yok'),
           aciklama: 'İlk teslimden sonra ciro, ödeme türleri ve saatler burada görünür',
         ),
       );
@@ -85,7 +82,7 @@ class BugununOzeti extends StatelessWidget {
             ],
           ),
           _Durumlar(veri: v),
-          _OdemeTurleri(veri: v, iskonto: iskonto, eskiBorcKartHavale: eskiBorcKartHavale),
+          _OdemeTurleri(veri: v),
           if (v.saatler.isNotEmpty) _Saatler(veri: v),
           if (v.enCokSatanlar.isNotEmpty) _EnCokSatanlar(veri: v),
         ],
@@ -222,15 +219,9 @@ class _Lejant extends StatelessWidget {
 }
 
 class _OdemeTurleri extends StatelessWidget {
-  const _OdemeTurleri({
-    required this.veri,
-    required this.iskonto,
-    required this.eskiBorcKartHavale,
-  });
+  const _OdemeTurleri({required this.veri});
 
   final GunOzetKarti veri;
-  final int iskonto;
-  final int eskiBorcKartHavale;
 
   @override
   Widget build(BuildContext context) {
@@ -238,15 +229,6 @@ class _OdemeTurleri extends StatelessWidget {
     final odeme = veri.odeme;
     final toplam = odeme.values.fold<int>(0, (s, v) => s + v);
     int yuzde(int v) => toplam == 0 ? 0 : (v * 100 / toplam).round();
-    Widget not(String etiket, String deger) => Row(
-      children: [
-        Expanded(child: Text(etiket)),
-        Text(
-          deger,
-          style: TextStyle(fontWeight: FontWeight.w700, color: t.ink),
-        ),
-      ],
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
@@ -317,24 +299,6 @@ class _OdemeTurleri extends StatelessWidget {
               ],
             );
           },
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(color: t.surface2, borderRadius: SipRadius.br14),
-          child: DefaultTextStyle.merge(
-            style: SipText.tutar(12.5).copyWith(color: t.muted),
-            child: Column(
-              spacing: 4,
-              children: [
-                not('Teslimde nakit alınan', sipPara(odeme['nakit'] ?? 0)),
-                if ((odeme['veresiye'] ?? 0) > 0)
-                  not('Veresiyeye yazılan, kasaya girmez', sipPara(odeme['veresiye']!)),
-                if (iskonto > 0) not('Kapıda yapılan iskonto', '−${sipPara(iskonto)}'),
-                if (eskiBorcKartHavale > 0)
-                  not('Eski borçtan kart ve havale tahsilatı', sipPara(eskiBorcKartHavale)),
-              ],
-            ),
-          ),
         ),
       ],
     );

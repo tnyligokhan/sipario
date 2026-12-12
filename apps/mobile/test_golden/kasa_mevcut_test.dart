@@ -14,7 +14,7 @@ import 'package:sipario/repo/gider_repository.dart';
 import 'package:sipario/repo/ledger_repository.dart';
 import 'package:sipario/repo/order_repository.dart';
 import 'package:sipario/screens/day_end_screen.dart';
-import 'package:sipario/screens/isletme/gun_kapsami.dart';
+import 'package:sipario/screens/isletme/gun_kapsami.dart' show KasaKapsamCipleri;
 import 'package:sipario/screens/kasa/kasa_karti.dart';
 import 'package:sipario/screens/shell/alt_nav.dart';
 import 'package:sipario/theme/components/atoms.dart';
@@ -332,50 +332,44 @@ void main() {
       ),
     );
     testWidgets(
-      '07 kapsam seçici',
+      '07 tüm sayfa — kurye kapsamı',
       (t) => cek(
         t,
-        '07_kapsam_secici',
-        sonra: (v) => v.dokun(find.byType(GunKapsamSecici)),
-      ),
-    );
-    testWidgets(
-      '08 tüm sayfa — kurye kapsamı',
-      (t) => cek(
-        t,
-        '08_tum_sayfa_kurye_kapsami',
+        '07_tum_sayfa_kurye_kapsami',
         boyut: const Size(430, 3600),
         sonra: (v) async {
-          await v.dokun(find.byType(GunKapsamSecici));
-          await v.dokun(find.text('Murat Şahin (Kurye)'));
+          // Çip sırası yatay kayar; telefonda Murat ekranın dışında kalır.
+          final murat = find.widgetWithText(SipCip, 'Murat');
+          await t.dragUntilVisible(murat, find.byType(KasaKapsamCipleri), const Offset(-160, 0));
+          await v.dokun(murat);
         },
       ),
     );
     testWidgets(
-      '09 tüm sayfa — kurye kendi ekranı',
+      '08 tüm sayfa — kurye kendi ekranı',
       (t) => cek(
         t,
-        '09_tum_sayfa_kurye_rolunde',
+        '08_tum_sayfa_kurye_rolunde',
         boyut: const Size(430, 3200),
         rol: 'kurye',
         kullanici: 'k1',
       ),
     );
     testWidgets(
-      '10 tüm sayfa — gün kapandı',
+      '09 tüm sayfa — gün kapandı',
       (t) => cek(
         t,
-        '10_tum_sayfa_gun_kapandi',
+        '09_tum_sayfa_gun_kapandi',
         boyut: uzun,
         acikSiparis: false,
         gunKapali: true,
       ),
     );
     testWidgets(
-      '11 tüm sayfa — geçmiş gün',
+      '10 tüm sayfa — geçmiş gün',
       (t) => cek(
         t,
-        '11_tum_sayfa_gecmis_gun',
+        '10_tum_sayfa_gecmis_gun',
         boyut: const Size(430, 3600),
         dune: true,
         acikSiparis: false,
@@ -402,11 +396,19 @@ void main() {
       ),
     );
     testWidgets(
-      '12 Gider ekle',
+      '11 Gider ekle',
       (t) => cek(
         t,
-        '12_gider_ekle',
-        sonra: (v) => v.dokun(find.widgetWithText(SipButon, 'Gider ekle')),
+        '11_gider_ekle',
+        sonra: (v) => v.dokun(find.bySemanticsLabel('Gider ekle')),
+      ),
+    );
+    testWidgets(
+      '12 Giderler dökümü',
+      (t) => cek(
+        t,
+        '12_giderler_dokumu',
+        sonra: (v) => v.dokun(find.text('Giderler')),
       ),
     );
     testWidgets(
@@ -414,7 +416,10 @@ void main() {
       (t) => cek(
         t,
         '13_gider_ayrintisi',
-        sonra: (v) => v.dokun(find.text('Benzin')),
+        sonra: (v) async {
+          await v.dokun(find.text('Giderler'));
+          await v.dokun(find.text('Benzin'));
+        },
       ),
     );
     testWidgets(
@@ -423,33 +428,35 @@ void main() {
         t,
         '14_giderler_sayfasi',
         boyut: const Size(430, 1300),
-        sonra: (v) => v.dokun(find.text('Tümü').last),
-      ),
-    ); // ilki kapsam seçicinin etiketi
-    testWidgets(
-      '15 tahsilat dökümü (Nakit)',
-      (t) => cek(
-        t,
-        '15_tahsilat_dokumu_nakit',
-        sonra: (v) => v.dokun(find.text('Nakit').last),
+        sonra: (v) async {
+          await v.dokun(find.text('Giderler'));
+          await v.dokun(find.text('Tüm giderler'));
+        },
       ),
     );
     testWidgets(
-      '16 Günün veresiyeleri açık',
+      '15 Nakit teslimler dökümü',
       (t) => cek(
         t,
-        '16_gunun_veresiyeleri_acik',
-        boyut: const Size(430, 5200),
-        sonra: (v) => v.dokun(find.text('Bugün yazılan veresiye')),
+        '15_nakit_teslimler_dokumu',
+        sonra: (v) => v.dokun(find.text('Nakit teslimler')),
       ),
     );
     testWidgets(
-      '17 Günün teslimatları açık',
+      '16 Bugünün teslimatları sayfası',
       (t) => cek(
         t,
-        '17_gunun_teslimatlari_acik',
-        boyut: const Size(430, 6000),
-        sonra: (v) => v.dokun(find.text('Detaylı döküm')),
+        '16_teslimatlar_sayfasi',
+        boyut: const Size(430, 1600),
+        sonra: (v) => v.dokun(find.text('Bugünün teslimatları')),
+      ),
+    );
+    testWidgets(
+      '17 Tüm günler',
+      (t) => cek(
+        t,
+        '17_tum_gunler',
+        sonra: (v) => v.dokun(find.bySemanticsLabel('Tüm günler')),
       ),
     );
   }, skip: !autoUpdateGoldenFiles);

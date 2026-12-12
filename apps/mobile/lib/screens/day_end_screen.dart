@@ -69,7 +69,9 @@ import 'kasa/kapatmadan_once.dart';
 import 'kasa/kasa_gun_seridi.dart';
 import 'kasa/kasa_karti.dart';
 import 'kasa/giderler_sayfasi.dart';
+import 'kasa/kasa_teslimatlari.dart';
 import 'kasa/kasa_verisi.dart';
+import 'kasa/kurye_karti.dart';
 import 'team.dart';
 
 // Veri katmanı bu ekranın genel yüzeyinin parçası olarak kalır: testler ve kabuk `bugunTr` /
@@ -94,6 +96,7 @@ class DayEndScreen extends StatefulWidget {
     this.session,
     this.bugun,
     this.onSiparisler,
+    this.onBorclular,
     this.basHarf,
   });
 
@@ -127,6 +130,9 @@ class DayEndScreen extends StatefulWidget {
 
   /// "Açık siparişleri gör" — kabukta Siparişler sekmesine geçer; null ise düğme çizilmez.
   final VoidCallback? onSiparisler;
+
+  /// "Açık veresiye" — kabukta Borçlular ekranını açar; null ise satır dokunulmaz.
+  final VoidCallback? onBorclular;
 
   /// Sekme başlığındaki menü düğmesinin baş harfleri.
   final String? basHarf;
@@ -166,9 +172,6 @@ class _DayEndScreenState extends State<DayEndScreen> {
   /// Kapanmamış gün bandının sayaç anahtarı — artırılınca bant yeniden sayar.
   int _kapanmamisTazeleme = 0;
 
-  /// Gider dökümünün sayaç anahtarı — ekleme/iptal sonrası açık liste yeniden okunsun diye.
-  int _giderTazeleme = 0;
-
   Future<GunSonuGorunumu> _yukle() {
     final g = _gorunumYukle();
     _ek = g.then((_) => kasaEkVerisi(
@@ -178,6 +181,7 @@ class _DayEndScreenState extends State<DayEndScreen> {
           kuryeId: _kuryeId,
           haric: _haric,
           gunKapsami: _secili.gunHesabi,
+          kuryeKapsami: _secili.tur == KasaKapsamTuru.elemanlar,
           seritVar: _gecmisiGorebilir && !_kapsamsizKurye,
         ));
     return g;
@@ -214,14 +218,8 @@ class _DayEndScreenState extends State<DayEndScreen> {
     if (eski.disGiderSayaci != widget.disGiderSayaci) _giderTazele();
   }
 
-  /// Gider yazıldıktan/iptal edildikten sonra: rakamlar VE açık gider dökümü birlikte tazelenir.
-  /// İkisi ayrı çağrılsaydı bölüm bir kare boyunca eski listeyi yeni toplamla gösterirdi.
-  void _giderTazele() {
-    setState(() {
-      _giderTazeleme++;
-      _gorunum = _yukle();
-    });
-  }
+  /// Gider yazıldıktan/iptal edildikten sonra rakamlar ve dökümler birlikte tazelenir.
+  void _giderTazele() => _tazele();
 
   /// Bir gün kapatıldıktan sonra: rakamlar VE kapanmamış gün bandı birlikte tazelenir.
   void _kapanistanSonraTazele() {
@@ -380,49 +378,42 @@ class _DayEndScreenState extends State<DayEndScreen> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: 144),
         children: [
-          _kasaBasligi(g),
-          const SizedBox(height: 20),
-
-          // ══ GÜN ŞERİDİ ═══════════════════════════════════════════════════════════════
-          // Son 14 günün kasası; sondaki takvim daha eskiye gider. YALNIZ geçmişi görme
-          // yetkisi olanda çizilir — kurye bugüne kilitlidir.
-          if (_gecmisiGorebilir && !_kapsamsizKurye && ek != null && ek.gunler.isNotEmpty) ...[
-            RehberHedef(
-              id: 'gunsonu.gun',
-              child: KasaGunSeridi(
-                gunler: ek.gunler,
-                secili: _gun,
-                onSec: _gunSec,
-                onTakvim: _takvimAc,
-              ),
-            ),
-            const SizedBox(height: 20),
-          ],
-
-          // KAPANMAMIŞ GÜN BANDI kapsam seçicisinin ÜSTÜNDE: konusu seçili kapsam değil,
-          // DEFTERİN KENDİSİDİR. Bir güne dokunmak o güne geçer.
-          if (_kapatabilir)
-            KapanmamisGunBandi(
-              db: widget.db,
-              yenilemeAnahtari: _kapanmamisTazeleme,
-              onGunSec: _gunSec,
-            ),
-
-          // Kapsam seçici (D.37, C tablosu) YÖNETİCİDE her zaman; KURYEDE TEK SEÇENEK
-          // KALINCA HİÇ ÇİZİLMEZ (seçilecek bir şey olmayan kontrol ölüdür).
-          if (!_kurye || kapsamlar.length > 1)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(SipSpace.govde, 0, SipSpace.govde, 20),
-              child: RehberHedef(
-                id: 'gunsonu.kapsam',
-                child: GunKapsamSecici(
-                  secenekler: kapsamlar,
-                  secili: _secili,
-                  onSec: _kapsamSec,
+          // ══ ÜST GRUP (prototip: başlık · gün şeridi · kapsam çipleri · kapanmamış gün) ══
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 16,
+            children: [
+              _kasaBasligi(),
+              // GÜN ŞERİDİ — bugün ve son altı gün; daha eskisi başlıktaki takvimden. YALNIZ
+              // geçmişi görme yetkisi olanda çizilir — kurye bugüne kilitlidir.
+              if (_gecmisiGorebilir && !_kapsamsizKurye && ek != null && ek.gunler.isNotEmpty)
+                RehberHedef(
+                  id: 'gunsonu.gun',
+                  child: KasaGunSeridi(gunler: ek.gunler, secili: _gun, onSec: _gunSec),
                 ),
-              ),
-            ),
-
+              // KAPSAM ÇİPLERİ — kuryede tek seçenek kalınca hiç çizilmez.
+              // Kapsam çipleri (D.37) YÖNETİCİDE her zaman — tek kişilik bayide de kapsam kavramı
+              // keşfedilebilsin; KURYEDE tek seçenek kalınca hiç çizilmez (ölü kontrol sunulmaz).
+              if (!_kurye || kapsamlar.length > 1)
+                RehberHedef(
+                  id: 'gunsonu.kapsam',
+                  child: KasaKapsamCipleri(
+                    secenekler: kapsamlar,
+                    secili: _secili,
+                    onSec: _kapsamSec,
+                  ),
+                ),
+              // KAPANMAMIŞ GÜN BANDI yalnız bugüne bakarken: konusu seçili kapsam değil,
+              // DEFTERİN KENDİSİDİR. Dokunmak en yeni kapanmamış güne geçer.
+              if (_kapatabilir && _gun == _bugun)
+                KapanmamisGunBandi(
+                  db: widget.db,
+                  yenilemeAnahtari: _kapanmamisTazeleme,
+                  onGunSec: _gunSec,
+                ),
+            ],
+          ),
+          const SizedBox(height: 32),
           Padding(
             padding: yan,
             child: _kapsamsizKurye
@@ -436,35 +427,25 @@ class _DayEndScreenState extends State<DayEndScreen> {
                     : RehberHedef(
                         id: 'gunsonu.ozet',
                         child: GunOzetiGovdesi(
-                          db: widget.db,
                           gorunum: g,
                           ek: ek,
-                          gun: _gun,
-                          bugun: _bugun,
+                          kapsam: _secili,
                           kapsamAdi: _kapsamAdi(ekip),
-                          gunKapsami: _secili.gunHesabi,
-                          kuryeId: _kuryeId,
-                          haric: _haric,
-                          ekip: ekip,
                           kasaAlt: _kasaAlt(g, ek, ekip),
                           onAcikSiparisler: widget.onSiparisler,
-                          // Devir düğmeleri yalnız yönetici ve gün hesabında (D.34).
+                          // Devir düğmeleri yalnız yönetici (D.34).
                           onBirKismi: _yetki.gunuKapatma ? _kuryedenAraTahsilat : null,
                           onHepsi:
                               _yetki.gunuKapatma ? (k) => _kuryeHesabiniKapat(ekip, k) : null,
-                          giderTazeleme: _giderTazeleme,
+                          onKapanisAyrinti: g.bugunMu ? (k) => _kapanisAyrintisi(k, ekip) : null,
                           // null → satırlar dokunulamaz (yetkisiz görünüm).
-                          onAraTahsilatIptal: _araTahsilatIptalEdebilir
-                              ? (k) => () => _araTahsilatiIptalEt(k)
-                              : null,
+                          onAraTahsilat: _araTahsilatIptalEdebilir ? _araTahsilatiIptalEt : null,
                           onGiderEkle: _giderEkleyebilir(g) ? () => _giderEkle(ekip, g) : null,
                           // Ayrıntı herkes için açılır; iptal düğmesi yetkiye bağlı.
-                          onGiderIptal: (s) => () => _giderIptalEt(s),
+                          onGider: _giderIptalEt,
                           onGiderlerTumu: () => _giderleriAc(ekip, g),
-                          geriAlinmisKapanislar: g.geriAlinmisKapanislar,
-                          // ÇİFT KOŞUL: yetki VE oturum (parola sunucuda doğrulanıyor).
-                          onKapanisGeriAl:
-                              _kapanisGeriAlabilir ? (k) => _kapanisiGeriAl(k, ekip) : null,
+                          onTeslimatlar: _teslimatlariAc,
+                          onBorclular: widget.onBorclular,
                         ),
                       ),
           ),

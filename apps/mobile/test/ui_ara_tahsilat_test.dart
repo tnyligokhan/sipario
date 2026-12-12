@@ -74,10 +74,9 @@ void main() {
       expect(find.textContaining('Henüz geçmiş gün yok'), findsNothing,
           reason: 'gövdedeki geçmiş listesi de yok');
       expect(semantikDugme('Bugün'), findsOneWidget, reason: 'gün şeridi burada');
-      // Takvim şeridin SONUNDA durur (14 günden eskisi için); görünmesi için kaydırılır.
-      await tester.dragUntilVisible(
-          semantikDugme('Takvimden gün seç'), find.byType(KasaGunSeridi), const Offset(-300, 0));
-      expect(semantikDugme('Takvimden gün seç'), findsOneWidget);
+      expect(find.byType(KasaGunSeridi), findsOneWidget);
+      // Bir haftadan eskisi başlıktaki takvim düğmesinden açılır (Kasa yeniden tasarımı).
+      expect(semantikDugme('Tüm günler'), findsOneWidget);
 
       await kapat(tester);
     });
@@ -272,13 +271,13 @@ void main() {
       expect(kapanmaSayisi, isEmpty, reason: 'ara tahsilat KAPANIŞ yazmaz');
       expect(find.text('Hesabı kapat'), findsOneWidget);
 
-      // Özet kartı ara tahsilatı gösterir.
+      // "Para hareketleri" ara tahsilatı gösterir.
       expect(find.text('Ara tahsilatlar'), findsOneWidget);
       // Etiket "ara tahsilat" der ve DEMEK ZORUNDA: bu toplam kapanışa bağlanmamış devirleri
       // sayar, kapanış sheet'indeki orta satır ise bambaşka bir büyüklüktür (kurye kapsamında
       // teslim edilen, gün kapsamında kuryelerde kalan). Üçünü de "alınan" diye anmak, bayiye
       // birbirini tutmayan üç rakam gösterip hangisinin doğru olduğunu sordururdu.
-      expect(find.textContaining('1 ara tahsilatın toplamı'), findsOneWidget);
+      expect(find.text('1 kez kasaya verildi'), findsOneWidget);
 
       await kapat(tester);
     });
@@ -392,7 +391,16 @@ void main() {
   // TON: fark GÖSTERİLİR, "hata" diye ADLANDIRILMAZ. Ara tahsilatta tutar serbesttir (patron para
   // üstü için kuryede para bırakabilir) — sheet'te "EKSİK" damgası olmamasının sebebi de budur ve
   // kart o kararı bozmaz.
-  group('Ara tahsilat kartı — fark satırı', () {
+  group('Ara tahsilat dökümü — fark satırı', () {
+    // Fark artık kuryenin kapsamında "Para hareketleri → Ara tahsilatlar" dökümünde yazar
+    // (Kasa yeniden tasarımı, 2026-12-12); kurye kartındaki madde yalnız saat ve tutarı taşır.
+    Future<void> dokumuAc(WidgetTester tester, AppDatabase db) async {
+      await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
+      await kapsamaGec(tester, 'Emre');
+      await dokun(tester, find.text('Ara tahsilatlar').first);
+      await sheetAnimasyonu(tester);
+    }
+
     testWidgets('FARK VARSA kart satırında yazar, "eksik/hata" denmez', (tester) async {
       // Emre 90 ₺ topladı, patron 60 ₺ aldı → 30 ₺ kuryede kaldı (fark −30 ₺).
       final db = AppDatabase(NativeDatabase.memory());
@@ -403,12 +411,11 @@ void main() {
             .araTahsilat(fromUserId: 'k1', countedCashKurus: 6000);
       });
 
-      await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
+      await dokumuAc(tester, db);
 
-      expect(find.text('Ara tahsilatlar'), findsOneWidget);
-      expect(find.textContaining('kuryede kalan ${sipTutar(3000)}'), findsOneWidget);
+      expect(find.textContaining('Kuryede kalan ${sipPara(3000)}'), findsOneWidget);
       // Sağdaki tutar SAYILAN paradır; fark onun yerine geçmez.
-      expect(find.text(sipTutar(6000)), findsWidgets);
+      expect(find.text(sipPara(6000)), findsWidgets);
       // Ara tahsilat bir MUTABAKAT DEĞİLDİR: arıza dili bu karta girmez.
       expect(find.textContaining('EKSİK'), findsNothing);
       expect(find.textContaining('hata'), findsNothing);
@@ -426,10 +433,10 @@ void main() {
             .araTahsilat(fromUserId: 'k1', countedCashKurus: 6000);
       });
 
-      await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
+      await dokumuAc(tester, db);
 
-      expect(find.textContaining('beklenenden fazla ${sipTutar(1000)}'), findsOneWidget);
-      expect(find.textContaining('kuryede kalan'), findsNothing,
+      expect(find.textContaining('Beklenenden fazla ${sipPara(1000)}'), findsOneWidget);
+      expect(find.textContaining('Kuryede kalan'), findsNothing,
           reason: 'ters yönlü kelime, ters yönlü rakama yapıştırılmaz');
 
       await kapat(tester);
@@ -446,11 +453,11 @@ void main() {
             .araTahsilat(fromUserId: 'k1', countedCashKurus: 9000);
       });
 
-      await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
+      await dokumuAc(tester, db);
 
-      expect(find.text('Ara tahsilatlar'), findsOneWidget);
-      expect(find.textContaining('kuryede kalan'), findsNothing);
-      expect(find.textContaining('beklenenden fazla'), findsNothing);
+      expect(find.text('1 kayıt, toplam ${sipPara(9000)}'), findsOneWidget, reason: 'döküm açık');
+      expect(find.textContaining('Kuryede kalan'), findsNothing);
+      expect(find.textContaining('Beklenenden fazla'), findsNothing);
 
       await kapat(tester);
     });

@@ -13,6 +13,7 @@ import 'package:sipario/screens/kasa/giderler_sayfasi.dart';
 import 'package:sipario/theme/components/atoms.dart';
 import 'package:sipario/screens/kasa/kapatmadan_once.dart';
 import 'package:sipario/screens/kasa/kasa_verisi.dart';
+import 'package:sipario/screens/kasa/kurye_karti.dart';
 import 'package:sipario/theme/app_theme.dart';
 
 import 'support/ara_tahsilat_yardimcilari.dart' show nakitTeslim;
@@ -96,7 +97,7 @@ void main() {
 
       final gunler = await kasaGunleri(o.db, bugun);
       final kasa = await DayEndRepository(o.db).kasaOzeti(bugun);
-      expect(gunler, hasLength(14));
+      expect(gunler, hasLength(7), reason: 'şerit bir haftayı gösterir');
       expect(gunler.first.gun, bugun);
       expect(gunler.first.nakitKurus, kasa.netNakit, reason: 'iki hesap ayrışmamalı');
       expect(gunler.first.nakitKurus, 7000);
@@ -125,7 +126,18 @@ void main() {
       await o.kurye('k1', 'Emre');
       await o.kurye('k2', 'Ali');
       await nakitTeslim(o.db, kuryeId: 'k1', tutarKurus: 9000);
-      final kuryeler = await kuryeKasaDurumlari(o.db, bugun);
+      final kuryeler = [
+        for (final k in await kuryeKasaDurumlari(o.db, bugun))
+          KuryeKartVerisi(
+            kurye: k.kurye,
+            teslim: k.teslim,
+            toplanan: k.toplanan,
+            kalan: k.kalan,
+            harcanan: k.harcanan,
+            devredildi: k.kapandi,
+            durum: k,
+          ),
+      ];
 
       expect(KapatmadanOnce.ilerleme(0, kuryeler), (1, 2), reason: 'Ali nakit taşımıyor');
       expect(KapatmadanOnce.ilerleme(2, kuryeler), (0, 2));
@@ -174,7 +186,7 @@ void main() {
       await ekranaKoy(tester, o.patronEkrani());
       await akislariBekle(tester, tur: 6);
 
-      await tester.tap(find.widgetWithText(SipButon, 'Gider ekle'));
+      await tester.tap(find.bySemanticsLabel('Gider ekle'));
       await sheetAnimasyonu(tester);
       await tester.enterText(find.byType(TextField).first, '35');
       await akislariBekle(tester);
@@ -230,7 +242,7 @@ void main() {
 
       expect(find.text('Hazır'), findsOneWidget);
       expect(find.text('Her şey hazır, gün temiz kapanır'), findsOneWidget);
-      expect(find.text('Bugün gider girilmedi'), findsOneWidget);
+      expect(find.text('Girilmedi'), findsOneWidget, reason: 'gider satırı boş günü söyler');
 
       await kapat(tester);
     });

@@ -8,7 +8,6 @@ import 'package:sipario/repo/order_repository.dart';
 import 'package:sipario/repo/product_repository.dart';
 import 'package:sipario/screens/day_end_screen.dart';
 import 'package:sipario/screens/isletme/gun_kapatma_sheet.dart';
-import 'package:sipario/screens/isletme/gun_kapsami.dart';
 import 'package:sipario/screens/kasa/kasa_karti.dart';
 import 'package:sipario/screens/products/product_form_sheet.dart';
 import 'package:sipario/screens/products/product_list_screen.dart';
@@ -210,7 +209,7 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
 
-      expect(find.descendant(of: find.byType(GunKapsamSecici), matching: find.text('Tümü')), findsOneWidget,
+      expect(find.widgetWithText(SipCip, 'Tümü'), findsOneWidget,
           reason: 'kurye olmasa da kapsam şeridi görünür');
       expect(find.text('Rakamlar defterden türetilir.'), findsNothing,
           reason: 'tasarımda böyle bir alt bilgi yok — ekran kendini açıklamaz');
@@ -218,21 +217,20 @@ void main() {
       await kapat(tester);
     });
 
-    testWidgets('arşiv satırı GÜN + saat yazar (çok günlük arşivde satırlar ayrışsın)',
+    testWidgets('kapanış ayrıntısı GÜN + saat yazar (çok günlük arşivde kayıtlar ayrışsın)',
         (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       await tester.runAsync(() async {
-        await DayClosingRepository(db).kapat(
-          scope: ClosingScope.courier,
-          userId: 'k1',
-          countedCashKurus: 0,
-        );
+        await DayClosingRepository(db).kapat(scope: ClosingScope.day, countedCashKurus: 0);
       });
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
+      // Kapanış kaydı kasa kartının "Ayrıntı"sında açılır (Kasa yeniden tasarımı, 2026-12-12).
+      await dokun(tester, find.text('Ayrıntı'));
+      await sheetAnimasyonu(tester);
 
       expect(
-        find.textContaining(RegExp(r'^Bugün \d{2}:\d{2}, \d+ teslimat')),
+        find.textContaining(RegExp(r"^Bugün \d{2}:\d{2}'de kapandı")),
         findsOneWidget,
         reason: 'yalnız saat basılınca iki günün kapanışı aynı görünüyordu (tasarım {a.tarih})',
       );
@@ -292,7 +290,7 @@ void main() {
         DayEndScreen(db: db, rol: 'kurye', kullaniciId: 'k1'),
       );
 
-      expect(find.descendant(of: find.byType(GunKapsamSecici), matching: find.text('Tümü')), findsNothing, reason: 'gün hesabı kuryeye kapalı');
+      expect(find.widgetWithText(SipCip, 'Tümü'), findsNothing, reason: 'gün hesabı kuryeye kapalı');
       expect(find.byType(SipSegment), findsNothing, reason: 'tek kapsamda segment çizilmez');
       expect(find.text('Emre elinde olması gereken nakit'), findsOneWidget);
 
@@ -315,21 +313,18 @@ void main() {
       expect(find.text('Kasada olması gereken nakit'), findsOneWidget, reason: 'gün kapsamı');
       expect(find.byType(KasaKapatDugmesi), findsOneWidget);
 
-      // KAPSAM ARTIK AÇILIR LİSTE (2026-08-20): ekipte kim olduğu şeritte değil, seçici
-      // açıldığında görünür. Seçici kapalıyken YALNIZ seçili kapsamın adı yazar.
-      expect(find.descendant(of: find.byType(GunKapsamSecici), matching: find.text('Tümü')), findsOneWidget, reason: 'yönetici gün hesabıyla açılır');
-      expect(find.text('Emre (Kurye)'), findsNothing, reason: 'liste kapalıyken ad yazmaz');
-
-      await tester.tap(find.byType(GunKapsamSecici));
-      await sheetAnimasyonu(tester);
+      // KAPSAM ARTIK ÇİP SIRASI (Kasa yeniden tasarımı, 2026-12-12): herkes tek dokunuş
+      // uzaklıkta, çip ilk adı yazar. Seçili çip "Tümü"dür.
+      final tumu = tester.widget<SipCip>(find.widgetWithText(SipCip, 'Tümü'));
+      expect(tumu.secili, isTrue, reason: 'yönetici gün hesabıyla açılır');
 
       // ÜÇ KATMAN: gün geneli · kendi işlerim · elemanlar, sonra kişi kişi herkes.
-      expect(find.text('Kendi işlemlerim'), findsOneWidget);
-      expect(find.text('Elemanlar'), findsOneWidget);
-      expect(find.text('Emre (Kurye)'), findsOneWidget);
-      expect(find.text('Ali (Kurye)'), findsOneWidget);
-      // Patron kendi satırını "Kendi işlemlerim" olarak görür — ikinci kez adıyla listelenmez.
-      expect(find.text('Patron (Patron)'), findsNothing);
+      expect(find.widgetWithText(SipCip, 'Ben'), findsOneWidget);
+      expect(find.widgetWithText(SipCip, 'Elemanlar'), findsOneWidget);
+      expect(find.widgetWithText(SipCip, 'Emre'), findsOneWidget);
+      expect(find.widgetWithText(SipCip, 'Ali'), findsOneWidget);
+      // Patron kendi çipini "Ben" olarak görür — ikinci kez adıyla listelenmez.
+      expect(find.widgetWithText(SipCip, 'Patron'), findsNothing);
 
       await kapat(tester);
     });
@@ -351,13 +346,11 @@ void main() {
       await tester.enterText(find.byType(TextField).first, '200');
       await akislariBekle(tester, tur: 2);
 
-      expect(find.text('EKSİK'), findsOneWidget, reason: 'CSS .kd-fark eksik şeridi');
-      expect(find.text('Eksik tutar kayda geçer'),
-          findsOneWidget);
+      expect(find.text('Eksik çıktı'), findsOneWidget, reason: 'fark hapı eksiği söyler');
 
       final onay = tester.widget<SipKaydirOnay>(find.byType(SipKaydirOnay));
       expect(onay.pasif, isFalse, reason: 'fark ≠ 0 kapatmayı ENGELLEMEZ');
-      expect(onay.etiket, '₺200 kasayla kapat');
+      expect(onay.etiket, '₺200 ile kapat');
 
       await kapat(tester);
     });

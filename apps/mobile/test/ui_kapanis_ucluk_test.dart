@@ -8,8 +8,12 @@
 // ne toplar ne çıkarır. Kimlik tutmuyorsa çizim değil VERİ hatalıdır.
 //
 // ETİKETLER VERİDEN TÜRER (`DusulenKalem` enum'u), ekranın kapsam çıkarımından değil:
-//  • üst  → kurye: "Topladığı" (PENCERE nakdi) · gün: "Günün nakdi" (takvim günü)
-//  • orta → kurye: "Teslim edilen" (verdiği)   · gün: "Kuryelerde kalan" (vermediği)
+//  • üst  → kurye: "Topladığı nakit" (PENCERE nakdi)  · gün: "Günün nakdi" (takvim günü)
+//  • orta → kurye: "Ara tahsilatla alınan" (verdiği) · gün: "Kuryelerde kalan" (vermediği)
+//
+// KASA YENİDEN TASARIMI (2026-12-12, prototip ClosingSheet): gün kapanışı üç satırı (günün nakdi
+// · gider · kuryelerde kalan) HER ZAMAN yazar, sıfır olsa da; kurye kapanışında gider ve orta
+// satır yalnız sıfır değilken çizilir.
 //
 // HER TESTTE İKİ YÖNLÜ KİLİT: doğru kelimenin VARLIĞI **ve** öbür kapsamın kelimesinin YOKLUĞU.
 // Yalnız varlığı sınamak yetmiyordu — üst satır bir tur boyunca yanlış etiketle durdu ve suite
@@ -53,19 +57,19 @@ void main() {
       // nakdidir (son kapanışından beri topladığı). Kurye gün içinde bir kez kapatıp yeniden
       // çalışmışsa günün tamamıyla aynı DEĞİLDİR ve "Günün nakdi" yazmak yanlış olur. Bu satır
       // bir tur boyunca yanlış etiketle durdu ve hiçbir test yakalamadı — artık yakalıyor.
-      expect(find.text('Topladığı'), findsOneWidget);
+      expect(find.text('Topladığı nakit'), findsOneWidget);
       expect(find.text('Günün nakdi'), findsNothing,
           reason: 'kurye kapsamında üst satır günün tamamı değil, pencere nakdidir');
 
       // ORTA SATIR: doğru kelimenin VARLIĞI ve diğer kapsamın kelimesinin YOKLUĞU birlikte
       // kilitlenir. Yalnız varlığı sınamak yetmez — iki etiket de aynı anda çizilseydi (ya da
       // yanlış olan seçilseydi) tek taraflı bir iddia bunu görmezdi.
-      expect(find.text('Teslim edilen'), findsOneWidget);
+      expect(find.text('Ara tahsilatla alınan'), findsOneWidget);
       expect(find.text('Kuryelerde kalan'), findsNothing,
           reason: 'kurye kapsamında düşülen, teslim EDİLEN paradır');
       // Bu iki rakam elle doğrulanabilir: gün boyu 90 ₺ nakit girdi, 60 ₺'si alındı.
-      expect(find.text(sipTutar(9000)), findsWidgets);
-      expect(find.text('− ${sipTutar(6000)}'), findsOneWidget);
+      expect(find.text(sipPara(9000)), findsWidgets);
+      expect(find.text('−${sipPara(6000)}'), findsOneWidget);
 
       // BEKLENEN NAKİT ELLE TÜRETİLMEZ — bilerek "90 − 60 = 30" yazmıyoruz. Beklenen nakdin
       // tanımı repo'nundur ve bu turda İKİ KEZ değişti (period_start penceresi → kümülatif kalan
@@ -75,7 +79,7 @@ void main() {
       final onizleme = await tester.runAsync(
         () => DayClosingRepository(db).onizle(ClosingScope.courier, userId: 'k1'),
       );
-      expect(find.text(sipTutar(onizleme!.expectedCashKurus)), findsWidgets);
+      expect(find.text(sipPara(onizleme!.expectedCashKurus)), findsWidgets);
       expect(onizleme.gunNakitKurus, 9000);
       expect(onizleme.dusulenKurus, 6000);
 
@@ -113,10 +117,10 @@ void main() {
       expect(onizleme.expectedCashKurus, 9000,
           reason: 'para işletmeden çıkmadı; patron kendi kasasını sayacak, fark 0 olmalı');
 
-      // KURYELERDE KALAN SIFIR → orta satır HİÇ çizilmez, sheet sade kalır.
-      expect(find.text('Kuryelerde kalan'), findsNothing);
-      expect(find.text('Günün nakdi'), findsNothing,
-          reason: 'düşülecek bir şey yokken üçlü açıklamaya gerek yok');
+      // KURYELERDE KALAN SIFIR — gün kapanışı üçlüyü yine yazar (prototip), orta satır sıfırdır.
+      expect(find.text('Günün nakdi'), findsOneWidget);
+      expect(find.text('Kuryelerde kalan'), findsOneWidget);
+      expect(find.text('−${sipPara(0)}'), findsWidgets, reason: 'kuryelerde kalan ve gider sıfır');
       expect(find.text('Beklenen nakit'), findsOneWidget);
 
       await kapat(tester);
@@ -144,10 +148,10 @@ void main() {
       // paradır, teslim edilen değil. Teslim edilen 60 ₺ zaten patronun kasasında ve sayılacak.
       // Gün kapsamının SİMETRİĞİ: her iki satırda da doğru kelime var, diğer kapsamın kelimesi yok.
       expect(find.text('Günün nakdi'), findsOneWidget);
-      expect(find.text('Topladığı'), findsNothing,
+      expect(find.text('Topladığı nakit'), findsNothing,
           reason: 'gün kapsamında üst satır bir kuryenin penceresi değil, günün tamamıdır');
       expect(find.text('Kuryelerde kalan'), findsOneWidget);
-      expect(find.text('Teslim edilen'), findsNothing,
+      expect(find.text('Ara tahsilatla alınan'), findsNothing,
           reason: 'gün kapsamında bu sayı teslim edilen DEĞİL, kalan paradır');
       // İŞARETE GÖRE DALLANAN ETİKETİN POZİTİF UCU: düşülen artı olduğunda para kuryede
       // KALMIŞTIR; "devir" kelimesi yalnız negatif hâle (dünden gelen paraya) aittir.
@@ -164,13 +168,14 @@ void main() {
       expect(on.expectedCashKurus, 6000, reason: 'patronun kasasındaki ara tahsilat');
       expect(on.gunNakitKurus - on.dusulenKurus, on.expectedCashKurus);
 
-      expect(find.text(sipTutar(on.gunNakitKurus)), findsWidgets);
-      expect(find.text('− ${sipTutar(on.dusulenKurus)}'), findsOneWidget);
+      expect(find.text(sipPara(on.gunNakitKurus)), findsWidgets);
+      expect(find.text('−${sipPara(on.dusulenKurus)}'), findsOneWidget);
 
       await kapat(tester);
     });
 
-    testWidgets('TEK KİŞİLİK bayide orta satır hiç çizilmez', (tester) async {
+    testWidgets('TEK KİŞİLİK bayide kuryelerde kalan sıfırdır, beklenen günün tüm nakdidir',
+        (tester) async {
       // Kurye yok → kuryelerde kalan yok → beklenen, günün tüm nakdidir.
       final db = AppDatabase(NativeDatabase.memory());
       await tester.runAsync(() async {
@@ -186,10 +191,11 @@ void main() {
       await dokun(tester, find.text('Günü kapat'));
       await sheetAnimasyonu(tester);
 
-      expect(find.text('Kuryelerde kalan'), findsNothing);
-      expect(find.text('Günün nakdi'), findsNothing);
+      expect(find.text('Günün nakdi'), findsOneWidget);
+      expect(find.text('Kuryelerde kalan'), findsOneWidget);
+      expect(find.text('Kuryelerden devir'), findsNothing);
       expect(find.text('Beklenen nakit'), findsOneWidget);
-      expect(find.text(sipTutar(9000)), findsWidgets, reason: 'beklenen = günün tüm nakdi');
+      expect(find.text(sipPara(9000)), findsWidgets, reason: 'beklenen = günün tüm nakdi');
 
       await kapat(tester);
     });
@@ -208,9 +214,9 @@ void main() {
       await dokun(tester, find.text('Hesabı kapat'));
       await sheetAnimasyonu(tester);
 
-      expect(find.text('Topladığı'), findsNothing);
-      expect(find.text('Teslim edilen'), findsNothing);
-      expect(find.text('Beklenen nakit (Emre)'), findsOneWidget);
+      expect(find.text('Topladığı nakit'), findsOneWidget, reason: 'üst satır her zaman yazar');
+      expect(find.text('Ara tahsilatla alınan'), findsNothing);
+      expect(find.text('Beklenen nakit'), findsOneWidget);
 
       await kapat(tester);
     });
@@ -250,9 +256,9 @@ void main() {
       expect(on.gunNakitKurus - on.dusulenKurus, on.expectedCashKurus);
 
       // İŞARET DEĞERDEN TÜRER: negatif düşülen ekranda ARTI ile çizilir.
-      expect(find.text('+ ${sipTutar(on.dusulenKurus.abs())}'), findsOneWidget);
+      expect(find.text('+${sipPara(on.dusulenKurus.abs())}'), findsOneWidget);
       // ESKİ KUSURUN TAM METNİ — sabit "−" + kendi işaretini basan `sipTutar`.
-      expect(find.text('− ${sipTutar(on.dusulenKurus)}'), findsNothing,
+      expect(find.text('−${sipPara(on.dusulenKurus)}'), findsNothing,
           reason: 'çift işaret ("− −50,00 ₺") hem bozuk hem ters yönlüdür');
       expect(find.textContaining('− −'), findsNothing);
 
@@ -262,14 +268,14 @@ void main() {
       expect(find.text('Kuryelerden devir'), findsOneWidget);
       expect(find.text('Kuryelerde kalan'), findsNothing,
           reason: 'negatifte o para kuryede kalmadı, kuryeden geldi');
-      expect(find.text('Teslim edilen'), findsNothing,
+      expect(find.text('Ara tahsilatla alınan'), findsNothing,
           reason: 'gün kapsamının kelimesi kurye kapsamınınkine kaymamalı');
 
       // Üst ve alt satır yerinde: gün kapsamının çerçevesi değişmedi.
       expect(find.text('Günün nakdi'), findsOneWidget);
-      expect(find.text('Topladığı'), findsNothing);
+      expect(find.text('Topladığı nakit'), findsNothing);
       expect(find.text('Beklenen nakit'), findsOneWidget);
-      expect(find.text(sipTutar(on.expectedCashKurus)), findsWidgets);
+      expect(find.text(sipPara(on.expectedCashKurus)), findsWidgets);
 
       await kapat(tester);
     });
@@ -357,7 +363,7 @@ void main() {
 
       // İKİ RAKAM AYNI ANDA EKRANDA: sheet'in 80,00 ₺'si ile arkadaki kasa kartının 30,00 ₺'si.
       // Testin asıl konusu bu yan yanalık — açıklama satırı tam olarak bunun için var.
-      expect(find.text(sipTutar(8000)), findsWidgets);
+      expect(find.text(sipPara(8000)), findsWidgets);
       expect(find.textContaining(sipPara(3000)), findsWidgets,
           reason: 'arkadaki kasa kartının teslim kutusu GÜNÜ yazar');
       expect(find.text(cerceveSatiri), findsOneWidget);
@@ -382,8 +388,8 @@ void main() {
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
       await kapsamaGec(tester, 'Emre');
 
-      // Kart GÜN süzgeçli: bugün hiç ara tahsilat yok, bölüm hiç çizilmiyor.
-      expect(find.text('Ara tahsilatlar'), findsNothing);
+      // "Para hareketleri" GÜN süzgeçli: bugün hiç ara tahsilat yok.
+      expect(find.text('Henüz alınmadı'), findsOneWidget);
 
       await dokun(tester, find.text('Hesabı kapat'));
       await sheetAnimasyonu(tester);
@@ -393,8 +399,8 @@ void main() {
       );
       expect(on!.dusulenKurus, 2000, reason: 'pencerede dün teslim edilen para');
 
-      expect(find.text('Teslim edilen'), findsOneWidget);
-      expect(find.text('− ${sipTutar(2000)}'), findsOneWidget);
+      expect(find.text('Ara tahsilatla alınan'), findsOneWidget);
+      expect(find.text('−${sipPara(2000)}'), findsOneWidget);
       expect(find.text(cerceveSatiri), findsOneWidget);
 
       await kapat(tester);
@@ -415,13 +421,13 @@ void main() {
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
       await kapsamaGec(tester, 'Emre');
 
-      // Kart bugünün tahsilatını gösteriyor — sheet'le aynı parayı konuşuyorlar.
-      expect(find.text('Ara tahsilatlar'), findsOneWidget);
+      // "Para hareketleri" bugünün tahsilatını gösteriyor — sheet'le aynı parayı konuşuyorlar.
+      expect(find.text('1 kez kasaya verildi'), findsOneWidget);
 
       await dokun(tester, find.text('Hesabı kapat'));
       await sheetAnimasyonu(tester);
 
-      expect(find.text('Topladığı'), findsOneWidget, reason: 'üçlü yine çizilir');
+      expect(find.text('Topladığı nakit'), findsOneWidget, reason: 'üçlü yine çizilir');
       expect(find.text(cerceveSatiri), findsNothing);
       // Metnin PARÇASI da geçmemeli — satır kısaltılarak geri gelirse bu iddia onu yakalar.
       // ("devreden" tek başına aranamaz: not alanının ipucu metni de o kelimeyi taşıyor.)

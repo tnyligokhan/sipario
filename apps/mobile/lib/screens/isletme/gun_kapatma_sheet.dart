@@ -17,6 +17,7 @@ import '../../theme/typography.dart';
 import 'gun_sonu_ozet.dart' show SenkronTazeligi;
 import 'isletme_atomlari.dart';
 import 'senkron_seridi.dart';
+import '../kasa/banknot_sayaci.dart';
 
 // ARŞİV DETAYI AYRI PARÇADA (500 satır kuralı — dosya 569 satıra çıkmıştı): burası bir hesabı
 // KAPATIR, orası KAPANMIŞ bir hesabı geri OKUR. `part` seçildi ki bu dosyayı import eden altı
@@ -32,41 +33,30 @@ class KapatmaSonucu {
   final String not;
 }
 
-/// Hesabı kapat · kasa devri.
+/// Hesabı kapat · kasa devri (prototip `CloseSheet`, Kasa yeniden tasarımı 2026-12-12).
 ///
 /// [beklenen] kasada olması gereken nakittir; sayılan tutar bununla karşılaştırılır.
 ///
 /// ══ SHEET HİÇBİR FORMÜL VE HİÇBİR ANLAM BİLMEZ (lead kararı 2026-08-06) ════════════════════
 /// Döküm şöyle çizilir ve tek kuralı vardır: **üst − gider − orta == alt**.
 ///   • üst   = [tamNakit]    adı [ustEtiket] ile ÇAĞIRANDAN gelir
-///   • gider = [giderTutar]  "Gider (kasadan çıktı)" — sıfırsa satır HİÇ çizilmez
+///   • gider = [giderTutar]  adı [giderEtiket] ile ÇAĞIRANDAN gelir
 ///   • orta  = [ortaTutar]   adı [ortaEtiket] ile ÇAĞIRANDAN gelir
 ///   • alt   = [beklenen]    "Beklenen nakit"
 ///
-/// İKİ ETİKET DE NEDEN PARAMETRE: her ikisi de kapsama göre BAŞKA BİR ŞEYİ ölçüyor.
-///   • orta → gün hesabında "Kuryelerde kalan" (henüz teslim EDİLMEMİŞ), kurye hesabında
-///     "Teslim edilen" (teslim EDİLMİŞ) — zıt yönlü iki büyüklük.
-///   • üst → gün hesabında günün tamamı, kurye hesabında o kuryenin PENCERE nakdi (son
-///     kapanışından beri topladığı). Kurye o gün bir kez kapatıp yeniden çalışmışsa ikisi
-///     AYNI DEĞİLDİR ve orada "Günün nakdi" yazmak yanlış olur.
+/// ETİKETLER NEDEN PARAMETRE: her biri kapsama göre BAŞKA BİR ŞEYİ ölçüyor (gün hesabında
+/// "Kuryelerde kalan", kurye hesabında "Ara tahsilatla alınan" — zıt yönlü iki büyüklük). Bu
+/// etiketleri sheet'in `gunHesabi` bayrağından çıkarmak, anlamı değişen sayıyı eski kelimesiyle
+/// taşımaktır. Kopyayı çağıran verir, çünkü anlamı bilen odur.
 ///
-/// [ortaTutar] NEGATİF OLABİLİR ve o zaman satır "+ tutar" olarak çizilir (gerekçe çizim
-/// yerinde). Kimlik yine aynıdır: üst − (−x) == üst + x. Etiketi de çağıran değiştirir.
+/// [ortaTutar] NEGATİF OLABİLİR ve o zaman satır "+ tutar" olarak çizilir. Kimlik yine aynıdır.
 ///
-/// Bu etiketleri sheet'in `gunHesabi` bayrağından çıkarması, bu vardiyada ALTI kez yakalanan
-/// hatanın tam kalıbıdır: anlamı değişen sayıyı eski kelimesiyle taşımak. Kopyayı çağıran verir,
-/// çünkü anlamı bilen odur.
+/// SATIRLAR (prototip): gün hesabında üç satır da her zaman yazılır; kurye hesabında gider ve
+/// orta satır yalnız sıfırdan farklıysa. Sayıların hepsi REPO'DAN gelir; sheet ne toplar ne
+/// çıkarır.
 ///
-/// Sayıların hepsi REPO'DAN gelir; sheet ne toplar ne çıkarır. Kimlik tutmuyorsa çizim değil VERİ
-/// hatalıdır — o yüzden kural testle kilitlenir, kodda `assert` ile değil.
-///
-/// [ortaTutar] sıfırsa orta satır (ve onunla birlikte üst satır) HİÇ çizilmez: düşülecek bir şey
-/// yokken üçlü açıklamaya gerek yoktur ve "− 0,00 ₺" her akşam cevapsız bir soru olurdu.
-///
-/// [cerceveNotu] de aynı disiplinle ÇAĞIRANDAN gelir: bu sheet'in rakamları kurye kapsamında
-/// PENCERE çerçevesindendir, arkasındaki ekran ise GÜN konuşur. İkisinin aynı parayı kapsamadığı
-/// günlerde bayi yan yana iki farklı rakam görüyor ve arayı açıklayan hiçbir satır yoktu. Metin
-/// FORMÜL İDDİA ETMEZ, yalnız ÇERÇEVEYİ söyler; null ise (çoğu gün) hiç çizilmez.
+/// [cerceveNotu] de ÇAĞIRANDAN gelir: kurye kapsamında rakamlar PENCERE çerçevesindendir,
+/// arkadaki ekran ise GÜN konuşur. Metin formül iddia etmez, yalnız çerçeveyi söyler.
 Future<KapatmaSonucu?> gunKapatmaSheet(
   BuildContext context, {
   required String kapsamAdi,
@@ -78,27 +68,30 @@ Future<KapatmaSonucu?> gunKapatmaSheet(
   String? ortaEtiket,
   int ortaTutar = 0,
   int giderTutar = 0,
+  String giderEtiket = 'Gider (kasadan çıktı)',
   String? cerceveNotu,
   SenkronTazeligi? senkron,
   bool sayimIstenmiyor = false,
 }) {
   return sipSheet<KapatmaSonucu>(
     context,
-    // BAŞLIK DÜĞMEYLE AYNI OLMAZ: arkadaki çubukta zaten "Hesabı Kapat" düğmesi duruyor; sheet
-    // aynı sözü tekrarlarsa bayi hangi yüzeye baktığını ayırt edemez.
     baslik: sayimIstenmiyor
-        ? 'Geçmiş günü kapat'
+        ? '$kapsamAdi kapanışı'
         : (gunHesabi ? 'Günü kapat' : '$kapsamAdi hesabı'),
+    alt: sayimIstenmiyor
+        ? 'Geçmiş günün kasası bugün sayılamaz. Bu gün sayım olmadan kapanır'
+        : gunHesabi
+            ? 'Kasadaki nakdi sayın, fark varsa not düşün'
+            : '$teslimat teslim · nakdi sayıp hesabı kapatın',
     govde: (ctx) => _KapatmaGovdesi(
-      kapsamAdi: kapsamAdi,
       gunHesabi: gunHesabi,
       beklenen: beklenen,
-      teslimat: teslimat,
       tamNakit: tamNakit,
       ustEtiket: ustEtiket,
       ortaEtiket: ortaEtiket,
       ortaTutar: ortaTutar,
       giderTutar: giderTutar,
+      giderEtiket: giderEtiket,
       cerceveNotu: cerceveNotu,
       senkron: senkron,
       sayimIstenmiyor: sayimIstenmiyor,
@@ -108,33 +101,29 @@ Future<KapatmaSonucu?> gunKapatmaSheet(
 
 class _KapatmaGovdesi extends StatefulWidget {
   const _KapatmaGovdesi({
-    required this.kapsamAdi,
     required this.gunHesabi,
     required this.beklenen,
-    required this.teslimat,
     required this.tamNakit,
     required this.ustEtiket,
     required this.ortaEtiket,
     required this.ortaTutar,
     required this.giderTutar,
+    required this.giderEtiket,
     required this.cerceveNotu,
     required this.senkron,
     this.sayimIstenmiyor = false,
   });
 
-  final String kapsamAdi;
   final bool gunHesabi;
   final int beklenen;
-  final int teslimat;
   final int tamNakit;
   final String ustEtiket;
   final String? ortaEtiket;
   final int ortaTutar;
 
-  /// KASADAN ÇIKAN gider (POZİTİF kuruş; 2026-08-25). Sıfırsa satır hiç çizilmez — gider
-  /// kullanmayan bayide döküm eskisi gibi ÜÇ satırdır, dördüncü bir "Gider 0,00 ₺" her akşam
-  /// cevapsız bir soru olurdu (iskonto satırıyla aynı kural).
+  /// KASADAN ÇIKAN gider (POZİTİF kuruş; 2026-08-25).
   final int giderTutar;
+  final String giderEtiket;
 
   /// Sheet'in çerçevesi ekranınkiyle çakışmıyorsa bunu söyleyen kısa satır; null ise çizilmez.
   final String? cerceveNotu;
@@ -146,12 +135,7 @@ class _KapatmaGovdesi extends StatefulWidget {
   ///
   /// ⚠️ BU BİR KOLAYLIK DEĞİL, MUHASEBE KAPISIDIR. Geçmiş bir günün kasası BUGÜN sayılamaz —
   /// para çoktan çekmeceden çıktı. Sayım kutusu açık bırakılsaydı bayi bugünkü çekmecesini
-  /// sayıp üç gün önceki güne yazardı ve `diff` arşive KALICI olarak yanlış donardı
-  /// (append-only: düzeltmesi ancak ikinci bir kayıtla olur).
-  ///
-  /// Yani geçmiş gün kapanışı bir MUTABAKAT değil, bir DEFTER KAPANIŞIDIR: "bu gün gözden
-  /// geçirildi ve kapatıldı". Fark sıfır yazılır çünkü karşılaştırılacak bir sayım YOKTUR —
-  /// sıfır burada "tuttu" demek değil, "sayılmadı" demektir ve ekran bunu açıkça söyler.
+  /// sayıp üç gün önceki güne yazardı ve `diff` arşive KALICI olarak yanlış donardı.
   final bool sayimIstenmiyor;
 
   @override
@@ -161,6 +145,9 @@ class _KapatmaGovdesi extends StatefulWidget {
 class _KapatmaGovdesiState extends State<_KapatmaGovdesi> {
   final _sayilan = TextEditingController();
   final _not = TextEditingController();
+
+  /// Banknot sayacı açık mı? Elle tutar yazılınca kapanır (iki giriş birbirini ezmesin).
+  bool _banknot = false;
 
   @override
   void dispose() {
@@ -180,152 +167,135 @@ class _KapatmaGovdesiState extends State<_KapatmaGovdesi> {
     final t = context.sip;
     final sayilan = _sayilanKurus;
     final fark = sayilan == null ? 0 : sayilan - widget.beklenen;
+    final hepsi = widget.gunHesabi;
+    final orta = widget.ortaEtiket != null && (hepsi || widget.ortaTutar != 0);
+    final satirlar = [
+      (widget.ustEtiket, sipPara(widget.tamNakit)),
+      if (hepsi || widget.giderTutar != 0)
+        (widget.giderEtiket, '−${sipPara(widget.giderTutar.abs())}'),
+      if (orta)
+        (
+          widget.ortaEtiket!,
+          // İŞARET DEĞERDEN TÜRER: gün kapsamında orta tutar NEGATİF olabilir (kurye dünden
+          // taşıdığını bugün teslim etti) — o zaman satır "+" yazar. Kelimeyi çağıran seçer.
+          '${widget.ortaTutar < 0 ? '+' : '−'}${sipPara(widget.ortaTutar.abs())}',
+        ),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
       children: [
-        // TAZELİK EN ÜSTTE: rakamları okumadan ÖNCE görünmeli. Altına konsaydı, bayi tutarı
-        // okuyup sayıma başladıktan sonra "bu rakam eksik olabilir" uyarısıyla karşılaşırdı.
+        // TAZELİK EN ÜSTTE: rakamları okumadan ÖNCE görünmeli.
         if (widget.senkron != null)
-          SenkronTazeligiSeridi(
-            tazelik: widget.senkron!,
-            // Gün kapanışında YALNIZ bayatken konuşur; kurye kapanışında taze durumu da
-            // soluk bir satırla söyler (gerekçe widget'ın içinde).
-            yalnizBayatta: widget.gunHesabi,
-          ),
+          SenkronTazeligiSeridi(tazelik: widget.senkron!, yalnizBayatta: widget.gunHesabi),
 
-        if (widget.teslimat == 0)
-          AlanNotu(
-            widget.sayimIstenmiyor
-                ? 'Bu günde teslimat yok'
-                : 'Bugün teslimat yok',
-            tur: AlanNotuTuru.uyari,
-          ),
-
-        // ARADAKİ FARK VARSA HESABIN TAMAMI YAZILIR (üst → orta → alt). Yalnız "beklenen nakit"
-        // yazsaydık, cirosunun 12.000 olduğunu bilen bayi 7.000'lik bir beklenti görüp
-        // uygulamanın yanıldığını düşünürdü — BRIEF'in kırmızı çizgisi tam burada kırılırdı:
-        // "rakamlar bayinin elle tuttuğu defterle tutmazsa ürüne güven ölür".
-        //
-        // Orta satırın ADI çağırandan gelir (dosya başındaki gerekçe): gün hesabında
-        // "Kuryelerde kalan", kurye hesabında "Gün içinde alınan" — zıt yönlü iki büyüklük.
-        // GİDER DÖKÜMÜ TEK BAŞINA DA AÇAR (2026-08-25): kurye hiç devir yapmamışken bile
-        // (orta = 0) yolda 200 ₺ benzin almış olabilir ve beklenen tutar o kadar küçüktür.
-        // Koşul yalnız `ortaTutar`a baksaydı, açıklaması olan tek fark açıklamasız kalırdı.
-        if ((widget.ortaEtiket != null && widget.ortaTutar != 0) || widget.giderTutar != 0) ...[
-          DegerKarti(
-            satirlar: [
-              DegerSatiri(etiket: widget.ustEtiket, deger: sipTutar(widget.tamNakit)),
-              if (widget.giderTutar != 0)
-                DegerSatiri(
-                  etiket: 'Gider (kasadan çıktı)',
-                  deger: '− ${sipTutar(widget.giderTutar.abs())}',
-                  degerRengi: t.warn,
-                ),
-              if (widget.ortaEtiket != null && widget.ortaTutar != 0)
-                DegerSatiri(
-                  etiket: widget.ortaEtiket!,
-                  // İŞARET DEĞERDEN TÜRER, SABİT DEĞİLDİR. [ortaTutar] gün kapsamında NEGATİF
-                  // olabilir (kurye dünden taşıdığı nakdi bugün teslim ettiyse kasaya günün kendi
-                  // nakdinden FAZLASI girer). Sabit "−" ile basıldığında ekran "− -5.000,00 ₺"
-                  // yazıyordu: hem bozuk hem yanlış yönlü. `sipTutar` negatifi kendi başına "−"
-                  // ile basar; o yüzden mutlak değer verilir ve işareti burası koyar.
-                  //
-                  // Sheet yine hiçbir ANLAM bilmiyor: işaret aritmetiktir (üst − gider − orta ==
-                  // alt), kelime değil. Negatifte ETİKETİN de değişmesi gerekir ("kalan"
-                  // demesin) ama o karar ÇAĞIRANINDIR — anlamı bilen odur.
-                  deger: '${widget.ortaTutar < 0 ? '+' : '−'} '
-                      '${sipTutar(widget.ortaTutar.abs())}',
-                  degerRengi: t.ink2,
-                ),
-            ],
-          ),
-          const SizedBox(height: SipSpace.md),
-        ],
-
-        // CSS `.kd-row`
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 13),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          decoration: BoxDecoration(color: t.surface2, borderRadius: SipRadius.br3),
+          child: Column(
             children: [
-              Expanded(
-                child: Text(
-                  widget.gunHesabi
-                      ? 'Beklenen nakit'
-                      : 'Beklenen nakit (${widget.kapsamAdi})',
-                  style: SipText.gsSatirEtiket.copyWith(color: t.ink2),
+              for (final (etiket, deger) in satirlar)
+                Container(
+                  height: 44,
+                  decoration: BoxDecoration(
+                      border: Border(bottom: BorderSide(color: t.ink.withValues(alpha: .06)))),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(etiket,
+                            style: SipText.metin(13.5, w: 600).copyWith(color: t.muted)),
+                      ),
+                      Text(deger, style: SipText.tutar(13.5, w: 800)),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: SipSpace.lg),
-              Text(
-                sipTutar(widget.beklenen),
-                style: SipText.tutar20.copyWith(color: t.ink),
+              SizedBox(
+                height: 56,
+                child: Row(
+                  children: [
+                    Expanded(child: Text('Beklenen nakit', style: SipText.metin(14, w: 700))),
+                    Text(sipPara(widget.beklenen),
+                        style: SipText.tutar(22, w: 800).copyWith(letterSpacing: -.6)),
+                  ],
+                ),
               ),
             ],
           ),
         ),
 
-        // ÇERÇEVE NOTU RAKAMLARIN ALTINDA: yukarıdaki üç sayının hangi aralığı kapsadığını
-        // söyler. Üstüne konsaydı bayi henüz hangi rakamdan söz edildiğini bilmeden okurdu.
-        if (widget.cerceveNotu != null)
-          AlanNotu(widget.cerceveNotu!, tur: AlanNotuTuru.bilgi),
+        if (widget.cerceveNotu != null) AlanNotu(widget.cerceveNotu!, tur: AlanNotuTuru.bilgi),
 
-        // GEÇMİŞ GÜNDE SAYIM ALANI HİÇ ÇİZİLMEZ (gerekçe [sayimIstenmiyor] üzerinde). Pasif bir
-        // kutu çizmek yerine hiç çizmemek bilinçli: pasif kutu "bir gün açılabilir" der, oysa
+        // GEÇMİŞ GÜNDE SAYIM ALANI HİÇ ÇİZİLMEZ: pasif bir kutu "bir gün açılabilir" der, oysa
         // geçmiş bir günün kasası hiçbir koşulda sayılamaz.
-        if (widget.sayimIstenmiyor)
-          const AlanNotu(
-            'Geçmiş günün kasası bugün sayılamaz. Bu gün sayım olmadan kapanır.',
-            tur: AlanNotuTuru.bilgi,
-          )
-        else ...[
-          const SipFormEtiket('Sayılan nakit', ustBosluk: 2),
-          // CSS `.kd-input` — 56 yüksek, 22 punto rakam.
-          SipInput(
+        if (!widget.sayimIstenmiyor) ...[
+          SipTutarAlani(
             controller: _sayilan,
-            ipucu: '0',
+            etiket: 'Sayılan nakit',
             klavye: const TextInputType.numberWithOptions(decimal: true),
             girdiFiltreleri: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,]'))],
-            stil: SipText.tutar(22),
-            yukseklik: 56,
-            otomatikOdak: true,
-            onChanged: (_) => setState(() {}),
+            otomatikOdak: !_banknot,
+            onChanged: (_) => setState(() => _banknot = false),
           ),
+          if (_banknot)
+            BanknotSayaci(
+              onToplam: (lira) => setState(() => _sayilan.text = lira == 0 ? '' : '$lira'),
+            )
+          else
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SipDokun(
+                onTap: () => setState(() {
+                  _banknot = true;
+                  _sayilan.clear();
+                }),
+                zemin: t.ink.withValues(alpha: .06),
+                radius: SipRadius.brHap,
+                child: SizedBox(
+                  height: 36,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 6,
+                      children: [
+                        const SipIcon('Banknote', boyut: 15),
+                        Text('Banknot banknot say', style: SipText.metin(12.5, w: 700)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (sayilan != null) _FarkHapi(fark: fark),
         ],
 
-        if (!widget.sayimIstenmiyor && sayilan != null) FarkSeridi(fark: fark),
-        if (!widget.sayimIstenmiyor && sayilan != null && fark < 0)
-          Padding(
-            padding: const EdgeInsets.only(top: SipSpace.xl),
-            child: SipNotKutusu(
-              tur: SipNotTuru.hata,
-              ikon: SipIcons.alert,
-              metin: 'Eksik tutar kayda geçer',
+        SipFormGrubu(
+          children: [
+            SipFormSatiri(
+              etiket: 'Not (isteğe bağlı)',
+              ikon: 'StickyNote',
+              controller: _not,
+              ipucu: 'Fark açıklaması ya da devreden tutar',
             ),
-          ),
-
-        const SipFormEtiket('Not (isteğe bağlı)'),
-        SipInput(controller: _not, ipucu: 'Fark açıklaması ya da devreden tutar', satirlar: 2),
-
+          ],
+        ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, SipSpace.xl, 4, 0),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
-            'Kapanış bir özet kaydıdır, para kayıtları değişmez. '
-            'İstediğinizde yönetici parolasıyla geri alabilirsiniz',
+            'Kapanış bir özet kaydıdır, para kayıtları değişmez. İstediğinizde geri alabilirsiniz',
             style: SipText.metin(12.5, h: 1.5).copyWith(color: t.muted),
           ),
         ),
-        const SizedBox(height: SipSpace.x3),
         // KAYDIRARAK ONAY (prototip `SlideConfirm`, D.32): kapanış arşive donar; yanlış
-        // dokunuşla yazılmamalı. GEÇMİŞ GÜNDE KOŞULSUZ AÇIKTIR (bekleyen giriş yok); sayım
-        // kipinde tutar girilmeden kapatmak arşive "0 sayıldı" diye donan bir yalan üretirdi.
+        // dokunuşla yazılmamalı. GEÇMİŞ GÜNDE KOŞULSUZ AÇIKTIR; sayım kipinde tutar girilmeden
+        // kapatmak arşive "0 sayıldı" diye donan bir yalan üretirdi.
         SipKaydirOnay(
           etiket: widget.sayimIstenmiyor
               ? 'Bu günü kapat'
-              : sayilan == null
-                  ? 'Kapat ve arşivle'
-                  : '${sipPara(sayilan)} kasayla kapat',
+              : widget.gunHesabi
+                  ? '${sipPara(sayilan ?? 0)} ile kapat'
+                  : '${sipPara(sayilan ?? 0)} aldım, hesabı kapat',
           pasif: !widget.sayimIstenmiyor && sayilan == null,
           ipucu: 'Önce sayılan nakdi yazın',
           onOnay: () => Navigator.of(context).pop(
@@ -340,72 +310,31 @@ class _KapatmaGovdesiState extends State<_KapatmaGovdesi> {
   }
 }
 
-/// CSS `.kd-fark` — tam / eksik / fazla şeridi. Kasa devri ekranı da aynısını kullanır.
-class FarkSeridi extends StatelessWidget {
-  const FarkSeridi({super.key, required this.fark});
+/// Sayılan ile beklenen arasındaki fark (prototip: "Tam, fark yok" · "Fazla çıktı" · "Eksik çıktı").
+class _FarkHapi extends StatelessWidget {
+  const _FarkHapi({required this.fark});
 
   final int fark;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    final (etiket, renk, zemin) = switch (fark) {
-      < 0 => ('EKSİK', t.danger, t.dangerSoft),
-      > 0 => ('FAZLA', t.warn, t.warnSoft),
-      _ => ('TAM', t.ok, t.okSoft),
+    final (etiket, ikon, zemin, renk) = switch (fark) {
+      0 => ('Tam, fark yok', 'Check', t.okSoft, t.ok),
+      > 0 => ('Fazla çıktı', 'Plus', t.ton, t.ink),
+      _ => ('Eksik çıktı', 'Minus', t.dangerSoft, t.danger),
     };
-    return Padding(
-      padding: const EdgeInsets.only(top: SipSpace.xl),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-        decoration: BoxDecoration(color: zemin, borderRadius: SipRadius.br2),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                etiket,
-                style: SipText.metin(11.5, w: 700)
-                    .copyWith(color: renk, letterSpacing: 0.69),
-              ),
-            ),
-            Text(
-              sipTutar(fark.abs()),
-              style: SipText.tutar(19, w: 800).copyWith(color: renk),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════════════════
-// Paylaşılan küçük parçalar
-// ═══════════════════════════════════════════════════════════════════════════════════════════
-
-/// CSS `.gs-kapali` — yeşil zeminli "kapatıldı" şeridi.
-class KapaliSerit extends StatelessWidget {
-  const KapaliSerit({super.key, required this.metin, this.ikon = SipIcons.check});
-
-  final String metin;
-  final String ikon;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: SipSpace.x2, vertical: 11),
-      decoration: BoxDecoration(color: t.okSoft, borderRadius: SipRadius.br2),
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(color: zemin, borderRadius: SipRadius.br18),
       child: Row(
         children: [
-          SipIcon(ikon, boyut: 15, kalinlik: 2.2, renk: t.ok),
-          const SizedBox(width: SipSpace.md),
-          Expanded(
-            child: Text(
-              metin,
-              style: SipText.metin(12.5, w: 700).copyWith(color: t.ok),
-            ),
-          ),
+          SipIcon(ikon, boyut: 15, kalinlik: 2.6, renk: renk),
+          const SizedBox(width: 8),
+          Expanded(child: Text(etiket, style: SipText.metin(13.5, w: 700).copyWith(color: renk))),
+          if (fark != 0)
+            Text(sipPara(fark.abs()), style: SipText.tutar(13.5, w: 700).copyWith(color: renk)),
         ],
       ),
     );

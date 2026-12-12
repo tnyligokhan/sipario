@@ -21,12 +21,12 @@ import 'package:flutter/material.dart';
 
 import '../../data/app_database.dart';
 import '../../theme/components/atoms.dart';
-import '../../theme/components/overlays.dart';
-import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
-import '../../theme/typography.dart';
-import '../orders/order_sheets.dart' show SecimSatiri;
 import '../team.dart' show rolEtiketi;
+
+/// Kasa'nın kapsam türü (prototip `kasaScopes` kimlikleri). "Kişi" prototipte yoktur: tezgâh
+/// elemanı ya da patronun kendisi dışındaki kurye olmayan biri — dükkân kapsamı gibi okunur.
+enum KasaKapsamTuru { tumu, ben, elemanlar, kurye, kisi }
 
 /// Gün özetinde seçilebilen TEK bir kapsam.
 ///
@@ -38,6 +38,8 @@ class GunKapsamSecenegi {
     this.userId,
     this.haric,
     this.rol,
+    this.ad,
+    this.kendi = false,
   });
 
   /// Açılır listede ve başlıkta görünen ad.
@@ -62,6 +64,43 @@ class GunKapsamSecenegi {
   /// kişiden patrona geçişin kaydıdır; patronun kendi kendine devir yapması diye bir olay yoktur.
   bool get devirKapsami => userId != null && rol == 'kurye';
 
+  /// Kişinin yalın adı (rol eki olmadan); kişi kapsamı dışında null.
+  final String? ad;
+
+  /// "Kendi işlemlerim" kapsamı mı?
+  final bool kendi;
+
+  /// Seçili kişi kurye mi (kurye kartı ve ara tahsilat bu kapsamda anlamlıdır)?
+  bool get kuryeMi => userId != null && rol == 'kurye';
+
+  /// Kasa'nın kapsam türü. Kuryenin kendi kapsamı KURYE'dir (kendi nakdini taşır).
+  KasaKapsamTuru get tur => gunHesabi
+      ? KasaKapsamTuru.tumu
+      : haric != null
+          ? KasaKapsamTuru.elemanlar
+          : kuryeMi
+              ? KasaKapsamTuru.kurye
+              : kendi
+                  ? KasaKapsamTuru.ben
+                  : KasaKapsamTuru.kisi;
+
+  /// Çipte yazan kısa ad (prototip `short`): Tümü · Ben · Elemanlar · kişinin ilk adı.
+  String get kisaEtiket {
+    if (kendi) return 'Ben';
+    final a = ad;
+    if (a == null || a.trim().isEmpty) return etiket;
+    return a.trim().split(RegExp(r'\s+')).first;
+  }
+
+  /// Çipin ikonu (prototip `kasaScopes`).
+  String get ikon => gunHesabi
+      ? 'Store'
+      : haric != null
+          ? 'Users'
+          : kuryeMi && !kendi
+              ? 'Moped'
+              : 'UserRound';
+
   bool ayniMi(GunKapsamSecenegi o) => userId == o.userId && haric == o.haric;
 }
 
@@ -81,7 +120,8 @@ List<GunKapsamSecenegi> gunKapsamlari({
   if (rol == 'kurye') {
     final ben = ekip.where((u) => u.id == benimId).toList();
     return [
-      for (final u in ben) GunKapsamSecenegi(etiket: u.name, userId: u.id, rol: u.role),
+      for (final u in ben)
+        GunKapsamSecenegi(etiket: u.name, userId: u.id, rol: u.role, ad: u.name, kendi: true),
     ];
   }
 
@@ -95,6 +135,8 @@ List<GunKapsamSecenegi> gunKapsamlari({
         etiket: 'Kendi işlemlerim',
         userId: benimId,
         rol: benimSatir.first.role,
+        ad: benimSatir.first.name,
+        kendi: true,
       ),
     if (benimId != null && baskalari.isNotEmpty)
       GunKapsamSecenegi(etiket: 'Elemanlar', haric: benimId),
@@ -103,17 +145,14 @@ List<GunKapsamSecenegi> gunKapsamlari({
         etiket: '${u.name} (${rolEtiketi(u.role)})',
         userId: u.id,
         rol: u.role,
+        ad: u.name,
       ),
   ];
 }
 
-/// Kapsam seçici — dokunulunca seçenekleri sheet olarak açan tek satırlık kontrol.
-///
-/// SHEET, AÇILIR MENÜ DEĞİL: uygulamanın her yerinde seçim sheet ile yapılıyor (kurye seçimi,
-/// sıralama, ödeme tipi) ve tek bir ekranda Material `DropdownButton` kullanmak hem tema
-/// dilinden hem dokunma hedefi ölçüsünden sapardı.
-class GunKapsamSecici extends StatelessWidget {
-  const GunKapsamSecici({
+/// Kasa kapsamı çip şeridi (prototip "Kimin kasası" grubu). Görünürlük kapısı ekrandadır.
+class KasaKapsamCipleri extends StatelessWidget {
+  const KasaKapsamCipleri({
     super.key,
     required this.secenekler,
     required this.secili,
@@ -124,55 +163,32 @@ class GunKapsamSecici extends StatelessWidget {
   final GunKapsamSecenegi secili;
   final ValueChanged<GunKapsamSecenegi> onSec;
 
-  /// Kapalı hâlde YAZAN etiket, LİSTEDEN çözülür — [secili]'nin kendi etiketinden değil.
-  ///
-  /// NEDEN: ekran açılırken kapsam ekip listesi İNMEDEN kuruluyor ve o an elde yalnız kimlik
-  /// var, ad yok ("Kendi hesabım" gibi bir yer tutucu yazılıyor). Liste geldiğinde aynı kapsamın
-  /// gerçek adı ("Emre") belli olur; kapalı kontrol yer tutucuda kalsaydı seçicinin yazdığı ad
-  /// ile listede işaretli satır farklı okunurdu.
-  GunKapsamSecenegi get _gorunen =>
-      secenekler.firstWhere((s) => s.ayniMi(secili), orElse: () => secili);
-
   @override
   Widget build(BuildContext context) {
-    final t = context.sip;
-    return SipDokun(
-      onTap: () async {
-        final secim = await sipSheet<GunKapsamSecenegi>(
-          context,
-          baslik: 'Kapsam',
-          govde: (ctx) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final s in secenekler)
-                SecimSatiri(
-                  etiket: s.etiket,
-                  ikon: s.gunHesabi
-                      ? SipIcons.users
-                      : (s.haric != null ? SipIcons.users : SipIcons.user),
+    if (secenekler.isEmpty) return const SizedBox.shrink();
+    return Semantics(
+      container: true,
+      label: 'Kimin kasası',
+      child: SizedBox(
+        height: 44,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          padding: const EdgeInsets.symmetric(horizontal: SipSpace.govde),
+          children: [
+            for (final (i, s) in secenekler.indexed) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Center(
+                child: SipCip(
+                  etiket: s.kisaEtiket,
+                  ikon: s.ikon,
                   secili: s.ayniMi(secili),
-                  onTap: () => Navigator.of(ctx).pop(s),
+                  onTap: () => onSec(s),
                 ),
+              ),
             ],
-          ),
-        );
-        if (secim != null) onSec(secim);
-      },
-      zemin: t.surface2,
-      radius: SipRadius.br2,
-      padding: const EdgeInsets.symmetric(horizontal: SipSpace.x2, vertical: 12),
-      child: Row(
-        children: [
-          SipIcon(SipIcons.users, boyut: 16, kalinlik: 2, renk: t.muted),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Text(
-              _gorunen.etiket,
-              style: SipText.metin(13.5, w: 700).copyWith(color: t.ink2),
-            ),
-          ),
-          SipIcon(SipIcons.down, boyut: 16, kalinlik: 2.2, renk: t.muted),
-        ],
+          ],
+        ),
       ),
     );
   }

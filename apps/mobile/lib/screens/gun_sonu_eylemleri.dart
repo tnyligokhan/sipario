@@ -181,7 +181,7 @@ extension _GunSonuEylemleri on _DayEndScreenState {
 
     final sonuc = await gunKapatmaSheet(
       context,
-      kapsamAdi: gunTamBasligi(_gun),
+      kapsamAdi: kasaGunBasligi(_gun),
       gunHesabi: true,
       beklenen: onizleme.expectedCashKurus,
       tamNakit: onizleme.gunNakitKurus,
@@ -274,10 +274,11 @@ extension _GunSonuEylemleri on _DayEndScreenState {
         // Kurye kapsamında üst satır günün tamamı DEĞİL, o kuryenin PENCERE nakdidir (son
         // kapanışından beri topladığı). Kurye gün içinde bir kez kapatıp yeniden çalışmışsa
         // "Günün nakdi" yazmak yanlış olur — kimlik ancak aynı çerçevede tutar.
-        DusulenKalem.teslimEdilen => 'Topladığı',
+        DusulenKalem.teslimEdilen => 'Topladığı nakit',
         DusulenKalem.kuryelerdeKalan => 'Günün nakdi',
       },
-      // "Teslim edilen" EDİLGEN biçimdedir ve bilinçlidir: bu sheet'i kurye de patron da açıyor,
+      // "Ara tahsilatla alınan" (prototip) EDİLGEN biçimdedir ve bilinçlidir: bu sheet'i kurye de
+      // patron da açıyor;
       // edilgen biçim ikisinde de doğru okunuyor ("aldığım"/"verdiğim" ayrımına düşmüyor).
       //
       // GÜN KAPSAMINDA İŞARET KELİMEYİ DE DEĞİŞTİRİR. Düşülen tutar orada kuryelerin O GÜNKÜ NET
@@ -291,7 +292,7 @@ extension _GunSonuEylemleri on _DayEndScreenState {
       // paradan yapılabilir (`_pencere` alttan açıktır), yani orada negatif matematiksel olarak
       // imkânsızdır. Dal açsaydık, hiç oluşamayacak bir hâl için test edilemeyen kopya yazardık.
       ortaEtiket: switch (onizleme.dusulenKalem) {
-        DusulenKalem.teslimEdilen => 'Teslim edilen',
+        DusulenKalem.teslimEdilen => 'Ara tahsilatla alınan',
         DusulenKalem.kuryelerdeKalan => onizleme.dusulenKurus < 0
             ? 'Kuryelerden devir'
             : 'Kuryelerde kalan',
@@ -300,6 +301,7 @@ extension _GunSonuEylemleri on _DayEndScreenState {
       // GİDER SATIRI (2026-08-25): beklenen tutar giderden sonraki paradır ve döküm bunu
       // yazmazsa bayi sebepsiz küçülmüş bir rakam görür. Sıfırken satır hiç çizilmez.
       giderTutar: onizleme.giderKurus,
+      giderEtiket: kid == null ? 'Gider (kasadan çıktı)' : 'Saha gideri',
       cerceveNotu: not,
       // TAZELİK HER İKİ KAPSAMA DA geçilir (lead kararı 2026-08-06): kurye kendi telefonundan
       // da ara tahsilat teslim edebildiği için "günü kapatan cihaz zaten tahsilatı alan

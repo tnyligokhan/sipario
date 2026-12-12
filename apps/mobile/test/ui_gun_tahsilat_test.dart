@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sipario/data/app_database.dart';
+import 'package:sipario/repo/order_repository.dart';
 import 'package:sipario/screens/day_end_screen.dart';
 
 import 'support/ekran_yardimcilari.dart';
@@ -72,34 +73,44 @@ void main() {
 
     await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
 
-    // Döküm HENÜZ yok — satır kartta duruyor.
+    // Döküm HENÜZ yok — "Kasaya girmez"in Havale kutusu duruyor.
     expect(find.text('Ahmet Yılmaz'), findsNothing);
 
     await dokun(tester, find.text('Havale'));
     await sheetAnimasyonu(tester);
 
-    // ⭐ Müşteri, adres ve tutar sheet'te görünür.
+    // ⭐ Müşteri, adres ve tutar sheet'te görünür (adres satırın alt yazısında).
     expect(find.text('Ahmet Yılmaz'), findsOneWidget);
-    expect(find.text('Bahçelievler Mah. 12/3'), findsOneWidget);
+    expect(find.textContaining('Bahçelievler Mah. 12/3'), findsOneWidget);
 
     await kapat(tester);
   });
 
-  testWidgets('"Detaylı döküm" anahtarı KAPALI başlar, açılınca liste gelir', (tester) async {
-    // Varsayılan kapalı olmalı: gün özeti bir ÖZETTİR ve 60 teslimatlı günde liste kartların
-    // hepsini erişilemez derinliğe iterdi.
+  testWidgets('"Bugünün teslimatları" satırı listeyi AYRI sayfada açar; müşteri ve adres yazar',
+      (tester) async {
+    // Liste kasa ekranında açılmaz: gün özeti bir ÖZETTİR ve 60 teslimatlı günde liste kartların
+    // hepsini erişilemez derinliğe iterdi (Kasa yeniden tasarımı: "Dökümler" → ayrı sayfa).
     final db = await kur();
-    await tester.runAsync(() => kuryeEkle(db, id: 'p1', ad: 'Patron', rol: 'patron'));
+    await tester.runAsync(() async {
+      await kuryeEkle(db, id: 'p1', ad: 'Patron', rol: 'patron');
+      final siparis = OrderRepository(db);
+      final oid = await siparis.create(
+        customerId: 'm-1',
+        lines: [LineInput(productName: 'Damacana', unitPriceKurus: 4500, qty: 1)],
+      );
+      await siparis.deliver(oid, paymentType: 'nakit');
+    });
 
     await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
 
-    expect(find.text('Günün Teslimatları'), findsOneWidget, reason: 'bölüm başlığı çizilir');
-    expect(find.text('Ahmet Yılmaz'), findsNothing, reason: 'anahtar kapalıyken liste yok');
+    expect(find.text('Bugünün teslimatları'), findsOneWidget, reason: 'döküm satırı çizilir');
+    expect(find.text('Ahmet Yılmaz'), findsNothing, reason: 'liste kasa ekranında yok');
 
-    await dokun(tester, find.text('Detaylı döküm'));
+    await dokun(tester, find.text('Bugünün teslimatları'));
+    await sheetAnimasyonu(tester);
 
     expect(find.text('Ahmet Yılmaz'), findsOneWidget);
-    expect(find.text('Bahçelievler Mah. 12/3'), findsOneWidget);
+    expect(find.textContaining('Bahçelievler Mah. 12/3'), findsOneWidget);
 
     await kapat(tester);
   });
@@ -120,7 +131,8 @@ void main() {
     });
 
     await ekranaKoy(tester, DayEndScreen(db: db, rol: 'kurye', kullaniciId: 'k1'));
-    await dokun(tester, find.text('Detaylı döküm'));
+    await dokun(tester, find.text('Havale'));
+    await sheetAnimasyonu(tester);
 
     expect(find.text('Ahmet Yılmaz'), findsOneWidget, reason: 'kendi tahsilatı');
     expect(find.text('Başkasının Müşterisi'), findsNothing,

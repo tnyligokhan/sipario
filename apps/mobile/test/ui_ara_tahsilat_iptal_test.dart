@@ -15,6 +15,9 @@
 //  5. İptalli satır TEKRAR iptal edilemez (dokunma yüzeyi kalkar): ikinci iptal parayı ikinci kez
 //     geri verirdi.
 //
+// KASA YENİDEN TASARIMI (2026-12-12): ara tahsilatlar artık kuryenin kapsamında "Para
+// hareketleri" satırından açılan DÖKÜMDE listelenir; kararların beşi de orada geçerlidir.
+//
 // ⚠️ İŞARET CHEVRON DEĞİL `ban`: chevron "burada bir DÖKÜM var" der (ödeme türü satırları tam
 // olarak öyle çalışıyor). Buradaki dokunuş bir DÜZELTME başlatıyor; chevron koymak bayiyi detay
 // sanıp dokunduğu yerde "iptal edilsin mi?" diyaloğuyla karşılaştırırdı.
@@ -25,10 +28,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sipario/data/app_database.dart';
 import 'package:sipario/repo/cash_handover_repository.dart';
 import 'package:sipario/screens/day_end_screen.dart';
-import 'package:sipario/screens/isletme/gun_sonu_kartlari.dart' show AraTahsilatKarti;
-import 'package:sipario/screens/isletme/isletme_atomlari.dart';
+import 'package:sipario/screens/kasa/kasa_hareketleri.dart' show KasaSatiri;
 import 'package:sipario/theme/components/atoms.dart';
-import 'package:sipario/theme/icons.dart';
 
 import 'support/ara_tahsilat_yardimcilari.dart';
 import 'support/ekran_yardimcilari.dart';
@@ -38,8 +39,7 @@ void main() {
   /// birinci ve ikinci tahsilattır.
   ///
   /// İKİ TAHSİLAT, çünkü tek tahsilatlı kurulumda "iptal toplamdan düşer" iddiası 0'a karşı
-  /// ölçülür ve 0 her hatayı yutar. Tutarlar da AYRIK seçildi: `find.text('40,00 ₺')` tek bir
-  /// satıra düşsün, toplam satırıyla karışmasın.
+  /// ölçülür ve 0 her hatayı yutar.
   Future<(String, String)> ikiTahsilat(WidgetTester tester, AppDatabase db) =>
       tester.runAsync(() async {
         await kuryeEkle(db, id: 'k1', ad: 'Emre');
@@ -52,27 +52,39 @@ void main() {
 
   /// Onay diyaloğunun açılma/kapanma animasyonunu bitirir.
   ///
-  /// `akislariBekle` tek başına YETMEZ: o, gerçek zamanda bekleyip `pump()` çağırıyor ve
-  /// süresiz `pump()` sahte saati İLERLETMİYOR. Rota animasyonu 0'da kalırsa diyaloğun düğmeleri
-  /// ağaçta olsalar bile dokunulamaz (`sheetAnimasyonu` ile aynı ders).
+  /// `akislariBekle` tek başına YETMEZ: süresiz `pump()` sahte saati İLERLETMİYOR. Rota
+  /// animasyonu 0'da kalırsa diyaloğun düğmeleri ağaçta olsalar bile dokunulamaz.
   Future<void> diyalogAnimasyonu(WidgetTester tester) async {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await akislariBekle(tester);
   }
 
-  /// [tutar] kuruş değerini gösteren ara TAHSİLAT satırı — TOPLAM satırı HARİÇ.
-  ///
-  /// ⚠️ TUTARA GÖRE ARAMAK TEK BAŞINA YETMEZ ve bu, bu dosyanın ilk koşusunda "Too many
-  /// elements" diye patladı: kart, tahsilat satırlarının ALTINA aynı biçimde bir toplam satırı
-  /// çiziyor ve bir tahsilat iptal edilince toplam, ayakta kalan satırın tutarına EŞİTLENİYOR
-  /// (40,00 iptal → toplam 20,00 → ayakta duran 20,00'lık satırla aynı rakam). Tutarları "ayrık
-  /// seçtik" diye güvenmek, tam da iptali ölçen testte çöker.
-  ///
-  /// Ölçüt o yüzden rakam değil ROL: `toplam` bayrağı satırın hangi cümleyi kurduğunu söylüyor.
+  /// Ekranı açar; [kurye] değilse patron Emre'nin kapsamına geçer (ara tahsilat orada listelenir).
+  Future<void> ekraniAc(WidgetTester tester, AppDatabase db, {bool kurye = false}) async {
+    await ekranaKoy(
+      tester,
+      kurye
+          ? DayEndScreen(db: db, rol: 'kurye', kullaniciId: 'k1')
+          : DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'),
+    );
+    if (!kurye) await kapsamaGec(tester, 'Emre');
+  }
+
+  /// "Para hareketleri"ndeki "Ara tahsilatlar" satırından dökümü açar.
+  Future<void> dokumAc(WidgetTester tester) async {
+    await dokun(tester, find.text('Ara tahsilatlar').first);
+    await sheetAnimasyonu(tester);
+  }
+
+  /// Dökümde [tutar] kuruşu gösteren ara tahsilat satırı.
   Finder satir(int tutar) => find.byWidgetPredicate(
-        (w) => w is DegerSatiri && w.deger == sipTutar(tutar) && !w.toplam,
-        description: 'tahsilat satırı ${sipTutar(tutar)} (toplam satırı değil)',
+        (w) => w is KasaSatiri && w.tutar == sipPara(tutar),
+        description: 'ara tahsilat satırı ${sipPara(tutar)}',
+      );
+
+  Text tutarYazisi(WidgetTester tester, int tutar) => tester.widget<Text>(
+        find.descendant(of: satir(tutar), matching: find.text(sipPara(tutar))),
       );
 
   group('İptalli satır ekranda', () {
@@ -83,43 +95,29 @@ void main() {
       await tester.runAsync(
           () => CashHandoverRepository(db).araTahsilatIptal(handoverId: birinci));
 
-      await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
+      await ekraniAc(tester, db);
+      // SAYAÇ İPTALLİYİ SAYMAZ.
+      expect(find.text('1 kez kasaya verildi'), findsOneWidget);
+      await dokumAc(tester);
 
       // Satır DURUYOR (silinmedi) ve iptalli olduğunu SÖYLÜYOR.
-      expect(find.text(sipTutar(4000)), findsOneWidget, reason: 'kanıt görünür kalır');
-      expect(find.textContaining('iptal edildi'), findsOneWidget);
+      expect(satir(4000), findsOneWidget, reason: 'kanıt görünür kalır');
+      expect(find.text('iptal edildi'), findsOneWidget);
 
-      // FARK METNİ YERİNİ "iptal edildi"ye BIRAKIR: fark, duran bir tahsilatın kuryede ne
-      // bıraktığını anlatır ("kuryede kalan 50,00 ₺"). Geri alınmış bir tahsilatın yanında o
-      // cümle düpedüz yanlıştır — o para kuryede kalmadı, TAMAMI kuryeye geri döndü.
-      expect(find.textContaining('kuryede kalan ${sipTutar(5000)}'), findsNothing);
-      expect(find.textContaining('kuryede kalan ${sipTutar(3000)}'), findsOneWidget,
+      // FARK METNİ YERİNİ "iptal edildi"ye BIRAKIR: geri alınmış bir tahsilatın yanında
+      // "kuryede kalan" cümlesi yanlıştır — o paranın TAMAMI kuryeye geri döndü.
+      expect(find.textContaining('Kuryede kalan ${sipPara(5000)}'), findsNothing);
+      expect(find.textContaining('Kuryede kalan ${sipPara(3000)}'), findsOneWidget,
           reason: 'ayakta duran ikinci tahsilatın farkı yerinde kalır');
 
-      // SOLGUNLUK TEK BAŞINA YETMEZ — üstü çizili tutar "bu rakam toplamın içinde değil"
-      // cümlesini ikinci bir açıklama satırı açmadan söyler.
-      final iptalliTutar = tester.widget<Text>(
-        find.descendant(of: satir(4000), matching: find.text(sipTutar(4000))),
-      );
-      expect(iptalliTutar.style?.decoration, TextDecoration.lineThrough);
-      final durauTutar = tester.widget<Text>(
-        find.descendant(of: satir(2000), matching: find.text(sipTutar(2000))),
-      );
-      expect(durauTutar.style?.decoration, isNot(TextDecoration.lineThrough),
+      // SOLGUNLUK TEK BAŞINA YETMEZ — üstü çizili tutar "bu rakam toplamın içinde değil" der.
+      expect(tutarYazisi(tester, 4000).style?.decoration, TextDecoration.lineThrough);
+      expect(tutarYazisi(tester, 2000).style?.decoration, isNot(TextDecoration.lineThrough),
           reason: 'iptalsiz satır normal çizilir');
 
       // SAYAÇ VE TOPLAM AYNI KÜMEYİ SAYAR.
-      expect(find.text('1 ara tahsilatın toplamı'), findsOneWidget,
-          reason: 'iptalli satır sayaca girmez');
-      // ÖLÇÜM KARTIN İÇİNE DARALTILDI (2026-08-25): ekranın tepesindeki özet bloğu da para
-      // yazıyor ve aynı rakam orada da çıkabiliyor. Bu testin sorusu "ara tahsilat KARTI ne
-      // diyor" — ekranın tamamında kaç kez geçtiği değil.
-      expect(
-        find.descendant(
-            of: find.byType(AraTahsilatKarti), matching: find.text(sipTutar(2000))),
-        findsNWidgets(2),
-        reason: 'ayakta duran satır + toplam; iptal edilen 40,00 ₺ toplamdan düştü',
-      );
+      expect(find.text('1 kayıt, toplam ${sipPara(2000)}'), findsOneWidget,
+          reason: 'iptal edilen 40 ₺ toplamdan düştü');
 
       await kapat(tester);
     });
@@ -131,10 +129,11 @@ void main() {
       await tester.runAsync(
           () => CashHandoverRepository(db).araTahsilatIptal(handoverId: birinci));
 
-      await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
+      await ekraniAc(tester, db);
+      await dokumAc(tester);
 
-      expect(tester.widget<DegerSatiri>(satir(4000)).onTap, isNull);
-      expect(tester.widget<DegerSatiri>(satir(2000)).onTap, isNotNull,
+      expect(tester.widget<KasaSatiri>(satir(4000)).onTap, isNull);
+      expect(tester.widget<KasaSatiri>(satir(2000)).onTap, isNotNull,
           reason: 'duran tahsilat hâlâ iptal edilebilir');
 
       await kapat(tester);
@@ -146,34 +145,32 @@ void main() {
       final db = AppDatabase(NativeDatabase.memory());
       await ikiTahsilat(tester, db);
 
-      await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
+      await ekraniAc(tester, db);
+      await dokumAc(tester);
 
-      final s = tester.widget<DegerSatiri>(satir(4000));
+      final s = tester.widget<KasaSatiri>(satir(4000));
       expect(s.onTap, isNotNull);
       // İşaret ARKASINDAKİ DAVRANIŞIN karşılığı olmak zorunda: chevron "detay açılır" der.
       // `ban` bilinçli olarak `trash` DEĞİL — bu ekranda hiçbir şey silinmiyor.
-      expect(s.sagIkon, SipIcons.ban);
-      expect(s.sagIkon, isNot(SipIcons.right));
+      expect(s.sagIkon, 'Ban');
 
       await kapat(tester);
     });
 
     testWidgets('KURYE görünümünde satıra dokunmak İPTAL AÇMAZ', (tester) async {
-      // Ara tahsilatı yalnız yönetici alır (2026-08-13); geri almak da aynı anahtardadır. Kurye
-      // kendi tahsilatını silebilseydi, kayıt tek taraflı bir beyana dönerdi.
-      //
+      // Ara tahsilatı yalnız yönetici alır (2026-08-13); geri almak da aynı anahtardadır.
       // KAPI PASİF DÜĞME DEĞİL, YOKLUKTUR: `onTap == null` olunca satır `SipDokun`a hiç
       // sarılmıyor, yani dokunulacak bir yüzey kalmıyor.
       final db = AppDatabase(NativeDatabase.memory());
       await ikiTahsilat(tester, db);
 
-      await ekranaKoy(tester, DayEndScreen(db: db, rol: 'kurye', kullaniciId: 'k1'));
-
+      await ekraniAc(tester, db, kurye: true);
       expect(find.text('Emre elinde olması gereken nakit'), findsOneWidget,
           reason: 'ekranın geri kalanı kuryeye AÇIK kalır — kaldırılan yetki, kapatılan ekran değil');
-      expect(tester.widget<DegerSatiri>(satir(4000)).onTap, isNull);
+      await dokumAc(tester);
+      expect(tester.widget<KasaSatiri>(satir(4000)).onTap, isNull);
 
-      await dokun(tester, find.text(sipTutar(4000)));
+      await dokun(tester, satir(4000));
       await diyalogAnimasyonu(tester);
 
       expect(find.text('Ara tahsilat iptal edilsin mi?'), findsNothing);
@@ -190,8 +187,9 @@ void main() {
       final db = AppDatabase(NativeDatabase.memory());
       await ikiTahsilat(tester, db);
 
-      await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
-      await dokun(tester, find.text(sipTutar(4000)));
+      await ekraniAc(tester, db);
+      await dokumAc(tester);
+      await dokun(tester, satir(4000));
       await diyalogAnimasyonu(tester);
 
       expect(find.text('Ara tahsilat iptal edilsin mi?'), findsOneWidget);
@@ -208,8 +206,7 @@ void main() {
 
       final satirlar = await tester.runAsync(() => db.select(db.cashHandovers).get());
       expect(satirlar, hasLength(2), reason: 'vazgeçmek bir para hareketi yazmaz');
-      expect(find.textContaining('iptal edildi'), findsNothing);
-      expect(find.text('2 ara tahsilatın toplamı'), findsOneWidget);
+      expect(find.text('2 kez kasaya verildi'), findsOneWidget);
 
       await kapat(tester);
     });
@@ -218,8 +215,9 @@ void main() {
       final db = AppDatabase(NativeDatabase.memory());
       final (birinci, _) = await ikiTahsilat(tester, db);
 
-      await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
-      await dokun(tester, find.text(sipTutar(4000)));
+      await ekraniAc(tester, db);
+      await dokumAc(tester);
+      await dokun(tester, satir(4000));
       await diyalogAnimasyonu(tester);
 
       await dokun(tester, find.text('İptal Et'));
@@ -233,12 +231,10 @@ void main() {
       expect(ters.countedCashKurus, -4000);
       expect(ters.fromUserId, 'k1', reason: 'para kuryenin cebine geri döner');
 
-      // EKRAN: satır yerinde ama artık iptalli; toplam ve sayaç düştü. Toast metni ('40,00 ₺
-      // tahsilat iptal edildi') ayrı bir cümledir; satır etiketi de aynı sözü taşır.
-      expect(find.textContaining('iptal edildi'), findsWidgets);
-      expect(find.text('1 ara tahsilatın toplamı'), findsOneWidget);
-      expect(tester.widget<Text>(find.text(sipTutar(4000))).style?.decoration,
-          TextDecoration.lineThrough);
+      // EKRAN: sayaç düştü; döküm satırı yerinde ama artık iptalli.
+      expect(find.text('1 kez kasaya verildi'), findsOneWidget);
+      await dokumAc(tester);
+      expect(tutarYazisi(tester, 4000).style?.decoration, TextDecoration.lineThrough);
 
       await kapat(tester);
     });

@@ -199,12 +199,22 @@ const List<String> kYayinlanmamis = [
       'kuryeden bir kısmını almak ya da hepsini teslim almak listeden yapılır',
   'Günün özeti eklendi, ciro, sipariş başına ortalama, bekleyen siparişler, saatlere göre '
       'yoğunluk ve en çok satan ürünler tek bakışta',
-  'Son iki haftanın kasası üstteki şeritte, kapatılmamış günler kırmızı noktayla işaretli',
+  'Son bir haftanın kasası üstteki şeritte, daha eski günler takvim düğmesinden açılır',
   'Gün kaydırarak kapatılır, yanlışlıkla dokunarak kapanmaz',
   'Giderlere kategori seçilebilir, yeni kategori gider eklerken de oluşturulabilir',
   'Giderler sayfası eklendi, seçilen tarih aralığında toplam, günlük ortalama ve kategorilere '
       'göre dağılım görünür',
   'Bir gidere dokununca ayrıntısı açılır, gönderilip gönderilmediği de yazar',
+  // ── yeni arayüz aşama 6: Kasa yeniden düzenlendi (12 Aralık 2026) ──
+  'Kimin kasasına baktığınız artık başlığın altındaki düğmelerden tek dokunuşla seçilir',
+  'Kasaya giren ve çıkan para Para hareketleri bölümünde toplandı, her satıra dokununca '
+      'kayıtlar tek tek açılır',
+  'Her kuryenin günü ayrı bir kartta, aldığınız ara tahsilatlar ve saha gideri kartın içinde '
+      'görünür',
+  'Gün kapatırken kasadaki parayı banknot banknot sayabilirsiniz',
+  'Günün teslimatları ayrı bir sayfada müşteri ve adresiyle listelenir, '
+      'içinde arama yapılabilir',
+  'Kapatılmamış bir gün kaldıysa Kasa ekranının üstünde uyarı çıkar, dokununca o güne gider',
 ];
 
 /// Sürüm notları — EN YENİSİ EN ÜSTTE. Yalnız YAYINLANMIŞ sürümler; kayıt yayın günü eklenir.

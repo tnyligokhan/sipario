@@ -11,7 +11,7 @@ import 'package:sipario/data/app_database.dart';
 import 'package:sipario/data/tr_gun.dart';
 import 'package:sipario/repo/customer_repository.dart';
 import 'package:sipario/repo/order_repository.dart';
-import 'package:sipario/screens/isletme/gun_kapsami.dart';
+import 'package:sipario/theme/components/form_grubu.dart' show SipCip;
 
 import 'ekran_yardimcilari.dart';
 
@@ -76,12 +76,10 @@ Future<void> duneKaydir(
 
 /// Bir kişinin kapsamına geçer.
 ///
-/// KAPSAM ARTIK SEGMENT DEĞİL AÇILIR LİSTE (2026-08-20): seçiciye dokunulur, açılan sheet'te
-/// kişinin "Ad (Rol)" satırı seçilir. Rol satırda yazdığı için [rol] parametresi var — tezgâh
-/// kapsamına geçen bir test aynı yardımcıyı kullanabilsin.
-Future<void> kapsamaGec(WidgetTester tester, String kisiAdi, {String rol = 'Kurye'}) async {
-  await tester.tap(find.byType(GunKapsamSecici));
-  await sheetAnimasyonu(tester);
-  await tester.tap(find.text('$kisiAdi ($rol)'));
+/// KAPSAM ARTIK ÇİP SIRASI (Kasa yeniden tasarımı, 2026-12-12): seçici açılır liste değil,
+/// başlığın altındaki yatay çip sırasıdır ve çip kişinin İLK ADINI yazar ("Emre Koç" → "Emre").
+Future<void> kapsamaGec(WidgetTester tester, String kisiAdi) async {
+  final kisa = kisiAdi.trim().split(RegExp(r"\s+")).first;
+  await tester.tap(find.widgetWithText(SipCip, kisa));
   await akislariBekle(tester, tur: 6);
 }

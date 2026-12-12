@@ -14,6 +14,7 @@ import '../../repo/cash_handover_repository.dart';
 import '../../repo/day_closing_repository.dart';
 import '../../repo/day_end_repository.dart';
 import '../../repo/gider_repository.dart';
+import '../../repo/gun_veresiye_repository.dart';
 
 /// TR gününün UTC sınırı — `occurred_at` ile karşılaştırılabilir ISO metinleri.
 ({String bas, String son}) kasaGunSiniri(DateTime trGun) {
@@ -282,7 +283,7 @@ class KasaGunu {
 Future<List<KasaGunu>> kasaGunleri(
   AppDatabase db,
   DateTime bugun, {
-  int gunSayisi = 14,
+  int gunSayisi = 7,
 }) async {
   final gunler = [for (var i = 0; i < gunSayisi; i++) bugun.subtract(Duration(days: i))];
   final bas = trGunBasiUtc(gunler.last).subtract(const Duration(days: 1)).toIso8601String();
@@ -339,6 +340,9 @@ class KasaEk {
     required this.eskiBorcKartHavale,
     required this.giderAdet,
     this.devirler = const [],
+    this.tahsilatlar = const [],
+    this.giderler = const [],
+    this.veresiyeler = const [],
   });
 
   final GunOzetKarti ozet;
@@ -360,6 +364,16 @@ class KasaEk {
 
   /// İptal edilmemiş gider sayısı.
   final int giderAdet;
+
+  /// Günün kapsamdaki tahsilat satırları — "Para hareketleri" kalemlerinin dökümü. Kasa
+  /// rakamlarıyla AYNI sorgudan (`tahsilatDetaylari`) gelir; döküm ile kutu ayrışamaz.
+  final List<TahsilatSatiri> tahsilatlar;
+
+  /// Günün kapsamdaki giderleri (iptaller dahil, satır kendi durumunu taşır).
+  final List<GiderSatiri> giderler;
+
+  /// Günün kapsamdaki veresiyeleri ("Kasaya girmez" kutusunun dökümü).
+  final List<VeresiyeSatiri> veresiyeler;
 }
 
 /// [KasaEk]i kurar. Kapsam ekranla aynıdır ([kuryeId] / [haric]).
@@ -371,7 +385,10 @@ Future<KasaEk> kasaEkVerisi(
   String? haric,
   bool gunKapsami = true,
   bool seritVar = false,
+  bool kuryeKapsami = false,
 }) async {
+  // Kurye kartları gün hesabında VE "Elemanlar" kapsamında çizilir (prototip `showCouriers`).
+  final kuryeler = gunKapsami || kuryeKapsami;
   final repo = DayEndRepository(db);
   final tahsilatlar = await repo.tahsilatDetaylari(gun, userId: kuryeId, haric: haric);
   var nakit = 0, diger = 0;
@@ -386,14 +403,19 @@ Future<KasaEk> kasaEkVerisi(
     }
   }
   final giderler = await GiderRepository(db).gunGiderleri(gun, userId: kuryeId, haric: haric);
+  final veresiyeler = await GunVeresiyeRepository(db)
+      .gununVeresiyeleri(gun, userId: kuryeId, haric: haric);
   return KasaEk(
     ozet: await gunOzetKarti(db, gun, kuryeId: kuryeId),
-    kuryeler: gunKapsami && gun == bugun ? await kuryeKasaDurumlari(db, gun) : const [],
+    kuryeler: kuryeler && gun == bugun ? await kuryeKasaDurumlari(db, gun) : const [],
     gunler: seritVar ? await kasaGunleri(db, bugun) : const [],
     tahsilatNakit: nakit,
     eskiBorcKartHavale: diger,
     giderAdet: giderler.where((g) => !g.iptalEdildi).length,
-    devirler: gunKapsami && gun != bugun ? await kuryeGunDevirleri(db, gun) : const [],
+    devirler: kuryeler && gun != bugun ? await kuryeGunDevirleri(db, gun) : const [],
+    tahsilatlar: tahsilatlar,
+    giderler: giderler,
+    veresiyeler: veresiyeler,
   );
 }
 

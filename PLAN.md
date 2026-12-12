@@ -288,7 +288,32 @@
 > `GiTRay Web`, `BoardBankr` → `BoardBankr App`, servisler `Aspendos Telegram Bot` / `RustDesk Server`.
 > Kap adları UUID'den geldiği için çalışan hiçbir şey değişmedi.
 
-### 🔻 VARDİYA DEVİR NOTU — 2026-12-11 (3) — **YENİ ARAYÜZ DİLİM 6 (KASA VE GİDER) KAPANDI** (yayınlanmamış; mobil 1.18.0'a, API 1.32.0'a girer)
+### 🔻 VARDİYA DEVİR NOTU — 2026-12-12 — **KASA PROTOTİPLE BİREBİR YENİDEN KURULDU** (yayınlanmamış; mobil 1.18.0'a girer, API değişmedi)
+
+Kullanıcı Kasa'yı artifact'ta (095cc8b5…, sürüm 1797074040-5a06, satır ~2563–3132) yeniden tasarlattı ve "birebir uygulamaya
+çek" dedi. Gerekçe DECISIONS 2026-12-12/1, bilinçli sapmalar ENVANTER "Dilim 6 açıkları".
+
+**Yapıldı:**
+- Düzen: başlık (Bugüne dön · Tüm günler takvimi · menü), 7 günlük şerit, kapsam çipleri (Tümü/Ben/Elemanlar/kişiler),
+  kapatılmamış gün bandı (dokununca o güne), kasa kartı (kapsama göre başlık, üç kutu, "Kuryelerde" satırı, alt eylem),
+  "Kapatmadan önce" + kurye kartları (ya da "Kuryeler"), "Para hareketleri" (giren/çıkan, sonuç çubuğu, kasaya girmez
+  kutuları, iskonto satırı), "Bugünün özeti", "Dökümler" (teslimatlar sayfası, açık veresiye → Borçlular).
+- Yeni dosyalar `kasa/`: `kasa_hareketleri.dart` (tek döküm satırı ve penceresi), `para_hareketleri.dart`,
+  `kurye_karti.dart`, `kasa_teslimatlari.dart` (teslim listesi sayfası, arama + ödeme süzgeci), `banknot_sayaci.dart`.
+  Kapatma penceresi ve kapanış ayrıntısı prototip `CloseSheet`/`ClosingSheet` dilinde.
+- Silindi: `isletme/gun_tahsilat_detay.dart`, `gun_veresiye_detay.dart`, `GunKapsamSecici`, `GunGiderBolumu`, eski
+  kart parçaları (`gun_sonu_kartlari.dart` yalnız `araTahsilatSaati` taşır), `FarkSeridi`, `KapaliSerit`.
+- Testler yeni yüzeye taşındı, korudukları kararlar aynı: iptal üstü çizili, ara tahsilat fark dili, yetki kapıları,
+  kapanış üçlüsü (gün kapanışı artık üç satırı hep yazar — prototip). Ekran görüntüleri `docs/tasarim/kasa-mevcut/` (17 adet,
+  `test_golden/kasa_mevcut_test.dart --update-goldens` ile üretilir).
+- Doğrulama: `dart analyze` temiz, mobil tam takım 2030 yeşil. `kYayinlanmamis`e 6 madde.
+
+**Açık:** telefonda hız ölçümü yapılmadı (ADB portu değişiyor; test uygulamasının verisi de temizlenmeli — yük testi
+bayisi yeniden kuruldu). `docs/tasarim/sipario-v2.html` artifact'ın eski kopyası, tazelenmedi.
+
+**Sıradaki:** Dilim 7 Raporlar (ENVANTER A.7/B.7).
+
+### 🔻 ÖNCEKİ DEVİR NOTU — 2026-12-11 (3) — **YENİ ARAYÜZ DİLİM 6 (KASA VE GİDER) KAPANDI** (yayınlanmamış; mobil 1.18.0'a, API 1.32.0'a girer)
 
 Gerekçe DECISIONS 2026-12-11/3, açıklar ENVANTER "Dilim 6 açıkları".
 

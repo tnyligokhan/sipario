@@ -159,6 +159,8 @@ extension _GovdeYuzeyi on _HomeShellState {
           session: widget.session,
           // "Kapatmadan önce" listesindeki "Açık siparişleri gör" Siparişler sekmesine geçer.
           onSiparisler: () => _sekmeSec(SipSekme.siparis),
+          // "Dökümler"deki "Açık veresiye" Borçlular ekranını açar.
+          onBorclular: _borclularAc,
           basHarf: SipAvatar.basHarfler(_userName ?? _isletmeAdi),
         ),
       ),

@@ -35,6 +35,7 @@ abstract final class SipLucide {
   static const String calendarCheck = 'M8 2v3|M16 2v3|M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z|M3 9h18|m9 15 2 2 4-4';
   static const String calendarClock = 'M16 14v2.2l1.6 1|M16 2v3|M21 7.338V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h2.338|M3 9h5.859|M8 2v3|M10 16a6 6 0 1 0 12 0a6 6 0 1 0 -12 0';
   static const String calendarDays = 'M8 2v3|M16 2v3|M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z|M3 9h18|M8 13h.01|M12 13h.01|M16 13h.01|M8 17h.01|M12 17h.01|M16 17h.01';
+  static const String calendarX = 'M8 2v3|M16 2v3|M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z|M3 9h18|m14 14-4 4|m10 14 4 4';
   static const String calendarRange = 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z|M16 2v3|M3 9h18|M8 2v3|M17 13h-6|M13 17H7|M7 13h.01|M17 17h.01';
   static const String chartColumn = 'M3 3v16a2 2 0 0 0 2 2h16|M18 17V9|M13 17V5|M8 17v-3';
   static const String check = 'M20 6 9 17l-5-5';
@@ -219,6 +220,7 @@ abstract final class SipLucide {
     'CalendarClock': calendarClock,
     'CalendarDays': calendarDays,
     'CalendarRange': calendarRange,
+    'CalendarX': calendarX,
     'ChartColumn': chartColumn,
     'Check': check,
     'CheckCheck': checkCheck,

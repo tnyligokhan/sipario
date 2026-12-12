@@ -388,7 +388,7 @@ void main() {
 
 
   group('gün sonu ekranı — iskonto satırı', () {
-    testWidgets('iskonto varsa "İskonto (kasaya girmedi)" yazar, kasa toplamı şişmez',
+    testWidgets('iskonto varsa "Para hareketleri" altında yazar, kasa toplamı şişmez',
         (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       await tester.runAsync(() async {
@@ -403,9 +403,10 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
 
-      expect(find.text('Kapıda yapılan iskonto'), findsOneWidget);
-      expect(find.text('−${sipPara(_iskonto)}'), findsOneWidget);
-      expect(find.text('400,00 ₺'), findsWidgets,
+      // Kasa yeniden tasarımı (2026-12-12): iskonto "Para hareketleri" kartının altında tek
+      // satırdır; kasaya girmediği için GİREN/ÇIKAN satırlarına karışmaz.
+      expect(find.text('Kapıda ${sipPara(_iskonto)} iskonto yapıldı'), findsOneWidget);
+      expect(find.text(sipPara(_tahsil)), findsWidgets,
           reason: 'sayılan nakitle karşılaştırılan rakam tahsilattır, ciro değil');
 
       await kapat(tester);
@@ -424,7 +425,7 @@ void main() {
 
       await ekranaKoy(tester, DayEndScreen(db: db, rol: 'patron', kullaniciId: 'p1'));
 
-      expect(find.text('Kapıda yapılan iskonto'), findsNothing,
+      expect(find.textContaining('iskonto yapıldı'), findsNothing,
           reason: '"İskonto 0,00 ₺" satırı her gün cevapsız bir soru eklerdi');
 
       await kapat(tester);

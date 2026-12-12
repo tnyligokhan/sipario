@@ -10,7 +10,8 @@ import 'package:sipario/screens/customers/customer_detail_screen.dart';
 import 'package:sipario/theme/components/overlays.dart';
 import 'package:sipario/screens/customers/customer_ledger.dart';
 import 'package:sipario/screens/day_end_screen.dart';
-import 'package:sipario/screens/money.dart';
+import 'package:sipario/screens/kasa/kasa_hareketleri.dart' show KasaSatiri;
+import 'package:sipario/screens/kasa/para_hareketleri.dart' show ParaHareketleri;
 import 'package:sipario/theme/components/bicim.dart';
 import 'package:sipario/theme/tokens.dart';
 import 'support/yetki_yardimcilari.dart';
@@ -216,8 +217,11 @@ void main() {
       // GÜNÜN VERESİYELERİ (2026-08-18) — birikmiş borcun ÜSTÜNDE, ayrı bölüm. Saha şikâyeti
       // "gün özetinde veresiye işlemleri gözükmüyor"du: ekranda yalnız ANLIK TOPLAM bakiye
       // vardı, bugün yazılanı söyleyen hiçbir şey yoktu.
-      expect(find.text('Günün Veresiyeleri'), findsOneWidget);
-      expect(find.text('Açık veresiye'), findsOneWidget);
+      //
+      // KASA YENİDEN TASARIMI (2026-12-12): bugün yazılan veresiye "Para hareketleri"nin
+      // "Kasaya girmez" kutusundadır, birikmiş borç "Dökümler"deki "Açık veresiye" satırında.
+      expect(find.text('Veresiye'), findsOneWidget);
+      expect(find.text('Açık veresiye'), findsNothing, reason: 'borç yokken döküm satırı çizilmez');
       // Kupon üründen kaldırıldı (2026-07-26): gün sonunda kupon bölümü OLMAMALI.
       expect(find.textContaining('Kupon'), findsNothing);
 
@@ -319,11 +323,15 @@ void main() {
       // eşittir çünkü müşterilerin BAŞKA borcu yok; sahada eşit olmazlar. Test bu yüzden tek
       // widget beklemiyor — İKİSİNİN DE borç rengiyle çizilmesini istiyor, çünkü kural
       // "borç kırmızıdır", "borç bir kez yazılır" değil.
-      final tutarlar = tester.widgetList<Text>(find.text(formatKurus(16500)));
-      expect(tutarlar, isNotEmpty);
-      for (final t in tutarlar) {
-        expect(t.style?.color, SipTokens.acik.danger,
-            reason: 'açık borç > 0 iken tutar borç rengiyle çizilir (bakiye dili)');
+      final acik = tester.widget<KasaSatiri>(find.widgetWithText(KasaSatiri, 'Açık veresiye'));
+      expect(acik.tutar, sipPara(16500));
+      expect(acik.tutarRengi, SipTokens.acik.danger,
+          reason: 'açık borç > 0 iken tutar borç rengiyle çizilir (bakiye dili)');
+      final kutu = tester.widgetList<Text>(find.descendant(
+          of: find.byType(ParaHareketleri), matching: find.text(sipPara(16500))));
+      expect(kutu, isNotEmpty, reason: '"Kasaya girmez" veresiye kutusu');
+      for (final t in kutu) {
+        expect(t.style?.color, SipTokens.acik.danger);
       }
 
       await tester.pump(const Duration(seconds: 5));

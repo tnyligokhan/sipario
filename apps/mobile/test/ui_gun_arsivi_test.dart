@@ -25,7 +25,7 @@ import 'package:sipario/data/app_database.dart';
 import 'package:sipario/repo/customer_repository.dart';
 import 'package:sipario/repo/order_repository.dart';
 import 'package:sipario/screens/day_end_screen.dart';
-import 'package:sipario/screens/isletme/gun_kapsami.dart';
+import 'package:sipario/theme/components/form_grubu.dart' show SipCip;
 import 'package:sipario/screens/isletme/gun_arsivi.dart';
 import 'package:sipario/screens/kasa/kasa_gun_seridi.dart' show kasaGunBasligi;
 
@@ -143,13 +143,12 @@ void main() {
 
       await ekraniAc(tester, db);
       await gunSec(tester, dun);
-      await tester.tap(find.byType(GunKapsamSecici));
-      await sheetAnimasyonu(tester);
-      await tester.tap(find.text('Hakan (Kurye)'));
+      // Kapsam başlığın altındaki çip sırasıdır; çip ilk adı yazar (Kasa yeniden tasarımı).
+      await tester.tap(find.widgetWithText(SipCip, 'Hakan'));
       await akislariBekle(tester, tur: 6);
 
       expect(find.text('Hakan bu gün çalışmamış'), findsOneWidget);
-      expect(find.text('Kasaya giren nakit'), findsNothing,
+      expect(find.text('Hakan elinde olması gereken nakit'), findsNothing,
           reason: 'sıfırlarla dolu kart, çalışıp kasayı boş getirmiş gibi okunurdu');
       // GÜNÜN kendisi boş DEĞİL — iki boşluk ayrı cümlelerdir.
       expect(find.text('Bu güne ait hareket yok'), findsNothing);
@@ -172,7 +171,8 @@ void main() {
 
       await gunSec(tester, dun);
       expect(find.text('28 Temmuz Salı'), findsOneWidget, reason: 'başlık seçili günü yazar');
-      expect(find.text('Kasaya giren nakit'), findsOneWidget);
+      // Kapatılmamış geçmiş gün: kasa "giren" değil "olması gereken" nakdi yazar — sayılmadı.
+      expect(find.text('Kasada olması gereken nakit'), findsOneWidget);
       expect(find.text('Günün özeti'), findsOneWidget);
 
       // "En çok satanlar" (prototip) — eski "Ürün dökümü" bölümünün yerini aldı.
@@ -238,9 +238,10 @@ void main() {
       await ekraniAc(tester, db);
       await gunSec(tester, dun);
 
-      expect(find.text('Bu gün kapatılmadı'), findsOneWidget);
-      expect(find.text('Kasaya giren nakit'), findsOneWidget,
+      expect(find.textContaining('Bu gün kapatılmadı'), findsOneWidget);
+      expect(find.text('Kasada olması gereken nakit'), findsOneWidget,
           reason: 'kapatılmamış gün de rakamlarını gösterir');
+      expect(find.text('Bu günü kapat'), findsOneWidget, reason: 'geçmiş gün buradan kapatılır');
 
       await kapat(tester);
     });
@@ -260,10 +261,11 @@ void main() {
       await ekraniAc(tester, db);
       await gunSec(tester, dun);
 
-      expect(find.textContaining("'de kapandı"), findsOneWidget);
-      expect(find.text('Bu gün kapatılmadı'), findsNothing);
-      expect(find.text('Kapanış kayıtları'), findsOneWidget,
-          reason: 'geçmiş günde başlık "Bugünün kapanışları" olamaz');
+      expect(find.textContaining('sayılarak kapandı'), findsOneWidget);
+      expect(find.textContaining('Bu gün kapatılmadı'), findsNothing);
+      expect(find.text('Kasaya giren nakit'), findsWidgets, reason: 'kapanmış gün sayılanı yazar');
+      // Kapanış kaydı ayrı bir listede değil, kasa kartının "Ayrıntı"sındadır.
+      expect(find.text('Ayrıntı'), findsOneWidget);
 
       await kapat(tester);
     });
