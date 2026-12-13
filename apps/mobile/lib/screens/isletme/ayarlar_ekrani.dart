@@ -33,7 +33,7 @@ import '../../sync/yenileme.dart';
 import '../../theme/components/states.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
-import '../team.dart' show RolYetkileri;
+import '../../repo/team.dart' show RolYetkileri;
 import 'ayarlar/bildirim_ayarlari_ekrani.dart';
 import 'ayarlar/hakkinda_ekrani.dart';
 import 'ayarlar/hesap_ekrani.dart';

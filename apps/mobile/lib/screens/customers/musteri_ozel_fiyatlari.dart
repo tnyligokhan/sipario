@@ -21,7 +21,7 @@ import '../../theme/components/states.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
-import '../money.dart';
+import '../../data/money.dart';
 import '../orders/order_musteri_sorgulari.dart' show katalogSuz, watchKatalogUrunleri;
 import 'customer_detail_cards.dart' show MusteriBolumBasligi;
 

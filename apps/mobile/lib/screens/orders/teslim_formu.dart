@@ -6,7 +6,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/components/bicim.dart';
-import '../money.dart';
+import '../../data/money.dart';
 import 'delivery_rules.dart';
 import 'delivery_sheet.dart' show TeslimSonucu;
 import 'order_queries.dart';

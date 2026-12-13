@@ -14,7 +14,7 @@ import '../../repo/order_repository.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
 import '../../theme/icons.dart';
-import '../team.dart';
+import '../../repo/team.dart';
 import 'order_list_eylemler.dart' show siparisKuryesiniDegistir;
 import 'order_form_screen.dart';
 import 'order_queries.dart';

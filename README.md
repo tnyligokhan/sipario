@@ -10,9 +10,15 @@ Türkiye'de eve servis yapan mikro esnaf (ilk hedef: su/damacana bayileri) için
 apps/api      → Laravel 13 API (PHP 8.3, PostgreSQL 16 + RLS)
 apps/mobile   → Flutter uygulaması (Android birincil, arayan tanıma native Kotlin)
 docker/       → Postgres init betikleri (roller, test DB)
-scripts/      → kalite kapısı, vardiya senkron kontrolü
+scripts/      → kalite kapısı, vardiya senkron kontrolü, CI paneli (scripts\ci.bat)
+docs/         → mağaza metinleri, tasarım (docs/tasarim), eski PLAN/DECISIONS (docs/arsiv)
 .github/      → CI (postgres:16 service ile API testleri) + PR şablonu
 ```
+
+Mobil `lib/` içinde ekranlar `screens/<özellik>/` altında (shell, ana_ekran, kasa, giris, orders,
+customers…), sorgular `repo/`, tablolar ve saf yardımcılar `data/`. Testler `test/<özellik>/`
+altında, ortak fikstürler `test/support/`. Kökte yalnız ortak hafıza belgeleri durur:
+BRIEF, DECISIONS, PLAN, CLAUDE, README.
 
 ---
 

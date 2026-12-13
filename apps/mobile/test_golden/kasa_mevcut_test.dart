@@ -13,7 +13,7 @@ import 'package:sipario/repo/day_closing_repository.dart';
 import 'package:sipario/repo/gider_repository.dart';
 import 'package:sipario/repo/ledger_repository.dart';
 import 'package:sipario/repo/order_repository.dart';
-import 'package:sipario/screens/day_end_screen.dart';
+import 'package:sipario/screens/kasa/day_end_screen.dart';
 import 'package:sipario/screens/isletme/gun_kapsami.dart' show KasaKapsamCipleri;
 import 'package:sipario/screens/kasa/kasa_karti.dart';
 import 'package:sipario/screens/shell/alt_nav.dart';

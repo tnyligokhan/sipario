@@ -13,7 +13,7 @@ import '../../theme/components/overlays.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
-import '../money.dart';
+import '../../data/money.dart';
 import 'order_parts.dart' show LineDraft;
 import 'satir_notu.dart';
 

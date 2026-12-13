@@ -6,7 +6,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../data/app_database.dart';
-import '../team.dart';
+import '../../repo/team.dart';
 import 'order_queries.dart';
 
 /// Pencerenin anlık verisi: sipariş, kişiler, açık siparişler, bölgeler, kalemler.

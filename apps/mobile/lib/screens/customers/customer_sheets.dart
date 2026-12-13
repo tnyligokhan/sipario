@@ -36,7 +36,7 @@ import '../../theme/components/overlays.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
-import '../money.dart';
+import '../../data/money.dart';
 import 'customer_widgets.dart';
 
 /// Tahsilat penceresi — prototip `CollectSheet`. Tutar + ödeme tipi alır, deftere `payment`

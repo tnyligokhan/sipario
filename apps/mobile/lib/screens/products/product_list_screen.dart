@@ -208,7 +208,7 @@ class _Kucuk extends StatelessWidget {
 }
 
 /// Ürün sorgusu (ada göre sıralı, arşivsiz). Ekrandan bağımsız — saf async testle sınanır
-/// (widget-test sahte zamanı drift akışlarında güvenilmez; bkz. test/ui_dilim1_test.dart notu).
+/// (widget-test sahte zamanı drift akışlarında güvenilmez; bkz. test/musteri/ui_dilim1_test.dart notu).
 Stream<List<Product>> watchProducts(AppDatabase db, {bool activeOnly = true}) {
   final q = db.select(db.products)..where((t) => t.deletedAt.isNull());
   if (activeOnly) q.where((t) => t.isActive.equals(true));

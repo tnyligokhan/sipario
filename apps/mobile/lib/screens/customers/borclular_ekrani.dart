@@ -26,7 +26,7 @@ import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 import '../orders/order_queries.dart' show watchBirincilTelefonlar, watchSiparisTahsilatlari;
-import '../team.dart';
+import '../../repo/team.dart';
 import 'borclu_karti.dart';
 import 'borclular_verisi.dart';
 import 'hatirlatma_izi.dart';

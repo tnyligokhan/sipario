@@ -4,9 +4,9 @@
  * Sipario CI/CD ve Saha APK Derleme Durum Kontrol Paneli
  *
  * Kullanım:
- *   .\ci.bat
- *   .\ci.bat -t       (Canlı Takip / Watch)
- *   .\ci.bat -w       (Tarayıcıda Aç)
+ *   .\scripts\ci.bat
+ *   .\scripts\ci.bat -t       (Canlı Takip / Watch)
+ *   .\scripts\ci.bat -w       (Tarayıcıda Aç)
  */
 
 const { execSync } = require('child_process');
@@ -205,7 +205,7 @@ async function main() {
     }
   } else {
     await render();
-    console.log(`  ${C.dim}İpucu: Canlı takip için \`ci -t\` veya \`.\\ci.bat -t\` çalıştırabilirsiniz.${C.reset}\n`);
+    console.log(`  ${C.dim}İpucu: Canlı takip için \`ci -t\` veya \`.\\scripts\\ci.bat -t\` çalıştırabilirsiniz.${C.reset}\n`);
   }
 }
 

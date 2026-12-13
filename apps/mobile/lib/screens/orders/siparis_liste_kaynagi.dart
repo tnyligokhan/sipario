@@ -12,7 +12,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/ad_anahtari.dart';
 import '../../data/app_database.dart';
-import '../team.dart';
+import '../../repo/team.dart';
 import 'order_queries.dart';
 import 'siparis_karti.dart';
 import 'siparis_liste_sorgulari.dart';

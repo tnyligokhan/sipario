@@ -24,7 +24,7 @@ import '../../data/outbox.dart' show phoneLast10;
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
 import '../../theme/icons.dart';
-import '../team.dart';
+import '../../repo/team.dart';
 import 'musteri_eylemleri.dart';
 import 'order_sheets.dart' show SecimSatiri;
 

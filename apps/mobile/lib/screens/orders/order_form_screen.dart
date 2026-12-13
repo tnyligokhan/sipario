@@ -31,7 +31,7 @@ import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 import '../shell/alt_nav.dart' show SipSekme;
 import '../shell/sekme_yonlendirme.dart';
-import '../team.dart';
+import '../../repo/team.dart';
 import 'adet_tus_takimi.dart';
 import 'iskonto_sheet.dart';
 import 'katalog_sorgulari.dart';

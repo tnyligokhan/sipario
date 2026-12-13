@@ -18,7 +18,7 @@ import 'package:sipario/screens/customers/hatirlatma_izi.dart';
 import 'package:sipario/screens/customers/customer_detail_screen.dart';
 import 'package:sipario/screens/customers/customer_list_screen.dart';
 import 'package:sipario/screens/shell/alt_nav.dart';
-import 'package:sipario/screens/team.dart';
+import 'package:sipario/repo/team.dart';
 import 'package:sipario/theme/components/atoms.dart';
 
 import 'support/golden_sahnesi.dart';

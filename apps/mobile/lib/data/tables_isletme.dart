@@ -37,7 +37,7 @@ class Users extends Table {
   // ÜÇ DURUMLU ve bu yüzden `nullable()`: `null` = "bayi varsayılanını DEVRAL", true/false =
   // bu kuryeye özel ezme. Aynı 13 anahtar `tenant_settings`te de durur ve orada anlamı
   // değişti — artık "bayi varsayılanı / yeni kurye şablonu"dur. Etkin yetki tek yerde
-  // çözülür: `screens/team.dart::kuryeIzinleriCoz` (kisisel ?? varsayilan).
+  // çözülür: `repo/team.dart::kuryeIzinleriCoz` (kisisel ?? varsayilan).
   //
   // NEDEN `withDefault` YOK: varsayılan koymak üçüncü durumu (devralma) YOK EDERDİ — sahadaki
   // her kurye, bayi ayarını sonradan değiştirse bile kurulum anındaki değere çakılı kalırdı.

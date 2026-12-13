@@ -241,7 +241,7 @@ class SipIcon extends StatelessWidget {
     // NOT — bu ayrım bir kez ATLANDI ve TÜM uygulamada hiçbir ikon çizilmedi: yalnız
     // `hepsi[ad]` bakılıyordu, `SipIcons.menu` anahtar olarak bulunamıyordu ve fonksiyon
     // sessizce boş kutu döndürüyordu. Hata testlerden geçti (çökme yok, yol ayrıştırılıyor),
-    // yalnız cihazda görüldü. `test/icon_paint_test.dart` artık gerçek piksel sayıyor.
+    // yalnız cihazda görüldü. `test/tema/icon_paint_test.dart` artık gerçek piksel sayıyor.
     // Üçüncü kaynak: prototipin Lucide adları ('PhoneLog'), bkz. lucide.dart.
     final d = yol ?? SipIcons.hepsi[ad] ?? SipLucide.hepsi[ad] ?? (_pathMi(ad) ? ad : null);
     if (d == null || d.isEmpty) return SizedBox.square(dimension: boyut);

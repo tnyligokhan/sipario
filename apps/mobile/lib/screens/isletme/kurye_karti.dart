@@ -16,7 +16,7 @@ import '../../theme/components/atoms.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
-import '../team.dart';
+import '../../repo/team.dart';
 import 'isletme_atomlari.dart';
 import 'kuryeler_ekrani.dart' show kuryeAktifMi;
 import 'kurye_kisisel_yetkiler.dart';

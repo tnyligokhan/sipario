@@ -24,7 +24,7 @@ import '../../theme/components/states.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
-import '../team.dart';
+import '../../repo/team.dart';
 import 'customer_detail_screen.dart';
 import 'customer_form_screen.dart';
 import 'musteri_liste_satiri.dart';

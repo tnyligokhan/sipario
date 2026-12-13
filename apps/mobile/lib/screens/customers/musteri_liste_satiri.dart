@@ -13,7 +13,7 @@ import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 import '../isletme/gun_kapatma_sheet.dart' show gunSaatBicimi;
 
-import '../team.dart' show telefonMaskele;
+import '../../repo/team.dart' show telefonMaskele;
 import 'customer_list_screen.dart' show CustomerRow;
 import 'customer_widgets.dart' show adresGosterimi;
 import 'kara_liste.dart';

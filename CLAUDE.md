@@ -194,7 +194,9 @@ ve PLAN.md'yi (yol haritası + güncel durum + sıradaki işler) oku.
 Kullanıcı "vardiyaya başlıyorum" (ya da benzeri bir açılış) dediğinde:
 PLAN.md'deki "🔻 VARDİYA DEVİR NOTU" ve "SIRADAKİ İŞLER" bölümlerini oku ve
 ÖZETİNİ İLK MESAJINDA sun — ne yapıldı, ne yapılmadı, sıradaki en kritik işler.
-YAPILACAKLAR.md bayattır; çelişki halinde PLAN.md doğrudur.
+Eski devir notları `docs/arsiv/PLAN-2026-07-11.md`, 2026-11 öncesi kararlar
+`docs/arsiv/DECISIONS-2026-07-10.md` dosyasındadır. Arşivdeki kararlar geçerlidir: bir konuda
+karar vermeden önce orada da `grep` ile ara. Yeni devir notu ve karar her zaman kökteki dosyalara yazılır.
 Mimar sensin: şemayı, stack'i, planı sen kur.
 Sadece ilk planı onaya sun; onaydan sonra karar sorma.
 Önemli kararları DECISIONS.md'nin SONUNA tek satır yaz (otomatik commit mesajı son satırı alır).
@@ -300,10 +302,10 @@ taranıyordu), 500 kartlık liste tek seferde kuruluyordu, 10 bin müşteri tek 
    + `dart run build_runner build --force-jit`. Kurulum her açılışta `IF NOT EXISTS` ile yapılır
    (`lib/data/sorgu_dizinleri.dart`) — göç merdivenine adım yazılmaz.
 2. **Yasak planlar:** geçici dizin (`AUTOMATIC`), korelasyonlu alt sorguda tablo taraması,
-   birleştirmenin iç döngüsünde tablo taraması. `test/sorgu_plani_test.dart` bunları kırmızıyla
+   birleştirmenin iç döngüsünde tablo taraması. `test/veri/sorgu_plani_test.dart` bunları kırmızıyla
    durdurur.
 3. **Her ekran sorgusu denetim listesindedir.** `lib/` altına yazılan her üst düzey `watch*`
-   fonksiyonu `test/sorgu_plani_test.dart` içindeki `_ekranSorgulari`na eklenir; eklenmezse
+   fonksiyonu `test/veri/sorgu_plani_test.dart` içindeki `_ekranSorgulari`na eklenir; eklenmezse
    KAPSAM testi kırmızı verir. Listeye eklemek = sorguyu yük hacminde plan + süre (PC'de
    400 ms) denetiminden geçirmek.
 4. **Büyük liste tembel kurulur:** sınırsız uzayan liste `ListView(children:)`, `Column` ya da

@@ -3,7 +3,7 @@ import 'package:drift/drift.dart';
 import '../data/app_database.dart';
 import '../data/ids.dart';
 import '../data/outbox.dart';
-import '../screens/team.dart' show KuryeIzinEzmeleri;
+import 'team.dart' show KuryeIzinEzmeleri;
 
 /// Kurye/kullanıcı profili (tasarım: "Kuryeler" ekranı — ad, telefon, aktif/pasif).
 ///

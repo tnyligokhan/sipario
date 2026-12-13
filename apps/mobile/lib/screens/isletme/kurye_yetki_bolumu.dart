@@ -19,7 +19,7 @@ import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
-import '../team.dart';
+import '../../repo/team.dart';
 import 'isletme_atomlari.dart';
 
 /// Salt-okunur kip uyarısı.

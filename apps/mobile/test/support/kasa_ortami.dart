@@ -5,7 +5,7 @@ import 'package:sipario/data/app_database.dart';
 import 'package:sipario/repo/customer_repository.dart';
 import 'package:sipario/repo/gider_repository.dart';
 import 'package:sipario/repo/order_repository.dart';
-import 'package:sipario/screens/day_end_screen.dart';
+import 'package:sipario/screens/kasa/day_end_screen.dart';
 
 import 'ekran_yardimcilari.dart' show kuryeEkle;
 

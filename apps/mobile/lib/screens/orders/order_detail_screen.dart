@@ -25,7 +25,7 @@ import '../../theme/components/overlays.dart';
 import '../../theme/components/states.dart';
 import '../../theme/tokens.dart';
 import '../customers/customer_detail_screen.dart';
-import '../team.dart';
+import '../../repo/team.dart';
 import 'bilgilendirme_mesaji.dart';
 import 'iptal_onayi.dart';
 import 'musteri_eylemleri.dart' show musteriyiAra;

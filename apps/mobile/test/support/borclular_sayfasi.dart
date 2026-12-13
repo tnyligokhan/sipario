@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sipario/screens/customers/borclular_ekrani.dart';
 import 'package:sipario/screens/customers/hatirlatma_izi.dart';
 import 'package:sipario/screens/customers/toplu_hatirlatma.dart';
-import 'package:sipario/screens/team.dart';
+import 'package:sipario/repo/team.dart';
 
 import 'kabuk_yardimcilari.dart';
 import 'musteri_detay_ortami.dart';

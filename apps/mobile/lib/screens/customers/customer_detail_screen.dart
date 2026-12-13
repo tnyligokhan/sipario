@@ -23,7 +23,7 @@ import '../orders/musteri_numara_secici.dart';
 import '../orders/order_musteri_sorgulari.dart' show AdresBilgi;
 import '../orders/order_form_screen.dart';
 import '../orders/siparis_tekrari.dart';
-import '../team.dart';
+import '../../repo/team.dart';
 import 'customer_detail_cards.dart';
 import 'customer_form_screen.dart';
 import 'customer_sheets.dart';

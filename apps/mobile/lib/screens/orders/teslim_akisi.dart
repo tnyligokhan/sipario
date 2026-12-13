@@ -21,7 +21,7 @@ import '../../data/app_database.dart';
 import '../../repo/order_repository.dart';
 import '../../theme/components/bicim.dart';
 import '../../theme/components/overlays.dart';
-import '../team.dart';
+import '../../repo/team.dart';
 import 'delivery_sheet.dart';
 import 'order_queries.dart';
 

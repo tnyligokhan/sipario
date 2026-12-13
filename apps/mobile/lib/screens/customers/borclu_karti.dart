@@ -17,7 +17,7 @@ import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 import '../orders/musteri_numara_secici.dart';
-import '../team.dart';
+import '../../repo/team.dart';
 import 'borclular_verisi.dart';
 import 'customer_detail_screen.dart';
 import 'customer_sheets.dart' show borcTahsilatiAc;

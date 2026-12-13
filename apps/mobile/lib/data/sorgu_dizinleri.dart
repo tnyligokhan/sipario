@@ -14,7 +14,7 @@ import 'package:drift/drift.dart';
 /// `@TableIndex` yazıp `build_runner` koşmak; bu dosyaya dokunmak gerekmez. Taze kurulumda
 /// drift `createAll` zaten kurar, burası yükseltme yolunu kapatır.
 ///
-/// `test/sorgu_plani_test.dart` ekranların ana sorgularını yük hacminde çalıştırıp planı
+/// `test/veri/sorgu_plani_test.dart` ekranların ana sorgularını yük hacminde çalıştırıp planı
 /// denetler: dizinsiz tarama ya da geçici "AUTOMATIC" dizin görürse kırmızı verir.
 Future<void> sorguDizinleriniKur(GeneratedDatabase db) async {
   for (final dizin in db.allSchemaEntities.whereType<Index>()) {

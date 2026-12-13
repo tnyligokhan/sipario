@@ -7,7 +7,7 @@ import '../data/gider_kategorileri.dart';
 import '../data/ids.dart';
 import '../data/mesaj_sablonlari.dart';
 import '../data/outbox.dart';
-import '../screens/team.dart' show KuryeIzinleri, kuryeIzinleriOku;
+import 'team.dart' show KuryeIzinleri, kuryeIzinleriOku;
 
 /// İşletme profili (tasarım: "İşletme Profili"). Cihazda TEK SATIR (id=1); sunucuda anahtar
 /// tenant_id'dir ve payload'a id KONMAZ — iki cihazın çevrimdışı yazımı aynı satırda LWW ile

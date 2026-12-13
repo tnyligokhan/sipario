@@ -5,7 +5,7 @@
 // eylem fonksiyonlarını çağırır; ayrı kütüphane olsaydı bu durumun tamamını parametre olarak
 // taşımak gerekirdi. `day_end_screen.dart` 500 satır sınırını aşmasın diye ayrıldı.
 
-part of '../day_end_screen.dart';
+part of 'day_end_screen.dart';
 
 /// Kasa ekranının başlığı, kart altı ve sayfa geçişleri.
 extension _KasaEkraniParcalari on _DayEndScreenState {

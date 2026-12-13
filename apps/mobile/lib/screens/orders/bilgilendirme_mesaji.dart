@@ -29,7 +29,7 @@ import '../../theme/typography.dart';
 import '../customers/borc_hatirlatma.dart';
 import '../customers/borclular_verisi.dart' show musteriHesapOzeti;
 import '../isletme/iban.dart' show ibanNormal;
-import '../team.dart';
+import '../../repo/team.dart';
 import 'musteri_numara_secici.dart';
 import 'order_queries.dart';
 

@@ -25,7 +25,7 @@ import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
 import '../../theme/components/states.dart';
 import '../../theme/tokens.dart';
-import '../team.dart';
+import '../../repo/team.dart';
 import 'order_detail_screen.dart';
 import 'order_list_eylemler.dart';
 import 'order_list_parts.dart' show tutamacSagdaTercihi;

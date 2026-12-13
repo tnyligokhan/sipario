@@ -9,7 +9,7 @@
 // Bu dosya o 25 yerin ortak cevabıdır: "bu test tam yetkili yöneticiyi kuruyor" cümlesini TEK
 // yerde, gerekçesiyle söyler.
 
-import 'package:sipario/screens/team.dart';
+import 'package:sipario/repo/team.dart';
 
 /// Tam yetkili YÖNETİCİ görünümü — rol kapısını konu etmeyen ekran testlerinin varsayılanı.
 ///

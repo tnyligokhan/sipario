@@ -1,0 +1,14 @@
+{
+  // Gezginde araç artıkları gizlenir; dosyalar silinmez, arama ve git etkilenmez.
+  "files.exclude": {
+    "**/.claude-flow": true,
+    "**/.swarm": true,
+    "**/.dart_tool": true,
+    "**/build": true,
+    "**/*.iml": true,
+    "**/.phpunit.result.cache": true,
+    "apps/api/vendor": true,
+    "apps/api/node_modules": true,
+    "graphify-out": true
+  }
+}

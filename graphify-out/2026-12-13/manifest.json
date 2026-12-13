@@ -7872,9 +7872,9 @@
     "semantic_hash": ""
   },
   "PLAN.md": {
-    "mtime": 1797079181.588588,
-    "seen": 1797079235.8473363,
-    "ast_hash": "7c757180e8a0983dee276016e22bec6f",
+    "mtime": 1797127751.3102686,
+    "seen": 1797127801.9802394,
+    "ast_hash": "ac5dae5501edcb2633e8ef7a8616a25c",
     "semantic_hash": ""
   },
   "README.md": {
@@ -7947,12 +7947,6 @@
     "mtime": 1786080047.81438,
     "seen": 1794937461.4431496,
     "ast_hash": "ad117a0a8495b66d0ce54f93a1b9b5e3",
-    "semantic_hash": ""
-  },
-  "docs/prompt.md": {
-    "mtime": 1786080047.815891,
-    "seen": 1794937461.4431524,
-    "ast_hash": "9cbb076e0022e27457e680d80585fc5b",
     "semantic_hash": ""
   },
   "docs/seo-anahtar-kelimeler.md": {
@@ -8256,9 +8250,9 @@
     "semantic_hash": ""
   },
   "docs/tasarim/sipario-v2.html": {
-    "mtime": 1796231972.3367212,
-    "seen": 1796232282.0868278,
-    "ast_hash": "b500af1fcabf5fb54ce1ee58b21f23d3",
+    "mtime": 1797127729.7448301,
+    "seen": 1797127801.9803078,
+    "ast_hash": "ea74b85f66c62a0985bce1cfe8c65762",
     "semantic_hash": ""
   },
   "docs/tasarim/ENVANTER.md": {
@@ -9275,54 +9269,6 @@
     "ast_hash": "9dae60bc527e59f88655b18c41276231",
     "semantic_hash": ""
   },
-  "docs/tasarim/kasa-mevcut/01_tum_sayfa_gun_acik.png": {
-    "mtime": 1797124889.3460138,
-    "seen": 1797124907.8344512,
-    "ast_hash": "eac672ec0fbba4a7593525e76daeef51",
-    "semantic_hash": ""
-  },
-  "docs/tasarim/kasa-mevcut/02_ilk_ekran.png": {
-    "mtime": 1797124889.3535743,
-    "seen": 1797124907.834454,
-    "ast_hash": "4fc7f2301718644112a744b0755106d6",
-    "semantic_hash": ""
-  },
-  "docs/tasarim/kasa-mevcut/03_kapatma_engeli.png": {
-    "mtime": 1797124889.3605952,
-    "seen": 1797124907.8344574,
-    "ast_hash": "a7e45985fcecfdac5c3ac593f1e2398c",
-    "semantic_hash": ""
-  },
-  "docs/tasarim/kasa-mevcut/04_gunu_kapat_penceresi.png": {
-    "mtime": 1797124889.369621,
-    "seen": 1797124907.8344612,
-    "ast_hash": "7a61ab2d509b53a35b5e23696dbf63c0",
-    "semantic_hash": ""
-  },
-  "docs/tasarim/kasa-mevcut/05_bir_kismini_al.png": {
-    "mtime": 1797124889.3769948,
-    "seen": 1797124907.8344646,
-    "ast_hash": "9ec357ca3e3ae2be81aba7578946c782",
-    "semantic_hash": ""
-  },
-  "docs/tasarim/kasa-mevcut/06_hepsini_aldim.png": {
-    "mtime": 1797124889.38451,
-    "seen": 1797124907.834468,
-    "ast_hash": "bca85a42e665cbe2ba2f98992f01bb82",
-    "semantic_hash": ""
-  },
-  "docs/tasarim/kasa-mevcut/13_gider_ayrintisi.png": {
-    "mtime": 1797124889.43796,
-    "seen": 1797124907.8344905,
-    "ast_hash": "8ccba20b32c8f7a2a11bd06bb3d0e6f4",
-    "semantic_hash": ""
-  },
-  "docs/tasarim/kasa-mevcut/14_giderler_sayfasi.png": {
-    "mtime": 1797124889.445277,
-    "seen": 1797124907.8344944,
-    "ast_hash": "04c5d4b0d2842f21be7ce705eaeb8c7d",
-    "semantic_hash": ""
-  },
   "apps/mobile/lib/screens/kasa/banknot_sayaci.dart": {
     "mtime": 1797076569.0599637,
     "seen": 1797079235.8462565,
@@ -9351,60 +9297,6 @@
     "mtime": 1797077404.499653,
     "seen": 1797079235.8462765,
     "ast_hash": "9e183df4bc3e15b23f497c9e5fd8b988",
-    "semantic_hash": ""
-  },
-  "docs/tasarim/kasa-mevcut/07_tum_sayfa_kurye_kapsami.png": {
-    "mtime": 1797124889.3920088,
-    "seen": 1797124907.8344712,
-    "ast_hash": "f6719b5437c88050a052278c87a61ecc",
-    "semantic_hash": ""
-  },
-  "docs/tasarim/kasa-mevcut/08_tum_sayfa_kurye_rolunde.png": {
-    "mtime": 1797124889.3991072,
-    "seen": 1797124907.8344743,
-    "ast_hash": "c6d8e686c04193e906e83c01ea7541da",
-    "semantic_hash": ""
-  },
-  "docs/tasarim/kasa-mevcut/09_tum_sayfa_gun_kapandi.png": {
-    "mtime": 1797124889.406438,
-    "seen": 1797124907.8344774,
-    "ast_hash": "d4a660c7d12ec8c58838762466609b4e",
-    "semantic_hash": ""
-  },
-  "docs/tasarim/kasa-mevcut/10_tum_sayfa_gecmis_gun.png": {
-    "mtime": 1797124889.4130278,
-    "seen": 1797124907.8344803,
-    "ast_hash": "5fb091fe36486ea7ce9bd4bf257b661f",
-    "semantic_hash": ""
-  },
-  "docs/tasarim/kasa-mevcut/11_gider_ekle.png": {
-    "mtime": 1797124889.4225745,
-    "seen": 1797124907.8344839,
-    "ast_hash": "8b768bbb8c5ed7f993c2a4b971763930",
-    "semantic_hash": ""
-  },
-  "docs/tasarim/kasa-mevcut/12_giderler_dokumu.png": {
-    "mtime": 1797124889.4316347,
-    "seen": 1797124907.8344872,
-    "ast_hash": "f1e75e5d77852b1cfbadf61ae684ba30",
-    "semantic_hash": ""
-  },
-  "docs/tasarim/kasa-mevcut/15_nakit_teslimler_dokumu.png": {
-    "mtime": 1797124889.4524982,
-    "seen": 1797124907.8344977,
-    "ast_hash": "923227efa4332394bc3bd85606330486",
-    "semantic_hash": ""
-  },
-  "docs/tasarim/kasa-mevcut/16_teslimatlar_sayfasi.png": {
-    "mtime": 1797124889.459524,
-    "seen": 1797124907.8345008,
-    "ast_hash": "96b683989a66db5e55cec2e6f7acd09e",
-    "semantic_hash": ""
-  },
-  "docs/tasarim/kasa-mevcut/17_tum_gunler.png": {
-    "mtime": 1797124889.4660783,
-    "seen": 1797124907.834504,
-    "ast_hash": "0d672b6b5d3cd7edc41fc39caa1ea0f8",
     "semantic_hash": ""
   },
   "docs/tasarim/DESIGN.md": {

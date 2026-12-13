@@ -22,7 +22,7 @@ import 'package:flutter/material.dart';
 import '../../data/app_database.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/tokens.dart';
-import '../team.dart' show rolEtiketi;
+import '../../repo/team.dart' show rolEtiketi;
 
 /// Kasa'nın kapsam türü (prototip `kasaScopes` kimlikleri). "Kişi" prototipte yoktur: tezgâh
 /// elemanı ya da patronun kendisi dışındaki kurye olmayan biri — dükkân kapsamı gibi okunur.

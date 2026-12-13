@@ -19,7 +19,7 @@ import '../../theme/components/states.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
-import '../team.dart';
+import '../../repo/team.dart';
 import 'isletme_atomlari.dart';
 import 'kurye_kisisel_yetkiler.dart';
 import 'kurye_yetki_bolumu.dart';

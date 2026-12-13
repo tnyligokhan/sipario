@@ -24,7 +24,7 @@ import '../../theme/components/overlays.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
-import '../team.dart';
+import '../../repo/team.dart';
 import 'order_detail_eylemler.dart' show YumusakTehlikeButonu;
 import 'order_queries.dart';
 

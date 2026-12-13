@@ -14,7 +14,7 @@ import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
 import '../../theme/tokens.dart';
 import '../isletme/isletme_atomlari.dart';
-import '../money.dart';
+import '../../data/money.dart';
 
 /// İskonto sheet'ini açar. Vazgeçilirse null, kaldırılırsa [SatirIskontosu.yok] döner.
 Future<SatirIskontosu?> iskontoSheetAc(
