@@ -59,9 +59,9 @@ class KasaDukkani {
         body: SipMeshZemin(
           child: SafeArea(
             bottom: false,
-            child: Column(
+            child: Stack(
               children: [
-                Expanded(
+                Positioned.fill(
                   child: DayEndScreen(
                     db: db,
                     rol: 'patron',
@@ -71,7 +71,7 @@ class KasaDukkani {
                     onSiparisler: () {},
                   ),
                 ),
-                SipAltNav(aktif: SipSekme.gunSonu, onSec: (_) {}, onEkle: () {}, acikSiparis: 4),
+                Positioned(left: 0, right: 0, bottom: 0, child: SipAltNav(aktif: SipSekme.gunSonu, onSec: (_) {}, onEkle: () {}, acikSiparis: 4)),
               ],
             ),
           ),
@@ -114,10 +114,5 @@ void main() {
   testWidgets('Kasa — kapatmadan önce', (tester) async => cek(tester, 'd6_kasa2', kaydir: 700));
   testWidgets('Kasa — özet', (tester) async => cek(tester, 'd6_kasa3', kaydir: 1400));
   testWidgets('Kasa — giderler', (tester) async => cek(tester, 'd6_kasa4', kaydir: 2200));
-  testWidgets('Kasa — gider ekle', (tester) async => cek(tester, 'd6_gider', kaydir: 2200,
-      sonra: (d) => tester.tap(find.widgetWithText(SipButon, 'Gider ekle'))));
-  testWidgets('Kasa — Giderler sayfası', (tester) async => cek(tester, 'd6_giderler', kaydir: 1900,
-      sonra: (d) => tester.tap(find.text('Tümü'))));
-  testWidgets('Kasa — gider ayrıntısı', (tester) async => cek(tester, 'd6_gider_detay', kaydir: 1900,
-      sonra: (d) => tester.tap(find.text('Yakıt'))));
+  // Gider sahneleri (ekle, döküm, ayrıntı, Giderler sayfası) yeni arayüzle kasa_mevcut_test'te (11-14)
 }

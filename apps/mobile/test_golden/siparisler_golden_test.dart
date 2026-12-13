@@ -54,9 +54,9 @@ class _SiparisDukkani {
         body: SipMeshZemin(
           child: SafeArea(
             bottom: false,
-            child: Column(
+            child: Stack(
               children: [
-                Expanded(
+                Positioned.fill(
                   child: OrderListScreen(
                     db: db,
                     writable: true,
@@ -66,7 +66,7 @@ class _SiparisDukkani {
                     basHarf: 'HY',
                   ),
                 ),
-                SipAltNav(aktif: SipSekme.siparis, onSec: (_) {}, onEkle: () {}, acikSiparis: 4),
+                Positioned(left: 0, right: 0, bottom: 0, child: SipAltNav(aktif: SipSekme.siparis, onSec: (_) {}, onEkle: () {}, acikSiparis: 4)),
               ],
             ),
           ),

@@ -103,9 +103,9 @@ class MusteriDukkani {
         body: SipMeshZemin(
           child: SafeArea(
             bottom: false,
-            child: Column(
+            child: Stack(
               children: [
-                Expanded(
+                Positioned.fill(
                   child: CustomerListScreen(
                     db: db,
                     writable: true,
@@ -114,7 +114,7 @@ class MusteriDukkani {
                     basHarf: 'HY',
                   ),
                 ),
-                SipAltNav(aktif: SipSekme.musteri, onSec: (_) {}, onEkle: () {}, acikSiparis: 4),
+                Positioned(left: 0, right: 0, bottom: 0, child: SipAltNav(aktif: SipSekme.musteri, onSec: (_) {}, onEkle: () {}, acikSiparis: 4)),
               ],
             ),
           ),

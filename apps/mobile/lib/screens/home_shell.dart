@@ -469,20 +469,31 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 // boşluğunu yalnız üstünde başka bant yokken kendisi ekler.
                 GuncellemeBanti(ustBosluk: !_ustBantVar),
                 Expanded(child: _govdeYigini(sekme, yetki)),
-                // Rehber hedefi KABUKTA: alt gezinme her sekmede aynı yerde durur, bir ekrana
-                // ait değildir. `RehberHedef` yalnız anahtar takar — yerleşim değişmez.
-                RehberHedef(
-                  id: 'ana.altnav',
-                  child: SipAltNav(
-                    aktif: sekme,
-                    onSec: _sekmeSec,
-                    // Kilit kipinde FAB çizilir ama pasif (tasarım kilit dalında da AltNav'ı tam
-                    // çizer); silinseydi hap navigasyon yeniden yerleşip atlıyordu.
-                    onEkle: _yazilabilir ? _ekleMenusu : null,
-                    acikSiparis: _cekmeceOzeti.acikSiparis,
-                  ),
-                ),
               ],
+            ),
+            // ALT GEZİNME İÇERİĞİN ÜSTÜNDE YÜZER (kullanıcı isteği 2026-12-13): prototipte alt menü
+            // cam (`.glass`) yüzeydir ve arkasından kayan liste bulanık görünür. Eskiden sütunun
+            // son elemanıydı; içerik onun üstünde bittiği için camın arkasında hep düz zemin vardı
+            // ve etki hiç görünmüyordu. Sekme ekranları altta prototipin `pb-36` boşluğunu (144)
+            // bırakır ki son satır menünün altında kalmasın.
+            //
+            // Rehber hedefi KABUKTA: alt gezinme her sekmede aynı yerde durur, bir ekrana
+            // ait değildir. `RehberHedef` yalnız anahtar takar — yerleşim değişmez.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: RehberHedef(
+                id: 'ana.altnav',
+                child: SipAltNav(
+                  aktif: sekme,
+                  onSec: _sekmeSec,
+                  // Kilit kipinde FAB çizilir ama pasif (tasarım kilit dalında da AltNav'ı tam
+                  // çizer); silinseydi hap navigasyon yeniden yerleşip atlıyordu.
+                  onEkle: _yazilabilir ? _ekleMenusu : null,
+                  acikSiparis: _cekmeceOzeti.acikSiparis,
+                ),
+              ),
             ),
           ],
         ),

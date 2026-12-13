@@ -215,6 +215,8 @@ const List<String> kYayinlanmamis = [
   'Günün teslimatları ayrı bir sayfada müşteri ve adresiyle listelenir, '
       'içinde arama yapılabilir',
   'Kapatılmamış bir gün kaldıysa Kasa ekranının üstünde uyarı çıkar, dokununca o güne gider',
+  // ── alt menü içeriğin üstünde yüzer (13 Aralık 2026) ──
+  'Alt menü artık listenin üstünde yüzer, kaydırdıkça arkasından içerik buzlu camdan görünür',
 ];
 
 /// Sürüm notları — EN YENİSİ EN ÜSTTE. Yalnız YAYINLANMIŞ sürümler; kayıt yayın günü eklenir.

@@ -190,7 +190,8 @@ class _OrderListScreenState extends State<OrderListScreen> {
                 const SliverToBoxAdapter(child: SizedBox(height: 16)),
                 _liste(),
               ],
-              const SliverToBoxAdapter(child: SizedBox(height: 32)),
+              // Alt menü içeriğin üstünde yüzer; son kart onun altında kalmasın (prototip pb-36).
+              const SliverToBoxAdapter(child: SizedBox(height: 144)),
             ],
           ),
         ),

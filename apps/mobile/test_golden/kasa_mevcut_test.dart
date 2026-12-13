@@ -214,9 +214,9 @@ class KasaVitrini {
     body: SipMeshZemin(
       child: SafeArea(
         bottom: false,
-        child: Column(
+        child: Stack(
           children: [
-            Expanded(
+            Positioned.fill(
               child: DayEndScreen(
                 db: db,
                 rol: rol,
@@ -227,12 +227,12 @@ class KasaVitrini {
                 bugun: bugun,
               ),
             ),
-            SipAltNav(
+            Positioned(left: 0, right: 0, bottom: 0, child: SipAltNav(
               aktif: SipSekme.gunSonu,
               onSec: (_) {},
               onEkle: () {},
               acikSiparis: 3,
-            ),
+            )),
           ],
         ),
       ),

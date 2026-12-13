@@ -216,7 +216,8 @@ class _AnaEkranState extends State<AnaEkran> {
             final o = snap.data ?? const BugunOzeti();
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(bottom: 32),
+              // Alt menü içeriğin üstünde yüzer; son satır onun altında kalmasın (prototip pb-36).
+              padding: const EdgeInsets.only(bottom: 144),
               children: [
                 StreamBuilder<int>(
                   stream: _okunmamis,

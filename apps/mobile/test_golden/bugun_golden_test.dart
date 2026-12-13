@@ -81,9 +81,9 @@ class _OrnekDukkan {
         body: SipMeshZemin(
           child: SafeArea(
             bottom: false,
-            child: Column(
+            child: Stack(
               children: [
-                Expanded(
+                Positioned.fill(
                   child: AnaEkran(
                     db: db,
                     sahipAdi: 'Hasan Yıldız',
@@ -97,7 +97,7 @@ class _OrnekDukkan {
                     onGorev: (_) {},
                   ),
                 ),
-                SipAltNav(aktif: SipSekme.ana, onSec: (_) {}, onEkle: () {}, acikSiparis: 4),
+                Positioned(left: 0, right: 0, bottom: 0, child: SipAltNav(aktif: SipSekme.ana, onSec: (_) {}, onEkle: () {}, acikSiparis: 4)),
               ],
             ),
           ),
