@@ -122,16 +122,6 @@
         ]
       },
       {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "f=\"$CLAUDE_PROJECT_DIR/scripts/shift-sync-check.ps1\"; [ -f \"$f\" ] && powershell -NoProfile -ExecutionPolicy Bypass -File \"$f\" || true",
-            "timeout": 60,
-            "statusMessage": "Vardiya senkron kontrolu..."
-          }
-        ]
-      },
-      {
         "matcher": "compact",
         "hooks": [
           {

@@ -2,7 +2,7 @@
 
 Türkiye'de eve servis yapan mikro esnaf (ilk hedef: su/damacana bayileri) için **sipariş + veresiye defteri + kurye takibi** uygulaması. Telefon çaldığında bayi müşteriyi anında tanır, birkaç dokunuşla sipariş girer, kurye teslim eder, akşam kasa ve borçlar net görünür. İnternet olmasa da çalışır, gelince senkronlanır.
 
-> **Önce oku:** [`BRIEF.md`](BRIEF.md) (projenin anayasası) → [`DECISIONS.md`](DECISIONS.md) (verilmiş kararlar — yeniden tartışılmaz) → [`PLAN.md`](PLAN.md) (yol haritası + güncel durum + yarım kalan işler). Bu üç dosya + git geçmişi projenin **tek ortak hafızasıdır**; vardiyalar arasında sohbet geçmişi paylaşılmaz.
+> **Önce oku:** [`BRIEF.md`](BRIEF.md) (projenin anayasası) → [`DECISIONS.md`](DECISIONS.md) (verilmiş kararlar — yeniden tartışılmaz). Güncel durum için `git log`; yeni arayüz geçişinin iş listesi [`docs/tasarim/ENVANTER.md`](docs/tasarim/ENVANTER.md).
 
 ## Depo yapısı
 
@@ -10,8 +10,8 @@ Türkiye'de eve servis yapan mikro esnaf (ilk hedef: su/damacana bayileri) için
 apps/api      → Laravel 13 API (PHP 8.3, PostgreSQL 16 + RLS)
 apps/mobile   → Flutter uygulaması (Android birincil, arayan tanıma native Kotlin)
 docker/       → Postgres init betikleri (roller, test DB)
-scripts/      → kalite kapısı, vardiya senkron kontrolü, CI paneli (scripts\ci.bat)
-docs/         → mağaza metinleri, tasarım (docs/tasarim), eski PLAN/DECISIONS (docs/arsiv)
+scripts/      → kalite kapısı (otomatik commit), durum çubuğu, CI paneli (scripts\ci.bat), üreticiler
+docs/         → yeni tasarım (docs/tasarim), 2026-11 öncesi kararlar (docs/arsiv)
 .github/      → CI (postgres:16 service ile API testleri) + PR şablonu
 ```
 
@@ -145,10 +145,8 @@ Sorun çıkarsa: **Sorun giderme** bölümüne bak (en altta).
 ## Çalışma düzeni (pazarlıksız kurallar)
 
 1. **Dal açma.** Yan dal/worktree yasak; iş **doğrudan `dev`'de** yapılır. main'e yalnız dev→main PR ile gidilir, merge kararı insanda. (DECISIONS.md, 2026-07-11)
-2. **Oturuma başlarken** Claude'a `BRIEF.md`, `DECISIONS.md`, `PLAN.md`'yi okut. PLAN'daki "Güncel durum" ve "yarım kaldı" satırları kaldığın yeri söyler.
-3. **Otomatik commit:** Claude Code Stop hook'u, kalite kapısı (analyze + test + pint + sır taraması) yeşilse dev'e otomatik commit+push eder. Kapı kırmızıysa commit olmaz.
-4. **Vardiya biterken** Claude'a: "PLAN.md güncel durum bölümünü ve yeni kararları DECISIONS.md'ye işle" de; `git status` temiz ve push gitmiş olmalı; yarım iş varsa PLAN'a "yarım kaldı: ..." yaz.
-5. **Kararlar** DECISIONS.md'nin SONUNA tek satır gerekçeyle eklenir; eskisi silinmez, değişen karar ~~üstü çizili~~ → yeni biçiminde güncellenir.
+2. **Otomatik commit:** Claude Code Stop hook'u, kalite kapısı (analyze + test + pint + sır taraması) yeşilse dev'e otomatik commit+push eder. Kapı kırmızıysa commit olmaz.
+3. **Kararlar** DECISIONS.md'nin SONUNA tek satır gerekçeyle eklenir; eskisi silinmez, değişen karar ~~üstü çizili~~ → yeni biçiminde güncellenir.
 
 ## Kırmızı çizgiler (özet — tamamı BRIEF.md'de)
 

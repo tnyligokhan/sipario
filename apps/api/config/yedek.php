@@ -34,7 +34,7 @@ return [
     /*
      * Geri yükleme komutunda görünecek rol ve veritabanı adı.
      *
-     * SABİT YAZILMADI, ORTAMDAN OKUNUR — `PLAN.md` 15. maddenin dersi: bir iş değeri
+     * SABİT YAZILMADI, ORTAMDAN OKUNUR — eski `PLAN.md` 15. maddenin dersi (git show 5f85b71:PLAN.md): bir iş değeri
      * (rol adı, veritabanı adı) koda elle yazıldığında, o değer değiştiği gün metin
      * sessizce yanlışa döner ve kimse fark etmez. Burada yanlış bir komut, gece yarısı
      * veri geri yüklemeye çalışan kişiyi yanıltır.

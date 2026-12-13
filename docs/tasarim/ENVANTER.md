@@ -663,7 +663,7 @@ Uygulanan her karar dilim kapanışında DECISIONS.md'nin sonuna tek satır olar
    ödeme politikası); mobilde fiyat, buton ve ödeme sitesine bağlantı yasak. Yerine nötr bilgi: "Bitiş: {tarih}", "Erişiminizi
    sürdürmek için işletme yöneticinizle görüşün". Drawer'daki "Deneme · N gün" rozeti nötr bilgi olarak kalır.
 2. ~~"Verileriniz Türkiye'deki sunucularda saklanır"~~ → **TAŞINIR** (kullanıcı 2026-12-03: sunucu Türkiye'ye taşındı).
-   Not: yedeklerin R2 kopyası Cloudflare'dedir; KVKK aydınlatma metni bunu ayrıca söyler (PLAN'daki açık iş).
+   Not: yedeklerin R2 kopyası Cloudflare'dedir; KVKK aydınlatma metni bunu ayrıca söyler (açık iş: aydınlatma metnine Cloudflare satırı eklenmedi).
 3. **Prototip araçları** — senaryo paneli, bildirim simülatörü, telefon çerçevesi, sahte durum çubuğu, `#…` kancaları, `?v=`,
    örnek veri, sabit "şimdi", "Bağlantıyı kes" anahtarı, "Prototipte dene" düğmeleri, sahte sistem izin diyaloğu.
 4. **Sahte haritalar** (CityMap, MiniMap) — Yandex kalır; kontroller, işaretçiler, cam çipler, alt kartlar uyarlanır.

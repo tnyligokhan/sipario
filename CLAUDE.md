@@ -189,20 +189,15 @@ npx ruflo@latest doctor --fix
 
 ## Proje
 BRIEF.md bu projenin tek kaynağıdır — önce onu oku.
-Sonra DECISIONS.md'yi (verilmiş kararlar ve gerekçeleri — bunları yeniden tartışma)
-ve PLAN.md'yi (yol haritası + güncel durum + sıradaki işler) oku.
-Kullanıcı "vardiyaya başlıyorum" (ya da benzeri bir açılış) dediğinde:
-PLAN.md'deki "🔻 VARDİYA DEVİR NOTU" ve "SIRADAKİ İŞLER" bölümlerini oku ve
-ÖZETİNİ İLK MESAJINDA sun — ne yapıldı, ne yapılmadı, sıradaki en kritik işler.
-Eski devir notları `docs/arsiv/PLAN-2026-07-11.md`, 2026-11 öncesi kararlar
-`docs/arsiv/DECISIONS-2026-07-10.md` dosyasındadır. Arşivdeki kararlar geçerlidir: bir konuda
-karar vermeden önce orada da `grep` ile ara. Yeni devir notu ve karar her zaman kökteki dosyalara yazılır.
+Sonra DECISIONS.md'yi oku (verilmiş kararlar ve gerekçeleri — bunları yeniden tartışma).
+2026-11 öncesi kararlar `docs/arsiv/DECISIONS-2026-07-10.md` dosyasındadır ve geçerlidir: bir konuda
+karar vermeden önce orada da `grep` ile ara.
+Projeyi tek geliştirici yürütür (2026-12-13'ten beri); devir notu ve PLAN.md yoktur. Güncel durumu
+`git log` ve DECISIONS'ın son satırları anlatır; yeni arayüz geçişinin iş listesi `docs/tasarim/ENVANTER.md`.
+Eski PLAN.md (yol haritası, devir notları) yalnız git geçmişinde: `git show 5f85b71:PLAN.md`.
 Mimar sensin: şemayı, stack'i, planı sen kur.
 Sadece ilk planı onaya sun; onaydan sonra karar sorma.
 Önemli kararları DECISIONS.md'nin SONUNA tek satır yaz (otomatik commit mesajı son satırı alır).
-Vardiya/oturum sonunda PLAN.md'nin "Güncel durum" bölümünü güncelle.
-Bu projede iki geliştirici nöbetleşe çalışır; sohbet geçmişi paylaşılmaz —
-depodaki bu üç dosya ortak hafızadır, güncel tutulmaları pazarlıksızdır.
 Benimle Türkçe konuş.
 
 ## Sürümleme — SemVer, İKİ AYRI HAT (kural, 2026-08-09)

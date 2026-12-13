@@ -23,12 +23,12 @@ use Illuminate\Support\Facades\DB;
  *   Firma Kodu `111` · Kullanıcı Adı `111` · Parola `1111`   (patron)
  *
  * ⚠️ GEÇİCİ — SAHA TESTİ KOLAYLIĞI (kullanıcı isteği 2026-07-29). Öncesi `demo/demo/demo1234`.
- * MAĞAZA BAŞVURUSUNDAN ÖNCE GERİ ALINMALI: `docs/magaza/inceleme-notlari.md` incelemeciye bu
+ * MAĞAZA BAŞVURUSUNDAN ÖNCE GERİ ALINMALI: mağaza inceleme notları (`git show 5f85b71:docs/magaza/inceleme-notlari.md`) incelemeciye bu
  * bilgileri veriyor ve "1111" parolalı bir hesap, incelemeden geçse bile üçüncü kişilerin
  * kolayca gireceği bir kapıdır (depo PUBLIC). — Not: "saha sunucusu tünelle dışarı açık"
  * gerekçesi 2026-08-16'da düştü (tünel kaldırıldı, yerel sunucu yalnız 127.0.0.1'e bağlı);
  * ama deponun PUBLIC olması tek başına yeterli sebeptir.
- * PLAN.md "İnsan gerektiren işler" listesine borç olarak yazıldı.
+ * Eski PLAN.md "İnsan gerektiren işler" listesine borç olarak yazılmıştı (git show 5f85b71:PLAN.md).
  *
  * NEDEN `1/1/1` DEĞİL: `LoginRequest` firma kodu ve kullanıcı adı için `{3,}`, parola için
  * `min:4` istiyor (mobil tarafta `login_screen.dart` aynı kuralı tekrarlıyor). Tek karakterli
@@ -132,7 +132,7 @@ class DemoSeeder extends Seeder
     {
         $patron = $f->kullanici('Mehmet Usta', self::DEMO_USERNAME, UserRole::Patron->value,
             self::DEMO_PASSWORD, '0532 344 11 00');
-        // Mağaza incelemesi bu e-postayı bekliyor (docs/magaza/inceleme-notlari.md).
+        // Mağaza incelemesi bu e-postayı bekliyor (`git show 5f85b71:docs/magaza/inceleme-notlari.md`).
         $patron->forceFill(['email' => self::DEMO_EMAIL])->save();
 
         return [

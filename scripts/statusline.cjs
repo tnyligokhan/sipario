@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Sipario status line — PLAN.md "İlerleme panosu"ndan Genel% + mevcut Faz% okur, en başa koyar;
- * ardından (varsa) ruflo'nun kendi statusline'ını best-effort ekler (çıktısı korunur).
+ * Sipario status line — CI rozeti + sürüm satırı; ardından (varsa) ruflo'nun kendi
+ * statusline'ını best-effort ekler (çıktısı korunur).
  * Her adımda try/catch — statusline ASLA hata basmaz, sessizce boş geçer.
  */
 const fs = require('fs');
@@ -34,27 +34,8 @@ try {
   input = '';
 }
 
-/**
- * PLAN.md panosundan ilerleme segmenti.
- *
- * ETİKETLER BÜYÜK HARF — çubuğun tamamında tek bir yazım düzeni var (GENEL · FAZ · CI ·
- * SAHA · TEST · API · AĞAÇ · YAYIN BORCU). Karışık yazım, gözün satırı "tarayacağı" yerine
- * "okumasına" yol açar ve çubuk bir bakışta anlaşılmaz hâle gelir.
- */
-function progressSegment() {
-  try {
-    const plan = fs.readFileSync(path.join(dir, 'PLAN.md'), 'utf8');
-    const full = plan.match(/Genel proje:\s*~?%\s*(\d+)[\s\S]*?Faz\s*(\d+)[\s\S]*?~?%\s*(\d+)/);
-    // `~` KORUNUR: PLAN.md'deki yüzdeler EFOR TAHMİNİDİR, ölçüm değil. Tildeyi atmak
-    // sayıya sahip olmadığı bir kesinlik verirdi.
-    if (full) {
-      return `${etiket('GENEL')} ${deger('~%' + full[1])}  ${ayrac}  ${etiket('FAZ ' + full[2])} ${deger('~%' + full[3])}`;
-    }
-    const gen = plan.match(/Genel proje:\s*~?%\s*(\d+)/);
-    if (gen) return `${etiket('GENEL')} ${deger('~%' + gen[1])}`;
-  } catch (_) {}
-  return '';
-}
+// ETİKETLER BÜYÜK HARF — çubuğun tamamında tek bir yazım düzeni var (CI · SAHA · TEST · API ·
+// AĞAÇ · YAYIN BORCU). Karışık yazım, gözün satırı "tarayacağı" yerine "okumasına" yol açar.
 
 /**
  * CI segmenti — ÖNBELLEKTEN okur, ağa ÇIKMAZ.
@@ -237,7 +218,7 @@ function rufloSegment() {
 // Sürüm satırı boşsa (önbellek yok / ağ yok) HİÇ yazılmaz — boş bir satır bırakmak, çubuğu
 // bir satır büyütüp hiçbir bilgi vermemek olurdu.
 const veri = ciVeri();
-const ust = [progressSegment(), ciRozeti(veri), rufloSegment()]
+const ust = [ciRozeti(veri), rufloSegment()]
   .filter(Boolean)
   .join(`  ${ayrac}  `);
 const alt = veri ? surumSatiri(veri) : '';

@@ -43,7 +43,7 @@
 # erişim ister; API yöntemi ucuzdur ve deploy'dan ÖNCE koşulabilir.)
 #
 # 🔴 ÜRETİM SIFIRDAN KURULURKEN DENKLEM TERSİNE DÖNER: panelde hiçbiri tanımlı olmadığı için
-# TÜM varsayılanlar canlanır. Kurulum listesi PLAN.md'deki "SIRADAKİ İŞLER" 0. maddesindedir;
+# TÜM varsayılanlar canlanır. Kurulum listesi eski PLAN.md "SIRADAKİ İŞLER" 0. maddesindedir (git show 5f85b71:PLAN.md);
 # oradaki iki tuzak (SIPARIO_*_PASSWORD eklenmesin · LOG_CHANNEL tanımlanmasın) bu yüzden vardır.
 # ══════════════════════════════════════════════════════════════════════════════════════════
 

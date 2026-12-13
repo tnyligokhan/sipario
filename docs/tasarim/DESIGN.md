@@ -4,7 +4,7 @@ Bu dosya Sipario saha uygulamasının arayüz kurallarıdır. Kaynak, "Sipario Y
 
 - **Prototip:** https://claude.ai/artifact/2A4AfAs8L4sxHQyfzTKPXP (tek dosya, tarayıcıda çalışır). Depodaki kopyası `docs/tasarim/sipario-v2.html`. Prototip her yayınlandığında bu kopya da yenilenir, eski kopyaya bakarak iş yapılmaz.
 - **Platform farkı:** Prototip web (React ve Tailwind), uygulama Flutter. Bu dosyadaki sınıf adları (`bg-ink`, `rounded-[26px]`, `soft`) prototipin dilidir. Uygulamada her birinin karşılığı `apps/mobile/lib/theme/` altındadır. Eşleme tablosu Bölüm 14'te.
-- **Eski belge:** `docs/arsiv/DESIGN_SYSTEM-eski.md` eski tasarım kaynağını (Claude Design projesi) anlatır. Arayüz kuralı olarak bu dosya onun yerine geçer. Oradan geçerli kalan tek kural şudur: ekranda ham renk, ölçü, yarıçap ya da yazı tipi yazılmaz, hepsi `lib/theme/`den gelir.
+- **Eski belge:** Eski `DESIGN_SYSTEM.md` (git geçmişinde: `git show 563bb5c:DESIGN_SYSTEM.md`) eski tasarım kaynağını (Claude Design projesi) anlatır. Arayüz kuralı olarak bu dosya onun yerine geçer. Oradan geçerli kalan tek kural şudur: ekranda ham renk, ölçü, yarıçap ya da yazı tipi yazılmaz, hepsi `lib/theme/`den gelir.
 
 Bu dosyayı okuyan geliştirici ya da yapay zekâ için üç temel kural:
 

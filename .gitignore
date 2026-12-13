@@ -80,3 +80,8 @@ sipario-marka-images/
 # ayni gerekce, 2026-09-01). Tasima betigi girdiyi buradan okur, ciktiyi buraya yazar;
 # ikisi de depoya ait degildir. Dogrulandi: gecmiste hic commit edilmemis.
 musteri-verisi/
+
+# Golden test hata çıktısı (her kırık koşumda yeniden üretilir)
+apps/mobile/test_golden/failures/
+# graphify günlük anlık görüntüleri (graph.json kökte izlenir)
+graphify-out/20*/

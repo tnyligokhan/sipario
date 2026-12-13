@@ -10,7 +10,6 @@
 
 - [ ] Kalite kapısı yeşil (otomatik commit hook'undan geçti)
 - [ ] `DECISIONS.md` yeni kararları içeriyor
-- [ ] `PLAN.md` güncel durum bölümü güncellendi
 - [ ] Sır/anahtar içermiyor (`.env`, APP_KEY, DB_PASSWORD, private key)
 
 > Not: Ayrıntılı gerekçeler her commit'in gövdesindedir — bu PR'ın
