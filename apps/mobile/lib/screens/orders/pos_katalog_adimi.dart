@@ -388,6 +388,9 @@ class _UrunListesi extends StatelessWidget {
         boxShadow: t.koyu ? null : SipGolge.soft,
       ),
       child: Column(
+        // Seçili satırların sarı zeminleri birbirine yapışmasın diye satırlar arası boşluk
+        // (prototip `flex-col gap-0.5`; 2 px yuvarlak köşelerde ayrım vermedi, 4 px)
+        spacing: 4,
         children: [
           for (final u in urunler)
             UrunSatiri(
