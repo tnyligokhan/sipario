@@ -304,12 +304,13 @@ Kullanıcı Kasa'yı artifact'ta (095cc8b5…, sürüm 1797074040-5a06, satır ~
 - Silindi: `isletme/gun_tahsilat_detay.dart`, `gun_veresiye_detay.dart`, `GunKapsamSecici`, `GunGiderBolumu`, eski
   kart parçaları (`gun_sonu_kartlari.dart` yalnız `araTahsilatSaati` taşır), `FarkSeridi`, `KapaliSerit`.
 - Testler yeni yüzeye taşındı, korudukları kararlar aynı: iptal üstü çizili, ara tahsilat fark dili, yetki kapıları,
-  kapanış üçlüsü (gün kapanışı artık üç satırı hep yazar — prototip). Ekran görüntüleri `docs/tasarim/kasa-mevcut/` (17 adet,
-  `test_golden/kasa_mevcut_test.dart --update-goldens` ile üretilir).
+  kapanış üçlüsü (gün kapanışı artık üç satırı hep yazar — prototip). Ekran görüntüleri `apps/mobile/test_golden/goldens/kasa_mevcut/`
+  (17 adet, `test_golden/kasa_mevcut_test.dart --update-goldens` ile üretilir; `docs/`taki kopyası 2026-12-13'te silindi).
 - Doğrulama: `dart analyze` temiz, mobil tam takım 2030 yeşil. `kYayinlanmamis`e 6 madde.
 
 **Açık:** telefonda hız ölçümü yapılmadı (ADB portu değişiyor; test uygulamasının verisi de temizlenmeli — yük testi
-bayisi yeniden kuruldu). `docs/tasarim/sipario-v2.html` artifact'ın eski kopyası, tazelenmedi.
+bayisi yeniden kuruldu). `docs/tasarim/sipario-v2.html` 2026-12-13'te artifact'ın canlı sürümüyle (1797074040-5a06) tazelendi.
+Arayüz kuralları artık `docs/tasarim/DESIGN.md`de (kök `DESIGN_SYSTEM.md` eski kaynağı anlatır).
 
 **Sıradaki:** Dilim 7 Raporlar (ENVANTER A.7/B.7).
 

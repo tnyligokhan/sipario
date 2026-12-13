@@ -9407,6 +9407,12 @@
     "ast_hash": "0d672b6b5d3cd7edc41fc39caa1ea0f8",
     "semantic_hash": ""
   },
+  "docs/tasarim/DESIGN.md": {
+    "mtime": 1797127237.3860214,
+    "seen": 1797127512.6269093,
+    "ast_hash": "c7a9c51c925284d2e5234d00fa1915e3",
+    "semantic_hash": ""
+  },
   "apps/api/package-lock.json": {
     "mtime": 1793985994.4664495,
     "seen": 1794937461.443331,

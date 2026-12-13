@@ -1,7 +1,7 @@
 # Graph Report - sipario  (2026-12-13)
 
 ## Corpus Check
-- 1429 files · ~1,279,732 words
+- 1429 files · ~1,279,849 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 85 file(s) not represented in the graph (top: (none) 27, .xml 25, .woff2 6)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `3b93fe57`
+- Built from commit: `909099ff`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -987,7 +987,7 @@ Nodes (63): _aylar, bugun, build, gun, _gunAdlari, _GunKutusu, gunler, kasaGunBa
 
 ### Community 26 - "Ana Kabuk"
 Cohesion: 0.02
-Nodes (56): _abonelikDurumu, _access, _acilanSekmeler, _aktifGiris, _atamaHedefiVar, bantTuru, _cekmece, _cekmeceGirdisi (+48 more)
+Nodes (56): _abonelikDurumu, _access, _acilanSekmeler, _aktifGiris, _atamaHedefiVar, bantTuru, build, _cekmece (+48 more)
 
 ### Community 28 - "Prod Ortak Ortam Değişkenleri"
 Cohesion: 0.03
@@ -3630,7 +3630,7 @@ Cohesion: 0.50
 Nodes (4): Neden ve ne yapıldı, 🔴 SIRADAKİ VARDİYANIN BİLMESİ GEREKEN İKİ ŞEY, ⏭️ Sıradaki işler, (ÖNCEKİ) VARDİYA DEVİR NOTU — 2026-09-03 — **UYGULAMA İÇİ REHBER (A+B+C)** (mobil 1.0.2 → **1.1.0**, API sabit 1.22.0)
 
 ## Knowledge Gaps
-- **7237 isolated node(s):** `kKaydirOnayEsigi`, `etiket`, `onOnay`, `pasif`, `ipucu` (+7232 more)
+- **7237 isolated node(s):** `surum`, `tarih`, `maddeler`, `kYayinlanmamis`, `kSurumNotlari` (+7232 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 12708 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **371 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -3638,16 +3638,16 @@ Nodes (4): Neden ve ne yapıldı, 🔴 SIRADAKİ VARDİYANIN BİLMESİ GEREKEN �
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` connect `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` to `ApiTestCase`, `DemoBayiDoldurTest.php`, `Eloquent Modelleri`, `AuthFlowTest`, `RolParolaEsitlemeTest`, `CallerTema`, `(ÖNCEKİ) VARDİYA DEVİR NOTU — 2026-09-01/2 — **ÜRÜN YENİDEN KONUMLANDI** (API 1.21.0 → **1.22.0**, mobil sabit)`, `DECISIONS.md — Sipario`, `Illuminate\Support\Facades\DB`, `{closure#1}`, `User`, `PostaYapilandirmaTest`, `SiparioPostasi`, `CerezEnvanteri`, `LatencyLog`, `TenantDetail`, `OrderChangeApplier`, `SurumCarpikligiTest`, `Tenant`, `CallerCard`, `TenantList`, `package:sipario/theme/app_theme.dart`, `KaroAracisi`, `IyzicoPaymentGateway`, `Geocoder`, `Node Betikleri`, `web.php`, `PlanDeposu`, `CallerOverlay.kt`, `HTTP Ara Katmanı ve Token`, `BillingPeriod`, `PushTetikleyici`, `VarlikSurumuTest`, `SnapshotSayfalayici`, `İptal Onay Akışı Testleri`, `PanelImportService`, `SiteHesapTest`, `PanelSyncYazici`, `.onScreenCall`, `GoogleGeocoder`, `DeploySirasiTest`, `PanelOdemeEkraniTest`, `TenantStatus`, `RotaMotoru`, `GoogleRoutesMotoru`, `CustomerLookup`, `.configureFlutterEngine`, `ProfileChangeApplier`, `SyncZamanNormalizasyonuTest`, `YandexGeocoder`, `ChangeApplier`, `RLS Tasarım Testleri`, `.createTenantWithPatron`, `TenantIsolationTest`, `OemBatteryGuide`, `alpine`, `PanelTest`, `PaymentSecurityTest`?**
-  _High betweenness centrality (0.286) - this node is a cross-community bridge._
-- **What connects `kKaydirOnayEsigi`, `etiket`, `onOnay` to the rest of the system?**
+  _High betweenness centrality (0.306) - this node is a cross-community bridge._
+- **What connects `surum`, `tarih`, `maddeler` to the rest of the system?**
   _7237 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Drift Veritabanı Şeması` be split into smaller, more focused modules?**
   _Cohesion score 0.01124031007751938 - nodes in this community are weakly interconnected._
 - **Why does `ekranaKoy` connect `package:sipario/theme/app_theme.dart` to `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)`?**
-  _High betweenness centrality (0.259) - this node is a cross-community bridge._
+  _High betweenness centrality (0.280) - this node is a cross-community bridge._
 - **Should `ApiTestCase` be split into smaller, more focused modules?**
   _Cohesion score 0.011795152540685812 - nodes in this community are weakly interconnected._
 - **Why does `ApiTestCase` connect `ApiTestCase` to `Eloquent Modelleri`, `SyncTest`, `AuthFlowTest`, `HaritaKaroTest`, `SiteKimlikTest`, `Illuminate\Support\Facades\DB`, `DECISIONS.md — Sipario`, `PanelUyeAcmaTest`, `SiparioPostasi`, `HatirlatmaSablonuTest.php`, `PanelAdminTest`, `SyncDesignGapTest`, `CerezYonetimiTest`, `RotaMotoruTest`, `PaymentSecurityTest`, `CustomerLifecycleTest.php`, `SurumCarpikligiTest`, `Tenant`, `SnapshotSayfalamaTest`, `PanelSyncVisibilityTest`, `CourierSyncTest`, `AbonelikOnayTest`, `web.php`, `PanelDashboardTest`, `PlanDeposu`, `PanelGuvenlikTest`, `PanelWriteGuardTest`, `SahaListesiSozlesmeTest`, `AraTahsilatSyncTest.php`, `DuzeltmeAtfiTest`, `BillingPeriod`, `PanelCsvTest`, `SiteHesapTest`, `AbonelikGuvenlikTest`, `SyncTest`, `İptal Onay Akışı Testleri`, `PanelWriteUiTest`, `SiraKoduTest.php`, `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)`, `IptalOnayAkisiTest`, `PanelIsolationTest`, `Device`, `SubscriptionLockTest`, `YeniBayiRotaKontoruTest`, `PanelImportEdgeTest`, `YedekTest`, `PanelOdemeEkraniTest`, `TenantStatus`, `TekCihazOturumuTest`, `SiteEkipTest`, `TeamCredentialsTest`, `AutoRouteTest`, `SubscriptionTest`, `KapanisYakinsamaTest.php`, `PanelTenantTabsTest`, `FavoriVeSatirNotuTest`, `PanelImportAdimliUiTest`, `RotaCizgisiTest`, `AraTahsilatIptalTest.php`, `PanelImportGenisSutunTest`, `PanelUyeDetayUiTest`, `KuryeIzinKisisellestirmeTest.php`, `SyncZamanNormalizasyonuTest`, `RLS Tasarım Testleri`, `PushGonderimiTest`, `.createTenantWithPatron`, `SurumDuyurusuTest`, `PanelPaketGelirEkraniTest`, `GeocodeTest`, `PanelExpansionTest`, `LiveLocationTest`, `PanelCekirdekUiTest`, `PanelTest`, `PanelWriteTest`?**
-  _High betweenness centrality (0.041) - this node is a cross-community bridge._
+  _High betweenness centrality (0.033) - this node is a cross-community bridge._
 - **Should `package:sipario/repo/customer_repository.dart` be split into smaller, more focused modules?**
   _Cohesion score 0.03691045796308954 - nodes in this community are weakly interconnected._

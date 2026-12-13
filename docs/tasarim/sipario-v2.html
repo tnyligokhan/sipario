@@ -233,9 +233,10 @@ const SEED_ORDERS = [
   { id: 'o11', code: 1037, cid: 'k4', items: [{ pid: 'p1', qty: 4 }], status: 'teslim', courier: 'c1', pay: 'nakit', at: 555, events: [ev('Sipariş alındı', 555), ev("Mert'e verildi", 560), ev('Teslim edildi', 578)] },
   { id: 'o12', code: 1048, cid: 'k9', items: [{ pid: 'p1', qty: 3 }], status: 'bekliyor', courier: 'c1', at: 851, note: '', events: [ev('Sipariş alındı', 851), ev("Mert'e verildi", 853)] },
   { id: 'o13', code: 1049, cid: 'k8', items: [{ pid: 'p2', qty: 2 }, { pid: 'p1', qty: 1 }], status: 'bekliyor', courier: 'c1', at: 866, note: '', events: [ev('Sipariş alındı', 866), ev("Mert'e verildi", 867)] },
+  { id: 'o14', code: 1036, cid: '_tezgah', items: [{ pid: 'p1', qty: 3 }, { pid: 'p4', qty: 1 }], status: 'teslim', courier: 'me', pay: 'nakit', at: 700, events: [ev('Sipariş alındı', 700), ev('Teslim edildi', 702)] },
 ].map(o => ({ ...o, synced: true }));
 const SEED_EXPENSES = [
-  { id: 'g1', cat: 'Yakıt', desc: 'Benzin, servis aracı', amount: 400, t: '09:05', synced: true },
+  { id: 'g1', cat: 'Yakıt', desc: 'Benzin, servis aracı', amount: 400, t: '09:05', by: 'c1', synced: true },
   { id: 'g2', cat: 'Yemek', desc: 'Öğle yemeği, 2 kişi', amount: 180, t: '12:30', synced: true },
 ];
 const SEED_CALLS = [
@@ -1008,7 +1009,7 @@ function HomeScreen({ app }) {
           </button>
           <button type="button" onClick=${() => app.setTab('kasa')} className=${tile}>
             ${head('Wallet', 'Kasadaki nakit')}
-            <span className="mt-auto text-[21px] font-extrabold tracking-[-.03em] leading-none tnum truncate">${fmt(k.cash)}</span>
+            <span className="mt-auto text-[21px] font-extrabold tracking-[-.03em] leading-none tnum truncate">${fmt(k.cash - held)}</span>
             <span className="mt-1 text-[11.5px] font-semibold text-sub truncate">${held ? `${fmt(held)} kuryelerde` : 'Hepsi kasada'}</span>
           </button>
           <button type="button" onClick=${() => { app.setRepRange({ a: 0, b: 0 }); app.push({ name: 'report', id: 'satis' }); }} className=${tile}>
@@ -1761,7 +1762,7 @@ function PickupSheet({ app, id }) {
   const left = r.held - v;
   const mine = app.pickups.filter(p => p.courier === id);
   return html`<${Sheet} title=${`Ara tahsilat · ${r.short}`} onClose=${app.closeSheet}
-    footer=${html`<${Pill} kind="ink" size="lg" className="w-full" disabled=${v <= 0} onClick=${() => app.addPickup(id, v, note.trim())}><${Icon} n="HandCoins" size=${18} />Tahsilatı al<//>`}>
+    footer=${html`<${Pill} kind="ink" size="lg" className="w-full" disabled=${v <= 0} onClick=${() => app.addPickup(id, v, note.trim(), left)}><${Icon} n="HandCoins" size=${18} />Tahsilatı al<//>`}>
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3 p-4 rounded-[22px] bg-butter">
         <span className="flex-1"><span className="block text-[12.5px] font-semibold text-ink/60">Kuryede beklenen nakit</span><span className="block text-[26px] font-extrabold tracking-[-.03em] tnum leading-tight">${fmt(r.held)}</span></span>
@@ -2566,13 +2567,13 @@ const pastOrders = (app, d) => {
   return Array.from({ length: Math.min(d.orders, 24) }, (_, i) => { const r = n => ((d.i * 31 + i * 17 + n * 7) % 97) / 97; const p = ps[r(1) < 0.55 ? 0 : Math.floor(r(1) * ps.length)];
     return { id: `p${d.i}-${i}`, code: 1036 - d.i * 18 - i, c: cs[Math.floor(r(2) * cs.length)], p, qty: 1 + Math.floor(r(3) * 3), pay: pays[Math.floor(r(4) * pays.length)], k: r(5) > 0.45 ? 'Mert' : 'Emre', t: 8 * 60 + 30 + i * 22 + Math.floor(r(6) * 15), iptal: r(7) > 0.94 }; }).sort((a, b) => b.t - a.t);
 };
-function PastDaySheet({ app, cur, onPick, onClose }) {
+function PastDaySheet({ app, cur, onPick, onClose, kasa }) {
   return html`<${Sheet} title="Gün seçin" onClose=${onClose}>
     <div className="grid grid-cols-4 gap-2 pb-2">
       ${[{ i: 0, short: 'Bugün', num: 27 }, ...ARCHIVE].map(d => html`<button type="button" key=${d.i} onClick=${() => onPick(d.i)} aria-pressed=${cur === d.i}
-        className=${cx('press h-[74px] rounded-[20px] flex flex-col items-center justify-center gap-0.5', cur === d.i ? 'bg-ink text-white' : 'bg-paper')}>
+        className=${cx('press h-[74px] rounded-[20px] flex flex-col items-center justify-center gap-0.5', cur === d.i ? 'bg-ink text-white' : kasa && d.i && !app.pastClosedAt(d) ? 'bg-coral/10 ring-2 ring-inset ring-coral/40 text-coral' : 'bg-paper')}>
         <span className=${cx('text-[11.5px] font-semibold', cur === d.i ? 'text-white/60' : 'text-sub')}>${d.short}</span><span className="text-[19px] font-extrabold tnum">${d.num}</span>
-        ${d.i ? html`<span className=${cx('text-[10.5px] font-bold tnum', cur === d.i ? 'text-butter' : 'text-faint')}>${d.orders} sipariş</span>` : null}</button>`)}
+        ${d.i ? html`<span className=${cx('text-[10.5px] font-bold tnum inline-flex items-center gap-1', cur === d.i ? 'text-butter' : 'text-faint')}>${kasa && !app.pastClosedAt(d) ? html`<span className="w-1.5 h-1.5 rounded-full bg-coral"></span>` : null}${kasa ? fmt(d.cash) : `${d.orders} sipariş`}</span>` : null}</button>`)}
     </div>
   <//>`;
 }
@@ -2596,205 +2597,509 @@ function PastDayList({ app, d, onBack }) {
   </div>`;
 }
 
+/* Gün şeridi: bugün ve son 6 gün, rahat kutular, yana kayar. Daha eskisi başlıktaki takvimden seçilir */
 function DayStrip({ app, day, setDay }) {
-  const ref = useRef(null);
-  const days = [{ i: 0, short: 'Bugün', num: 27, cash: app.kasa.cash, closedAt: app.dayClosed, today: true }, ...(app.fresh ? [] : ARCHIVE)];
-  return html`<div ref=${ref} className="flex gap-2 overflow-x-auto noscroll px-5 pb-1">
-    ${days.map(d => { const on = day === d.i; return html`<button type="button" key=${d.i} onClick=${() => setDay(d.i)} aria-pressed=${on} aria-label=${d.today ? 'Bugün' : d.label}
-      className=${cx('press shrink-0 w-[70px] h-[86px] rounded-[22px] flex flex-col items-center justify-center gap-0.5 transition-colors duration-200', on ? 'bg-ink text-white' : 'bg-card soft')}>
-      <span className=${cx('text-[11.5px] font-semibold', on ? 'text-white/60' : 'text-sub')}>${d.short}</span>
-      <span className="text-[20px] font-extrabold tnum leading-tight">${d.num}</span>
-      <span className=${cx('text-[10.5px] font-bold tnum', on ? 'text-butter' : 'text-sub')}>${d.today ? 'açık' : fmt(d.cash)}</span>
-      ${!d.today && !d.closedAt ? html`<span className="w-1.5 h-1.5 rounded-full bg-coral"></span>` : null}
-    </button>`; })}
+  const todayCash = scopeKasa(app, 'all').cash;
+  const days = [{ i: 0, short: 'Bugün', num: 27, cash: todayCash, today: true }, ...(app.fresh ? [] : ARCHIVE.slice(0, 6))];
+  const ref = useDragScroll();
+  return html`<div ref=${ref} className="flex gap-2 overflow-x-auto noscroll px-5 pt-2 pb-1 snap-x scroll-px-5 select-none cursor-grab after:content-[''] after:shrink-0 after:w-3">
+    ${days.map(d => { const on = day === d.i; const open = d.today ? !app.dayClosed : !app.pastClosedAt(d);
+      const warn = !d.today && open;
+      return html`<button type="button" key=${d.i} onClick=${() => setDay(d.i)} aria-pressed=${on}
+        aria-label=${`${d.today ? 'Bugün' : d.label}, ${fmt(d.cash)}${d.today ? (open ? ', gün açık' : ', gün kapandı') : open ? ', kapatılmadı' : ''}`}
+        className=${cx('press snap-start relative shrink-0 w-[76px] h-[88px] rounded-[22px] flex flex-col items-center justify-center gap-1 transition-colors duration-200', on ? 'bg-ink text-white' : warn ? 'bg-coral/10 ring-2 ring-inset ring-coral/40' : 'bg-card soft')}>
+        ${warn ? html`<span className="absolute -top-2 left-1/2 -translate-x-1/2 h-[18px] px-2 rounded-full bg-coral text-white text-[10px] font-extrabold inline-flex items-center whitespace-nowrap shadow-sm">Açık</span>` : null}
+        ${d.today && !open ? html`<${Icon} n="Lock" size=${11} sw=${2.6} className=${cx('absolute top-2.5 right-2.5', on ? 'text-butter' : 'text-green')} />` : null}
+        <span className=${cx('text-[11.5px] font-semibold leading-none', on ? 'text-white/60' : warn ? 'text-coral' : 'text-sub')}>${d.short}</span>
+        <span className="text-[21px] font-extrabold tnum leading-none">${d.num}</span>
+        <span className=${cx('text-[11px] font-bold tnum leading-none', on ? 'text-butter' : warn ? 'text-coral' : 'text-sub')}>${fmt(d.cash)}</span>
+      </button>`; })}
   </div>`;
 }
 
-function ArchiveView({ d }) {
-  const maxPay = Math.max(1, ...Object.values(d.byPay));
-  return html`<div className="flex flex-col gap-8 a-fade">
-    <div className="mx-5 relative overflow-hidden rounded-[34px] bg-ink text-white p-6 flex flex-col gap-6 isolate">
-      <div>
-        <div className="text-[13.5px] font-semibold text-white/60">Kasaya giren nakit</div>
-        <div className="text-[44px] font-extrabold tracking-[-.05em] tnum leading-none mt-2.5">${fmt(d.cash)}</div>
-      </div>
-      <div className="grid grid-cols-3 gap-2">
-        ${[['Teslim', d.byPay.nakit, '+'], ['Tahsilat', d.collCash, '+'], ['Gider', d.expense, '−']].map(([l, v, s]) => html`<div key=${l} className="rounded-[20px] bg-white/[.07] px-3 py-2.5">
-          <div className="text-[11.5px] font-semibold text-white/50">${l}</div><div className="text-[14.5px] font-bold tnum mt-0.5">${s} ${fmt(v)}</div></div>`)}
-      </div>
-      ${d.closedAt ? html`<div className="flex items-center gap-2 text-[13px] font-semibold text-white/70"><${Icon} n="Lock" size=${15} />${d.closedAt}'de kapandı · ${BUSINESS.owner}</div>`
-        : html`<div className="flex items-start gap-2.5 px-4 py-3 rounded-[20px] bg-coral/20 text-[13px] font-semibold"><${Icon} n="TriangleAlert" size=${16} className="mt-px shrink-0" />Bu gün kapatılmadı. ${d.carried} açık sipariş ertesi güne devretti</div>`}
-    </div>
 
-    <div className="px-5 flex flex-col gap-3.5">
-      <${SectionHead} title="Günün özeti" />
-      <div className="bg-card rounded-[30px] soft p-5 flex flex-col gap-5">
-        <div className="flex items-end justify-between">
-          <div><div className="text-[12.5px] font-semibold text-sub">Teslim edilen</div><div className="text-[28px] font-extrabold tracking-[-.04em] tnum leading-tight">${fmt(d.ciro)}</div></div>
-          <div className="text-[12.5px] font-semibold text-sub tnum">${d.orders} sipariş</div>
-        </div>
-        ${Object.entries(PAY).map(([key, p]) => { const v = d.byPay[key] || 0; return html`<div key=${key} className="flex flex-col gap-2">
-          <div className="flex items-center gap-3"><span className="flex-1 text-[14px] font-bold">${p.label}</span>
-            <span className="text-[12.5px] font-semibold text-sub tnum">%${d.ciro ? Math.round(v / d.ciro * 100) : 0}</span>
-            <span className="text-[14.5px] font-extrabold tnum w-[78px] text-right">${fmt(v)}</span></div>
-          <div className="h-2.5 rounded-full bg-paper overflow-hidden"><span className=${cx('block h-full rounded-full', PAY_BAR[key])} style=${{ width: `${v ? Math.max(4, v / maxPay * 100) : 0}%` }}></span></div>
-        </div>`; })}
-      </div>
-    </div>
+/* Kasa kapsamı: kimin işlemlerine bakıldığı. Tümü dükkânın bütün hesabıdır */
+const kasaScopes = app => [
+  { id: 'all', label: 'Tümü', sub: 'Bütün işletme', icon: 'Store' },
+  { id: 'me', label: 'Kendi işlemlerim', sub: 'Dükkânda ve sizin teslim ettikleriniz', icon: 'UserRound' },
+  ...(app.solo ? [] : [{ id: 'staff', label: 'Elemanlar', sub: 'Bütün kuryeler birlikte', icon: 'Users' },
+    ...COURIERS.filter(k => k.active !== false).map(k => ({ id: k.id, label: k.name, sub: 'Kurye', icon: 'Moped', courier: true }))]),
+];
+const doneAt = o => (o.events.find(e => /^Teslim/.test(e.label)) || {}).t;
+/* Geçmiş gün kayıtları: gün özetindeki tutarlarla birebir tutan örnek siparişler, tahsilatlar ve giderler */
+const PAST_CACHE = {};
+function pastData(d) {
+  if (PAST_CACHE[d.i]) return PAST_CACHE[d.i];
+  const r = n => ((d.i * 7919 + n * 104729) % 1000) / 1000;
+  const cs = SEED_CUSTOMERS.filter(c => !c.blocked);
+  const price = id => (RAW_PRODUCTS.find(p => p.id === id) || { price: 0 }).price;
+  const fill = ['p4', 's5', 'p5', 's6', 's4', 'i2', 'p2', 'i3', 'g1'];
+  const raw = []; let k = 0;
+  ['nakit', 'kart', 'havale', 'veresiye'].forEach(pay => {
+    let rem = d.byPay[pay] || 0; let last = null;
+    while (rem >= 15) {
+      let pid, qty = 1;
+      if (rem >= 120 && r(k) > 0.22) { pid = 'p1'; qty = Math.max(1, Math.min(Math.floor(rem / 120), 1 + Math.floor(r(k + 5) * 3))); }
+      else pid = fill.find(f => price(f) <= rem);
+      last = { pay, items: [{ pid, qty }], courier: r(k + 9) > 0.45 ? 'c1' : 'c2', n: k };
+      raw.push(last); rem -= price(pid) * qty; k++;
+    }
+    if (rem > 0) { if (!last) { last = { pay, items: [], courier: 'c1', n: k++ }; raw.push(last); } last.items.push({ pid: 'g1', qty: 1, price: rem }); }
+  });
+  const order = raw.map((x, j) => ({ x, key: r(j + 300) })).sort((a, b) => a.key - b.key).map(y => y.x);
+  const step = Math.max(8, Math.floor(560 / Math.max(1, order.length)));
+  const orders = order.map((x, j) => { const t = 8 * 60 + 25 + j * step + Math.floor(r(j + 60) * 8);
+    return { id: `h${d.i}-${j}`, code: 1035 - d.i * 45 + j, cid: cs[Math.floor(r(j + 80) * cs.length)].id, items: x.items, status: 'teslim', courier: x.courier, pay: x.pay, at: t - 18, events: [ev('Sipariş alındı', t - 18), ev('Teslim edildi', t)], synced: true }; });
+  if (r(400) > 0.5 && orders.length > 3) { const j = Math.floor(r(401) * orders.length); const t = orders[j].at + 4; orders.push({ id: `h${d.i}-x`, code: 1035 - d.i * 45 + orders.length, cid: cs[Math.floor(r(402) * cs.length)].id, items: [{ pid: 'p1', qty: 2 }], status: 'iptal', reason: 'Adreste yok', courier: null, at: t, events: [ev('Sipariş alındı', t), ev('İptal edildi · Adreste yok', t + 15)], synced: true }); }
+  const tot = o => o.items.reduce((s, i) => s + (i.price != null ? i.price : price(i.pid)) * i.qty, 0);
+  const coll = Array.from({ length: Math.round(d.collCash / 120) }, (_, j) => ({ id: `hc${d.i}-${j}`, cid: cs[Math.floor(r(j + 120) * cs.length)].id, t: hm(11 * 60 + j * 170 + Math.floor(r(j + 130) * 40)), kind: 'tahsilat', amount: 120, pay: 'nakit', note: 'Elden ödeme' }));
+  const debts = orders.filter(o => o.pay === 'veresiye').map(o => ({ id: `hb${o.id}`, cid: o.cid, t: hm(o.events[1].t), kind: 'borc', amount: tot(o), note: `Sipariş #${o.code}` }));
+  const expenses = d.expenses.map((e, j) => ({ ...e, id: `${d.i}-${j}`, t: e.cat === 'Yakıt' ? '08:40' : '12:50', synced: true }));
+  const cashOf = id => orders.filter(o => o.status === 'teslim' && o.courier === id && o.pay === 'nakit').reduce((s, o) => s + tot(o), 0);
+  const pickups = cashOf('c1') > 1200 ? [{ id: `hp${d.i}`, courier: 'c1', amount: 400, t: 15 * 60 + 46, left: cashOf('c1') - 400, note: '' }] : [];
+  const couriers = COURIERS.map(c => { const cash = cashOf(c.id); const picked = pickups.filter(p => p.courier === c.id).reduce((s, p) => s + p.amount, 0);
+    return { ...c, count: orders.filter(o => o.status === 'teslim' && o.courier === c.id).length, open: 0, cash, picked, spent: 0, held: cash - picked }; });
+  d.orders = orders.filter(o => o.status === 'teslim').length;
+  return PAST_CACHE[d.i] = { orders, coll, debts, expenses, pickups, couriers };
+}
+/* Kasanın veri kaynağı: bugün canlı kayıtlar, geçmiş gün yukarıdaki salt okunur kayıtlar */
+function kasaSource(app, day) {
+  if (!day) return { today: true, orders: app.orders, coll: app.ledger.filter(e => e.day === 'Bugün' && e.kind === 'tahsilat'), debts: app.ledger.filter(e => e.day === 'Bugün' && e.kind === 'borc'),
+    expenses: app.expenses, pickups: app.pickups, couriers: app.solo ? [] : app.kasa.couriers, handed: id => !!app.handover[id], closings: app.closings };
+  const d = ARCHIVE[day - 1]; const p = pastData(d);
+  const closedAt = app.pastClosedAt(d); const mine = app.pastClosed[d.i];
+  const hhmm = (closedAt || '').replace('Bugün ', '');
+  const before = m => { const [h, mm] = hhmm.split(':').map(Number); return isNaN(h) ? hhmm : hm(h * 60 + mm - m); };
+  const r = n => ((d.i * 31 + n * 17) % 97) / 97;
+  const gunExp = p.coll.reduce((s, e) => s + e.amount, 0) + p.orders.filter(o => o.status === 'teslim' && o.pay === 'nakit').reduce((s, o) => s + app.total(o), 0) - p.expenses.reduce((s, e) => s + e.amount, 0);
+  const closings = !closedAt ? [] : [
+    ...p.couriers.filter(c => c.cash).map((c, j) => ({ id: `hk${d.i}-${c.id}`, kind: 'kurye', who: c.id, t: before(40 - j * 15), expected: c.held, counted: c.held, note: '', count: c.count })),
+    { id: `hk${d.i}-gun`, kind: 'gun', t: hhmm, expected: mine ? mine.expected : gunExp, counted: mine ? mine.counted : gunExp - (r(1) > 0.7 ? 20 : 0), note: mine ? mine.note : '', count: d.orders },
+  ];
+  return { ...p, today: false, d, closedAt, handed: () => !!closedAt, closings };
+}
+/* Seçilen kapsama göre günün hesabı: aynı alanlar, süzülmüş kayıtlar */
+function scopeKasa(app, scope, src = kasaSource(app, 0)) {
+  const shop = scope === 'all' || scope === 'me';
+  const inO = o => scope === 'all' || (scope === 'me' ? (!o.courier || o.courier === 'me') : scope === 'staff' ? (o.courier && o.courier !== 'me') : o.courier === scope);
+  const inE = e => scope === 'all' || (scope === 'me' ? !e.by : scope === 'staff' ? !!e.by : e.by === scope);
+  const ords = src.orders.filter(inO);
+  const delivered = ords.filter(o => o.status === 'teslim');
+  const byPay = {};
+  delivered.forEach(o => { byPay[o.pay] = (byPay[o.pay] || 0) + (o.pay === 'veresiye' ? app.total(o) : app.paidOf(o)); });
+  const coll = shop ? src.coll : [];
+  const codes = new Set(ords.map(o => String(o.code)));
+  const debts = src.debts.filter(e => (scope === 'all' || (() => { const m = /#(\d+)/.exec(e.note || ''); return m ? codes.has(m[1]) : scope === 'me'; })()));
+  const exps = src.expenses.filter(inE);
+  const picks = scope === 'me' ? [] : src.pickups.filter(p => scope === 'all' || scope === 'staff' || p.courier === scope);
+  const sum = (xs, f) => xs.reduce((s, x) => s + f(x), 0);
+  const collCash = sum(coll.filter(e => e.pay === 'nakit'), e => e.amount);
+  const expense = sum(exps, e => e.amount);
+  const picked = sum(picks, p => p.amount);
+  const couriers = src.couriers.filter(r => scope === 'all' || scope === 'staff' || r.id === scope);
+  const held = sum(couriers.filter(r => !src.handed(r.id)), r => Math.max(0, r.held));
+  const nakit = byPay.nakit || 0;
+  const cash = scope === 'all' ? nakit + collCash - expense - held : shop ? nakit + collCash - expense : nakit - picked - expense;
+  return {
+    ords, delivered, byPay, coll, collCash, collOther: sum(coll.filter(e => e.pay !== 'nakit'), e => e.amount), debts, exps, picks, picked, expense, held, cash, couriers,
+    ciro: sum(delivered, o => app.total(o) - (o.discount || 0)), discount: sum(delivered, o => o.discount || 0), deliveredCount: delivered.length,
+    open: ords.filter(o => o.status === 'bekliyor').length, shop,
+  };
+}
 
-    <div className="px-5 flex flex-col gap-3.5">
-      <${SectionHead} title="Kurye devri" />
-      <div className="bg-card rounded-[30px] soft p-2">
-        ${d.couriers.map(c => html`<div key=${c.id} className="flex items-center gap-3 p-3">
-          <span className="flex-1 min-w-0"><span className="block text-[14.5px] font-bold">${c.name}</span><span className="block text-[12.5px] text-sub tnum">${c.count} teslim</span></span>
-          <span className="text-[15px] font-extrabold tnum">${fmt(c.cash)}</span>
-          <span className=${cx('h-7 px-2.5 rounded-full text-[11.5px] font-bold inline-flex items-center gap-1', d.closedAt ? 'bg-green/12 text-green' : 'bg-coral/10 text-coral')}>${d.closedAt ? html`<${Icon} n="Check" size=${13} sw=${2.6} />Alındı` : 'Bekliyor'}</span>
-        </div>`)}
-      </div>
+function ScopeSheet({ app }) {
+  const cur = app.kasaScope;
+  const onPick = id => { app.setKasaScope(id); app.closeSheet(); };
+  return html`<${Sheet} title="Kapsam" sub="Kasada kimin işlemlerini görmek istiyorsunuz" onClose=${app.closeSheet}>
+    <div className="flex flex-col gap-1.5 pb-2">
+      ${kasaScopes(app).map(s => { const on = cur === s.id; return html`<button type="button" key=${s.id} onClick=${() => onPick(s.id)} aria-pressed=${on}
+        className=${cx('press press-sm w-full flex items-center gap-3 p-2 pr-4 rounded-[20px] text-left', on ? 'bg-ink text-white' : 'bg-paper hover:bg-line/[.06]')}>
+        <span className=${cx('w-10 h-10 rounded-full grid place-items-center shrink-0', on ? 'bg-butter text-ink' : 'bg-card')}><${Icon} n=${s.icon} size=${17} /></span>
+        <span className="flex-1 min-w-0"><span className="block text-[14.5px] font-bold truncate">${s.label}</span><span className=${cx('block text-[12px] truncate', on ? 'text-white/60' : 'text-sub')}>${s.sub}</span></span>
+        ${on ? html`<${Icon} n="Check" size=${18} sw=${2.6} className="text-butter" />` : null}
+      </button>`; })}
     </div>
+  <//>`;
+}
 
-    <div className="px-5 flex flex-col gap-3.5">
-      <${SectionHead} title="Giderler" />
-      <div className="bg-card rounded-[30px] soft p-2">
-        ${d.expenses.map((g, k) => html`<div key=${k} className="flex items-center gap-3 p-3">
-          <span className="w-11 h-11 rounded-[16px] bg-sky grid place-items-center"><${Icon} n=${EXP_ICON(g.cat)} size=${18} /></span>
-          <span className="flex-1 min-w-0"><span className="block text-[14.5px] font-bold truncate">${g.desc}</span><span className="block text-[12px] text-sub">${g.cat}</span></span>
-          <span className="text-[15px] font-extrabold tnum">${fmt(g.amount)}</span></div>`)}
+const KHead = ({ title, sub, right }) => html`<div className="flex items-end gap-3 px-1">
+  <div className="flex-1 min-w-0"><div className="text-[19px] font-extrabold tracking-[-.02em]">${title}</div>${sub ? html`<div className="text-[12.5px] text-sub mt-0.5">${sub}</div>` : null}</div>${right || null}</div>`;
+const KRow = ({ icon, tone, title, sub, amount, amountCls, tag, onClick, chevron }) => { const Tag = onClick ? 'button' : 'div';
+  return html`<${Tag} type=${onClick ? 'button' : undefined} onClick=${onClick} className=${cx('w-full flex items-center gap-3 px-3 py-3 rounded-[18px] text-left', onClick && 'press press-sm hover:bg-paper')}>
+    ${icon ? html`<span className=${cx('w-10 h-10 rounded-full grid place-items-center shrink-0', tone || 'bg-line/[.06]')}><${Icon} n=${icon} size=${17} /></span>` : null}
+    <span className="flex-1 min-w-0"><span className="flex items-center gap-2"><span className="text-[14.5px] font-bold truncate">${title}</span>${tag || null}</span>${sub ? html`<span className="block text-[12px] text-sub tnum truncate">${sub}</span>` : null}</span>
+    ${amount != null ? html`<span className=${cx('text-[15px] font-extrabold tnum whitespace-nowrap', amountCls)}>${amount}</span>` : null}
+    ${chevron ? html`<${Icon} n="ChevronRight" size=${16} className="text-faint -ml-1" />` : null}
+  <//>`; };
+const KTag = ({ children, tone = 'bg-line/[.07] text-sub' }) => html`<span className=${cx('shrink-0 h-6 px-2 rounded-full text-[11px] font-bold inline-flex items-center', tone)}>${children}</span>`;
+const KFoot = ({ label, value }) => html`<div className="flex items-center justify-between gap-3 px-3 pt-2.5 pb-1.5 mt-1 border-t border-line/[.06]"><span className="text-[12.5px] font-semibold text-sub tnum">${label}</span><span className="text-[16px] font-extrabold tracking-[-.02em] tnum">${value}</span></div>`;
+/* Ödeme türüne göre giriş satırları: teslimler ve eski borçtan tahsilatlar */
+const payEntries = (app, s, pay) => [
+  ...s.delivered.filter(o => o.pay === pay).map(o => ({ id: o.id, name: app.cust(o.cid).name, t: doneAt(o), amount: pay === 'veresiye' ? app.total(o) : app.paidOf(o), o })),
+  ...s.coll.filter(e => e.pay === pay).map(e => ({ id: e.id, name: (app.cust(e.cid) || {}).name || 'Müşteri', t: e.t ? +e.t.slice(0, 2) * 60 + +e.t.slice(3, 5) : null, amount: e.amount, debt: true })),
+].sort((a, b) => (b.t || 0) - (a.t || 0));
+
+function PayListSheet({ app, scope, pay, day }) {
+  const src = kasaSource(app, day || 0);
+  const s = scopeKasa(app, scope, src);
+  const xs = payEntries(app, s, pay);
+  const total = xs.reduce((a, x) => a + x.amount, 0);
+  return html`<${Sheet} title=${`${PAY[pay].label} tahsilatlar`} onClose=${app.closeSheet}>
+    ${xs.length ? html`<div className="flex flex-col pb-2">
+      <div className="rounded-[22px] bg-paper p-1.5 flex flex-col">
+        ${xs.map(x => html`<${KRow} key=${x.id} title=${x.name} sub=${x.t != null ? hm(x.t) : ''} amount=${fmt(x.amount)} tag=${x.debt ? html`<${KTag}>Borç tahsilatı<//>` : null}
+          onClick=${x.o && src.today ? () => app.openSheet({ type: 'order', id: x.o.id }) : undefined} />`)}
       </div>
-      <p className="text-[12.5px] text-sub px-1">Geçmiş günler yalnız görüntülenir. Yanlış kayıt bugünün kasasında düzeltme kaydıyla kapatılır</p>
+      <div className="flex items-center justify-end gap-2 px-2 pt-3 text-[12.5px] font-semibold text-sub tnum">${xs.length} kayıt, toplam<span className="text-[17px] font-extrabold text-ink">${fmt(total)}</span></div>
+    </div>` : html`<${Empty} icon=${PAY[pay].icon} title="Bu türde tahsilat yok" text="Bugün bu ödeme türüyle teslim ya da tahsilat yapılmadı" />`}
+  <//>`;
+}
+
+/* Gün ya da kurye hesabını sayılan nakitle kapatır; geçmiş gün de bu pencereyle kapanır */
+const DENOMS = [200, 100, 50, 20, 10, 5, 1];
+function CloseSheet({ app, mode = 'day', id }) {
+  const [amt, setAmt] = useState('');
+  const [note, setNote] = useState('');
+  const [notes, setNotes] = useState(null);
+  const k = app.kasa;
+  const past = mode === 'past' ? ARCHIVE[id - 1] : null;
+  const r = mode === 'courier' ? k.couriers.find(x => x.id === id) : null;
+  const s = mode === 'day' || past ? scopeKasa(app, 'all', kasaSource(app, past ? id : 0)) : null;
+  const lines = r ? [['Topladığı nakit', r.cash, ''], ...(r.spent ? [['Saha gideri', r.spent, '−']] : []), ...(r.picked ? [['Ara tahsilatla alınan', r.picked, '−']] : [])]
+    : [['Günün nakdi', (s.byPay.nakit || 0) + s.collCash, ''], ['Gider (kasadan çıktı)', s.expense, '−'], ['Kuryelerde kalan', s.held, '−']];
+  const expected = r ? r.held : s.cash;
+  const n = amt === '' ? null : parseInt(amt, 10) || 0;
+  const diff = n == null ? 0 : n - expected;
+  const title = past ? `${past.label} kapanışı` : r ? `${r.name} hesabı` : 'Günü kapat';
+  const confirm = () => past ? app.closePastDay(id, n, note.trim(), expected) : r ? app.closeCourier(id, n, note.trim(), expected) : app.closeDay(n, note.trim(), expected);
+  return html`<${Sheet} title=${title} sub=${r ? `${r.count} teslim · nakdi sayıp hesabı kapatın` : 'Kasadaki nakdi sayın, fark varsa not düşün'} onClose=${app.closeSheet}
+    footer=${html`<${SlideConfirm} disabled=${n == null} hint="Önce sayılan nakdi yazın" label=${r ? `${fmt(n || 0)} aldım, hesabı kapat` : `${fmt(n || 0)} ile kapat`} onConfirm=${confirm} />`}>
+    <div className="flex flex-col gap-4">
+      ${!app.online || app.pending ? html`<div className="flex gap-3 text-[13px] font-semibold leading-snug px-4 py-3.5 rounded-[20px] bg-butter/60">
+        <${Icon} n="TriangleAlert" size=${17} className="mt-px shrink-0" /><span>${!app.online ? 'İnternet yok. Başka bir telefondan girilmiş tahsilat ya da gider varsa bu tutar onu görmüyor olabilir' : `${app.pending} kayıt henüz gönderilmedi, rakamlar bu telefondaki kayıtlara göre`}</span></div>` : null}
+      <div className="rounded-[22px] bg-paper px-4 py-1.5 flex flex-col tnum">
+        ${lines.map(([l, v, sg]) => html`<div key=${l} className="flex items-center justify-between h-11 border-b border-line/[.06] text-[13.5px]"><span className="text-sub font-semibold">${l}</span><span className="font-extrabold">${sg}${fmt(v)}</span></div>`)}
+        <div className="flex items-center justify-between h-14"><span className="text-[14px] font-bold">Beklenen nakit</span><span className="text-[22px] font-extrabold tracking-[-.03em]">${fmt(expected)}</span></div>
+      </div>
+      <${Amount} id="cl-amt" label="Sayılan nakit" value=${amt} onChange=${v => { setAmt(v); if (notes) setNotes(null); }} autoFocus=${!notes} />
+      ${notes ? html`<div className="-mt-1 rounded-[22px] bg-paper p-2 flex flex-col a-fade">
+        ${DENOMS.map(d => { const c = notes[d] || 0; const set = v => { const nn = { ...notes, [d]: Math.max(0, v) }; setNotes(nn); setAmt(String(DENOMS.reduce((a, x) => a + x * (nn[x] || 0), 0))); };
+          return html`<div key=${d} className="flex items-center gap-2 px-2 h-12">
+            <span className=${cx('w-[64px] h-8 rounded-[10px] grid place-items-center text-[13px] font-extrabold tnum', d >= 5 ? 'bg-card' : 'bg-butter/50')}>${d >= 5 ? `₺${d}` : '₺1 bozuk'}</span>
+            <span className="flex-1 text-right text-[12.5px] font-semibold text-sub tnum">${c ? fmt(c * d) : ''}</span>
+            <${Round} n="Minus" label=${`${d} TL azalt`} kind="white" size=${36} iconSize=${15} onClick=${() => set(c - 1)} />
+            <span className="w-8 text-center text-[16px] font-extrabold tnum">${c}</span>
+            <${Round} n="Plus" label=${`${d} TL artır`} kind="ink" size=${36} iconSize=${15} onClick=${() => set(c + 1)} /></div>`; })}
+      </div>` : html`<button type="button" onClick=${() => { setNotes({}); setAmt(''); }} className="press -mt-1 self-start h-9 px-3.5 rounded-full bg-line/[.06] text-[12.5px] font-bold inline-flex items-center gap-1.5"><${Icon} n="Banknote" size=${15} />Banknot banknot say</button>`}
+      ${n != null ? html`<div className=${cx('flex items-center justify-between px-4 h-12 -mt-1 rounded-[18px] text-[13.5px] font-bold tnum a-fade', !diff ? 'bg-green/12 text-green' : diff > 0 ? 'bg-sky' : 'bg-coral/10 text-coral')}>
+        <span className="inline-flex items-center gap-2"><${Icon} n=${!diff ? 'Check' : diff > 0 ? 'Plus' : 'Minus'} size=${15} sw=${2.6} />${!diff ? 'Tam, fark yok' : diff > 0 ? 'Fazla çıktı' : 'Eksik çıktı'}</span>${diff ? html`<span>${fmt(Math.abs(diff))}</span>` : null}</div>` : null}
+      <${FGroup}><${FRow} id="cl-note" icon="StickyNote" label="Not (isteğe bağlı)" value=${note} onChange=${setNote} placeholder="Fark açıklaması ya da devreden tutar" /><//>
+      <p className="text-[12.5px] text-sub leading-relaxed px-1">Kapanış bir özet kaydıdır, para kayıtları değişmez. İstediğinizde geri alabilirsiniz</p>
+    </div>
+  <//>`;
+}
+
+function ClosingSheet({ app, id }) {
+  const c = app.closings.find(x => x.id === id);
+  if (!c) return null;
+  const diff = c.counted - c.expected;
+  return html`<${Sheet} title=${c.kind === 'gun' ? 'Gün hesabı' : `${person(c.who).name} hesabı`} sub=${`Bugün ${c.t}'de kapandı`} onClose=${app.closeSheet}
+    footer=${html`<${Pill} kind="coral" size="lg" className="w-full" onClick=${() => c.kind === 'gun' ? app.reopenDay() : app.undoCourier(c.who)}><${Icon} n=${['Undo2', 'Undo']} size=${17} />Kapanışı geri al<//>`}>
+    <div className="rounded-[22px] bg-paper px-4 py-1.5 flex flex-col tnum">
+      ${[['Teslim', `${c.count} teslimat`], ['Beklenen nakit', fmt(c.expected)], ['Sayılan nakit', fmt(c.counted)], ['Fark', diff ? `${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))}` : 'Yok'], ...(c.note ? [['Not', c.note]] : [])].map(([l, v]) => html`<div key=${l} className="flex items-center justify-between gap-3 h-12 border-b border-line/[.06] last:border-0 text-[13.5px]">
+        <span className="text-sub font-semibold">${l}</span><span className=${cx('font-extrabold text-right truncate', l === 'Fark' && diff < 0 && 'text-coral')}>${v}</span></div>`)}
+    </div>
+  <//>`;
+}
+
+/* Kasanın alt bölümleri: tahsilat dökümü, ara tahsilatlar, veresiye, teslimler, kapanışlar */
+
+/* Para hareketinin kalemleri: her satır ve kutu aynı dökümü açar */
+const MOVE = {
+  teslim: { t: 'Nakit teslimler', icon: 'Banknote' },
+  tahsilat: { t: 'Borç tahsilatları', icon: 'ArrowDownLeft' },
+  gider: { t: 'Giderler', icon: 'ReceiptTurkishLira' },
+  kurye: { t: 'Kuryelerdeki nakit', icon: 'Moped' },
+  ara: { t: 'Ara tahsilatlar', icon: 'HandCoins' },
+  kart: { t: 'Kartla ödenenler', icon: 'CreditCard' },
+  havale: { t: 'Havaleyle ödenenler', icon: 'Landmark' },
+  veresiye: { t: 'Veresiyeye yazılanlar', icon: 'NotebookPen' },
+};
+function moveRows(app, s, kind, live) {
+  const ord = (o, extra) => ({ id: o.id, title: app.cust(o.cid).name, sub: [hm(doneAt(o) || o.at), extra].filter(Boolean).join(' · '), amount: o.pay === 'veresiye' ? app.total(o) : app.paidOf(o), open: live ? () => app.openSheet({ type: 'order', id: o.id }) : null });
+  if (kind === 'teslim') return s.delivered.filter(o => o.pay === 'nakit').map(o => ord(o, o.courier && o.courier !== 'me' ? person(o.courier).short : 'Dükkân'));
+  if (kind === 'tahsilat') return s.coll.filter(e => e.pay === 'nakit').map(e => ({ id: e.id, title: (app.cust(e.cid) || {}).name || 'Müşteri', sub: `${e.t} · elden`, amount: e.amount }));
+  if (kind === 'gider') return [...s.exps].reverse().map(e => ({ id: e.id, icon: EXP_ICON(e.cat), title: e.desc || e.cat, sub: `${e.desc ? `${e.cat} · ` : ''}${e.t} · ${expWho(e)}${e.synced === false ? ' · cihazda' : ''}`, amount: e.amount, minus: true, open: live ? () => app.openSheet({ type: 'expDetail', id: e.id }) : null }));
+  if (kind === 'kurye') return s.couriers.filter(r => !s.handedFn(r.id) && r.held > 0).map(r => ({ id: r.id, icon: 'Moped', title: r.name, sub: `${r.count} teslim${r.picked ? ` · ${fmt(r.picked)} ara tahsilat alındı` : ''}`, amount: r.held }));
+  if (kind === 'ara') return [...s.picks].reverse().map(p => ({ id: p.id, icon: 'HandCoins', title: `${person(p.courier).short} · ${hm(p.t)}`, sub: p.left != null ? `Kuryede kalan ${fmt(Math.max(0, p.left))}${p.note ? ` · ${p.note}` : ''}` : p.note, amount: p.amount, open: live ? () => app.openSheet({ type: 'pickup', id: p.courier }) : null }));
+  if (kind === 'veresiye') return [...s.debts].reverse().map(e => { const c = app.cust(e.cid); const manual = !/^Sipariş/.test(e.note || ''); const short = /kalanı/.test(e.note || '');
+    return { id: e.id, title: c ? c.name : 'Müşteri', sub: `${e.t}${manual && e.note ? ` · ${e.note}` : ''}`, amount: e.amount, tag: manual ? 'Elle borç' : short ? 'Eksik ödeme' : null, open: c && live ? () => app.push({ name: 'customer', id: c.id }) : null }; });
+  return payEntries(app, s, kind).map(x => ({ id: x.id, title: x.name, sub: x.t != null ? hm(x.t) : '', amount: x.amount, tag: x.debt ? 'Borç tahsilatı' : null, open: x.o && live ? () => app.openSheet({ type: 'order', id: x.o.id }) : null }));
+}
+function MoveSheet({ app, kind, scope, day }) {
+  const src = kasaSource(app, day || 0);
+  const s = { ...scopeKasa(app, scope, src), handedFn: src.handed };
+  const xs = moveRows(app, s, kind, src.today);
+  const total = xs.reduce((a, x) => a + x.amount, 0);
+  const m = MOVE[kind];
+  const foot = kind === 'gider' && src.today ? html`<div className="grid grid-cols-2 gap-2.5"><${Pill} kind="ghost" size="lg" onClick=${() => app.push({ name: 'expenses' })}>Tüm giderler<//><${Pill} kind="ink" size="lg" onClick=${() => app.openSheet({ type: 'expense' })}><${Icon} n="Plus" size=${17} />Gider ekle<//></div>` : null;
+  return html`<${Sheet} title=${m.t} sub=${xs.length ? `${xs.length} kayıt, toplam ${kind === 'gider' ? '−' : ''}${fmt(total)}` : null} onClose=${app.closeSheet} footer=${foot}>
+    ${xs.length ? html`<div className="rounded-[22px] bg-paper p-1.5 flex flex-col mb-2">
+      ${xs.map(x => html`<${KRow} key=${x.id} icon=${x.icon} tone="bg-card" title=${x.title} sub=${x.sub} amount=${`${x.minus ? '−' : ''}${fmt(x.amount)}`} amountCls=${kind === 'veresiye' && 'text-coral'}
+        tag=${x.tag ? html`<${KTag}>${x.tag}<//>` : null} chevron=${!!x.open} onClick=${x.open || undefined} />`)}
+    </div>` : html`<${Empty} icon=${m.icon} title="Kayıt yok" text=${src.today ? 'Bugün bu kalemde hareket olmadı' : 'O gün bu kalemde hareket olmadı'} />`}
+  <//>`;
+}
+
+/* Kurye kartı: kuryedeki nakit, gün içinde alınanlar ve kapanış tek yerde */
+function CourierCard({ app, r, s, src, n, live }) {
+  const cl = src.closings.find(c => c.kind === 'kurye' && c.who === r.id);
+  const handed = src.handed(r.id);
+  const picks = s.picks.filter(p => p.courier === r.id);
+  const ok = !r.held || handed;
+  if (!r.cash) return html`<div className="flex items-center gap-3 px-4 py-3 rounded-[20px] bg-line/[.04]">
+    <${Icon} n="Moped" size=${16} className="text-sub" /><span className="flex-1 text-[13.5px] font-semibold text-sub">${r.short} nakit taşımıyor</span><span className="text-[12.5px] text-faint tnum">${r.count} teslim</span></div>`;
+  const diff = cl ? cl.counted - cl.expected : 0;
+  return html`<div className="bg-card rounded-[24px] soft p-4 flex flex-col gap-3">
+    <div className="flex items-center gap-3">
+      <span className=${cx('w-9 h-9 rounded-full grid place-items-center shrink-0 text-[14px] font-extrabold transition-colors duration-300', ok ? 'bg-green/12 text-green' : 'bg-butter text-ink')}>${ok ? html`<${Icon} n="Check" size=${17} sw=${2.8} />` : n || html`<${Icon} n="Moped" size=${17} />`}</span>
+      <div className="flex-1 min-w-0"><div className="text-[15px] font-bold truncate">${cl ? `${r.short} hesabı kapandı` : handed ? `${r.short} nakdi teslim etti` : r.held ? `${r.short} nakdi getirecek` : `${r.short} nakdin hepsini verdi`}</div>
+        <div className="text-[12.5px] text-sub tnum">${r.count} teslim · ${fmt(r.cash)} nakit topladı</div></div>
+      <div className="text-right"><div className="text-[11.5px] font-semibold text-sub">${cl ? 'Sayılan' : handed ? 'Alınan' : 'Kuryede'}</div><div className="text-[18px] font-extrabold tnum leading-tight">${fmt(cl ? cl.counted : r.held)}</div></div>
+    </div>
+    ${picks.length || r.spent ? html`<div className="rounded-[16px] bg-paper px-3.5 py-2.5 flex flex-col gap-1.5 text-[12.5px] tnum">
+      ${picks.map(p => html`<div key=${p.id} className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-ink shrink-0"></span><span className="flex-1 text-sub">${hm(p.t)} ara tahsilat${p.note ? ` · ${p.note}` : ''}</span><span className="font-bold">−${fmt(p.amount)}</span></div>`)}
+      ${r.spent ? html`<div className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-line/[.25] shrink-0"></span><span className="flex-1 text-sub">Saha gideri</span><span className="font-bold">−${fmt(r.spent)}</span></div>` : null}
+    </div>` : null}
+    ${cl ? html`<div className="flex items-center gap-2">
+        <span className=${cx('flex-1 text-[12.5px] font-semibold tnum', diff < 0 ? 'text-coral' : 'text-sub')}>${cl.t}'de kapandı · ${diff ? `${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))} fark` : 'fark yok'}${cl.note ? ` · ${cl.note}` : ''}</span>
+        ${live ? html`<button type="button" onClick=${() => app.openSheet({ type: 'closing', id: cl.id })} className="press h-8 px-3 rounded-full bg-line/[.06] text-[12px] font-bold">Ayrıntı</button>` : null}</div>`
+      : live && handed ? html`<button type="button" onClick=${() => app.undoCourier(r.id)} className="press self-start h-8 -ml-1 px-2 text-[12.5px] font-bold text-sub hover:text-ink inline-flex items-center gap-1"><${Icon} n=${['Undo2', 'Undo']} size=${14} />Geri al</button>`
+      : live && r.held ? html`<div className="grid grid-cols-2 gap-2">
+        <${Pill} kind="ghost" onClick=${() => app.openSheet({ type: 'pickup', id: r.id })}><${Icon} n="HandCoins" size=${16} />Bir kısmını al<//>
+        <${Pill} kind="ink" onClick=${() => app.openSheet({ type: 'close', mode: 'courier', id: r.id })}><${Icon} n="Check" size=${16} sw=${2.6} />Hepsini aldım<//>
+      </div>`
+      : !live && !handed ? html`<div className="text-[12.5px] font-semibold text-coral">Nakit sayılmadı, gün kapanınca alınmış sayılır</div>` : null}
+  </div>`;
+}
+
+/* Para hareketleri: kasaya girenler, çıkanlar ve sonuç; kasaya girmeyen ödemeler soluk */
+function KasaMoney({ app, sc, s, src, day }) {
+  const live = src.today;
+  const open = kind => app.openSheet({ type: 'move', id: kind, scope: sc.id, day });
+  const courier = sc.courier || sc.id === 'staff';
+  const sumOf = kind => moveRows(app, { ...s, handedFn: src.handed }, kind, false).reduce((a, x) => a + x.amount, 0);
+  const cnt = kind => moveRows(app, { ...s, handedFn: src.handed }, kind, false).length;
+  const ins = [['teslim', '+', `${cnt('teslim')} nakit teslim`], ...(s.shop ? [['tahsilat', '+', cnt('tahsilat') ? `${cnt('tahsilat')} kayıt, eski borçtan` : 'Bugün yok']] : [])];
+  const outs = [['gider', '−', s.exps.length ? `${s.exps.length} kayıt` : 'Girilmedi'],
+    ...(courier ? [['ara', '−', s.picks.length ? `${s.picks.length} kez kasaya verildi` : 'Henüz alınmadı']] : sc.id === 'all' ? [['kurye', '−', s.held ? 'Henüz kasaya gelmedi' : 'Hepsi kasada']] : [])];
+  const Line = ([kind, sg, sub]) => { const v = kind === 'ara' ? s.picked : kind === 'kurye' ? s.held : sumOf(kind);
+    return html`<div key=${kind} className="flex items-center gap-1">
+      <button type="button" onClick=${() => open(kind)} className="press press-sm flex-1 min-w-0 flex items-center gap-3 px-3 py-2.5 rounded-[18px] text-left hover:bg-paper">
+        <span className=${cx('w-10 h-10 rounded-full grid place-items-center shrink-0', sg === '+' ? 'bg-green/12 text-green' : 'bg-line/[.06]')}><${Icon} n=${MOVE[kind].icon} size=${17} /></span>
+        <span className="flex-1 min-w-0"><span className="block text-[14.5px] font-bold truncate">${MOVE[kind].t}</span><span className="block text-[12px] text-sub truncate">${sub}</span></span>
+        <span className=${cx('text-[15px] font-extrabold tnum whitespace-nowrap', !v && 'text-faint')}>${sg} ${fmt(v)}</span>
+        <${Icon} n="ChevronRight" size=${16} className="text-faint -ml-1" /></button>
+      ${kind === 'gider' && live ? html`<${Round} n="Plus" label="Gider ekle" kind="ghost" size=${36} iconSize=${16} onClick=${() => app.openSheet({ type: 'expense' })} />` : null}
+    </div>`; };
+  const allHanded = s.couriers.length && s.couriers.every(r => src.handed(r.id));
+  const resultLabel = sc.id === 'all' ? (src.closedAt || (live && app.dayClosed) ? 'Kasaya giren nakit' : 'Kasada olması gereken') : courier ? (allHanded ? 'Kasaya teslim edilen' : 'Elde olması gereken') : 'Kendi işlemlerinizden';
+  const result = courier ? s.couriers.reduce((a, r) => a + r.held, 0) : s.cash;
+  const side = ['kart', 'havale', 'veresiye'].map(p => ({ p, v: sumOf(p), n: cnt(p) }));
+  return html`<div className="px-5 flex flex-col gap-3">
+    <${KHead} title="Para hareketleri" sub="Satıra dokunun, tek tek görün" />
+    <div className="bg-card rounded-[26px] soft p-2 flex flex-col">
+      <div className="px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-[.1em] text-faint">Giren</div>
+      ${ins.map(Line)}
+      <div className="px-3 pt-3 pb-1 text-[11px] font-bold uppercase tracking-[.1em] text-faint">Çıkan</div>
+      ${outs.map(Line)}
+      <div className="mx-1 mt-2 px-3 py-3 rounded-[18px] bg-ink text-white flex items-center justify-between gap-3">
+        <span className="text-[13px] font-semibold text-white/70">${resultLabel}</span><span className="text-[20px] font-extrabold tracking-[-.02em] tnum">${fmt(result)}</span></div>
+      <div className="px-3 pt-4 pb-1 text-[11px] font-bold uppercase tracking-[.1em] text-faint">Kasaya girmez</div>
+      <div className="grid grid-cols-3 gap-1.5 px-1 pb-1">
+        ${side.map(x => html`<button type="button" key=${x.p} onClick=${() => open(x.p)} className="press press-sm rounded-[16px] bg-paper px-3 py-2.5 text-left min-w-0">
+          <span className="flex items-center gap-1.5 text-[11.5px] font-semibold text-sub"><${Icon} n=${PAY[x.p].icon} size=${13} />${PAY[x.p].label}</span>
+          <span className=${cx('block text-[15px] font-extrabold tnum mt-0.5 truncate', x.p === 'veresiye' && x.v ? 'text-coral' : !x.v && 'text-faint')}>${fmt(x.v)}</span>
+          <span className="block text-[11px] font-semibold text-faint tnum">${x.n} kayıt</span></button>`)}
+      </div>
+      ${s.discount ? html`<div className="px-3 pt-2 pb-1 text-[12px] font-semibold text-sub tnum">Kapıda ${fmt(s.discount)} iskonto yapıldı</div>` : null}
     </div>
   </div>`;
+}
+
+/* Günün teslimatları: arama ve ödeme türüyle süzülebilen tam liste */
+function KasaDeliveriesPage({ app, id }) {
+  const [dayS, scope] = String(id || '0:all').split(':');
+  const day = parseInt(dayS, 10) || 0;
+  const src = kasaSource(app, day);
+  const s = scopeKasa(app, scope || 'all', src);
+  const [q, setQ] = useState('');
+  const [pay, setPay] = useState('all');
+  const list = [...s.delivered].sort((a, b) => (doneAt(b) || 0) - (doneAt(a) || 0));
+  const amt = o => o.pay === 'veresiye' ? app.total(o) : app.paidOf(o);
+  const shown = list.filter(o => (pay === 'all' || o.pay === pay) && (!q.trim() || norm(app.cust(o.cid).name).includes(norm(q)) || String(o.code).includes(q.trim())));
+  return html`<${Page} title=${day ? `${ARCHIVE[day - 1].label} teslimatları` : 'Günün teslimatları'} onBack=${app.pop}>
+    <div className="px-5 pb-12 flex flex-col gap-4">
+      <${Search} id="kd-q" value=${q} onChange=${setQ} placeholder="Müşteri adı ya da sipariş no" mic=${false} />
+      <div className="flex gap-2 overflow-x-auto noscroll -mx-5 px-5">
+        <${Chip} active=${pay === 'all'} onClick=${() => setPay('all')} count=${list.length}>Tümü<//>
+        ${Object.keys(PAY).map(p => { const n = list.filter(o => o.pay === p).length; return n ? html`<${Chip} key=${p} active=${pay === p} onClick=${() => setPay(p)} count=${n}><${Icon} n=${PAY[p].icon} size=${14} />${PAY[p].label}<//>` : null; })}
+      </div>
+      ${shown.length ? html`<div className="bg-card rounded-[24px] soft p-1.5 flex flex-col">
+        ${shown.map(o => { const c = app.cust(o.cid); const t = doneAt(o); return html`<button type="button" key=${o.id} onClick=${() => src.today ? app.openSheet({ type: 'order', id: o.id }) : app.flash('Geçmiş günün teslimi yalnız görüntülenir', 'Lock')} className="press press-sm w-full flex items-center gap-3 px-3 py-3 rounded-[18px] text-left hover:bg-paper">
+          <span className="flex-1 min-w-0"><span className="block text-[14.5px] font-bold truncate">${c.name}</span>
+            <span className="block text-[12px] text-sub tnum truncate">${t != null ? hm(t) : ''} · #${o.code}${o.courier && o.courier !== 'me' ? ` · ${person(o.courier).short}` : ''}${c.address ? ` · ${c.address}` : ''}</span></span>
+          <span className="flex flex-col items-end gap-1"><span className="text-[14.5px] font-extrabold tnum">${fmt(amt(o))}</span>
+            <span className=${cx('h-5 px-2 rounded-full text-[10.5px] font-bold inline-flex items-center', BG[PAY[o.pay].tone] || 'bg-paper')}>${PAY[o.pay].label}</span></span>
+        </button>`; })}
+        <${KFoot} label=${`${shown.length} teslim, toplam`} value=${fmt(shown.reduce((a, o) => a + amt(o), 0))} />
+      </div>` : html`<div className="bg-card rounded-[24px] soft"><${Empty} icon="SearchX" title="Eşleşen teslim yok" text="Aramayı ya da ödeme türünü değiştirin" /></div>`}
+    </div>
+  <//>`;
 }
 
 function KasaScreen({ app }) {
-  const k = app.kasa;
-  const [chart, setChart] = useState('odeme');
   const [day, setDay] = useState(app.kasaDay || 0);
+  const [pickDay, setPickDay] = useState(false);
+  const scopes = kasaScopes(app);
+  const sc = scopes.find(x => x.id === app.kasaScope) || scopes[0];
+  const past = day ? ARCHIVE[day - 1] : null;
+  const src = kasaSource(app, day);
+  const s = scopeKasa(app, sc.id, src);
+  const k = app.kasa;
+  const live = src.today;
+  const closed = past ? !!src.closedAt : !!app.dayClosed;
+  const courierR = sc.courier ? src.couriers.find(r => r.id === sc.id) : null;
+  const courierClosing = courierR && src.closings.find(c => c.kind === 'kurye' && c.who === courierR.id);
+  const gunClosing = src.closings.find(c => c.kind === 'gun');
   const pendingCouriers = app.solo ? [] : k.couriers.filter(r => r.held > 0 && !app.handover[r.id]);
   const todo = (k.open ? 1 : 0) + pendingCouriers.length;
-  const closed = !!app.dayClosed;
-  const maxPay = Math.max(1, ...Object.keys(PAY).map(p => k.byPay[p] || 0));
-  const hours = [9, 10, 11, 12, 13, 14].map(h => ({ h, n: app.orders.filter(o => Math.floor(o.at / 60) === h).length }));
-  const maxH = Math.max(1, ...hours.map(x => x.n));
-  const peak = hours.reduce((a, b) => (b.n > a.n ? b : a), hours[0]);
+  const unclosedPast = app.fresh ? null : ARCHIVE.find(d => !app.pastClosedAt(d));
+  const tryClose = () => k.open ? app.flash(`Önce açık siparişleri kapatın: ${k.open} açık sipariş var`, 'ClipboardList', 'error') : app.openSheet({ type: 'close' });
+  const move = kind => app.openSheet({ type: 'move', id: kind, scope: sc.id, day });
+  const short = x => x.id === 'me' ? 'Ben' : x.courier ? x.label.split(' ')[0] : x.label;
 
-  const Step = ({ ok, icon, title, sub, children }) => html`<div className="flex items-center gap-3.5 p-3">
-    <span className=${cx('w-11 h-11 rounded-full grid place-items-center shrink-0 transition-colors duration-300', ok ? 'bg-green/12 text-green' : 'bg-butter')}>
-      <${Icon} n=${ok ? 'Check' : icon} size=${18} sw=${ok ? 2.8 : 2.2} /></span>
-    <div className="flex-1 min-w-0"><div className="text-[14.5px] font-bold">${title}</div><div className="text-[12.5px] text-sub tnum truncate">${sub}</div></div>
-    ${children || null}
-  </div>`;
+  const heroLabel = sc.id === 'all' ? (closed ? 'Kasaya giren nakit' : 'Kasada olması gereken nakit') : sc.id === 'me' ? 'Kendi işlemlerinizden gelen nakit' : sc.id === 'staff' ? 'Elemanlarda olması gereken nakit' : `${sc.label} elinde olması gereken nakit`;
+  const tiles = sc.id === 'all' || sc.id === 'me' ? [['Teslim', s.byPay.nakit || 0, '+', 'teslim'], ['Tahsilat', s.collCash, '+', 'tahsilat'], ['Gider', s.expense, '−', 'gider']]
+    : [['Teslim', s.byPay.nakit || 0, '+', 'teslim'], ['Ara tahsilat', s.picked, '−', 'ara'], ['Gider', s.expense, '−', 'gider']];
+  const heroCash = sc.id === 'staff' ? s.held : courierR ? (src.handed(courierR.id) ? 0 : courierR.held) : s.cash;
+  const gDiff = gunClosing ? gunClosing.counted - gunClosing.expected : 0;
+  const closedLine = gunClosing ? `${gunClosing.t}'de ${fmt(gunClosing.counted)} sayılarak kapandı · ${gDiff ? `${gDiff > 0 ? '+' : '−'}${fmt(Math.abs(gDiff))} fark` : 'fark yok'}` : '';
+  const cs = s.couriers.filter(r => r.active !== false || r.cash);
+  const showCouriers = !app.solo && (sc.id === 'all' || sc.id === 'staff') && cs.length;
+  const hasDebt = s.shop && live;
+  const debtors = hasDebt ? app.customers.map(c => app.balance(c.id)).filter(b => b > 0) : [];
 
-  const past = day ? ARCHIVE[day - 1] : null;
-  const head = html`<div className="px-5 pt-2"><${Title} eyebrow=${past ? past.label : '27 Kasım Cuma'} title="Kasa" right=${html`<div className="flex items-center gap-2">${past ? html`<${Pill} kind="white" size="sm" onClick=${() => setDay(0)}>Bugüne dön<//>` : html`<${Badge} tone=${closed ? 'bg-green/12 text-green' : 'butter'} icon=${closed ? 'Lock' : 'Sun'}>${closed ? `Kapandı ${app.dayClosed}` : 'Gün açık'}<//>`}<${MenuBtn} /></div>`} /></div>
-    <${DayStrip} app=${app} day=${day} setDay=${setDay} />`;
-  if (past) return html`<div className="pb-36 flex flex-col gap-6">${head}<${ArchiveView} key=${past.i} d=${past} /></div>`;
+  const glassBtn = (label, onClick, icon) => html`<${Pill} kind="glass" size="sm" onClick=${onClick}><${Icon} n=${icon} size=${16} />${label}<//>`;
+  const bigBtn = (label, right, onClick) => html`<button type="button" onClick=${onClick} className="press relative h-[60px] rounded-full bg-butter text-ink flex items-center pl-2 pr-5 gap-3">
+    <span className="w-11 h-11 rounded-full bg-ink text-butter grid place-items-center"><${Icon} n="Lock" size=${18} sw=${2.4} /></span>
+    <span className="flex-1 text-left text-[15.5px] font-extrabold">${label}</span><span className="text-[12.5px] font-bold text-ink/60 tnum">${right}</span></button>`;
+  let heroFoot;
+  if (sc.id === 'all' || sc.id === 'staff') {
+    if (closed) heroFoot = html`<div className="flex items-center gap-3"><${Icon} n="Lock" size=${15} className="text-white/60 shrink-0" /><span className="flex-1 text-[13px] font-semibold text-white/70 tnum">${closedLine || `${src.closedAt}'de kapandı`}</span>
+      ${live && gunClosing ? glassBtn('Ayrıntı', () => app.openSheet({ type: 'closing', id: gunClosing.id }), 'Info') : null}</div>`;
+    else if (sc.id === 'staff') heroFoot = html`<div className="text-[12.5px] text-white/55 leading-relaxed">Her kuryenin hesabı ayrı kapanır. Aşağıdaki kartlardan kapatabilirsiniz</div>`;
+    else if (past) heroFoot = html`<div className="flex flex-col gap-3">
+      <div className="flex items-start gap-2.5 px-4 py-3 rounded-[20px] bg-coral/20 text-[13px] font-semibold"><${Icon} n="TriangleAlert" size=${16} className="mt-px shrink-0" />Bu gün kapatılmadı. Kuryedeki nakit sayılmayı bekliyor</div>
+      ${bigBtn('Bu günü kapat', fmt(s.cash), () => app.openSheet({ type: 'close', mode: 'past', id: past.i }))}</div>`;
+    else heroFoot = bigBtn('Günü kapat', todo ? `${todo} konu açık` : 'Hazır', tryClose);
+  } else if (courierR) {
+    if (courierClosing) heroFoot = html`<div className="flex items-center gap-3"><span className="flex-1 text-[13px] text-white/70">Hesap ${courierClosing.t}'de ${fmt(courierClosing.counted)} ile kapandı</span>${live ? glassBtn('Geri al', () => app.undoCourier(courierR.id), ['Undo2', 'Undo']) : null}</div>`;
+    else if (!live) heroFoot = html`<div className="text-[12.5px] text-white/55">Bu gün kapatılmadı, kuryedeki nakit sayılmayı bekliyor</div>`;
+    else heroFoot = html`<div className="flex flex-col gap-2">${bigBtn('Hesabı kapat', courierR.open ? `${courierR.open} açık sipariş` : 'Hazır', () => app.openSheet({ type: 'close', mode: 'courier', id: courierR.id }))}
+      ${courierR.held > 0 ? html`<${Pill} kind="glass" className="w-full" onClick=${() => app.openSheet({ type: 'pickup', id: courierR.id })}><${Icon} n="HandCoins" size=${17} />Bir kısmını al<//>` : null}</div>`;
+  } else heroFoot = html`<div className="text-[12.5px] text-white/55 leading-relaxed">Kuryelerin nakdi bu hesaba girmez. Bütün kasa için Tümü’ye dönün</div>`;
+
   return html`<div className="pb-36 flex flex-col gap-8">
-    <div className="flex flex-col gap-6">${head}</div>
-
-    <div className="mx-5 bg-ink rounded-[34px] text-white p-6 flex flex-col gap-6 a-rise">
-      <div className="relative">
-        <div className="text-[13.5px] font-semibold text-white/60">Kasada olması gereken nakit</div>
-        <div className="text-[48px] font-extrabold tracking-[-.05em] tnum leading-none mt-2.5"><${Num} v=${k.cash} f=${fmt} /></div>
-      </div>
-      <div className="relative grid grid-cols-3 gap-2">
-        ${[['Teslim', k.byPay.nakit || 0, '+'], ['Tahsilat', k.collCash, '+'], ['Gider', k.expense, '−']].map(([l, v, s]) => html`<div key=${l} className="rounded-[20px] bg-white/[.07] px-3 py-2.5">
-          <div className="text-[11.5px] font-semibold text-white/50">${l}</div>
-          <div className="text-[14.5px] font-bold tnum mt-0.5">${s} ${fmt(v)}</div></div>`)}
-      </div>
-      ${closed ? html`<div className="relative flex items-center gap-3">
-          <span className="flex-1 text-[13px] text-white/70">Gün ${app.dayClosed}'de kapandı, yeni kayıtlar yarına yazılır</span>
-          <${Pill} kind="glass" size="sm" onClick=${app.reopenDay}><${Icon} n=${['Undo2', 'Undo']} size=${16} />Geri al<//></div>`
-        : html`<button type="button" onClick=${() => app.openSheet({ type: 'close' })}
-          className="press relative h-[60px] rounded-full bg-butter text-ink flex items-center pl-2 pr-5 gap-3">
-          <span className="w-11 h-11 rounded-full bg-ink text-butter grid place-items-center"><${Icon} n="Lock" size=${18} sw=${2.4} /></span>
-          <span className="flex-1 text-left text-[15.5px] font-extrabold">Günü kapat</span>
-          <span className="text-[12.5px] font-bold text-ink/60 tnum">${todo ? `${todo} konu açık` : 'Hazır'}</span>
-        </button>`}
+    <div className="flex flex-col gap-4">
+      <div className="px-5 pt-2"><${Title} eyebrow=${past ? past.label : '27 Kasım Cuma'} title="Kasa" right=${html`<div className="flex items-center gap-2">${past ? html`<${Pill} kind="white" size="sm" onClick=${() => setDay(0)}>Bugüne dön<//>` : null}${!app.fresh ? html`<${Round} n="CalendarDays" label="Tüm günler" kind=${day > 6 ? 'ink' : 'white'} onClick=${() => setPickDay(true)} />` : null}<${MenuBtn} /></div>`} /></div>
+      <${DayStrip} app=${app} day=${day} setDay=${setDay} />
+      ${scopes.length > 1 ? html`<div className="flex gap-2 overflow-x-auto noscroll px-5" role="group" aria-label="Kimin kasası">
+        ${scopes.map(x => html`<${Chip} key=${x.id} active=${x.id === sc.id} onClick=${() => app.setKasaScope(x.id)}><${Icon} n=${x.icon} size=${14} />${short(x)}<//>`)}
+      </div>` : null}
+      ${unclosedPast && !past ? html`<button type="button" onClick=${() => setDay(unclosedPast.i)} className="press press-sm mx-5 flex items-center gap-3 px-4 py-3.5 rounded-[22px] bg-butter/60 text-left">
+        <${Icon} n="CalendarX" size=${18} className="shrink-0" />
+        <span className="flex-1 min-w-0"><span className="block text-[14px] font-extrabold">Kapatılmamış bir gün var</span><span className="block text-[12.5px] font-semibold text-ink/60">${unclosedPast.label}. Görüp kapatmak için dokunun</span></span>
+        <${Icon} n="ChevronRight" size=${16} className="text-ink/40" /></button>` : null}
     </div>
 
-    ${!closed ? (() => {
-      const cs = app.solo ? [] : k.couriers.filter(r => r.active !== false || r.cash);
-      const tasks = [!k.open, ...cs.filter(r => r.cash).map(r => !r.held || !!app.handover[r.id])];
-      const done = tasks.filter(Boolean).length;
-      const Badge2 = ({ ok, n }) => html`<span className=${cx('w-9 h-9 rounded-full grid place-items-center shrink-0 text-[14px] font-extrabold transition-colors duration-300', ok ? 'bg-green/12 text-green' : 'bg-butter text-ink')}>${ok ? html`<${Icon} n="Check" size=${17} sw=${2.8} />` : n}</span>`;
-      let no = 0;
-      return html`<div className="px-5 flex flex-col gap-3">
-      <div className="flex items-end gap-3 px-1">
-        <div className="flex-1"><div className="text-[19px] font-extrabold tracking-[-.02em]">Kapatmadan önce</div>
-          <div className="text-[12.5px] text-sub mt-0.5">${done === tasks.length ? 'Her şey hazır, gün temiz kapanır' : 'Açık kalanlar kapatmayı engellemez, yarına devreder'}</div></div>
-        <span className="text-[13px] font-extrabold tnum">${done}/${tasks.length}</span>
+    <div className="mx-5 bg-ink rounded-[34px] text-white p-6 flex flex-col gap-6 a-rise">
+      <div>
+        <div className="text-[13.5px] font-semibold text-white/60">${heroLabel}</div>
+        <div className="text-[48px] font-extrabold tracking-[-.05em] tnum leading-none mt-2.5"><${Num} v=${heroCash} f=${fmt} /></div>
       </div>
-      <div className="flex gap-1.5 px-1">${tasks.map((t, i) => html`<span key=${i} className=${cx('flex-1 h-1.5 rounded-full transition-colors duration-300', t ? 'bg-ink' : 'bg-line/[.1]')}></span>`)}</div>
-
-      <div className="bg-card rounded-[24px] soft p-4 flex flex-col gap-3">
-        <div className="flex items-center gap-3"><${Badge2} ok=${!k.open} n=${++no} />
-          <div className="flex-1 min-w-0"><div className="text-[15px] font-bold">${k.open ? `${k.open} sipariş hâlâ açık` : 'Bütün siparişler kapandı'}</div>
-            <div className="text-[12.5px] text-sub">${k.open ? 'Teslim edin ya da iptal edin, yoksa yarına devreder' : 'Hepsi teslim edildi ya da iptal oldu'}</div></div></div>
-        ${k.open ? html`<${Pill} kind="ghost" className="w-full" onClick=${() => app.setTab('orders')}><${Icon} n="ClipboardList" size=${16} />Açık siparişleri gör<//>` : null}
-      </div>
-
-      ${cs.map(r => { const ok = !r.held || !!app.handover[r.id]; if (!r.cash) return html`<div key=${r.id} className="flex items-center gap-3 px-4 py-3 rounded-[20px] bg-line/[.04]">
-          <${Icon} n="Moped" size=${16} className="text-sub" /><span className="flex-1 text-[13.5px] font-semibold text-sub">${r.short} nakit taşımıyor</span><span className="text-[12.5px] text-faint tnum">${r.count} teslim</span></div>`;
-        const n = ++no; return html`<div key=${r.id} className="bg-card rounded-[24px] soft p-4 flex flex-col gap-3">
-        <div className="flex items-center gap-3"><${Badge2} ok=${ok} n=${n} />
-          <div className="flex-1 min-w-0"><div className="text-[15px] font-bold">${app.handover[r.id] ? `${r.short} nakdi teslim etti` : r.held ? `${r.short} nakdi getirecek` : `${r.short} nakdin hepsini verdi`}</div>
-            <div className="text-[12.5px] text-sub">${r.count} teslim</div></div>
-          <div className="text-right"><div className="text-[11.5px] font-semibold text-sub">${app.handover[r.id] ? 'Alınan' : 'Kuryede'}</div><div className="text-[18px] font-extrabold tnum leading-tight">${fmt(r.held)}</div></div>
+      <div className="rounded-[24px] bg-white/[.06] overflow-hidden">
+        <div className="grid grid-cols-3 divide-x divide-white/[.08]">
+          ${tiles.map(([l, v, sg, kind]) => html`<button type="button" key=${l} onClick=${() => move(kind)} aria-label=${`${l} ${sg} ${fmt(v)}, ayrıntı`} className="press-sm text-left px-3 py-3 min-w-0 hover:bg-white/[.06] transition-colors">
+            <span className="flex items-center gap-1 text-[11.5px] font-semibold text-white/50 whitespace-nowrap"><span className=${cx('w-4 h-4 rounded-full grid place-items-center text-[11px] font-extrabold leading-none shrink-0', sg === '+' ? 'bg-green/30 text-white' : 'bg-white/10 text-white/70')}>${sg}</span>${l}</span>
+            <span className=${cx('block text-[15px] font-extrabold tracking-[-.02em] tnum mt-1.5 whitespace-nowrap', !v && 'text-white/35')}>${fmt(v)}</span></button>`)}
         </div>
-        ${r.picked || r.spent ? html`<div className="rounded-[16px] bg-paper px-3.5 py-2.5 flex flex-col gap-1 text-[12.5px] tnum">
-          <div className="flex justify-between"><span className="text-sub">Nakit teslimler</span><span className="font-bold">${fmt(r.cash)}</span></div>
-          ${r.picked ? html`<div className="flex justify-between"><span className="text-sub">Ara tahsilatla alınan</span><span className="font-bold">−${fmt(r.picked)}</span></div>` : null}
-          ${r.spent ? html`<div className="flex justify-between"><span className="text-sub">Saha gideri</span><span className="font-bold">−${fmt(r.spent)}</span></div>` : null}
-        </div>` : null}
-        ${app.handover[r.id] ? html`<button type="button" onClick=${() => app.toggleHandover(r.id)} className="press self-start h-8 -ml-1 px-2 text-[12.5px] font-bold text-sub hover:text-ink inline-flex items-center gap-1"><${Icon} n=${['Undo2', 'Undo']} size=${14} />Geri al</button>`
-          : r.held ? html`<div className="grid grid-cols-2 gap-2">
-            <${Pill} kind="ghost" onClick=${() => app.openSheet({ type: 'pickup', id: r.id })}><${Icon} n="HandCoins" size=${16} />Bir kısmını al<//>
-            <${Pill} kind="ink" onClick=${() => app.toggleHandover(r.id)}><${Icon} n="Check" size=${16} sw=${2.6} />Hepsini aldım<//>
-          </div>` : null}
-      </div>`; })}
+        ${sc.id === 'all' && s.held > 0 ? html`<button type="button" onClick=${() => move('kurye')} className="press-sm w-full flex items-center gap-3 px-3 py-3 border-t border-white/[.08] text-left hover:bg-white/[.06] transition-colors">
+          <span className="w-8 h-8 rounded-full bg-butter text-ink grid place-items-center shrink-0"><${Icon} n="Moped" size=${16} /></span>
+          <span className="flex-1 min-w-0"><span className="block text-[13px] font-bold">Kuryelerde</span><span className="block text-[11.5px] font-semibold text-white/50">${closed ? 'Kapanışta sayıldı' : 'Kasaya henüz gelmedi'}</span></span>
+          <span className="text-[15px] font-extrabold tnum whitespace-nowrap">${fmt(s.held)}</span><${Icon} n="ChevronRight" size=${14} className="text-white/35 -ml-1" /></button>` : null}
+      </div>
+      ${heroFoot}
+    </div>
 
-      <button type="button" onClick=${() => app.openSheet({ type: 'expense' })} className="press press-sm flex items-center gap-3 px-4 py-3.5 rounded-[20px] bg-line/[.04] text-left">
-        <${Icon} n="ReceiptTurkishLira" size=${16} className="text-sub" />
-        <span className="flex-1 text-[13.5px] font-semibold text-sub">${app.expenses.length ? `${app.expenses.length} gider girildi · ${fmt(k.expense)}` : 'Bugün gider girilmedi'}</span>
-        <span className="text-[12.5px] font-bold inline-flex items-center gap-1"><${Icon} n="Plus" size=${14} />Gider ekle</span>
-      </button>
-    </div>`; })() : null}
+    ${sc.id === 'all' && !closed && live ? (() => {
+      const tasks = [!k.open, ...cs.filter(r => r.cash).map(r => !r.held || src.handed(r.id))];
+      const done = tasks.filter(Boolean).length; let no = 1;
+      return html`<div className="px-5 flex flex-col gap-3">
+        <div className="flex items-end gap-3 px-1">
+          <div className="flex-1"><div className="text-[19px] font-extrabold tracking-[-.02em]">Kapatmadan önce</div>
+            <div className="text-[12.5px] text-sub mt-0.5">${done === tasks.length ? 'Her şey hazır, gün temiz kapanır' : k.open ? 'Açık siparişler kapanmadan gün kapanmaz' : 'Kuryedeki nakit kapanışta ayrıca gösterilir'}</div></div>
+          <span className="text-[13px] font-extrabold tnum">${done}/${tasks.length}</span>
+        </div>
+        <div className="flex gap-1.5 px-1">${tasks.map((t, i) => html`<span key=${i} className=${cx('flex-1 h-1.5 rounded-full transition-colors duration-300', t ? 'bg-ink' : 'bg-line/[.1]')}></span>`)}</div>
+        <div className="bg-card rounded-[24px] soft p-4 flex flex-col gap-3">
+          <div className="flex items-center gap-3"><span className=${cx('w-9 h-9 rounded-full grid place-items-center shrink-0 text-[14px] font-extrabold', !k.open ? 'bg-green/12 text-green' : 'bg-butter text-ink')}>${!k.open ? html`<${Icon} n="Check" size=${17} sw=${2.8} />` : 1}</span>
+            <div className="flex-1 min-w-0"><div className="text-[15px] font-bold">${k.open ? `${k.open} sipariş hâlâ açık` : 'Bütün siparişler kapandı'}</div>
+              <div className="text-[12.5px] text-sub">${k.open ? 'Teslim edin ya da iptal edin, gün ancak sonra kapanır' : 'Hepsi teslim edildi ya da iptal oldu'}</div></div></div>
+          ${k.open ? html`<${Pill} kind="ghost" className="w-full" onClick=${() => app.setTab('orders')}><${Icon} n="ClipboardList" size=${16} />Açık siparişleri gör<//>` : null}
+        </div>
+        ${cs.map(r => html`<${CourierCard} key=${r.id} app=${app} r=${r} s=${s} src=${src} n=${r.cash ? ++no : null} live=${true} />`)}
+      </div>`; })()
+    : showCouriers ? html`<div className="px-5 flex flex-col gap-3">
+        <${KHead} title="Kuryeler" sub=${closed ? 'Nakit sayılıp hesaplar kapatıldı' : 'Kuryelerin günü ve ellerindeki nakit'} />
+        ${cs.map(r => html`<${CourierCard} key=${r.id} app=${app} r=${r} s=${s} src=${src} live=${live} />`)}
+      </div>` : null}
+
+    <${KasaMoney} app=${app} sc=${sc} s=${s} src=${src} day=${day} />
 
     <div className="px-5 flex flex-col gap-3.5">
-      <${SectionHead} title="Bugünün özeti" />
-      ${k.deliveredCount === 0 ? html`<div className="bg-card rounded-[30px] soft"><${Empty} icon=${['ChartColumn', 'BarChart3']} title="Bugün henüz teslim yok" text="İlk teslimden sonra ciro, ödeme türleri ve saatler burada görünür" /></div>` : (() => {
-        const openList = app.orders.filter(o => o.status === 'bekliyor');
-        const openSum = openList.reduce((s, o) => s + app.total(o), 0);
-        const cancelled = app.orders.filter(o => o.status === 'iptal').length;
-        const all = k.deliveredCount + openList.length + cancelled;
-        const avg = Math.round(k.ciro / k.deliveredCount);
-        const pays = Object.entries(PAY).map(([key, p]) => ({ key, p, v: k.byPay[key] || 0 }));
-        const payTotal = pays.reduce((s, x) => s + x.v, 0) || 1;
-        const hs = app.orders.map(o => Math.floor(o.at / 60)); const h0 = Math.min(9, ...hs), h1 = Math.max(h0 + 5, ...hs);
-        const hrs = Array.from({ length: h1 - h0 + 1 }, (_, i) => ({ h: h0 + i, n: app.orders.filter(o => Math.floor(o.at / 60) === h0 + i).length }));
+      <${SectionHead} title=${sc.id === 'all' ? (past ? 'Günün özeti' : 'Bugünün özeti') : `${past ? 'Günün özeti' : 'Bugünün özeti'} · ${short(sc)}`} />
+      ${s.ords.length === 0 ? html`<div className="bg-card rounded-[30px] soft"><${Empty} icon=${['ChartColumn', 'BarChart3']} title=${sc.id !== 'all' ? 'Bu kapsamda sipariş yok' : past ? 'Bu gün teslim yok' : 'Bugün henüz teslim yok'} text="İlk teslimden sonra ciro, ödeme türleri ve saatler burada görünür" /></div>` : (() => {
+        const ords = s.ords;
+        const openList = ords.filter(o => o.status === 'bekliyor');
+        const openSum = openList.reduce((a, o) => a + app.total(o), 0);
+        const cancelled = ords.filter(o => o.status === 'iptal').length;
+        const all = s.deliveredCount + openList.length + cancelled;
+        const avg = s.deliveredCount ? Math.round(s.ciro / s.deliveredCount) : 0;
+        const pays = Object.entries(PAY).map(([key, p]) => ({ key, p, v: s.byPay[key] || 0 }));
+        const payTotal = pays.reduce((a, x) => a + x.v, 0) || 1;
+        const hs = ords.map(o => Math.floor(o.at / 60)); const h0 = Math.min(9, ...hs), h1 = Math.max(h0 + 5, ...hs);
+        const hrs = Array.from({ length: h1 - h0 + 1 }, (_, i) => ({ h: h0 + i, n: ords.filter(o => Math.floor(o.at / 60) === h0 + i).length }));
         const mx = Math.max(1, ...hrs.map(x => x.n)); const pk = hrs.reduce((a, b) => (b.n > a.n ? b : a), hrs[0]);
-        const sold = {}; app.orders.filter(o => o.status === 'teslim').forEach(o => o.items.forEach(i => { sold[i.pid] = (sold[i.pid] || 0) + i.qty; }));
+        const sold = {}; s.delivered.forEach(o => o.items.forEach(i => { sold[i.pid] = (sold[i.pid] || 0) + i.qty; }));
         const top = Object.entries(sold).map(([pid, q]) => ({ p: app.prod(pid), q })).filter(x => x.p).sort((a, b) => b.q - a.q);
         return html`<div className="bg-card rounded-[30px] soft p-5 flex flex-col gap-6">
         <div className="grid grid-cols-3 gap-2">
-          ${[['Ciro', fmt(k.ciro), `${k.deliveredCount} teslim`], ['Ortalama', fmt(avg), 'sipariş başına'], ['Bekleyen', fmt(openSum), `${openList.length} açık sipariş`]].map(([l, v, d], i) => html`<div key=${l} className=${cx('rounded-[20px] px-3 py-3', i === 0 ? 'bg-ink text-white' : 'bg-paper')}>
+          ${[['Ciro', fmt(s.ciro), `${s.deliveredCount} teslim`], ['Ortalama', fmt(avg), 'sipariş başına'], ['Bekleyen', fmt(openSum), `${openList.length} açık sipariş`]].map(([l, v, d], i) => html`<div key=${l} className=${cx('rounded-[20px] px-3 py-3 min-w-0', i === 0 ? 'bg-ink text-white' : 'bg-paper')}>
             <div className=${cx('text-[11.5px] font-semibold', i === 0 ? 'text-white/55' : 'text-sub')}>${l}</div>
-            <div className="text-[17px] font-extrabold tracking-[-.02em] tnum leading-tight mt-1">${v}</div>
+            <div className="text-[17px] font-extrabold tracking-[-.02em] tnum leading-tight mt-1 truncate">${v}</div>
             <div className=${cx('text-[11px] font-semibold mt-0.5 truncate', i === 0 ? 'text-butter' : 'text-faint')}>${d}</div></div>`)}
         </div>
-
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between text-[12.5px] font-semibold text-sub tnum"><span>Siparişlerin durumu</span><span>${all} sipariş</span></div>
           <div className="h-2.5 rounded-full bg-line/[.06] overflow-hidden flex">
-            <span className="h-full bg-ink" style=${{ width: `${k.deliveredCount / all * 100}%` }}></span>
+            <span className="h-full bg-ink" style=${{ width: `${s.deliveredCount / all * 100}%` }}></span>
             <span className="h-full bg-butter" style=${{ width: `${openList.length / all * 100}%` }}></span>
             <span className="h-full bg-coral/60" style=${{ width: `${cancelled / all * 100}%` }}></span></div>
           <div className="flex gap-4 text-[12px] font-semibold text-sub tnum">
-            ${[['bg-ink', `${k.deliveredCount} teslim`], ['bg-butter', `${openList.length} açık`], ['bg-coral/60', `${cancelled} iptal`]].map(([c, l]) => html`<span key=${l} className="inline-flex items-center gap-1.5"><span className=${cx('w-2 h-2 rounded-full', c)}></span>${l}</span>`)}</div>
+            ${[['bg-ink', `${s.deliveredCount} teslim`], ['bg-butter', `${openList.length} açık`], ['bg-coral/60', `${cancelled} iptal`]].map(([c, l]) => html`<span key=${l} className="inline-flex items-center gap-1.5"><span className=${cx('w-2 h-2 rounded-full', c)}></span>${l}</span>`)}</div>
         </div>
-
-        <div className="flex flex-col gap-3">
+        ${s.deliveredCount ? html`<div className="flex flex-col gap-3">
           <div className="text-[13.5px] font-bold">Ödeme türleri</div>
           <div className="h-3.5 rounded-full overflow-hidden flex gap-[3px]">${pays.filter(x => x.v).map(x => html`<span key=${x.key} className=${cx('h-full first:rounded-l-full last:rounded-r-full', PAY_BAR[x.key])} style=${{ width: `${x.v / payTotal * 100}%` }}></span>`)}</div>
           <div className="grid grid-cols-2 gap-x-4 gap-y-2.5">
@@ -2803,14 +3108,7 @@ function KasaScreen({ app }) {
               <span className="flex-1 text-[13px] font-semibold">${x.p.label} <span className="text-faint tnum">%${Math.round(x.v / payTotal * 100)}</span></span>
               <span className="text-[13.5px] font-extrabold tnum">${fmt(x.v)}</span></div>`)}
           </div>
-          <div className="rounded-[16px] bg-paper px-3.5 py-2.5 flex flex-col gap-1 text-[12.5px] text-sub tnum">
-            <div className="flex justify-between"><span>Teslimde nakit alınan</span><span className="font-bold text-ink">${fmt(k.byPay.nakit || 0)}</span></div>
-            ${k.byPay.veresiye ? html`<div className="flex justify-between"><span>Veresiyeye yazılan, kasaya girmez</span><span className="font-bold text-ink">${fmt(k.byPay.veresiye)}</span></div>` : null}
-            ${k.discount ? html`<div className="flex justify-between"><span>Kapıda yapılan iskonto</span><span className="font-bold text-ink">−${fmt(k.discount)}</span></div>` : null}
-            ${k.collOther ? html`<div className="flex justify-between"><span>Eski borçtan kart ve havale tahsilatı</span><span className="font-bold text-ink">${fmt(k.collOther)}</span></div>` : null}
-          </div>
-        </div>
-
+        </div>` : null}
         <div className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between"><span className="text-[13.5px] font-bold">Saatlere göre</span><span className="text-[12px] font-semibold text-sub tnum">En yoğun ${pk.h}:00, ${pk.n} sipariş</span></div>
           <div className="h-[92px] flex items-end gap-1.5">
@@ -2819,7 +3117,6 @@ function KasaScreen({ app }) {
               <span className=${cx('text-[10.5px] font-bold tnum', x.h === pk.h ? 'text-ink' : 'text-faint')}>${x.h}</span></div>`)}
           </div>
         </div>
-
         ${top.length ? html`<div className="flex flex-col gap-2.5">
           <div className="text-[13.5px] font-bold">En çok satanlar</div>
           ${top.slice(0, 4).map(({ p, q }, i) => html`<div key=${p.id} className="flex items-center gap-3">
@@ -2832,8 +3129,14 @@ function KasaScreen({ app }) {
       </div>`; })()}
     </div>
 
-
-    <${KasaExpenses} app=${app} />
+    ${s.deliveredCount || debtors.length ? html`<div className="px-5 flex flex-col gap-3">
+      <${KHead} title="Dökümler" />
+      <div className="bg-card rounded-[26px] soft p-2 flex flex-col">
+        ${s.deliveredCount ? html`<${KRow} icon="PackageCheck" tone="bg-sky" title=${past ? 'Günün teslimatları' : 'Bugünün teslimatları'} sub="Müşteri, adres, tutar ve ödeme türü" amount=${`${s.deliveredCount} teslim`} chevron onClick=${() => app.push({ name: 'kasaTeslim', id: `${day}:${sc.id}` })} />` : null}
+        ${debtors.length ? html`<${KRow} icon="NotebookPen" tone="bg-peach" title="Açık veresiye" sub=${`${debtors.length} müşterinin biriken borcu`} amount=${fmt(debtors.reduce((a, b) => a + b, 0))} amountCls="text-coral" chevron onClick=${() => app.push({ name: 'debtors' })} />` : null}
+      </div>
+    </div>` : null}
+    ${pickDay ? html`<${PastDaySheet} app=${app} cur=${day} kasa onPick=${i => { setDay(i); setPickDay(false); }} onClose=${() => setPickDay(false)} />` : null}
   </div>`;
 }
 
@@ -3146,19 +3449,20 @@ const ExpRow = ({ e, onClick, day }) => html`<button type="button" onClick=${onC
   <span className="text-[15px] font-extrabold tnum">−${fmt(e.amount)}</span>
 </button>`;
 
-function KasaExpenses({ app }) {
-  const xs = [...app.expenses].reverse();
+function KasaExpenses({ app, list, scoped, past }) {
+  const xs = [...(list || app.expenses)].reverse();
+  if ((scoped || past) && !xs.length) return null;
   const total = xs.reduce((s, e) => s + e.amount, 0);
   return html`<div className="px-5 flex flex-col gap-3">
     <div className="flex items-end gap-3 px-1">
-      <div className="flex-1"><div className="text-[19px] font-extrabold tracking-[-.02em]">Giderler</div><div className="text-[12.5px] text-sub mt-0.5">${xs.length ? `Bugün ${xs.length} gider, kasadaki nakitten düşüldü` : 'Yakıt, yemek gibi harcamalar kasadan düşülür'}</div></div>
+      <div className="flex-1"><div className="text-[19px] font-extrabold tracking-[-.02em]">Giderler</div><div className="text-[12.5px] text-sub mt-0.5">${xs.length ? `${past ? 'O gün' : 'Bugün'} ${xs.length} gider, kasadaki nakitten düşüldü` : 'Yakıt, yemek gibi harcamalar kasadan düşülür'}</div></div>
       <button type="button" onClick=${() => app.push({ name: 'expenses' })} className="press h-9 px-3 rounded-full text-[13px] font-bold text-sub hover:text-ink inline-flex items-center gap-1">Tümü<${Icon} n="ChevronRight" size=${15} /></button>
     </div>
     <div className="bg-card rounded-[26px] soft p-2 flex flex-col">
-      ${xs.length ? html`<div className="flex items-center justify-between px-3 pt-2 pb-1"><span className="text-[12.5px] font-semibold text-sub">Bugünün toplamı</span><span className="text-[20px] font-extrabold tracking-[-.02em] tnum">−${fmt(total)}</span></div>
-        ${xs.slice(0, 3).map(e => html`<${ExpRow} key=${e.id} e=${e} onClick=${() => app.openSheet({ type: 'expDetail', id: e.id })} />`)}
+      ${xs.length ? html`<div className="flex items-center justify-between px-3 pt-2 pb-1"><span className="text-[12.5px] font-semibold text-sub">${past ? 'Günün toplamı' : 'Bugünün toplamı'}</span><span className="text-[20px] font-extrabold tracking-[-.02em] tnum">−${fmt(total)}</span></div>
+        ${xs.slice(0, 3).map(e => html`<${ExpRow} key=${e.id} e=${e} onClick=${() => past ? app.flash('Geçmiş günün gideri yalnız görüntülenir', 'Lock') : app.openSheet({ type: 'expDetail', id: e.id })} />`)}
         ${xs.length > 3 ? html`<button type="button" onClick=${() => app.push({ name: 'expenses' })} className="press h-10 text-[12.5px] font-bold text-sub hover:text-ink">${xs.length - 3} gider daha</button>` : null}` : null}
-      <button type="button" onClick=${() => app.openSheet({ type: 'expense' })} className=${cx('press h-12 rounded-[18px] text-[14px] font-bold inline-flex items-center justify-center gap-2', xs.length ? 'mt-1 bg-paper' : 'bg-paper')}><${Icon} n="Plus" size=${17} />Gider ekle</button>
+      ${past ? null : html`<button type="button" onClick=${() => app.openSheet({ type: 'expense' })} className=${cx('press h-12 rounded-[18px] text-[14px] font-bold inline-flex items-center justify-center gap-2', xs.length ? 'mt-1 bg-paper' : 'bg-paper')}><${Icon} n="Plus" size=${17} />Gider ekle</button>`}
     </div>
   </div>`;
 }
@@ -3250,23 +3554,6 @@ function ExpenseSheet({ app }) {
   <//>`;
 }
 
-function CloseSheet({ app }) {
-  const k = app.kasa;
-  const unhanded = app.solo ? [] : k.couriers.filter(r => r.cash > 0 && !app.handover[r.id]);
-  return html`<${Sheet} title="Günü kapat" onClose=${app.closeSheet}
-    footer=${html`<${SlideConfirm} label=${`${fmt(k.cash)} kasayla kapat`} onConfirm=${app.closeDay} />`}>
-    <div className="flex flex-col gap-3.5">
-      <div className="grid grid-cols-2 gap-3">
-        <div className="p-4 rounded-[24px] bg-sky"><div className="text-[12px] font-semibold text-ink/60">Teslim edilen</div><div className="text-[22px] font-extrabold tracking-[-.03em] tnum mt-1">${fmt(k.ciro)}</div></div>
-        <div className="p-4 rounded-[24px] bg-mint"><div className="text-[12px] font-semibold text-ink/60">Kasada nakit</div><div className="text-[22px] font-extrabold tracking-[-.03em] tnum mt-1">${fmt(k.cash)}</div></div>
-      </div>
-      ${k.open ? html`<div className="flex gap-3 text-[13.5px] px-4 py-3.5 rounded-[22px] bg-butter/60"><${Icon} n="Clock" size=${18} className="mt-px" /><span><b>${k.open} açık sipariş</b> yarına devreder, kapatmayı engellemez</span></div>` : null}
-      ${unhanded.length ? html`<div className="flex gap-3 text-[13.5px] px-4 py-3.5 rounded-[22px] bg-peach/70"><${Icon} n="Moped" size=${18} className="mt-px" /><span>${unhanded.map(r => r.short).join(' ve ')} parayı henüz teslim etmedi</span></div>` : null}
-      ${app.pending ? html`<div className="flex gap-3 text-[13.5px] px-4 py-3.5 rounded-[22px] bg-line/[.05]"><${Icon} n="CloudOff" size=${18} className="mt-px" /><span>${app.pending} kayıt internet gelince gönderilecek, rakamlar şimdiden doğru</span></div>` : null}
-      <p className="text-[12.5px] text-sub leading-relaxed px-1">Kapanış bir özet kaydıdır, para kayıtları değişmez. İstediğinizde geri alabilirsiniz</p>
-    </div>
-  <//>`;
-}
 
 function SyncSheet({ app }) {
   return html`<${Sheet} title="Bağlantı" onClose=${app.closeSheet}>
@@ -4731,6 +5018,9 @@ function App() {
   const [online, setOnlineRaw] = useState(true);
   const [dayClosed, setDayClosed] = useState(null);
   const [handover, setHandover] = useState({});
+  const [closings, setClosings] = useState([]);
+  const [pastClosed, setPastClosed] = useState({});
+  const [kasaScope, setKasaScope] = useState('all');
   const [tab, setTabRaw] = useState('home');
   const [stack, setStack] = useState([]);
   const [sheet, setSheet] = useState(null);
@@ -4896,7 +5186,7 @@ function App() {
     setSheet(null);
     flash(pay === 'veresiye' ? `#${o.code} teslim, ${fmt(tot)} deftere yazıldı` : short && !disc ? `#${o.code} teslim, ${fmt(short)} borca yazıldı` : short ? `#${o.code} teslim, ${fmt(short)} iskonto yapıldı` : extra ? `#${o.code} teslim, ${fmt(extra)} eski borçtan düştü` : `#${o.code} teslim edildi`);
   };
-  const addPickup = (courier, amount, note) => { setPickups(a => [...a, { id: uid('pk'), courier, amount, note, t: NOW }]); setSheet(null); flash(`${fmt(amount)} ara tahsilat alındı`, 'HandCoins'); };
+  const addPickup = (courier, amount, note, left) => { setPickups(a => [...a, { id: uid('pk'), courier, amount, note, left, t: NOW }]); setSheet(null); flash(`${fmt(amount)} ara tahsilat alındı`, 'HandCoins'); };
   const removePickup = id => { setPickups(a => a.filter(p => p.id !== id)); flash('Ara tahsilat iptal edildi', 'Undo2'); };
   const cancelOrder = (oid, reason) => { setOrders(a => a.map(o => o.id === oid ? { ...o, status: 'iptal', reason, events: [...o.events, ev(`İptal edildi · ${reason}`, NOW)], synced: online } : o)); setSheet(null); flash('Sipariş iptal edildi', 'CircleX'); };
   const collect = (cid, amount, pay) => { setLedger(a => [...a, { id: uid('l'), cid, day: 'Bugün', t: hm(NOW), kind: 'tahsilat', amount, pay, note: 'Elden ödeme', synced: online }]); setSheet(null); flash(`${fmt(amount)} tahsil edildi`, 'ArrowDownLeft'); };
@@ -4913,8 +5203,12 @@ function App() {
   const setLocation = (cid, loc) => { setCustomers(a => a.map(c => c.id === cid ? { ...c, loc, synced: online } : c)); setSheet(null); flash('Konum kaydedildi', 'MapPin'); };
   const setSpecialPrice = (cid, pid, price) => { setCustomers(a => a.map(c => { if (c.id !== cid) return c; const pr = { ...(c.prices || {}) }; if (price == null) delete pr[pid]; else pr[pid] = price; return { ...c, prices: pr, synced: online }; })); setSheet(null); flash(price == null ? 'Liste fiyatına döndü' : `${prod(pid).short} için ${fmt(price)} tanımlandı`, 'Tag'); };
   const toggleBlock = cid => { const c = cust(cid); setCustomers(a => a.map(x => x.id === cid ? { ...x, blocked: !x.blocked, note: !x.blocked ? (x.note || 'Kara listeye alındı') : x.note } : x)); flash(c.blocked ? 'Kara listeden çıkarıldı' : 'Kara listeye alındı', 'UserX'); };
-  const closeDay = () => { setDayClosed(hm(NOW)); setSheet(null); flash('Gün kapandı', 'Lock'); };
-  const reopenDay = () => { setDayClosed(null); flash('Kapanış geri alındı', 'Undo2'); };
+  const closeDay = (counted, note, expected) => { const t = hm(NOW); setDayClosed(t); setClosings(a => [...a.filter(c => c.kind !== 'gun'), { id: uid('kp'), kind: 'gun', t, counted, expected, note, count: orders.filter(o => o.status === 'teslim').length }]); setSheet(null); flash(counted === expected ? 'Gün kapandı, kasa tam' : `Gün kapandı, ${fmt(Math.abs(counted - expected))} ${counted > expected ? 'fazla' : 'eksik'}`, 'Lock'); };
+  const reopenDay = () => { setDayClosed(null); setClosings(a => a.filter(c => c.kind !== 'gun')); setSheet(null); flash('Kapanış geri alındı', 'Undo2'); };
+  const closeCourier = (id, counted, note, expected) => { const r = kasa.couriers.find(x => x.id === id); setHandover(h => ({ ...h, [id]: true })); setClosings(a => [...a.filter(c => !(c.kind === 'kurye' && c.who === id)), { id: uid('kp'), kind: 'kurye', who: id, t: hm(NOW), counted, expected, note, count: r ? r.count : 0 }]); setSheet(null); flash(`${person(id).short} hesabı ${fmt(counted)} ile kapandı`, 'Lock'); };
+  const undoCourier = id => { setHandover(h => ({ ...h, [id]: false })); setClosings(a => a.filter(c => !(c.kind === 'kurye' && c.who === id))); setSheet(null); flash(`${person(id).short} hesabı yeniden açıldı`, 'Undo2'); };
+  const closePastDay = (i, counted, note, expected) => { setPastClosed(m => ({ ...m, [i]: { t: hm(NOW), counted, expected, note } })); setSheet(null); flash(`${ARCHIVE[i - 1].label} kapandı`, 'Lock'); };
+  const pastClosedAt = d => d.closedAt || (pastClosed[d.i] && `Bugün ${pastClosed[d.i].t}`);
   const toggleHandover = id => setHandover(h => ({ ...h, [id]: !h[id] }));
   const handOver = (id, cash) => { setHandover(h => ({ ...h, [id]: true })); addInbox('devir', { cash }); flash(`${fmt(cash)} kasaya devredildi`, 'HandCoins'); };
   const prioritize = id => setOrders(a => a.map(o => o.id === id ? { ...o, prio: Date.now() } : o));
@@ -4991,7 +5285,7 @@ function App() {
     routeLeft, autoRoute,
     payInfo, setPayInfo, notifPrefs, setNotifPrefs, permBase, setPermBase, permOver, setPermOver, can, openWizard, saveCourier,
     addCustomProduct, updateOrder,
-    paidOf, pickups, addPickup, removePickup,
+    paidOf, pickups, addPickup, removePickup, closings, closeCourier, undoCourier, closePastDay, pastClosedAt, pastClosed, kasaScope, setKasaScope,
     stage, fresh, signIn, finishWizard, simulateCall,
     role, handOver, prioritize, clearFresh, requestCancel, resolveCancel,
     inbox, setInbox, notify, openNotif, alert, setAlert, upd, setUpd, startUpdate, unread: inbox.filter(n => !n.read).length,
@@ -5002,7 +5296,7 @@ function App() {
   };
   const openCount = orders.filter(o => o.status === 'bekliyor').length;
   const top = stack[stack.length - 1];
-  const pages = { courier: CourierPage, reports: ReportsPage, report: ReportPage, debtors: DebtorsPage, expenses: ExpensesPage, notifset: NotifSettingsPage, payset: PaySettingsPage, about: AboutPage, perms: PermsPage, inbox: InboxPage, calls: CallsPage, products: ProductsPage, couriers: CouriersPage, settings: SettingsPage, account: AccountPage, help: HelpPage, map: MapPage, business: BusinessPage, templates: TemplatesPage, exempt: ExemptPage, expcats: ExpCatsPage, notes: NotesPage };
+  const pages = { kasaTeslim: KasaDeliveriesPage, courier: CourierPage, reports: ReportsPage, report: ReportPage, debtors: DebtorsPage, expenses: ExpensesPage, notifset: NotifSettingsPage, payset: PaySettingsPage, about: AboutPage, perms: PermsPage, inbox: InboxPage, calls: CallsPage, products: ProductsPage, couriers: CouriersPage, settings: SettingsPage, account: AccountPage, help: HelpPage, map: MapPage, business: BusinessPage, templates: TemplatesPage, exempt: ExemptPage, expcats: ExpCatsPage, notes: NotesPage };
 
   const phone = html`<div className="relative w-full max-w-[408px] rounded-[62px] bg-[#1b1a18] p-[10px] shadow-[0_0_0_1.5px_#3a3732,0_50px_100px_-30px_rgb(60_40_10/.55),inset_0_0_0_1px_#55504a]">
     <div className="relative h-[min(852px,calc(100dvh-60px))] min-h-[700px] rounded-[52px] mesh-bg overflow-hidden flex flex-col">
@@ -5055,7 +5349,11 @@ function App() {
         ${sheet && sheet.type === 'price' ? html`<${PriceSheet} key=${'p' + sheet.id + (sheet.pid || '')} app=${app} id=${sheet.id} pid=${sheet.pid} />` : null}
         ${sheet && sheet.type === 'custForm' ? html`<${CustomerFormSheet} app=${app} init=${sheet} />` : null}
         ${sheet && sheet.type === 'expense' ? html`<${ExpenseSheet} app=${app} />` : null}
-        ${sheet && sheet.type === 'close' ? html`<${CloseSheet} app=${app} />` : null}
+        ${sheet && sheet.type === 'close' ? html`<${CloseSheet} key=${`cl${sheet.mode || ''}${sheet.id || ''}`} app=${app} mode=${sheet.mode} id=${sheet.id} />` : null}
+        ${sheet && sheet.type === 'move' ? html`<${MoveSheet} key=${'mv' + sheet.id} app=${app} kind=${sheet.id} scope=${sheet.scope} day=${sheet.day} />` : null}
+        ${sheet && sheet.type === 'payList' ? html`<${PayListSheet} app=${app} scope=${sheet.scope} pay=${sheet.id} day=${sheet.day} />` : null}
+        ${sheet && sheet.type === 'closing' ? html`<${ClosingSheet} app=${app} id=${sheet.id} />` : null}
+        ${sheet && sheet.type === 'scope' ? html`<${ScopeSheet} app=${app} />` : null}
         ${sheet && sheet.type === 'sync' ? html`<${SyncSheet} app=${app} />` : null}
         ${sheet && sheet.type === 'cOrder' ? html`<${CourierOrderSheet} key=${'co' + sheet.id} app=${app} id=${sheet.id} />` : null}
         ${sheet && sheet.type === 'cancelReq' ? html`<${CancelReqSheet} key=${'cr' + sheet.id} app=${app} id=${sheet.id} />` : null}
