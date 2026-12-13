@@ -169,7 +169,7 @@ void main() {
     // taranıyor — bir sonraki bölme bu testi yine kırmasın diye. Korunan kural değişmedi.
     test('home_shell çağrı kartını AÇARKEN yönü geçirir', () {
       final kaynak = Directory('lib/screens')
-          .listSync()
+          .listSync(recursive: true)
           .whereType<File>()
           .where((f) => f.path.contains('home_shell'))
           .map((f) => f.readAsStringSync())
