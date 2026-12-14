@@ -67,6 +67,8 @@ import 'package:sipario/screens/orders/siparis_liste_sorgulari.dart'
         watchSonGunler;
 import 'package:sipario/screens/orders/siparis_tekrari.dart' show watchSonSiparis;
 import 'package:sipario/screens/products/product_list_screen.dart' show watchProducts;
+import 'package:sipario/screens/kasa/tarih_araligi.dart';
+import 'package:sipario/screens/raporlar/rapor_verisi.dart' show RaporKiyasi, toplamAlacak;
 import 'package:sipario/screens/shell/ana_ozet.dart' show watchAnaOzet, watchSonHareketler;
 import 'package:sipario/screens/shell/bugun_ozeti.dart' show watchBugunOzeti;
 import 'package:sipario/screens/shell/cekmece_ozeti.dart' show watchCekmeceOzeti;
@@ -177,7 +179,16 @@ final Map<String, _Akis> _ekranSorgulari = {
   'watchKuryeIzinleri': watchKuryeIzinleri,
   'watchKuryeEzmeleri': (db) => watchKuryeEzmeleri(db, _k),
   'watchOturumKuryeIzinleri': watchOturumKuryeIzinleri,
+  // Raporlar (dilim 7) — tek seferlik okuma, akış değil; seçili dönem + önceki dönem birlikte
+  'raporOku 7 gün': (db) => Stream.fromFuture(RaporKiyasi.oku(db, _rapor(7))),
+  'raporOku 14 gün': (db) => Stream.fromFuture(RaporKiyasi.oku(db, _rapor(14))),
+  'toplamAlacak': (db) => Stream.fromFuture(toplamAlacak(db)),
 };
+
+TarihAraligi _rapor(int gun) {
+  final b = DateTime.now();
+  return TarihAraligi.son(DateTime(b.year, b.month, b.day), gun);
+}
 
 /// Borçlular ekranının gerçek çağrısı: bütün borçluların kimlikleri (hacimde 2 bin).
 final _borcluIdler = [for (var i = 5; i <= YukHacmi.musteri; i += 5) 'c${'$i'.padLeft(5, '0')}'];

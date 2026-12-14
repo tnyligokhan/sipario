@@ -72,7 +72,10 @@ class _GiderlerSayfasiState extends State<GiderlerSayfasi> {
         haric: widget.haric,
       );
 
-  void _tazele() => setState(() => _veri = _oku());
+  // Blok gövde: ok gövdesi atanan Future'ı döndürür ve setState hata ayıklamada düşer.
+  void _tazele() => setState(() {
+        _veri = _oku();
+      });
 
   String _kat(GiderSatiri g) {
     final k = (g.kategori ?? '').trim();

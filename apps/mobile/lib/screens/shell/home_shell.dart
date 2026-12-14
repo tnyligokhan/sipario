@@ -70,6 +70,8 @@ import '../isletme/kuryeler_ekrani.dart';
 import '../isletme/muaf_ekrani.dart';
 import '../isletme/surum_notlari_ekrani.dart';
 import '../kasa/day_end_screen.dart';
+import '../kasa/giderler_sayfasi.dart';
+import '../raporlar/raporlar_ekrani.dart';
 import '../bildirim/bildirimler_ekrani.dart';
 import '../orders/order_detail_screen.dart';
 import '../orders/order_queries.dart' show watchIptalTalebi;

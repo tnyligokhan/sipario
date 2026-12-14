@@ -25,7 +25,7 @@
 | 4 | Yeni sipariş (Composer) | ✅ 2026-12-03: adım 1, katalog, tuş takımı, kontrol penceresi, kaydederken uyarı, yeni müşteri, tezgâh, Aynısını tekrar aç (kategori çipleri dilim 8'de) | 1.30.0 | değişmedi |
 | 5 | Müşteriler | ✅ 2026-12-10: liste, müşteri kartı, menü, ara/WhatsApp/konum/özel fiyat/tahsilat pencereleri, yeni müşteri ve düzenleme formu, Borçlular, toplu hatırlatma (açıklar aşağıda) | 1.32.0 | değişmedi |
 | 6 | Kasa ve gider | ✅ 2026-12-11: kasa kartı, kapatmadan önce, günün özeti, gün şeridi, geçmiş gün ve kurye devri, kaydırarak kapatma, ara tahsilat, gider penceresi + kategori, gider ayrıntısı, Giderler sayfası (açıklar aşağıda) | yayınlanmamış (1.18.0'a girer) | yayınlanmamış: `ledger_entries.category` (MINOR) |
-| 7 | Raporlar | ⬜ | | |
+| 7 | Raporlar | ✅ 2026-12-14: rapor merkezi, aralık çubuğu, satış/ürün/kurye/müşteri/tahsilat raporları, önceki dönemle karşılaştırma, PDF paylaşımı, çekmecede Raporlar grubu (açıklar aşağıda) | yayınlanmamış (1.18.0'a girer) | değişmedi |
 | 8 | Yönetim ve uygulama sayfaları | ⬜ | | |
 | 9 | Kurye görünümü | ⬜ | | |
 | 10 | Giriş, abonelik, uyarılar, çağrı ekranı | ⬜ | | |
@@ -162,7 +162,7 @@ A satırı prototip yüzeyinin uygulamadaki karşılığını, B satırı uygula
 **Dilim 1 açıkları (bilinçli, kendi dilimlerinde kapanır):**
 - Alt çubuk içeriğin ÜSTÜNDE yüzmüyor, altında duruyor: dört sekme ekranı yüzen çubuk için alt boşluk bırakacak şekilde dilim 2, 3, 5, 6'da yeniden yazılınca yüzer hâle geçer.
 - Sekme başlıklarındaki baş harfli menü düğmesi (MenuBtn) o ekranların dilimlerinde gelir; iç sayfaların başlığında menü düğmesi (SipGezinme) çalışıyor.
-- Çekmecede Raporlar grubu (Raporlar, Giderler) yok: ekranlar dilim 6 ve 7'de.
+- ~~Çekmecede Raporlar grubu yok~~ — dilim 7'de geldi (yalnız `gecmisHesapArsivi`).
 - Çekmece uyarısında pil maddesi yok (izin denetimi zaman uyumsuz, dilim 10).
 - Destek düğmesi numara sunucuda tanımlanınca görünür (F.2, sunucu alanı dilim 8).
 - Çekmece bir sayfanın üstünde açıkken Android geri tuşu çekmeceyi değil sayfayı kapatır.
@@ -274,6 +274,14 @@ Yandex logosu (lisans gereği görünür) dikey 128 payla başlığın altına i
 - Kart rayında kurye için prototipin ayrı kartı (sıra numarası, Yol tarifi düğmesi) yerine listedeki kart kullanıldı; Yol tarifi detaydadır.
 - Cam yüzeylerin gölgesi kutunun içinden görünüyordu (gri şerit); `SipCamKutu` gölgeyi yalnız dışarıda çizer (alt çubuk, harita başlığı, lejant, boş sepet ipucu).
 - Golden `d3_harita.png` sahte zeminle (düz renk) üretilir; üst katman, kart rayı ve kapsül pinler gerçek çizimdir. Yandex zemini cihazda kontrol edilmeli.
+
+**Dilim 7 açıkları:**
+- Raporlar ve çekmecedeki Raporlar grubu yalnız geçmişi görene (patron) açık; prototip grubu her role çizer. Kurye gideri Kasa'dan açmaya devam eder.
+- Kuryeler kutusu "tek kişilik" ayarı yerine aktif kurye sayısına bakar (ayar dilim 8'de gelir); kuryesiz işletmede gizlenir.
+- PDF tek kalınlıkta yazılır: gömülü yazı tipi değişken, `pdf` paketi yalnız varsayılan kalınlığı (400) çizer. Sabit kalın dosya gelince başlıklar kalınlaşır.
+- `image` paketi 4.11'in altına sabitlendi (pdf 3.12'nin çektiği 4.11.0 derlenmiyor; pdf 3.13 Dart 3.12 ister). Flutter yükseltilince kısıt kalkar.
+- Rapor açılış hızı telefonda ölçülmedi (PC'de büyük bayi hacminde 14 günlük kıyas 400 ms altında); ölçüm Kasa ölçümüyle birlikte yapılacak.
+- Prototipteki "PDF olarak hazırlandı" bildirimi yerine gerçek paylaşım penceresi açılır.
 
 **Dilim 6 açıkları** (2026-12-12'de Kasa, kullanıcının güncellediği prototiple birebir yeniden kuruldu; eski açıkların çoğu kapandı):
 - Kapsam seçici artık prototipin çip sırası; kurye yönetici değilse ve tek kapsamı kalırsa çizilmez. Yöneticide tek seçenek kalsa bile çizilir (D.37, prototip ">1" der).
@@ -408,14 +416,14 @@ Uygulamada rapor ekranı yok; tüm veriler cihazda. Grafik paketi yok, çubuklar
 
 | Prototip bileşeni | Uygulamadaki dosya | Durum | Veri / API değişikliği | Etkilenen testler | Kanca |
 |---|---|---|---|---|---|
-| ReportsPage (bento merkez) | yok | YOK – yeni özellik | Bkz. B.7 | — | `#page=reports` |
-| ReportPage satış | yok | YOK – yeni özellik | Bkz. B.7 | — | `#page=report:satis` |
-| ReportPage ürün | yok (gün bazlı `gun_urun_bolumu.dart`) | YOK – yeni özellik | Bkz. B.7 | — | `#page=report:urun` |
-| ReportPage kurye | yok | YOK – yeni özellik | Bkz. B.7 | — | `#page=report:kurye` |
-| ReportPage müşteri | yok | YOK – yeni özellik | Bkz. B.7 | — | `#page=report:musteri` |
-| ReportPage tahsilat ve veresiye | yok (gün bazlı `gun_tahsilat_detay.dart`, `gun_veresiye_detay.dart`) | YOK – yeni özellik | Bkz. B.7 | — | `#page=report:tahsilat` |
-| RangeBar / RangeSheet | yok (`gun_takvimi.dart` ay ızgarası yeniden kullanılır) | YOK – yeni özellik | Aralık durumu (varsayılan 7 gün) | — | `#page=reports` → Özel aralık |
-| Delta / Kpi / Card / Bars | yok | YOK – yeni özellik | — | — | `#page=report:satis` |
+| ✅ ReportsPage (bento merkez) | `raporlar/raporlar_ekrani.dart` | YENİ | Bkz. B.7 | ui_raporlar_test, rapor_verisi_test | `#page=reports` |
+| ✅ ReportPage satış | `raporlar/rapor_sayfasi.dart`, `rapor_govdeleri.dart` | YENİ | Bkz. B.7 | — | `#page=report:satis` |
+| ✅ ReportPage ürün | `rapor_govdeleri.dart` (liste tembel kurulur) | YENİ | Bkz. B.7 | — | `#page=report:urun` |
+| ✅ ReportPage kurye | `rapor_govdeleri.dart`, `rapor_satirlari.dart` | YENİ | Bkz. B.7 | — | `#page=report:kurye` |
+| ✅ ReportPage müşteri | `rapor_govdeleri.dart`, `rapor_satirlari.dart` | YENİ | Bkz. B.7 | — | `#page=report:musteri` |
+| ✅ ReportPage tahsilat ve veresiye | `rapor_govdeleri.dart` | YENİ | Bkz. B.7 | — | `#page=report:tahsilat` |
+| ✅ RangeBar / RangeSheet | `kasa/tarih_araligi.dart` (Giderler ile ortak) | YENİ | Aralık durumu (varsayılan 7 gün) | — | `#page=reports` → Özel aralık |
+| ✅ Delta / Kpi / Card / Bars | `raporlar/rapor_parcalari.dart` | YENİ | — | — | `#page=report:satis` |
 
 ### B.7 Raporlar: yeni davranışlar
 

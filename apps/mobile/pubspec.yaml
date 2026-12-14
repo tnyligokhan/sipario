@@ -100,6 +100,16 @@ dependencies:
   firebase_core: ^4.13.0
   firebase_messaging: ^16.5.0
 
+  # Raporları PDF olarak paylaşma (dilim 7, ENVANTER F.4). pdf saf Dart: belge telefonda,
+  # internetsiz üretilir; yazı tipi uygulamaya gömülü Plus Jakarta Sans (Türkçe harfler). share_plus
+  # Android paylaşım penceresini açar — dosya WhatsApp'a ya da e-postaya bayinin kendi eliyle gider.
+  pdf: ^3.12.0
+  share_plus: ^13.3.1
+  # pdf 3.12 resim desteği için `image`ı çeker; image 4.11.0 archive 4.0.9'da olmayan bir işlevi
+  # çağırır ama kısıtı buna izin verir (paketin hatası, derleme düşer). pdf 3.13 düzeltir ama
+  # Dart 3.12 ister. Flutter yükseltilince bu satır SİLİNİR.
+  image: ">=4.10.1 <4.11.0"
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

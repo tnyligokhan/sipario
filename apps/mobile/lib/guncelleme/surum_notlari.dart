@@ -218,6 +218,13 @@ const List<String> kYayinlanmamis = [
   // ── alt menü içeriğin üstünde yüzer (13 Aralık 2026) ──
   'Alt menü artık listenin üstünde yüzer, kaydırdıkça arkasından içerik buzlu camdan görünür',
   'Yeni siparişte seçilen ürünlerin satırları arasında boşluk var, birbirine yapışmaz',
+  // ── yeni arayüz aşama 7: Raporlar (14 Aralık 2026) ──
+  'Menüde yeni Raporlar bölümü var, satış, ürün, kurye, müşteri ve tahsilat raporları '
+      'seçtiğiniz tarih aralığında görünür',
+  'Her rapor önceki aynı uzunluktaki dönemle karşılaştırılır, artış ve düşüş yüzdeyle yazar',
+  'Günlük ciro ve veresiye ile tahsilat gün gün çubuklarla gösterilir, en iyi gün ayrıca yazar',
+  'Raporu PDF olarak WhatsApp ya da e-postayla paylaşabilirsiniz',
+  'Giderler sayfasına menüden de ulaşılır, bugünkü gider menüde görünür',
 ];
 
 /// Sürüm notları — EN YENİSİ EN ÜSTTE. Yalnız YAYINLANMIŞ sürümler; kayıt yayın günü eklenir.

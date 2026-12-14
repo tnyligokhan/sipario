@@ -28,6 +28,8 @@ enum CekmeceGiris {
   cagriGunlugu,
   harita,
   bildirimler,
+  raporlar,
+  giderler,
   isletme,
   mesajlar,
   urunler,
@@ -73,6 +75,7 @@ class SipCekmece extends StatefulWidget {
     this.urunlerGorunur = true,
     this.isletmeGorunur = false,
     this.muafGorunur = true,
+    this.raporlarGorunur = false,
   });
 
   final bool acik;
@@ -106,6 +109,9 @@ class SipCekmece extends StatefulWidget {
   final bool urunlerGorunur;
   final bool isletmeGorunur;
   final bool muafGorunur;
+
+  /// Raporlar grubu (Raporlar · Giderler) — `gecmisHesapArsivi` (patron).
+  final bool raporlarGorunur;
 
   bool get kurye => rol == 'kurye';
 
@@ -253,6 +259,25 @@ class _Panel extends StatelessWidget {
                   aktif: c.aktif == CekmeceGiris.bildirimler,
                   onTap: () => c.onGiris(CekmeceGiris.bildirimler),
                 ),
+                if (c.raporlarGorunur) ...[
+                  const _Grup('Raporlar'),
+                  _Satir(
+                    ikon: 'ChartColumn',
+                    etiket: 'Raporlar',
+                    alt: 'Satış, ürün, kurye, müşteri, tahsilat',
+                    aktif: c.aktif == CekmeceGiris.raporlar,
+                    onTap: () => c.onGiris(CekmeceGiris.raporlar),
+                  ),
+                  _Satir(
+                    ikon: 'ReceiptTurkishLira',
+                    etiket: 'Giderler',
+                    alt: o.bugunGiderKurus > 0
+                        ? 'Bugün ${sipPara(o.bugunGiderKurus)}'
+                        : 'Bugün gider yok',
+                    aktif: c.aktif == CekmeceGiris.giderler,
+                    onTap: () => c.onGiris(CekmeceGiris.giderler),
+                  ),
+                ],
                 if (yonetim) ...[
                   const _Grup('Yönetim'),
                   if (c.urunlerGorunur)

@@ -47,6 +47,7 @@ extension _GezinmeYuzeyi on _HomeShellState {
       urunlerGorunur: yetki.urunYonetimi,
       isletmeGorunur: _patronMu,
       muafGorunur: yetki.muafTelefonYonetimi,
+      raporlarGorunur: yetki.gecmisHesapArsivi,
     );
   }
 
@@ -128,6 +129,10 @@ extension _GezinmeYuzeyi on _HomeShellState {
         _git(BildirimlerEkrani(db: widget.db));
       case CekmeceGiris.yenilikler:
         _git(const SurumNotlariEkrani());
+      case CekmeceGiris.raporlar:
+        _raporlariAc();
+      case CekmeceGiris.giderler:
+        _giderleriAc();
       case CekmeceGiris.borclular:
         // Bento kutusuyla AYNI fonksiyon: iki giriş noktası, TEK yetki kapısı. Ayrı yazsaydık
         // ikisi zamanla ayrışırdı — bu depoda aynı ekranın iki girişinin farklı yetkiyle
@@ -429,6 +434,39 @@ extension _GezinmeYuzeyi on _HomeShellState {
       onayEtiketi: 'Çık',
     );
     if (ok) await SystemNavigator.pop();
+  }
+
+  /// Raporlar (dilim 7, B.7) — geçmiş hesabı gören (patron) açar. Müşteri ve Borçlular
+  /// geçişleri kabuğun AYNI fonksiyonlarıdır; kendi kapılarını kendileri sorar.
+  void _raporlariAc() {
+    if (!_yetki.gecmisHesapArsivi) {
+      SipToast.goster(context, 'Raporlar size kapalı');
+      return;
+    }
+    _git(RaporlarEkrani(
+      db: widget.db,
+      bugun: bugunTr(),
+      // Tek kişilik işletmede (aktif kurye yok) Kuryeler kutusu çizilmez (prototip `solo`).
+      kuryeGoster: _cekmeceOzeti.aktifKurye > 0,
+      onGiderler: _giderleriAc,
+      onMusteri: _musteriAc,
+      onBorclular: _yetki.toplamBorclulariGorme ? _borclularAc : null,
+    ));
+  }
+
+  /// Giderler sayfası (Kasa'daki "Giderler" ile aynı sayfa), işletmenin tamamı.
+  void _giderleriAc() {
+    if (!_yetki.gecmisHesapArsivi) {
+      SipToast.goster(context, 'Giderler size kapalı');
+      return;
+    }
+    _git(GiderlerSayfasi(
+      db: widget.db,
+      bugun: bugunTr(),
+      iptalEdebilir: _yazilabilir && _yetki.sahaGideri,
+      iptalEdenUserId: _userId,
+      onEkle: _yazilabilir && _yetki.sahaGideri ? _giderEkle : null,
+    ));
   }
 
   /// "Borçlular" bento kutusu — Genel Yetki Matrisinde kuryelere kısıtlıdır.
