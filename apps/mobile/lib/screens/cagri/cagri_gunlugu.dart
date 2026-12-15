@@ -148,7 +148,7 @@ class CagriGunluguEkrani extends StatelessWidget {
         ],
         if (bekleyenler.isNotEmpty) ...[
           _Baslik('Geri aranmayı bekliyor', renk: t.danger),
-          _Kart(satirlar: [
+          _Kart(ayrik: true, satirlar: [
             for (final a in bekleyenler) _satir(a, vurgulu: true),
           ]),
           const SizedBox(height: 16),
@@ -258,9 +258,13 @@ class _Baslik extends StatelessWidget {
 
 /// Satırları tek kartta, araya ince çizgiyle dizer.
 class _Kart extends StatelessWidget {
-  const _Kart({required this.satirlar});
+  const _Kart({required this.satirlar, this.ayrik = false});
 
   final List<Widget> satirlar;
+
+  /// Zeminli (vurgulu) satırlar çizgiyle değil boşlukla ayrılır: çizgi zeminlerin arasında
+  /// görünmez ve satırlar birbirine yapışık dururdu (kullanıcı bulgusu 2026-12-16).
+  final bool ayrik;
 
   @override
   Widget build(BuildContext context) {
@@ -270,7 +274,10 @@ class _Kart extends StatelessWidget {
       child: Column(
         children: [
           for (var i = 0; i < satirlar.length; i++) ...[
-            if (i > 0) Divider(height: 1, thickness: 1, indent: 12, endIndent: 12, color: t.line),
+            if (i > 0)
+              ayrik
+                  ? const SizedBox(height: 6)
+                  : Divider(height: 1, thickness: 1, indent: 12, endIndent: 12, color: t.line),
             satirlar[i],
           ],
         ],

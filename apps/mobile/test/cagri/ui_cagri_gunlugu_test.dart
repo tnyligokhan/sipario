@@ -213,6 +213,27 @@ void main() {
       expect(find.text('Muaf numaralardan gelen aramalar listeye girmez'), findsOneWidget);
     });
 
+    // Kullanıcı bulgusu 2026-12-16: zeminli bekleyen satırlar birbirine yapışıktı. Aralarında
+    // çizgi değil boşluk olmalı; alttaki ölçü iki satırın arasındaki açıklığı doğrular.
+    testWidgets('bekleyen satırlar arasında boşluk var, çizgi yok', (tester) async {
+      const bugun = [
+        AramaKaydi(id: 'p1', numara: '0216 555 01 88', saat: '11:00', tip: AramaTipi.cevapsiz),
+        AramaKaydi(id: 'p2', numara: '0216 555 01 99', saat: '10:00', tip: AramaTipi.cevapsiz),
+      ];
+      await tester.pumpWidget(_kabuk(const CagriGunluguEkrani(
+        aramalar: bugun,
+        ozet: CagriGunuOzeti(bugun),
+      )));
+
+      expect(find.text('Son aramalar'), findsNothing);
+      expect(find.byType(Divider), findsNothing);
+      final satirlar = find.byType(AramaSatiri);
+      expect(satirlar, findsNWidgets(2));
+      final ust = tester.getRect(satirlar.at(0));
+      final alt = tester.getRect(satirlar.at(1));
+      expect(alt.top - ust.bottom, greaterThanOrEqualTo(6));
+    });
+
     testWidgets('süzgeçli boş listede süzgeç boş durumu çıkar', (tester) async {
       await tester.pumpWidget(_kabuk(CagriGunluguEkrani(
         aramalar: const [],
