@@ -350,7 +350,9 @@ class _CagriGunluguSayfasiState extends State<CagriGunluguSayfasi> {
           stream: _akis,
           builder: (context, anlik) => CagriGunluguEkrani(
             aramalar: anlik.data ?? const [],
-            yukleniyor: anlik.connectionState == ConnectionState.waiting,
+            // Süzgeç değişince akış yeniden kurulur ve StreamBuilder bir an `waiting`e döner;
+            // iskelet yalnız HİÇ veri yokken çizilir, yoksa her geçişte liste yanıp söner.
+            yukleniyor: anlik.connectionState == ConnectionState.waiting && !anlik.hasData,
             onGeri: widget.onGeri,
             onAc: widget.onAc,
             kisiler: kisiSnap.data ?? const <User>[],

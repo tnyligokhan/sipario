@@ -412,6 +412,10 @@ return [
     | (Pazartesiden yedi haneli 0/1, nullable). Anahtar hiç yoksa mevcut değer
     | korunur; biçimsiz gün dizisi null, "false" metni false yazılır.
     |
+    | DÜKKÂN KONUMU (2026-12-16) — MINOR: `tenant_settings.shop_lat` ve `shop_lng`
+    | (double, nullable). İkisi birlikte geçerliyse yazılır; tek başına ya da aralık
+    | dışı koordinat ikisini null yapar. Anahtar hiç yoksa mevcut değer korunur.
+    |
     | ── (bundan sonraki yayınlanmamış değişiklikler buraya) ──────────────────
     */
 

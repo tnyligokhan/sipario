@@ -33,6 +33,7 @@ import '../../theme/components/states.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
+import 'dukkan_konumu_penceresi.dart';
 import 'isletme_atomlari.dart';
 
 // Geriye dönük yeniden dışa aktarım: IBAN yardımcılarını bu dosyadan alan çağıranlar var.
@@ -235,6 +236,10 @@ class _FormState extends State<_Form> {
           // İPUCU FİŞ VAAT ETMEZ (2026-08-13): uygulamada fiş diye bir çıktı yok.
           _alan('adres', 'Adres', 'Dükkân adresi', ikon: 'MapPin'),
         ]),
+        // DÜKKÂN KONUMU (2026-12-16): formun Kaydet'ini beklemez, seçilince yazılır.
+        const SizedBox(height: 10),
+        DukkanKonumuSatiri(repo: widget.repo, adres: () => _metin('adres'),
+            writable: widget.writable, saltOkunurUyarisi: profilSaltOkunurUyarisi),
 
         // ÇALIŞMA GÜNLERİ (dilim 8): yedi gün düğmesi, kayıt `working_days`a yazılır.
         const SizedBox(height: 26),

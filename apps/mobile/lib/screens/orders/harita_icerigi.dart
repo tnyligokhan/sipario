@@ -202,7 +202,24 @@ class HaritaIcerigi {
     this.cokluRota = false,
     this.rotaBasi,
     this.rotaRengi,
+    this.dukkan,
   });
+
+  /// Dükkânın yeri (2026-12-16): kadraja ve rotaya KATILMAZ, yalnız işaret olarak çizilir.
+  final HaritaNoktasi? dukkan;
+
+  /// Aynı içerik, dükkân işaretiyle.
+  HaritaIcerigi dukkanla(HaritaNoktasi? d) => HaritaIcerigi(
+        duraklar: duraklar,
+        cihaz: cihaz,
+        kuryeler: kuryeler,
+        yol: yol,
+        rotalar: rotalar,
+        cokluRota: cokluRota,
+        rotaBasi: rotaBasi,
+        rotaRengi: rotaRengi,
+        dukkan: d,
+      );
 
   /// Tek rotanın (yol + kesikli çizgi) rengi — patron bir kuryenin grubuna odaklandığında o
   /// kuryenin rengi. null = temanın vurgusu.

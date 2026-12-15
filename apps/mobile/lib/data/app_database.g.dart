@@ -8208,6 +8208,28 @@ class $TenantSettingsTable extends TenantSettings
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _shopLatMeta = const VerificationMeta(
+    'shopLat',
+  );
+  @override
+  late final GeneratedColumn<double> shopLat = GeneratedColumn<double>(
+    'shop_lat',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _shopLngMeta = const VerificationMeta(
+    'shopLng',
+  );
+  @override
+  late final GeneratedColumn<double> shopLng = GeneratedColumn<double>(
+    'shop_lng',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _expenseCategoriesJsonMeta =
       const VerificationMeta('expenseCategoriesJson');
   @override
@@ -8298,6 +8320,8 @@ class $TenantSettingsTable extends TenantSettings
     preparedProducts,
     soloBusiness,
     workingDays,
+    shopLat,
+    shopLng,
     expenseCategoriesJson,
     messageTemplatesJson,
     orderCodeDisplay,
@@ -8565,6 +8589,18 @@ class $TenantSettingsTable extends TenantSettings
         ),
       );
     }
+    if (data.containsKey('shop_lat')) {
+      context.handle(
+        _shopLatMeta,
+        shopLat.isAcceptableOrUnknown(data['shop_lat']!, _shopLatMeta),
+      );
+    }
+    if (data.containsKey('shop_lng')) {
+      context.handle(
+        _shopLngMeta,
+        shopLng.isAcceptableOrUnknown(data['shop_lng']!, _shopLngMeta),
+      );
+    }
     if (data.containsKey('expense_categories_json')) {
       context.handle(
         _expenseCategoriesJsonMeta,
@@ -8743,6 +8779,14 @@ class $TenantSettingsTable extends TenantSettings
         DriftSqlType.string,
         data['${effectivePrefix}working_days'],
       ),
+      shopLat: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}shop_lat'],
+      ),
+      shopLng: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}shop_lng'],
+      ),
       expenseCategoriesJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}expense_categories_json'],
@@ -8868,6 +8912,11 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
 
   /// Açık günler, Pazartesiden yedi hane ('1111110'). null = bilinmiyor, 'her gün' sayılır.
   final String? workingDays;
+
+  /// DÜKKÂN KONUMU (2026-12-16): ikisi birlikte dolu ya da boş. Sipariş haritasında dükkân
+  /// işareti olarak çizilir.
+  final double? shopLat;
+  final double? shopLng;
   final String? expenseCategoriesJson;
 
   /// MÜŞTERİYE GİDEN BİLGİLENDİRME MESAJLARI (kullanıcı isteği 2026-11-06) — JSON nesne: bayinin
@@ -8913,6 +8962,8 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
     required this.preparedProducts,
     required this.soloBusiness,
     this.workingDays,
+    this.shopLat,
+    this.shopLng,
     this.expenseCategoriesJson,
     this.messageTemplatesJson,
     required this.orderCodeDisplay,
@@ -8984,6 +9035,12 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
     map['solo_business'] = Variable<bool>(soloBusiness);
     if (!nullToAbsent || workingDays != null) {
       map['working_days'] = Variable<String>(workingDays);
+    }
+    if (!nullToAbsent || shopLat != null) {
+      map['shop_lat'] = Variable<double>(shopLat);
+    }
+    if (!nullToAbsent || shopLng != null) {
+      map['shop_lng'] = Variable<double>(shopLng);
     }
     if (!nullToAbsent || expenseCategoriesJson != null) {
       map['expense_categories_json'] = Variable<String>(expenseCategoriesJson);
@@ -9060,6 +9117,12 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
       workingDays: workingDays == null && nullToAbsent
           ? const Value.absent()
           : Value(workingDays),
+      shopLat: shopLat == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shopLat),
+      shopLng: shopLng == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shopLng),
       expenseCategoriesJson: expenseCategoriesJson == null && nullToAbsent
           ? const Value.absent()
           : Value(expenseCategoriesJson),
@@ -9127,6 +9190,8 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
       preparedProducts: serializer.fromJson<bool>(json['preparedProducts']),
       soloBusiness: serializer.fromJson<bool>(json['soloBusiness']),
       workingDays: serializer.fromJson<String?>(json['workingDays']),
+      shopLat: serializer.fromJson<double?>(json['shopLat']),
+      shopLng: serializer.fromJson<double?>(json['shopLng']),
       expenseCategoriesJson: serializer.fromJson<String?>(
         json['expenseCategoriesJson'],
       ),
@@ -9179,6 +9244,8 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
       'preparedProducts': serializer.toJson<bool>(preparedProducts),
       'soloBusiness': serializer.toJson<bool>(soloBusiness),
       'workingDays': serializer.toJson<String?>(workingDays),
+      'shopLat': serializer.toJson<double?>(shopLat),
+      'shopLng': serializer.toJson<double?>(shopLng),
       'expenseCategoriesJson': serializer.toJson<String?>(
         expenseCategoriesJson,
       ),
@@ -9221,6 +9288,8 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
     bool? preparedProducts,
     bool? soloBusiness,
     Value<String?> workingDays = const Value.absent(),
+    Value<double?> shopLat = const Value.absent(),
+    Value<double?> shopLng = const Value.absent(),
     Value<String?> expenseCategoriesJson = const Value.absent(),
     Value<String?> messageTemplatesJson = const Value.absent(),
     String? orderCodeDisplay,
@@ -9266,6 +9335,8 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
     preparedProducts: preparedProducts ?? this.preparedProducts,
     soloBusiness: soloBusiness ?? this.soloBusiness,
     workingDays: workingDays.present ? workingDays.value : this.workingDays,
+    shopLat: shopLat.present ? shopLat.value : this.shopLat,
+    shopLng: shopLng.present ? shopLng.value : this.shopLng,
     expenseCategoriesJson: expenseCategoriesJson.present
         ? expenseCategoriesJson.value
         : this.expenseCategoriesJson,
@@ -9357,6 +9428,8 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
       workingDays: data.workingDays.present
           ? data.workingDays.value
           : this.workingDays,
+      shopLat: data.shopLat.present ? data.shopLat.value : this.shopLat,
+      shopLng: data.shopLng.present ? data.shopLng.value : this.shopLng,
       expenseCategoriesJson: data.expenseCategoriesJson.present
           ? data.expenseCategoriesJson.value
           : this.expenseCategoriesJson,
@@ -9409,6 +9482,8 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
           ..write('preparedProducts: $preparedProducts, ')
           ..write('soloBusiness: $soloBusiness, ')
           ..write('workingDays: $workingDays, ')
+          ..write('shopLat: $shopLat, ')
+          ..write('shopLng: $shopLng, ')
           ..write('expenseCategoriesJson: $expenseCategoriesJson, ')
           ..write('messageTemplatesJson: $messageTemplatesJson, ')
           ..write('orderCodeDisplay: $orderCodeDisplay, ')
@@ -9451,6 +9526,8 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
     preparedProducts,
     soloBusiness,
     workingDays,
+    shopLat,
+    shopLng,
     expenseCategoriesJson,
     messageTemplatesJson,
     orderCodeDisplay,
@@ -9492,6 +9569,8 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
           other.preparedProducts == this.preparedProducts &&
           other.soloBusiness == this.soloBusiness &&
           other.workingDays == this.workingDays &&
+          other.shopLat == this.shopLat &&
+          other.shopLng == this.shopLng &&
           other.expenseCategoriesJson == this.expenseCategoriesJson &&
           other.messageTemplatesJson == this.messageTemplatesJson &&
           other.orderCodeDisplay == this.orderCodeDisplay &&
@@ -9531,6 +9610,8 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
   final Value<bool> preparedProducts;
   final Value<bool> soloBusiness;
   final Value<String?> workingDays;
+  final Value<double?> shopLat;
+  final Value<double?> shopLng;
   final Value<String?> expenseCategoriesJson;
   final Value<String?> messageTemplatesJson;
   final Value<String> orderCodeDisplay;
@@ -9568,6 +9649,8 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
     this.preparedProducts = const Value.absent(),
     this.soloBusiness = const Value.absent(),
     this.workingDays = const Value.absent(),
+    this.shopLat = const Value.absent(),
+    this.shopLng = const Value.absent(),
     this.expenseCategoriesJson = const Value.absent(),
     this.messageTemplatesJson = const Value.absent(),
     this.orderCodeDisplay = const Value.absent(),
@@ -9606,6 +9689,8 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
     this.preparedProducts = const Value.absent(),
     this.soloBusiness = const Value.absent(),
     this.workingDays = const Value.absent(),
+    this.shopLat = const Value.absent(),
+    this.shopLng = const Value.absent(),
     this.expenseCategoriesJson = const Value.absent(),
     this.messageTemplatesJson = const Value.absent(),
     this.orderCodeDisplay = const Value.absent(),
@@ -9644,6 +9729,8 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
     Expression<bool>? preparedProducts,
     Expression<bool>? soloBusiness,
     Expression<String>? workingDays,
+    Expression<double>? shopLat,
+    Expression<double>? shopLng,
     Expression<String>? expenseCategoriesJson,
     Expression<String>? messageTemplatesJson,
     Expression<String>? orderCodeDisplay,
@@ -9690,6 +9777,8 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
       if (preparedProducts != null) 'prepared_products': preparedProducts,
       if (soloBusiness != null) 'solo_business': soloBusiness,
       if (workingDays != null) 'working_days': workingDays,
+      if (shopLat != null) 'shop_lat': shopLat,
+      if (shopLng != null) 'shop_lng': shopLng,
       if (expenseCategoriesJson != null)
         'expense_categories_json': expenseCategoriesJson,
       if (messageTemplatesJson != null)
@@ -9732,6 +9821,8 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
     Value<bool>? preparedProducts,
     Value<bool>? soloBusiness,
     Value<String?>? workingDays,
+    Value<double?>? shopLat,
+    Value<double?>? shopLng,
     Value<String?>? expenseCategoriesJson,
     Value<String?>? messageTemplatesJson,
     Value<String>? orderCodeDisplay,
@@ -9776,6 +9867,8 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
       preparedProducts: preparedProducts ?? this.preparedProducts,
       soloBusiness: soloBusiness ?? this.soloBusiness,
       workingDays: workingDays ?? this.workingDays,
+      shopLat: shopLat ?? this.shopLat,
+      shopLng: shopLng ?? this.shopLng,
       expenseCategoriesJson:
           expenseCategoriesJson ?? this.expenseCategoriesJson,
       messageTemplatesJson: messageTemplatesJson ?? this.messageTemplatesJson,
@@ -9893,6 +9986,12 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
     if (workingDays.present) {
       map['working_days'] = Variable<String>(workingDays.value);
     }
+    if (shopLat.present) {
+      map['shop_lat'] = Variable<double>(shopLat.value);
+    }
+    if (shopLng.present) {
+      map['shop_lng'] = Variable<double>(shopLng.value);
+    }
     if (expenseCategoriesJson.present) {
       map['expense_categories_json'] = Variable<String>(
         expenseCategoriesJson.value,
@@ -9949,6 +10048,8 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
           ..write('preparedProducts: $preparedProducts, ')
           ..write('soloBusiness: $soloBusiness, ')
           ..write('workingDays: $workingDays, ')
+          ..write('shopLat: $shopLat, ')
+          ..write('shopLng: $shopLng, ')
           ..write('expenseCategoriesJson: $expenseCategoriesJson, ')
           ..write('messageTemplatesJson: $messageTemplatesJson, ')
           ..write('orderCodeDisplay: $orderCodeDisplay, ')
@@ -19003,6 +19104,8 @@ typedef $$TenantSettingsTableCreateCompanionBuilder =
       Value<bool> preparedProducts,
       Value<bool> soloBusiness,
       Value<String?> workingDays,
+      Value<double?> shopLat,
+      Value<double?> shopLng,
       Value<String?> expenseCategoriesJson,
       Value<String?> messageTemplatesJson,
       Value<String> orderCodeDisplay,
@@ -19042,6 +19145,8 @@ typedef $$TenantSettingsTableUpdateCompanionBuilder =
       Value<bool> preparedProducts,
       Value<bool> soloBusiness,
       Value<String?> workingDays,
+      Value<double?> shopLat,
+      Value<double?> shopLng,
       Value<String?> expenseCategoriesJson,
       Value<String?> messageTemplatesJson,
       Value<String> orderCodeDisplay,
@@ -19210,6 +19315,16 @@ class $$TenantSettingsTableFilterComposer
 
   ColumnFilters<String> get workingDays => $composableBuilder(
     column: $table.workingDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get shopLat => $composableBuilder(
+    column: $table.shopLat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get shopLng => $composableBuilder(
+    column: $table.shopLng,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -19403,6 +19518,16 @@ class $$TenantSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get shopLat => $composableBuilder(
+    column: $table.shopLat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get shopLng => $composableBuilder(
+    column: $table.shopLng,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get expenseCategoriesJson => $composableBuilder(
     column: $table.expenseCategoriesJson,
     builder: (column) => ColumnOrderings(column),
@@ -19575,6 +19700,12 @@ class $$TenantSettingsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<double> get shopLat =>
+      $composableBuilder(column: $table.shopLat, builder: (column) => column);
+
+  GeneratedColumn<double> get shopLng =>
+      $composableBuilder(column: $table.shopLng, builder: (column) => column);
+
   GeneratedColumn<String> get expenseCategoriesJson => $composableBuilder(
     column: $table.expenseCategoriesJson,
     builder: (column) => column,
@@ -19665,6 +19796,8 @@ class $$TenantSettingsTableTableManager
                 Value<bool> preparedProducts = const Value.absent(),
                 Value<bool> soloBusiness = const Value.absent(),
                 Value<String?> workingDays = const Value.absent(),
+                Value<double?> shopLat = const Value.absent(),
+                Value<double?> shopLng = const Value.absent(),
                 Value<String?> expenseCategoriesJson = const Value.absent(),
                 Value<String?> messageTemplatesJson = const Value.absent(),
                 Value<String> orderCodeDisplay = const Value.absent(),
@@ -19702,6 +19835,8 @@ class $$TenantSettingsTableTableManager
                 preparedProducts: preparedProducts,
                 soloBusiness: soloBusiness,
                 workingDays: workingDays,
+                shopLat: shopLat,
+                shopLng: shopLng,
                 expenseCategoriesJson: expenseCategoriesJson,
                 messageTemplatesJson: messageTemplatesJson,
                 orderCodeDisplay: orderCodeDisplay,
@@ -19741,6 +19876,8 @@ class $$TenantSettingsTableTableManager
                 Value<bool> preparedProducts = const Value.absent(),
                 Value<bool> soloBusiness = const Value.absent(),
                 Value<String?> workingDays = const Value.absent(),
+                Value<double?> shopLat = const Value.absent(),
+                Value<double?> shopLng = const Value.absent(),
                 Value<String?> expenseCategoriesJson = const Value.absent(),
                 Value<String?> messageTemplatesJson = const Value.absent(),
                 Value<String> orderCodeDisplay = const Value.absent(),
@@ -19778,6 +19915,8 @@ class $$TenantSettingsTableTableManager
                 preparedProducts: preparedProducts,
                 soloBusiness: soloBusiness,
                 workingDays: workingDays,
+                shopLat: shopLat,
+                shopLng: shopLng,
                 expenseCategoriesJson: expenseCategoriesJson,
                 messageTemplatesJson: messageTemplatesJson,
                 orderCodeDisplay: orderCodeDisplay,

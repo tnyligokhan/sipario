@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:yandex_maps_mapkit_lite/image.dart' as yimg;
 import 'package:yandex_maps_mapkit_lite/mapkit.dart' as y;
 
+import '../../theme/lucide.dart' show SipLucide;
 import '../../theme/tokens.dart';
 import 'harita_ad_cipi.dart';
 import 'harita_durak_kapsulu.dart';
@@ -103,6 +104,7 @@ class YandexCizici {
   final Map<String, y.PlacemarkMapObject> _kuryeler = {};
   final Map<String, String> _kuryeIkonu = {};
   y.PlacemarkMapObject? _cihaz;
+  y.PlacemarkMapObject? _dukkan;
   y.PolylineMapObject? _rota;
   List<HaritaNoktasi> _rotaSon = const [];
 
@@ -127,6 +129,7 @@ class YandexCizici {
     _durakIkonu.clear();
     _kuryeIkonu.clear();
     _cihaz?.setIcon(_ikonlar.cihaz());
+    _dukkaniTazele();
     _grupRotalariSon = '';
     _rota?.setStrokeColor(renkler.vurgu.withValues(alpha: 0.6));
     _yol?.setStrokeColor(renkler.vurgu.withValues(alpha: 0.8));
@@ -142,6 +145,7 @@ class YandexCizici {
     _rotayiCiz(icerik);
     _grupRotalariniCiz(icerik);
     _cihaziCiz(icerik);
+    _dukkaniCiz(icerik);
     _duraklariCiz(icerik);
     _kuryeleriCiz(icerik);
   }
@@ -233,6 +237,29 @@ class YandexCizici {
       ..setIcon(_ikonlar.cihaz())
       ..zIndex = 5;
     p.geometry = _nokta(c);
+  }
+
+  /// Dükkân: koyu daire içinde dükkân ikonu + "Dükkân" çipi; durakların ALTINDA.
+  void _dukkaniCiz(HaritaIcerigi icerik) {
+    final d = icerik.dukkan;
+    if (d == null) {
+      final p = _dukkan;
+      if (p != null) _kok.remove(p);
+      _dukkan = null;
+      return;
+    }
+    if (_dukkan == null) {
+      _dukkan = _kok.addPlacemark()..zIndex = 4;
+      _dukkaniTazele();
+    }
+    _dukkan!.geometry = _nokta(d);
+  }
+
+  void _dukkaniTazele() {
+    final p = _dukkan;
+    if (p == null) return;
+    final (gorsel, capa) = _ikonlar.dukkan();
+    p.setIconWithStyle(gorsel, y.IconStyle(anchor: capa));
   }
 
   void _duraklariCiz(HaritaIcerigi icerik) {
@@ -351,6 +378,18 @@ class YandexIkonlar {
           _daire(c, m, 9 * o, _r.tamam, kenar: Colors.white, kenarKalinlik: 3 * o);
         });
       });
+
+  /// Dükkân: kurye pininin çizeriyle, koyu dolgu ve dükkân ikonu (2026-12-16).
+  (yimg.ImageProvider, math.Point<double>) dukkan() {
+    final cizim = KuryeAdCipi(
+      taze: true,
+      motorYolu: SipLucide.store,
+      ad: 'Dükkân',
+      renkler: _r.durak.pinRengiyle(const Color(0xFF181715)),
+      dpr: dpr,
+    );
+    return (_saglayici('dukkan', cizim.ciz), cizim.capa);
+  }
 
   /// Kurye: motor ikonlu daire + sağında ad çipi (duraklarla AYNI dil, 2026-09-29). Bayat
   /// konumda pin ve ad soluk, "X dk önce" çipin içinde soluk ikinci parça.

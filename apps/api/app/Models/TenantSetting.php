@@ -35,6 +35,8 @@ use Illuminate\Support\Carbon;
  * @property bool $prepared_products işletmede hazırlanan ürün var mı (ürün seçenekleri anahtarı)
  * @property bool $solo_business tek kişilik işletme: kurye adımları gizlenir (dilim 8)
  * @property string|null $working_days açık günler, Pazartesiden yedi karakter ('1111110')
+ * @property float|null $shop_lat dükkân konumu, enlem (shop_lng ile birlikte dolu ya da boş)
+ * @property float|null $shop_lng dükkân konumu, boylam
  * @property string $order_code_display 'musteri' | 'siparis' — sipariş satırında hangi kod görünür
  * @property Carbon $updated_occurred_at
  * @property string|null $updated_device_id
@@ -84,6 +86,8 @@ class TenantSetting extends Model
         'prepared_products',
         'solo_business',
         'working_days',
+        'shop_lat',
+        'shop_lng',
         'expense_categories',
         'message_templates',
         'updated_occurred_at',
@@ -119,6 +123,8 @@ class TenantSetting extends Model
             'updated_occurred_at' => 'datetime',
             'prepared_products' => 'boolean',
             'solo_business' => 'boolean',
+            'shop_lat' => 'float',
+            'shop_lng' => 'float',
             'expense_categories' => 'array',
             'message_templates' => 'array',
             'courier_can_customers' => 'boolean',

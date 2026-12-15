@@ -17,7 +17,7 @@ import 'package:sipario/data/app_database.dart';
 import 'package:sipario/data/sorgu_dizinleri.dart';
 import 'package:sipario/rehber/gorev_ilerlemesi.dart' show watchGorevDurumu;
 import 'package:sipario/repo/customer_repository.dart' show watchFavoriUrunler;
-import 'package:sipario/repo/tenant_settings_repository.dart' show watchHazirlananUrun, watchTekKisilik;
+import 'package:sipario/repo/tenant_settings_repository.dart' show watchDukkanKonumu, watchHazirlananUrun, watchTekKisilik;
 import 'package:sipario/screens/cagri/cagri_gunlugu.dart'
     show CagriSuzgeci, aramaKayitlariAkisi, watchAktifKullanicilar, watchCagriGunuOzeti;
 import 'package:sipario/screens/customers/borclular_verisi.dart'
@@ -197,6 +197,8 @@ final Map<String, _Akis> _ekranSorgulari = {
   'watchBugunSatilanlar': (db) => watchBugunSatilanlar(db, trGunu(DateTime.now())),
   'watchAyarOzeti': watchAyarOzeti,
   'watchTekKisilik': watchTekKisilik,
+  // Dükkân konumu (2026-12-16) — işletme bilgileri satırı ve sipariş haritası
+  'watchDukkanKonumu': watchDukkanKonumu,
   // Kuryeler sayfası ve kurye sayfası (dilim 8)
   'watchKuryeListesi': watchKuryeListesi,
   'watchKuryeDetayi': (db) => watchKuryeDetayi(db, _k),

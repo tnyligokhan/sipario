@@ -399,6 +399,9 @@ extension SyncCekme on SyncEngine {
               workingDays: m.containsKey('working_days')
                   ? Value(_sN(m['working_days']))
                   : const Value.absent(),
+              // DÜKKÂN KONUMU (2026-12-16) — eski sunucu göndermezse dokunulmaz.
+              shopLat: m.containsKey('shop_lat') ? Value(_dN(m['shop_lat'])) : const Value.absent(),
+              shopLng: m.containsKey('shop_lng') ? Value(_dN(m['shop_lng'])) : const Value.absent(),
               expenseCategoriesJson: Value(_jsonMetin(m['expense_categories'])),
               // Sunucu alanı HİÇ göndermiyorsa (henüz güncellenmemiş API) dokunulmaz: null yazmak
               // bayinin telefondaki mesajlarını ilk senkronda silerdi.

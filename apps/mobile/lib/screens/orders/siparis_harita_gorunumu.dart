@@ -41,7 +41,11 @@ class SiparisHaritaGorunumu extends StatefulWidget {
     this.grupRenkleri = const {},
     this.kuryeRengi,
     this.grupYollari = const {},
+    this.dukkan,
   });
+
+  /// Dükkânın yeri (ayarlardan); varsa ayrı işaretle çizilir.
+  final HaritaNoktasi? dukkan;
 
   /// Grup anahtarı → o kişinin gerçek yol çizgisi (gelenler; gelmeyen grup kuş uçuşuna düşer).
   final Map<String, List<HaritaNoktasi>> grupYollari;
@@ -203,7 +207,7 @@ class _SiparisHaritaGorunumuState extends State<SiparisHaritaGorunumu> {
   Widget build(BuildContext context) {
     return haritaTuvaliUret(
       HaritaTuvaliAyari(
-        icerik: _icerik(),
+        icerik: _icerik().dukkanla(widget.dukkan),
         koyu: context.sip.koyu,
         kenarBoslugu: SiparisHaritaGorunumu.kenarBoslugu,
         onDokunus: _dokunuldu,

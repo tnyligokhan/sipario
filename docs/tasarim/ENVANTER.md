@@ -276,10 +276,10 @@ Yandex logosu (lisans gereği görünür) dikey 128 payla başlığın altına i
 - Golden `d3_harita.png` sahte zeminle (düz renk) üretilir; üst katman, kart rayı ve kapsül pinler gerçek çizimdir. Yandex zemini cihazda kontrol edilmeli.
 
 **Dilim 8 açıkları:**
-- "Teslimde konum al" anahtarı ve dükkân konumu yapılmadı: teslimde konum yazımı ve haritada dükkân pini ayrı iş, ekranda gösterilmez.
+- "Teslimde konum al" anahtarı yerine sipariş kartında adresin yanında "Konum al" hapı var (kullanıcı kararı 2026-12-15); dükkân konumu 2026-12-16'da eklendi (haritadan ya da adres aramasıyla, sipariş haritasında işaret).
 - Yardım'da destek kartı yok (F.2: destek hattı sunucuda tanımlı değil); çekmecedeki Destek düğmesi tanımlıysa çıkar.
 - Kurye ekleme web panelinde kalır (E); mobil form yalnız düzenler. Kurye kartında uygulama sürümü yok (E.8).
-- Bildirim ayarlarında "Bildirimi dene" satırı duruyor (E.9 kaldırılmasını söylüyor); ayrı işte kaldırılacak.
+- "Bildirimi dene" satırı 2026-12-16'da kaldırıldı (E.9).
 - Hesap: parola değişimi yalnız web panelinden (patrona adres açılır, diğer rollere sahibine başvurun notu); ekip cihazları ve uzaktan oturum kapatma yok (E.8).
 - Çağrı geçmişi ve kuryeler sayfasının açılış hızı telefonda ölçülmedi (PC'de büyük bayi hacminde 400 ms altında); Kasa ölçümüyle birlikte yapılacak.
 
@@ -454,7 +454,7 @@ Kurye izni kodda **14** (`KuryeIzinleri`, `tenant_settings.courierCan*`); protot
 
 | Prototip bileşeni | Uygulamadaki dosya | Durum | Veri / API değişikliği | Etkilenen testler | Kanca |
 |---|---|---|---|---|---|
-| ✅ BusinessPage (İşletme kimliği) (dükkân konumu yok) | `isletme/isletme_profili_ekrani.dart` `IsletmeProfiliEkrani`, `FirmaKoduKarti` | VAR – yeniden giydir | Çalışma günleri ve dükkân konumu: `tenant_settings` alanı (JSON) + göç + **API MINOR** | ui_isletme_tahsilat_mesaj_test, isletme_kurallari_test, ui_dilim1_test | `#page=business` |
+| ✅ BusinessPage (İşletme kimliği) | `isletme/isletme_profili_ekrani.dart` `IsletmeProfiliEkrani`, `FirmaKoduKarti` | VAR – yeniden giydir | Çalışma günleri ve dükkân konumu: `tenant_settings` alanı (JSON) + göç + **API MINOR** | ui_isletme_tahsilat_mesaj_test, isletme_kurallari_test, ui_dilim1_test | `#page=business` |
 | ✅ TemplatesPage (Mesaj şablonları) | `isletme/ayarlar/mesaj_sablonlari_ekrani.dart` `MesajSablonlariEkrani`; `data/mesaj_sablonlari.dart` | VAR – yeniden giydir | "Konum isteme" türü yeni (bkz. B.8); sınırlar kodda kalır | ui_isletme_tahsilat_mesaj_test, bilgilendirme_mesajlari_test | `#page=templates` |
 | ✅ TplEditSheet | `SablonDuzenleEkrani`; `isletme/hatirlatma_sablonu_alani.dart`; `isletme/whatsapp_bicim_cubugu.dart` | VAR – yeniden giydir | Tam sayfa → alt pencere; değişken sözdizimi kodda kalır | aynı | `#page=templates&sheet=tplEdit:borc` |
 | ✅ ExemptPage (Muaf numaralar) | `isletme/muaf_ekrani.dart` `MuafEkrani` | VAR – yeniden giydir | Yok | ui_isletme_ayarlar_test | `#page=exempt` |
@@ -464,7 +464,7 @@ Kurye izni kodda **14** (`KuryeIzinleri`, `tenant_settings.courierCan*`); protot
 | ✅ ProdPriceSheet | `products/product_form_sheet.dart` içinden fiyat | VAR – yeniden giydir | Yok (prototipte de yalnız kanca) | urun_birimi_test | `#sheet=prodPrice:p1` |
 | ✅ ProductSheet | `products/product_form_sheet.dart` `urunFormuAc`; `barkod/barkod_kamera.dart` | FARKLI – davranış değişir | Kategori (6'lı, 3×2): `products.category` + göç + **API MINOR**; birim/görsel/seçenek korunur (C) | urun_silme_test, urun_birimi_test, urun_secenekleri_test, ui_dilim2_test | `#page=products&sheet=product:p1` |
 | ✅ SetRow / SetToggle / SetGroup | `isletme/atomlar/kart_atomlari.dart` `AyarKarti`, `AyarSatiri`; `form_atomlari.dart` `AktifToggle`; `SipKnob` | VAR – yeniden giydir | Yok | ui_isletme_ayarlar_test | — |
-| ✅ SettingsPage (tek aranabilir sayfa) (Teslimde konum al yok) | `isletme/ayarlar_ekrani.dart` `AyarlarEkrani` (4 satırlık hub) | FARKLI – davranış değişir | Arama, arayan tanıma kartı, "İlgilenmeniz gerekenler", 2×2 kısayol, 6 grup. "Tek kişilik işletme" ve "Teslimde konum al" (bkz. B.8) | ui_isletme_ayarlar_test, ui_arayan_ayari_test, ui_saha_listesi_test | `#page=settings` |
+| ✅ SettingsPage (tek aranabilir sayfa) (Teslimde konum al yerine sipariş kartında Konum al) | `isletme/ayarlar_ekrani.dart` `AyarlarEkrani` (4 satırlık hub) | FARKLI – davranış değişir | Arama, arayan tanıma kartı, "İlgilenmeniz gerekenler", 2×2 kısayol, 6 grup. "Tek kişilik işletme" ve "Teslimde konum al" (bkz. B.8) | ui_isletme_ayarlar_test, ui_arayan_ayari_test, ui_saha_listesi_test | `#page=settings` |
 | ✅ NotifSettingsPage | `isletme/ayarlar/bildirim_ayarlari_ekrani.dart`; `bildirim/bildirim_ayar_bolumu.dart` | FARKLI – davranış değişir | 3 kategoriye gruplama (istemcide), "Yönetici" rozeti; sessiz saat aralığı düzenlenebilir kalır | ui_sessiz_saatler_test, push_test | `#page=notifset` |
 | ✅ PaySettingsPage (Tahsilat) | `isletme/ayarlar/tahsilat_ayarlari_ekrani.dart`; `isletme/iban.dart` | VAR – yeniden giydir | Yok | ui_isletme_tahsilat_mesaj_test, isletme_kurallari_test | `#page=payset` |
 | ✅ AboutPage (Hakkında) | `isletme/ayarlar/hakkinda_ekrani.dart` `HakkindaEkrani` | VAR – yeniden giydir | Yok; "Türkiye'deki sunucularda" cümlesi taşınır (E.2) | isletme_kurallari_test, api_surumu_test, surum_notlari_test | `#page=about` |
@@ -487,9 +487,9 @@ Kurye izni kodda **14** (`KuryeIzinleri`, `tenant_settings.courierCan*`); protot
 | ✅ Ürün formunda "Bugün N satıldı, M açık siparişte" + silmede açık sipariş notu | ProductSheet | `order_lines` | Yerel | `urunYonetimi` | Sayaçlar; silme geçmişi bozmaz (urun_silme_test) |
 | ✅ Ayarlar tek sayfa: arama, arayan tanıma durumu, "İlgilenmeniz gerekenler", 2×2 kısayol | SettingsPage | Pil izni, `tenant_settings.iban` | Yerel | Gruplar role göre süzülür | Arama eşleşmesi; boş arama; dikkat maddeleri |
 | ✅ "Tek kişilik işletme" anahtarı | SettingsPage | `tenant_settings` JSON alanı + **API MINOR** (bugün `atamaHedefiVar`dan türüyor; anahtar türetilen değeri ezer) | Outbox | Patron | Kurye adımları gizlenir |
-| "Teslimde konum al" anahtarı | SettingsPage | Cihaz-yerel tercih (`tutamac_deposu` deseni) | Yerel | Herkes | Kapalıyken teslim konumsuz yazılır |
+| ✅ "Teslimde konum al" anahtarı (yerine sipariş kartında Konum al hapı) | SettingsPage | Cihaz-yerel tercih (`tutamac_deposu` deseni) | Yerel | Herkes | Kapalıyken teslim konumsuz yazılır |
 | ✅ Kategorili bildirim tercihleri + "Yönetici" rozeti | NotifSettingsPage | `BildirimKategori` | Yerel | Kuryede `yalnizYonetici` gizli | Gruplama; kuryede gizleme |
-| ✅ Çalışma günleri + dükkân konumu "Güncelle" (dükkân konumu yok) | BusinessPage | `tenant_settings` JSON + **API MINOR** | Outbox | Patron | Doğrulama; haritada dükkân pini |
+| ✅ Çalışma günleri + dükkân konumu "Güncelle" | BusinessPage | `tenant_settings` JSON + **API MINOR** | Outbox | Patron | Doğrulama; haritada dükkân pini |
 | ✅ 4. şablon "Yalnız teslimat", etkin şablon işareti, X/14 halkası | PermsPage | `tenant_settings` | Outbox (LWW) | Patron | Her şablonun 14 alanı; etkin şablon tespiti |
 | ✅ Kuryeler özet şeridi + zengin kart | CouriersPage | users + orders + handovers; son görülme `courier_locations` (canlı konum) | Son görülme çevrimiçi, gerisi yerel | Patron (+tezgâh `YoneticiKapisi`) | Durum hesabı; son görülme |
 | ✅ Kurye detay sayfası | CourierPage | `gun_kapsami`, `araTahsilatSheet`, `gunKapatmaSheet`, arşiv | Yerel; devir outbox'a | Patron (`gunuKapatma`) | Nakit dökümü; düğmelerin koşulu |

@@ -242,7 +242,7 @@ class _KonumGovde extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            _SecenekSatiri(
+            KonumSecenekSatiri(
               ikon: 'LocateFixed',
               baslik: 'Bulunduğum yeri kullan',
               alt: 'Müşterinin kapısındaysanız',
@@ -251,7 +251,7 @@ class _KonumGovde extends StatelessWidget {
             ),
             if (metin.isNotEmpty) ...[
               const SizedBox(height: 8),
-              _SecenekSatiri(
+              KonumSecenekSatiri(
                 ikon: 'Search',
                 baslik: 'Adresten bul',
                 alt: 'Doğru adresi siz seçersiniz',
@@ -275,8 +275,10 @@ class _KonumGovde extends StatelessWidget {
 }
 
 /// Prototip seçenek hapı: yuvarlak ikon + başlık/alt yazı; seçiliyken ton zemin ve onay işareti.
-class _SecenekSatiri extends StatelessWidget {
-  const _SecenekSatiri({
+/// Dükkân konumu penceresi de kullanır.
+class KonumSecenekSatiri extends StatelessWidget {
+  const KonumSecenekSatiri({
+    super.key,
     required this.ikon,
     required this.baslik,
     required this.alt,

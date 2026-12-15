@@ -14,8 +14,8 @@
 //
 // ⚠️ BU TESTLER HEADS-UP'IN CİHAZDA ÇALIŞTIĞINI KANITLAMAZ ve kanıtlayamaz — Android'in
 // bildirim gölgesini bir widget testi göremez. Kanıtladıkları şey ŞU: ölçüm doğru okunuyor,
-// bilinmeyen "arıza" sayılmıyor ve uyarı doğru koşulda çıkıyor. Cihaz kanıtı, Ayarlar →
-// Bildirimler → "Dene" düğmesidir; onun var olduğu da burada kilitli.
+// bilinmeyen "arıza" sayılmıyor ve uyarı doğru koşulda çıkıyor. Cihaz kanıtı gerçek bir
+// bildirimdir ("Dene" düğmesi kullanıcı isteğiyle 2026-12-15'te kaldırıldı).
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

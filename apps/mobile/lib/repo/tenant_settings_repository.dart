@@ -64,6 +64,8 @@ class TenantSettingsRepository {
     Value<bool> preparedProducts = const Value.absent(),
     Value<bool> soloBusiness = const Value.absent(),
     Value<String?> workingDays = const Value.absent(),
+    Value<double?> shopLat = const Value.absent(),
+    Value<double?> shopLng = const Value.absent(),
     Value<String?> expenseCategoriesJson = const Value.absent(),
     Value<String?> messageTemplatesJson = const Value.absent(),
     KuryeIzinleri? kuryeIzin,
@@ -107,6 +109,9 @@ class TenantSettingsRepository {
         ? soloBusiness.value
         : (mevcut?.soloBusiness ?? false);
     final gunler = al(workingDays, mevcut?.workingDays);
+    // DÜKKÂN KONUMU (2026-12-16) aynı kuralla taşınır; ikisi birlikte yazılır.
+    final dLat = shopLat.present ? shopLat.value : mevcut?.shopLat;
+    final dLng = shopLng.present ? shopLng.value : mevcut?.shopLng;
     // Kurye yetkileri de aynı kuralla taşınır (2026-08-04): yetki ekranı dışındaki hiçbir
     // çağıran bu 13 anahtarı bilmez; eksik gönderilirse sunucu onları VARSAYILANA çeker ve
     // bayi adresini düzeltince kapattığı iskonto yetkisi sessizce geri açılırdı.
@@ -144,6 +149,8 @@ class TenantSettingsRepository {
       'prepared_products': hazirlanan,
       'solo_business': tekKisilik,
       'working_days': gunler,
+      'shop_lat': dLat,
+      'shop_lng': dLng,
       'expense_categories': giderKategorileri == null ? null : jsonDecode(giderKategorileri),
       'message_templates': mesajlar == null ? null : jsonDecode(mesajlar),
     };
@@ -182,6 +189,8 @@ class TenantSettingsRepository {
             preparedProducts: Value(hazirlanan),
             soloBusiness: Value(tekKisilik),
             workingDays: Value(gunler),
+            shopLat: Value(dLat),
+            shopLng: Value(dLng),
             expenseCategoriesJson: Value(giderKategorileri),
             messageTemplatesJson: Value(mesajlar),
             updatedOccurredAt: Value(at),
@@ -247,6 +256,23 @@ class TenantSettingsRepository {
     if (gunler.length != 7) throw ArgumentError.value(gunler, 'gunler', 'yedi gün olmalı');
     return save(workingDays: Value(gunler.map((a) => a ? '1' : '0').join()));
   }
+
+  /// Dükkân konumunu yazar; ikisi birlikte. null ikilisi konumu siler.
+  Future<void> dukkanKonumuKaydet(({double lat, double lng})? konum) =>
+      save(shopLat: Value(konum?.lat), shopLng: Value(konum?.lng));
+}
+
+/// Dükkân konumu (ikisi birlikte doluysa); sipariş haritası ve işletme ekranı okur.
+Stream<({double lat, double lng})?> watchDukkanKonumu(AppDatabase db) => db
+    .select(db.tenantSettings)
+    .watchSingleOrNull()
+    .map((s) => dukkanKonumuCoz(s))
+    .distinct();
+
+/// Satırdan dükkân konumu; biri eksikse yok sayılır (yarım konum yanlış yere işaret koyardı).
+({double lat, double lng})? dukkanKonumuCoz(TenantSetting? s) {
+  final lat = s?.shopLat, lng = s?.shopLng;
+  return lat == null || lng == null ? null : (lat: lat, lng: lng);
 }
 
 /// Kayıtlı gün dizisini yedi elemanlı listeye çevirir; biçimsiz ya da yoksa her gün açık.

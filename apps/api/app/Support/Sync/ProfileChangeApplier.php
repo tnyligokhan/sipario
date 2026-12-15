@@ -144,6 +144,10 @@ class ProfileChangeApplier
             'working_days' => is_string($p['working_days'] ?? null) && preg_match('/^[01]{7}$/', $p['working_days']) === 1
                 ? $p['working_days']
                 : null,
+            // DÜKKÂN KONUMU (kullanıcı isteği 2026-12-15): ikisi birlikte geçerliyse yazılır, tek
+            // başına ya da aralık dışı gelen koordinat ikisini birden null yapar (yarım konum
+            // haritada yanlış yere işaret koyardı). (Anahtar HİÇ gelmediğinde KORUNUR.)
+            ...self::dukkanKonumu($p),
             // GİDER KATEGORİLERİ (kullanıcı isteği 2026-11-05). null = bayi düzenlemedi, istemci
             // varsayılan listeyi gösterir. (Anahtar HİÇ gelmediğinde KORUNUR, üstteki filtre kapsar.)
             'expense_categories' => GiderKategorileri::dogrula($p['expense_categories'] ?? null),
@@ -151,6 +155,30 @@ class ProfileChangeApplier
             // istemci varsayılan metinleri kullanır. (Anahtar HİÇ gelmediğinde KORUNUR.)
             'message_templates' => MesajSablonlari::dogrula($p['message_templates'] ?? null),
         ];
+    }
+
+    /**
+     * Dükkân koordinatı: enlem [-90, 90], boylam [-180, 180], ikisi birlikte. Aksi hâlde ikisi
+     * de null. Yalnız biri gönderildiyse diğerinin anahtarı yük filtresinden düşer ve mevcut
+     * değer korunur; istemci ikisini daima birlikte gönderir.
+     *
+     * @param  array<string, mixed>  $p
+     * @return array{shop_lat: float|null, shop_lng: float|null}
+     */
+    private static function dukkanKonumu(array $p): array
+    {
+        $lat = $p['shop_lat'] ?? null;
+        $lng = $p['shop_lng'] ?? null;
+        if (! is_numeric($lat) || ! is_numeric($lng)) {
+            return ['shop_lat' => null, 'shop_lng' => null];
+        }
+        $lat = (float) $lat;
+        $lng = (float) $lng;
+        if (abs($lat) > 90 || abs($lng) > 180) {
+            return ['shop_lat' => null, 'shop_lng' => null];
+        }
+
+        return ['shop_lat' => $lat, 'shop_lng' => $lng];
     }
 
     /**

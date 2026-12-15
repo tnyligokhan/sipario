@@ -164,6 +164,11 @@ class TenantSettings extends Table {
 
   /// Açık günler, Pazartesiden yedi hane ('1111110'). null = bilinmiyor, 'her gün' sayılır.
   TextColumn get workingDays => text().nullable()();
+
+  /// DÜKKÂN KONUMU (2026-12-16): ikisi birlikte dolu ya da boş. Sipariş haritasında dükkân
+  /// işareti olarak çizilir.
+  RealColumn get shopLat => real().nullable()();
+  RealColumn get shopLng => real().nullable()();
   TextColumn get expenseCategoriesJson => text().nullable()();
 
   /// MÜŞTERİYE GİDEN BİLGİLENDİRME MESAJLARI (kullanıcı isteği 2026-11-06) — JSON nesne: bayinin

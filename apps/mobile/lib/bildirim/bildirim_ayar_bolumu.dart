@@ -115,29 +115,6 @@ class _BildirimAyarBolumuState extends State<BildirimAyarBolumu> {
     return (_kanallar[k] ?? KanalDurumu.bilinmiyor).headsUpCalisir == false;
   }
 
-  /// "Bildirimi dene" — kategorinin GERÇEK bildirimini gösterir.
-  ///
-  /// ⚠️ BU BİR OYUNCAK DEĞİL, TEK KANITTIR. Heads-up'ın çalışıp çalışmadığını kod okuyarak
-  /// söylemek mümkün değil (kanal önemi cihazda, kullanıcının elinde) ve bayiye "bir sipariş
-  /// atanmasını bekleyin" demek bir doğrulama yöntemi sayılmaz. Deneme bildirimi gerçek
-  /// kanaldan, gerçek sesle, gerçek önemle çıkar — bayi görür ve duyar.
-  ///
-  /// GÜNLÜK BÜTÇEYE TAKILMAMASI İÇİN aynı kimlik kullanılır: tekrar denemek yeni satır açmaz.
-  Future<void> _dene(BildirimKategori k) async {
-    if (!_izinVar) {
-      SipToast.goster(context, 'Önce bildirim izni verin');
-      return;
-    }
-    await _servis.goster(BildirimTaslagi(
-      kategori: k,
-      baslik: k.ad,
-      govde: 'Deneme bildirimi',
-      kimlik: bildirimKimligi(k, 'deneme'),
-    ));
-    if (!mounted) return;
-    SipToast.goster(context, 'Deneme bildirimi gönderildi');
-  }
-
   Future<void> _izinIste() async {
     final verildi = await _servis.izinIste();
     if (!mounted) return;
@@ -248,12 +225,10 @@ class _BildirimAyarBolumuState extends State<BildirimAyarBolumu> {
             ]),
           ],
 
-        // ── HEADS-UP ÖLÇÜMÜ ve DENEME (2026-08-22) ────────────────────────────────────────
+        // ── HEADS-UP ÖLÇÜMÜ (2026-08-22) ──────────────────────────────────────────────────
         //
-        // Kullanıcı isteği: *"heads-up bildirimler yapılacaktı fakat onlar yok"*. Kod tarafı
-        // kuruluydu; eksik olan, çalışıp çalışmadığını GÖSTEREN bir yüzeydi. İki satır:
-        //   • ölçüm — hangi bildirim ekranın üstünde beliriyor, hangisi belirmiyor
-        //   • deneme — gerçek kanaldan gerçek bir bildirim çıkar, bayi görür ve duyar
+        // Hangi bildirimin ekranın üstünde belirmediğini söyler ve o ayarı açar. Deneme
+        // satırı kullanıcı isteğiyle kaldırıldı (2026-12-15).
         _HeadsUpBolumu(
           kapaliOlanlar: [
             for (final k in BildirimKategori.values)
@@ -267,7 +242,6 @@ class _BildirimAyarBolumuState extends State<BildirimAyarBolumu> {
             // bayiyi ikinci kez aynı ekrana yollardı.
             if (mounted) await _tazele();
           },
-          onDene: _dene,
         ),
       ],
     );
@@ -298,27 +272,20 @@ class _BildirimAyarBolumuState extends State<BildirimAyarBolumu> {
   }
 }
 
-/// HEADS-UP ÖLÇÜMÜ + DENEME BİLDİRİMİ (kullanıcı isteği 2026-08-22).
+/// HEADS-UP ÖLÇÜMÜ (kullanıcı isteği 2026-08-22).
 ///
-/// ══ NEDEN AYRI BİR BÖLÜM ═══════════════════════════════════════════════════════════════════
-/// Kullanıcı "heads-up bildirimler yok" dedi. Kod tarafı KURULUYDU — dört kategori
-/// `IMPORTANCE_HIGH` kanalla doğuyor. Eksik olan, çalışıp çalışmadığını GÖSTEREN bir yüzeydi:
-/// bir kanalın önemi doğduktan sonra yalnız KULLANICI tarafından değiştirilebilir ve bu ürünün
+/// Bir kanalın önemi doğduktan sonra yalnız KULLANICI tarafından değiştirilebilir ve bu ürünün
 /// ana pazarında (BRIEF: Xiaomi/Redmi/Poco) "kayan bildirim" uygulama başına kapalı gelebilir.
+/// Bölüm hangi bildirimin ekranın üstünde belirmediğini SÖYLER ve o ayarı AÇAR.
 ///
-/// İKİ SATIR, İKİ AYRI İŞ:
-///   • ÖLÇÜM  — hangi bildirimin ekranın üstünde belirmediğini SÖYLER ve o ayarı AÇAR.
-///   • DENEME — gerçek kanaldan gerçek bir bildirim çıkarır. Heads-up'ın çalıştığının tek
-///              kanıtı budur; "bir sipariş atanmasını bekleyin" bir doğrulama yöntemi değildir.
-///
-/// ÖLÇÜLEMEDİĞİNDE UYARI ÇIKMAZ, DENEME KALIR: platform yoksa (iOS, widget testi) bilinmeyeni
-/// arıza ilan etmek yanlış uyarı üretirdi; ama deneme düğmesi her yerde anlamlıdır.
+/// ÖLÇÜLEMEDİĞİNDE ya da kapalı kanal yoksa HİÇ ÇİZİLMEZ: platform yoksa (iOS, widget testi)
+/// bilinmeyeni arıza ilan etmek yanlış uyarı üretirdi. "Bildirimi dene" satırı kullanıcı
+/// isteğiyle kaldırıldı (2026-12-15).
 class _HeadsUpBolumu extends StatelessWidget {
   const _HeadsUpBolumu({
     required this.kapaliOlanlar,
     required this.olculebildi,
     required this.onAyarAc,
-    required this.onDene,
   });
 
   /// Heads-up beklenip de cihazda kapalı olan kategoriler.
@@ -328,26 +295,18 @@ class _HeadsUpBolumu extends StatelessWidget {
   final bool olculebildi;
 
   final Future<void> Function(BildirimKategori) onAyarAc;
-  final Future<void> Function(BildirimKategori) onDene;
-
-  /// Deneme için kullanılacak kategori: heads-up olanlardan İLKİ.
-  ///
-  /// Neden heads-up olan: denemenin cevaplaması gereken soru "ekranın üstünde beliriyor mu".
-  /// Rafa düşen bir kategoriyle denemek, doğru cevabı veremeyen bir deneme olurdu.
-  static BildirimKategori get _denemeKategorisi =>
-      BildirimKategori.values.firstWhere((k) => k.headsUp);
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    final uyariVar = olculebildi && kapaliOlanlar.isNotEmpty;
+    // Uyarı yoksa bölüm HİÇ çizilmez (deneme satırı kullanıcı isteğiyle kalktı, 2026-12-15).
+    if (!olculebildi || kapaliOlanlar.isEmpty) return const SizedBox.shrink();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: SipSpace.xl),
         AyarKarti(satirlar: [
-          if (uyariVar)
             AyarSatiri(
               ikon: SipIcons.alert,
               baslik: kapaliOlanlar.length == 1
@@ -363,17 +322,6 @@ class _HeadsUpBolumu extends StatelessWidget {
                 onTap: () => onAyarAc(kapaliOlanlar.first),
               ),
             ),
-          AyarSatiri(
-            ikon: SipIcons.bolt,
-            baslik: 'Bildirimi dene',
-            altBaslik: 'Örnek bir bildirim gönderir, sesini ve görünümünü kontrol edin',
-            sag: SipMetinButon(
-              etiket: 'Dene',
-              zemin: t.accentSoft,
-              renk: t.accent,
-              onTap: () => onDene(_denemeKategorisi),
-            ),
-          ),
         ]),
       ],
     );

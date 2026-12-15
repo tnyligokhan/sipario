@@ -11,7 +11,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sipario/screens/cagri/cagri_gunlugu.dart';
 import 'package:sipario/screens/cagri/cagri_model.dart';
 import 'package:sipario/theme/app_theme.dart';
+import 'package:sipario/theme/components/form_kontroller.dart' show SipSegment;
+import 'package:sipario/theme/components/states.dart' show SipIskelet;
 import 'package:sipario/theme/tokens.dart';
+
+import '../support/cagri_ortami.dart';
 
 Widget _kabuk(Widget govde, {bool koyu = false}) => MaterialApp(
       theme: koyu ? SipTheme.koyu() : SipTheme.acik(),
@@ -333,6 +337,42 @@ void main() {
       // Tanınmayan durum açık sayılır: kart bir siparişi yok saymaktansa yaşını yazar.
       expect(siparisAcikMi('zort'), isTrue);
     });
+  });
+
+  // Kullanıcı şikâyeti 2026-12-15: süzgeç ya da kişi değişince liste bir an iskelete dönüp
+  // geri geliyordu. Akış yeniden kurulurken eski liste yerinde kalmalı.
+  testWidgets('süzgeç değişince iskelet yanıp sönmez', (tester) async {
+    final o = CagriOrtami();
+    await tester.runAsync(() async {
+      await o.cagri('c1', numara: '+905321112233', yon: 'incoming', dkOnce: 5);
+      await o.cagri('c2', numara: '+905324445566', yon: 'missed', dkOnce: 3);
+    });
+
+    Future<void> bekle() async {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    await tester.pumpWidget(_kabuk(CagriGunluguSayfasi(db: o.db)));
+    await bekle();
+    expect(find.byType(SipIskelet), findsNothing);
+    final gelen = find.textContaining('111 22 33');
+    expect(gelen, findsOneWidget, reason: 'Tümü süzgecinde gelen arama listede');
+
+    // "Cevapsız" özet kutusunda da yazar; dokunuş süzgeç şeridine gider.
+    await tester.tap(
+        find.descendant(of: find.byType(SipSegment), matching: find.text('Cevapsız')));
+    await tester.pump();
+    expect(find.byType(SipIskelet), findsNothing, reason: 'eski liste yeni veri gelene kadar durur');
+
+    await bekle();
+    expect(find.byType(SipIskelet), findsNothing);
+    expect(gelen, findsNothing, reason: 'süzgeç uygulandı, gelen arama listeden çıktı');
+    // Veritabanı gerçek saatte kapanır: sahte saat bölgesinde close() hiç dönmez.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 5));
+    await tester.runAsync(o.kapat);
   });
 
 }

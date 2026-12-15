@@ -250,6 +250,12 @@ const List<String> kYayinlanmamis = [
   'Yardım sayfası konulara ayrıldı, Bana göster ile anlatılan sayfaya gidersiniz',
   'Hesap sayfası yenilendi, firma kodunu tek dokunuşla kopyalayabilirsiniz',
   'Oturum sona erdiğinde telefonda bekleyen kayıtların sayısı yazar, kayıtlar silinmez',
+  // ── aşama 8 düzeltmeleri (16 Aralık 2026) ──
+  'Çağrı geçmişinde süzgeç ya da kişi değiştirirken liste artık bir an boşalıp gelmiyor',
+  'Sipariş kartında adresin yanında Konum al düğmesi var, kurye kapıdayken konumu tek dokunuşla kaydeder',
+  'İşletme kimliğinde dükkân konumu seçilebilir, haritaya dokunarak ya da adresi arayarak, '
+      'dükkân sipariş haritasında görünür',
+  'Bildirim ayarlarındaki Bildirimi dene satırı kaldırıldı',
 ];
 
 /// Sürüm notları — EN YENİSİ EN ÜSTTE. Yalnız YAYINLANMIŞ sürümler; kayıt yayın günü eklenir.

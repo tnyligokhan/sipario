@@ -399,6 +399,9 @@ extension _GocMerdiveni on AppDatabase {
             // v39 — TEK KİŞİLİK İŞLETME + ÇALIŞMA GÜNLERİ (2026-12-15). Ayarlar ve kabuk okur.
             ('tenant_settings', 'ALTER TABLE tenant_settings ADD COLUMN solo_business INTEGER NOT NULL DEFAULT 0'),
             ('tenant_settings', 'ALTER TABLE tenant_settings ADD COLUMN working_days TEXT'),
+            // v40 — DÜKKÂN KONUMU (2026-12-16). Ayar yazımı iki kolonu da okur.
+            ('tenant_settings', 'ALTER TABLE tenant_settings ADD COLUMN shop_lat REAL'),
+            ('tenant_settings', 'ALTER TABLE tenant_settings ADD COLUMN shop_lng REAL'),
           ]) {
             if (await AppDatabase._tabloVar(m, tablo)) {
               await AppDatabase._addColumnIfMissing(m, sql);

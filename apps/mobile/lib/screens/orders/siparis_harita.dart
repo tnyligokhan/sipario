@@ -26,6 +26,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/app_database.dart';
 import '../../konum/cihaz_konumu.dart';
+import '../../repo/tenant_settings_repository.dart' show watchDukkanKonumu;
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
 import '../../theme/components/states.dart';
@@ -78,6 +79,7 @@ class SiparisHaritaEkrani extends StatefulWidget {
 
 class _SiparisHaritaEkraniState extends State<SiparisHaritaEkrani> {
   late final Stream<HaritaVerisi> _veri = watchHaritaDuraklari(widget.db);
+  late final Stream<({double lat, double lng})?> _dukkan = watchDukkanKonumu(widget.db);
 
   /// Cihazın konumu — alınabildiyse ayrı bir işaretle çizilir. Alınamazsa harita ENGELLENMEZ:
   /// kuryenin nerede olduğu bir kolaylıktır, durakların yeri ise asıl iştir.
@@ -446,7 +448,13 @@ class _SiparisHaritaEkraniState extends State<SiparisHaritaEkrani> {
         gruplar: gorunen.isEmpty
             ? {'': duraklar}
             : {for (final g in gorunen) g.anahtar: g.ogeler},
-        builder: (context, yollar) => SiparisHaritaGorunumu(
+        builder: (context, yollar) => StreamBuilder(
+          stream: _dukkan,
+          builder: (context, dukkan) => SiparisHaritaGorunumu(
+          dukkan: switch (dukkan.data) {
+            (:final lat, :final lng) => HaritaNoktasi(lat, lng),
+            null => null,
+          },
           duraklar: duraklar,
           gruplar: veri.gruplar.isEmpty ? null : gorunen,
           grupRenkleri: renkler,
@@ -465,6 +473,7 @@ class _SiparisHaritaEkraniState extends State<SiparisHaritaEkrani> {
           secili: _seciliGecerli([for (final d in duraklar) d.orderId]),
           siraGoster: veri.kuryeKipi || _seciliGrup != null,
           kuryeKipi: veri.kuryeKipi,
+        ),
         ),
       ),
     );

@@ -305,6 +305,12 @@ class SiparisMusteriKarti extends StatelessWidget {
                       style: SipText.metin(13, w: 500).copyWith(color: t.ink),
                     ),
                   ),
+                  // Kapıdaki kurye konumu buradan alır (kullanıcı isteği 2026-12-15): adres satırının
+                  // dokunulabildiği görünmüyordu. Adres yoksa kaydedilecek yer de yoktur.
+                  if (onKonumEkle != null && adres != null) ...[
+                    const SizedBox(width: 8),
+                    _KonumHapi(konumVar: _konumVar),
+                  ],
                 ],
               ),
             ),
@@ -350,11 +356,16 @@ class SiparisMusteriKarti extends StatelessWidget {
                   onTap: () => _sonuc(context, whatsappAc(telefon)),
                 ),
                 const SizedBox(width: 6),
-                _konumVar
+                // Adres varken konum hapı adresin yanında durur (2026-12-15); ikinci bir
+                // "Konum ekle" aynı işi tekrar ederdi. Konum yoksa Yol tarifi nedenini söyler.
+                _konumVar || (adres != null && onKonumEkle != null)
                     ? _EylemHapi(
                         ikon: 'Navigation',
                         etiket: 'Yol tarifi',
-                        onTap: () => _sonuc(context, konumuHaritadaAc(adres, etiket: musteri.name)),
+                        onTap: _konumVar
+                            ? () => _sonuc(context, konumuHaritadaAc(adres, etiket: musteri.name))
+                            : () => SipToast.goster(context,
+                                'Konum kayıtlı değil, adresin yanındaki Konum al ile kaydedin'),
                       )
                     : _EylemHapi(
                         ikon: 'MapPinPlus',
@@ -366,6 +377,38 @@ class SiparisMusteriKarti extends StatelessWidget {
                       ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Adres satırının sağındaki konum durumu: konum yoksa "Konum al", varsa "Konum var".
+/// Dokunuşu satırın kendisi karşılar (konum penceresi), hap yalnız görünür işarettir.
+class _KonumHapi extends StatelessWidget {
+  const _KonumHapi({required this.konumVar});
+
+  final bool konumVar;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    final renk = konumVar ? t.ok : t.warn;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: konumVar ? t.okSoft : t.warnSoft,
+        borderRadius: SipRadius.brHap,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SipIcon(konumVar ? 'MapPinCheck' : 'MapPinPlus', boyut: 13, kalinlik: 2.2, renk: renk),
+          const SizedBox(width: 4),
+          Text(
+            konumVar ? 'Konum var' : 'Konum al',
+            style: SipText.metin(11.5, w: 800).copyWith(color: renk),
           ),
         ],
       ),

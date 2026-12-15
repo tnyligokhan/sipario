@@ -53,6 +53,70 @@ void main() {
     return (db, cid, oid);
   }
 
+  testWidgets('adresin yanında "Konum al" hapı görünür, dokununca konum penceresi açılır',
+      (tester) async {
+    // Kullanıcı isteği 2026-12-15: adres satırının dokunulabildiği görünmüyordu; kurye
+    // kapıda konumu alacağı yeri adresin hemen yanında görmeli.
+    late AppDatabase db;
+    late String oid;
+    await tester.runAsync(() async => (db, _, oid) = await kur());
+
+    genisYuzey(tester);
+    await tester.pumpWidget(sipKabuk(OrderDetailScreen(db: db, orderId: oid, writable: true)));
+    await akisiBekle(tester);
+
+    expect(find.text('Konum al'), findsOneWidget);
+    expect(find.text('Konum var'), findsNothing);
+    // Hap varken alttaki üçüncü düğme aynı işi tekrar etmez: Yol tarifi nedenini söyler.
+    expect(find.text('Konum ekle'), findsNothing);
+    await tester.tap(find.text('Yol tarifi'));
+    await tester.pump();
+    expect(find.text('Konum kayıtlı değil, adresin yanındaki Konum al ile kaydedin'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+
+    await tester.tap(find.text('Konum al'));
+    await akisiBekle(tester);
+    expect(find.text('Bulunduğum Yeri Kaydet'), findsOneWidget);
+
+    await ekraniKapat(tester);
+  });
+
+  testWidgets('konumu kayıtlı adreste hap "Konum var" der', (tester) async {
+    late AppDatabase db;
+    late String cid, oid;
+    await tester.runAsync(() async {
+      (db, cid, oid) = await kur();
+      final adres = await (db.select(db.customerAddresses)
+            ..where((t) => t.customerId.equals(cid)))
+          .getSingle();
+      await konumKaydet(db, adres, 36.88, 30.70);
+    });
+
+    genisYuzey(tester);
+    await tester.pumpWidget(sipKabuk(OrderDetailScreen(db: db, orderId: oid, writable: true)));
+    await akisiBekle(tester);
+
+    expect(find.text('Konum var'), findsOneWidget);
+    expect(find.text('Konum al'), findsNothing);
+
+    await ekraniKapat(tester);
+  });
+
+  testWidgets('adressiz müşteride hap çizilmez', (tester) async {
+    late AppDatabase db;
+    late String oid;
+    await tester.runAsync(() async => (db, _, oid) = await kur(adresli: false));
+
+    genisYuzey(tester);
+    await tester.pumpWidget(sipKabuk(OrderDetailScreen(db: db, orderId: oid, writable: true)));
+    await akisiBekle(tester);
+
+    expect(find.text('Konum al'), findsNothing);
+    expect(find.text('Konum var'), findsNothing);
+
+    await ekraniKapat(tester);
+  });
+
   testWidgets('konumsuz adreste "Bulunduğum Yeri Kaydet" cihaz konumunu KAYDEDER', (tester) async {
     // Metin duruma göre değişir: olmayan bir şeyi "güncellemek" yanlış okunurdu.
     konumSahtele(() => const CihazKonumu(lat: 36.8841, lng: 30.7056, dogrulukM: 12));
