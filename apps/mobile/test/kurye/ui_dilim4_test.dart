@@ -537,11 +537,15 @@ void main() {
 
       await pumpShell(tester, db);
 
+      // Dilim 9 (2026-12-16): kuryede menü düğmesi çekmece yerine alttan kurye menüsünü açar
+      // (prototip `CourierMenuSheet`). Kapalı çekmece ağaçta durduğu için ortak satırlar iki
+      // kez bulunur; kapının sözleşmesi aynı: yönetim girişleri hiçbir yüzeyde yok.
       expect(find.text('Ürünler'), findsNothing);
       expect(find.text('Kuryeler'), findsNothing);
-      expect(find.text('Sipariş haritası'), findsOneWidget,
+      expect(find.textContaining('Kurye · '), findsOneWidget, reason: 'kurye menüsü açıldı');
+      expect(find.text('Siparişler'), findsOneWidget,
           reason: 'kuryenin kendi iş ekranı — YÖNETİM kapısıyla ilgisi yok');
-      expect(find.text('Hesap ve cihazlar'), findsOneWidget);
+      expect(find.text('Hesap ve cihazlar'), findsWidgets);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 5));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
