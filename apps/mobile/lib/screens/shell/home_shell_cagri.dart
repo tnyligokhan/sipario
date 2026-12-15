@@ -239,8 +239,9 @@ extension _CagriYuzeyi on _HomeShellState {
     // Push bildirimleri (sipariş atandı · iptal edildi · teslim edildi) buraya düşer.
     // Kimliksizdir; gerekçe `bildirimYoluCoz` içinde (sipariş detay ekranı yok, olmayan
     // hedefe kimlik taşınmaz).
+    // Kuryede Teslimatlar sekmesi (dilim 9): atanan sipariş orada "Sıradaki" ya da "Sonra"dadır.
     if (hedef.tur == 'siparisler') {
-      _durumDegisti(() => _sekme = SipSekme.siparis);
+      _durumDegisti(() => _sekme = _kuryeMi ? SipSekme.ana : SipSekme.siparis);
       return;
     }
     // TEK SİPARİŞ (2026-08-22) — iptal onayı bildiriminin hedefi. Bildirimin İÇİNDEKİ

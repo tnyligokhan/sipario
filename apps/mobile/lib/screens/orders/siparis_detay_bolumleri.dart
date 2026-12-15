@@ -230,10 +230,18 @@ class IptalNedeniSecimi extends StatefulWidget {
     required this.onayEtiketi,
     required this.onVazgec,
     required this.onOnay,
+    this.baslik = 'Neden iptal ediliyor',
+    this.aciklama,
   });
 
   /// "Siparişi iptal et" (yönetici) ya da "İptal iste" (kurye).
   final String onayEtiketi;
+
+  /// Çiplerin üstündeki başlık; kuryede "Teslim edemedim" (prototip `CancelReqSheet`).
+  final String baslik;
+
+  /// Başlığın altındaki açıklama; kuryede isteğin patrona gittiğini söyler.
+  final String? aciklama;
   final VoidCallback onVazgec;
   final ValueChanged<String> onOnay;
 
@@ -254,10 +262,18 @@ class _IptalNedeniSecimiState extends State<IptalNedeniSecimi> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
-            'Neden iptal ediliyor',
+            widget.baslik,
             style: SipText.metin(13, w: 700).copyWith(color: t.muted),
           ),
         ),
+        if (widget.aciklama != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+            child: Text(
+              widget.aciklama!,
+              style: SipText.metin(14, h: 1.5).copyWith(color: t.muted),
+            ),
+          ),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,

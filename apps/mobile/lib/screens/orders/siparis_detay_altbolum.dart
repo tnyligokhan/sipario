@@ -3,6 +3,10 @@
 // Açık siparişte: "Teslim et"; altında "Kuryeye ver" (kurye varsa "Götüreni değiştir") ve "İptal".
 // İptale basınca neden çipleri çıkar; neden seçilmeden onay pasiftir (ENVANTER D.22). İptal
 // yetkisi olmayan (kurye) aynı çiplerle "İptal iste" der: sipariş açık kalır, karar patronundur.
+//
+// KURYE (dilim 9, prototip `CourierOrderSheet`): "Teslim et"in altında "Önce bunu" (kendi
+// teslimatıysa siparişi sırasının başına alır) ve "Teslim edemedim" (iptal isteği). Bekleyen bir
+// istek varken "Teslim edemedim" çizilmez; sipariş yine teslim edilebilir (ENVANTER D.23).
 // Abonelik kapalıysa düğmeler yerine gerekçe yazar. Kapalı siparişte alt bölüm boştur.
 
 import 'dart:async';
@@ -18,6 +22,7 @@ import '../../repo/team.dart';
 import 'order_list_eylemler.dart' show siparisKuryesiniDegistir;
 import 'order_form_screen.dart';
 import 'order_queries.dart';
+import '../kurye/kurye_verisi.dart' show onceBunu;
 import 'siparis_detay_bolumleri.dart';
 import 'siparis_tekrari.dart';
 import 'teslim_akisi.dart';
@@ -45,6 +50,8 @@ class _SiparisDetayAltBolumuState extends State<SiparisDetayAltBolumu> {
     widget.db.orders,
   )..where((t) => t.id.equals(widget.orderId))).watchSingleOrNull();
   late final Stream<List<OrderLine>> _satirlar = watchOrderLines(widget.db, widget.orderId);
+  late final Stream<IptalTalebi?> _talep = watchIptalTalebi(widget.db, widget.orderId);
+  String? _kendiId;
   List<OrderLine> _sonSatirlar = const [];
   RolYetkileri? _yetki;
   bool _iptalKipi = false;
@@ -54,6 +61,9 @@ class _SiparisDetayAltBolumuState extends State<SiparisDetayAltBolumu> {
     super.initState();
     oturumYetkileri(widget.db).then((y) {
       if (mounted) setState(() => _yetki = y);
+    });
+    widget.db.syncState().then((m) {
+      if (mounted) setState(() => _kendiId = m.userId);
     });
     _satirAbone = _satirlar.listen((s) => _sonSatirlar = s);
   }
@@ -98,6 +108,10 @@ class _SiparisDetayAltBolumuState extends State<SiparisDetayAltBolumu> {
       if (_iptalKipi) {
         return IptalNedeniSecimi(
           onayEtiketi: _iptalEdebilir ? 'Siparişi iptal et' : 'İptal iste',
+          baslik: _iptalEdebilir ? 'Neden iptal ediliyor' : 'Teslim edemedim',
+          aciklama: _iptalEdebilir
+              ? null
+              : 'İsteğin patrona gider. Onaylarsa sipariş iptal olur, onaylanana kadar listende kalır',
           onVazgec: () => setState(() => _iptalKipi = false),
           onOnay: (neden) => _iptal(neden),
         );
@@ -113,6 +127,9 @@ class _SiparisDetayAltBolumuState extends State<SiparisDetayAltBolumu> {
             onTap: () => _teslimEt(o),
           ),
           const SizedBox(height: 10),
+          if (!_iptalEdebilir && !widget.canAssign)
+            _kuryeSatiri(o)
+          else
           Row(
             children: [
               if (widget.canAssign) ...[
@@ -142,8 +159,45 @@ class _SiparisDetayAltBolumuState extends State<SiparisDetayAltBolumu> {
     },
   );
 
+  /// Kuryenin alt satırı: "Önce bunu" ve "Teslim edemedim".
+  Widget _kuryeSatiri(Order o) {
+    final kendi = _kendiId != null && o.assignedUserId == _kendiId;
+    return StreamBuilder<IptalTalebi?>(
+      stream: _talep,
+      builder: (context, snap) {
+        final bekliyor = snap.data != null;
+        if (!kendi && bekliyor) return const SizedBox.shrink();
+        return Row(
+          children: [
+            if (kendi)
+              Expanded(
+                child: SipButon(
+                  etiket: 'Önce bunu',
+                  ikon: 'ListStart',
+                  tur: SipButonTuru.ikincil,
+                  onTap: () => _onceBunu(o),
+                ),
+              ),
+            if (kendi && !bekliyor) const SizedBox(width: 10),
+            if (!bekliyor) Expanded(child: _iptalDugmesi(genis: true)),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _onceBunu(Order o) async {
+    final kendi = _kendiId;
+    if (kendi == null) return;
+    await onceBunu(widget.db, kendi, o.id);
+    if (!mounted) return;
+    final kod = o.code == null ? 'Sipariş' : '#${o.code}';
+    SipToast.goster(context, '$kod sıranın başına alındı');
+    Navigator.of(context).maybePop();
+  }
+
   Widget _iptalDugmesi({required bool genis}) => SipButon(
-    etiket: _iptalEdebilir ? 'İptal' : 'İptal iste',
+    etiket: _iptalEdebilir ? 'İptal' : 'Teslim edemedim',
     tur: SipButonTuru.mercan,
     genisle: genis,
     yatayPadding: 20,

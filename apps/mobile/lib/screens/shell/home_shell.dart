@@ -72,6 +72,9 @@ import '../isletme/kuryeler_ekrani.dart';
 import '../isletme/muaf_ekrani.dart';
 import '../isletme/surum_notlari_ekrani.dart';
 import '../kasa/day_end_screen.dart';
+import '../kurye/kurye_ana_ekrani.dart';
+import '../kurye/kurye_kasasi.dart';
+import '../kurye/kurye_menusu.dart';
 import '../kasa/giderler_sayfasi.dart';
 import '../raporlar/raporlar_ekrani.dart';
 import '../bildirim/bildirimler_ekrani.dart';
@@ -106,6 +109,7 @@ part 'home_shell_gezinme.dart';
 part 'home_shell_cagri.dart';
 part 'home_shell_govde.dart';
 part 'home_shell_acma.dart';
+part 'home_shell_kurye.dart';
 /// Kurulum sihirbazının "görüldü" damgası — CİHAZ-YEREL (`sync_meta.setup_completed_at`,
 /// sunucuya gitmez). Sihirbaz bittiğinde VE atlandığında yazılır: atlamak da bir karardır,
 /// yazılmazsa sihirbaz her açılışta önüne dikilirdi. Kapıyı kilitlemez — sihirbaz Ayarlar'dan
@@ -265,7 +269,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       if (mounted) setState(() => _cekmeceOzeti = o);
     });
     // Her sayfa başlığındaki menü düğmesi bu açıcıyı kullanır (`SipGezinme`).
-    SipGezinme.menuAc = _cekmeceyiAc;
+    SipGezinme.menuAc = _menuyuAc;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final girdi = OverlayEntry(builder: (_) => _cekmeceKur(_yetki));
@@ -388,7 +392,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _ozetSub?.cancel();
     _cekmeceGirdisi?.remove();
     _cekmeceGirdisi = null;
-    if (SipGezinme.menuAc == _cekmeceyiAc) SipGezinme.menuAc = null;
+    if (SipGezinme.menuAc == _menuyuAc) SipGezinme.menuAc = null;
     super.dispose();
   }
 
@@ -471,17 +475,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               left: 0,
               right: 0,
               bottom: 0,
-              child: RehberHedef(
-                id: 'ana.altnav',
-                child: SipAltNav(
-                  aktif: sekme,
-                  onSec: _sekmeSec,
-                  // Kilit kipinde FAB çizilir ama pasif (tasarım kilit dalında da AltNav'ı tam
-                  // çizer); silinseydi hap navigasyon yeniden yerleşip atlıyordu.
-                  onEkle: _yazilabilir ? _ekleMenusu : null,
-                  acikSiparis: _cekmeceOzeti.acikSiparis,
-                ),
-              ),
+              // Kuryede iki sekmeli alt menü (`home_shell_kurye.dart`).
+              child: RehberHedef(id: 'ana.altnav', child: _altNav(sekme, yetki)),
             ),
           ],
         ),

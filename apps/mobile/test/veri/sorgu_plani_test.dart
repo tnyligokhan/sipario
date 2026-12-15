@@ -73,6 +73,7 @@ import 'package:sipario/data/tr_gun.dart' show trGunu;
 import 'package:sipario/screens/products/urun_sayilari.dart';
 import 'package:sipario/screens/isletme/ayarlar/ayar_ozeti.dart';
 import 'package:sipario/screens/isletme/kurye_ozeti.dart' show watchKuryeDetayi, watchKuryeListesi;
+import 'package:sipario/screens/kurye/kurye_verisi.dart' show watchKuryeGunu, watchKuryeKasasi;
 import 'package:sipario/screens/raporlar/rapor_verisi.dart' show RaporKiyasi, toplamAlacak;
 import 'package:sipario/screens/shell/ana_ozet.dart' show watchAnaOzet, watchSonHareketler;
 import 'package:sipario/screens/shell/bugun_ozeti.dart' show watchBugunOzeti;
@@ -202,6 +203,9 @@ final Map<String, _Akis> _ekranSorgulari = {
   // Kuryeler sayfası ve kurye sayfası (dilim 8)
   'watchKuryeListesi': watchKuryeListesi,
   'watchKuryeDetayi': (db) => watchKuryeDetayi(db, _k),
+  // Kurye kabuğu (dilim 9) — Teslimatlar ve Kasam sekmeleri
+  'watchKuryeGunu': (db) => watchKuryeGunu(db, _k),
+  'watchKuryeKasasi': (db) => watchKuryeKasasi(db, _k),
   'urunKullanimi': (db) => Stream.fromFuture(urunKullanimi(db, 'p1', trGunu(DateTime.now()))),
 };
 

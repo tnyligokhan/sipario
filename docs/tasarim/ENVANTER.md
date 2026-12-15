@@ -27,7 +27,7 @@
 | 6 | Kasa ve gider | ✅ 2026-12-11: kasa kartı, kapatmadan önce, günün özeti, gün şeridi, geçmiş gün ve kurye devri, kaydırarak kapatma, ara tahsilat, gider penceresi + kategori, gider ayrıntısı, Giderler sayfası (açıklar aşağıda) | yayınlanmamış (1.18.0'a girer) | yayınlanmamış: `ledger_entries.category` (MINOR) |
 | 7 | Raporlar | ✅ 2026-12-14: rapor merkezi, aralık çubuğu, satış/ürün/kurye/müşteri/tahsilat raporları, önceki dönemle karşılaştırma, PDF paylaşımı, çekmecede Raporlar grubu (açıklar aşağıda) | yayınlanmamış (1.18.0'a girer) | değişmedi |
 | 8 | Yönetim ve uygulama sayfaları | ✅ 2026-12-15: ürün ızgarası ve kategoriler, tek aranabilir Ayarlar, kategorili bildirimler, işletme kimliği ve çalışma günleri, şablonlar, muaf, gider kategorileri, kuryeler ve kurye detayı, yetki şablonları, çağrı geçmişi, yardım, oturum penceresi, hesap (açıklar aşağıda) | yayınlanmamış (1.18.0'a girer) | yayınlanmamış: `products.category`, tek kişilik işletme, çalışma günleri (MINOR) |
-| 9 | Kurye görünümü | ⬜ | | |
+| 9 | Kurye görünümü | ✅ 2026-12-16: iki sekmeli kurye kabuğu, Teslimatlar (Sıradaki, Sonra, bugün teslim ettiklerin), Sırayı düzenle, Önce bunu, Teslim edemedim, Kasam, alttan kurye menüsü (açıklar aşağıda) | yayınlanmamış (1.18.0'a girer) | değişmedi |
 | 10 | Giriş, abonelik, uyarılar, çağrı ekranı | ⬜ | | |
 | 11 | C tablosu (prototipte olmayan yüzeyler) | ⬜ | | |
 
@@ -275,6 +275,15 @@ Yandex logosu (lisans gereği görünür) dikey 128 payla başlığın altına i
 - Cam yüzeylerin gölgesi kutunun içinden görünüyordu (gri şerit); `SipCamKutu` gölgeyi yalnız dışarıda çizer (alt çubuk, harita başlığı, lejant, boş sepet ipucu).
 - Golden `d3_harita.png` sahte zeminle (düz renk) üretilir; üst katman, kart rayı ve kapsül pinler gerçek çizimdir. Yandex zemini cihazda kontrol edilmeli.
 
+**Dilim 9 açıkları:**
+- Kurye kendi kasasını devretmez (D.49): Kasam'da kaydırma yerine "gün sonunda devret" bilgisi, devirden sonra yeşil onay. Devri patron Kasa ya da kurye sayfasından alır.
+- Prototipteki "Yeni" rozeti yok: siparişin görülüp görülmediği tutulmuyor.
+- Menüde prototipin üç satırına ek olarak Siparişler, Müşteriler, Çağrı geçmişi (yetkiliyse), Bildirimler, Ayarlar, Hesap ve Yardım var; kurye iki sekmeli kabukta bu sayfaları kaybetmesin. Siparişler ve Müşteriler kabuğun sekmesidir, açıkken alt menüde seçili sekme görünmez. "Yardım hattını ara" destek numarası tanımlanınca çıkar (F.2).
+- Yol tarifi konumsuz adreste adresle arama yapmaz, "Konum kayıtlı değil" der (prototip adresle arıyor).
+- Kurye ekranında "İlk adımlar" kartı yok (prototip); kuryenin görevleri Yardım'da anlatılıyor.
+- İptal istenen siparişte teslim düğmesi kalır (D.23), prototip altbölümü gizliyor.
+- Teslimatlar ekranının açılış hızı telefonda ölçülmedi (PC'de büyük bayi hacminde 400 ms altında).
+
 **Dilim 8 açıkları:**
 - "Teslimde konum al" anahtarı yerine sipariş kartında adresin yanında "Konum al" hapı var (kullanıcı kararı 2026-12-15); dükkân konumu 2026-12-16'da eklendi (haritadan ya da adres aramasıyla, sipariş haritasında işaret).
 - Yardım'da destek kartı yok (F.2: destek hattı sunucuda tanımlı değil); çekmecedeki Destek düğmesi tanımlıysa çıkar.
@@ -319,7 +328,7 @@ Yandex logosu (lisans gereği görünür) dikey 128 payla başlığın altına i
 - ✅ 2026-12-03 (1.30.0): "Aynısını tekrar aç" kapanmış siparişin alt bölümünde, kalemler GÜNCEL fiyatla Composer'a gelir.
 - Bilgilendirme mesajı bölümü ve sipariş dışı borç tahsilatı düğmesi detayın sonunda eski biçimde duruyor; WhatsApp şablon penceresi (dilim 5 WaSheet) ve müşteri sayfasının tahsilatı gelince taşınır.
 - "Konum ekle" ve adres satırı mevcut konum bölümünü pencerede açar (cihaz konumu, güncelle, adresten bul); prototipin haritalı LocSheet'i dilim 5'te.
-- Kuryenin kendi kabuğundaki iptal isteği metni dilim 9'da.
+- ✅ 2026-12-16: kuryenin iptal isteği "Teslim edemedim" başlığı ve açıklamasıyla açılır (dilim 9).
 
 **Dilim 3a açıkları (3b–3e'de kapanır):**
 - Grup başlığında "Rota sıralı" etiketi yok (sıranın oto sıralamadan mı elle mi geldiği ayrı tutulmuyor).
@@ -502,24 +511,24 @@ Kurye izni kodda **14** (`KuryeIzinleri`, `tenant_settings.courierCan*`); protot
 
 | Prototip bileşeni | Uygulamadaki dosya | Durum | Veri / API değişikliği | Etkilenen testler | Kanca |
 |---|---|---|---|---|---|
-| CourierShell (2 sekme: Teslimatlar rozetli / Kasam; FAB `siparisAcma` ile) | `screens/shell/home_shell.dart` `HomeShell`; `shell/alt_nav.dart` `SipAltNav` (kurye bugün 5 yuvalı kabukta) | FARKLI – davranış değişir | Yok; rol dalı kabukta | ui_kabuk_test, ui_kabuk_ana_test, kurye_sayac_test, ui_kurye_kisitlari_test, ui_rol_kapisi_test | `#role=kurye` |
-| CourierHome (Teslim edilecek, Üstümdeki nakit, Sıradaki, Sonra, Bugün teslim ettiklerin) | `screens/ana_ekran/ana_ekran.dart` `AnaEkran(kuryeMi)`; `shell/ana_bento.dart`; `orders/order_list_screen.dart` | FARKLI – davranış değişir | "Üstümdeki nakit" = nakit − ara tahsilat − gider (`CashHandoverRepository` önizlemesi) | ui_kabuk_ana_test, kurye_sayac_test, ui_siparis_kurye_rota_test | `#role=kurye` |
-| CourierOrderSheet | `orders/order_detail_screen.dart` `SiparisDetayGovde`; `orders/iptal_onayi.dart` | FARKLI – davranış değişir | "Önce bunu" = `sort_index` başa alma (kurye kendi kapsamında yazabiliyor mu doğrulanacak) | ui_siparis_teslim_test, ui_siparis_test, ui_dilim4_test, iptal_onayi_test | `#role=kurye&sheet=cOrder:o2` |
-| CancelReqSheet (Teslim edemedim) | `orders/iptal_onayi.dart`; `repo/order_repository_iptal.dart` `iptalTalepEt` | FARKLI – davranış değişir | Olay şeması var (`cancel_requested`, `reason`); 4 çip zorunlu, istemcide | iptal_onayi_test | `#role=kurye&sheet=cancelReq:o2` |
-| CourierCash (Kasam) | `screens/kasa/day_end_screen.dart` `DayEndScreen` (kurye kapsamı); `isletme/gun_ozeti_govdesi.dart` | FARKLI – davranış değişir | Kurye kendi devrini yazmaz (bkz. D); kaydırma yerine "Gün sonunda devret" bilgisi | ui_gun_tahsilat_test, ui_gider_test, ara_tahsilat_devir_test, ui_ara_tahsilat_test, ui_gun_siniri_test | `#role=kurye` → Kasam |
-| CourierMenuSheet | `shell/cekmece.dart` `SipCekmece` | VAR – yeniden giydir | Kuryede çekmece yerine alt pencere | ui_kabuk_test | `#role=kurye&sheet=cMenu` |
+| ✅ CourierShell (2 sekme: Teslimatlar rozetli / Kasam; FAB `siparisAcma` ile) | `screens/shell/home_shell.dart` `HomeShell`; `shell/alt_nav.dart` `SipAltNav` (kurye bugün 5 yuvalı kabukta) | FARKLI – davranış değişir | Yok; rol dalı kabukta | ui_kabuk_test, ui_kabuk_ana_test, kurye_sayac_test, ui_kurye_kisitlari_test, ui_rol_kapisi_test | `#role=kurye` |
+| ✅ CourierHome (Teslim edilecek, Üstümdeki nakit, Sıradaki, Sonra, Bugün teslim ettiklerin) | `screens/ana_ekran/ana_ekran.dart` `AnaEkran(kuryeMi)`; `shell/ana_bento.dart`; `orders/order_list_screen.dart` | FARKLI – davranış değişir | "Üstümdeki nakit" = nakit − ara tahsilat − gider (`CashHandoverRepository` önizlemesi) | ui_kabuk_ana_test, kurye_sayac_test, ui_siparis_kurye_rota_test | `#role=kurye` |
+| ✅ CourierOrderSheet | `orders/order_detail_screen.dart` `SiparisDetayGovde`; `orders/iptal_onayi.dart` | FARKLI – davranış değişir | "Önce bunu" = `sort_index` başa alma (kurye kendi kapsamında yazabiliyor mu doğrulanacak) | ui_siparis_teslim_test, ui_siparis_test, ui_dilim4_test, iptal_onayi_test | `#role=kurye&sheet=cOrder:o2` |
+| ✅ CancelReqSheet (Teslim edemedim) | `orders/iptal_onayi.dart`; `repo/order_repository_iptal.dart` `iptalTalepEt` | FARKLI – davranış değişir | Olay şeması var (`cancel_requested`, `reason`); 4 çip zorunlu, istemcide | iptal_onayi_test | `#role=kurye&sheet=cancelReq:o2` |
+| ✅ CourierCash (Kasam) | `screens/kasa/day_end_screen.dart` `DayEndScreen` (kurye kapsamı); `isletme/gun_ozeti_govdesi.dart` | FARKLI – davranış değişir | Kurye kendi devrini yazmaz (bkz. D); kaydırma yerine "Gün sonunda devret" bilgisi | ui_gun_tahsilat_test, ui_gider_test, ara_tahsilat_devir_test, ui_ara_tahsilat_test, ui_gun_siniri_test | `#role=kurye` → Kasam |
+| ✅ CourierMenuSheet | `shell/cekmece.dart` `SipCekmece` | VAR – yeniden giydir | Kuryede çekmece yerine alt pencere | ui_kabuk_test | `#role=kurye&sheet=cMenu` |
 | ✅ Kurye haritası (Teslimatlarım: Sıradaki/Sonra/Gecikmede) | `orders/siparis_harita.dart` (kurye kendi atamalarını görür, 2026-09-29/4) | VAR – yeniden giydir | Yok | ui_siparis_harita_*_test | `#page=map&role=kurye` |
 
 ### B.9 Kurye: yeni davranışlar
 
 | Özellik | Prototip bileşeni | Veri kaynağı | Çevrimdışı davranış | Rol ve yetki | Test planı |
 |---|---|---|---|---|---|
-| Kurye 2 sekmeli kabuk | CourierShell | `watchAcikSiparisSayisi` (kurye kapsamı) | Yerel | Yalnız kurye; FAB `siparisAcma` | Kuryede 2 sekme + FAB kapısı; diğer rollerde 4 sekme |
-| "Sıradaki" kartı + "Sonra" numaralı liste + katlanır "Bugün teslim ettiklerin" | CourierHome | Kurye kapsamlı `orders`, `sort_index` | Yerel; teslim outbox'a | Kurye | Sıra `sort_index`'e uyar; boş durum; gecikme |
-| "Teslim edilecek" ve "Üstümdeki nakit" kutuları | CourierHome | açık siparişler; `CashHandoverRepository` önizlemesi | Yerel | Kurye (nakit `tahsilat`) | Devir sonrası 0 |
-| "Önce bunu" ve "Sırayı düzenle" | CourierOrderSheet, CourierHome | `sort_index` | Outbox | Kurye kendi kapsamında | Başa alma olayı |
-| İptal gerekçesi çipleri (zorunlu) + "İptal istendi" rozeti | CancelReqSheet, CourierHome | `iptalTalebiCoz` | Outbox | Kurye ister, patron/tezgâh onaylar | Çip seçilmeden pasif; rozet; ret sonrası dönüş |
-| Kasam: nakit kartı, ödeme dökümü, saha giderleri | CourierCash | kurye kapsamlı gün özeti | Yerel | Kurye | Döküm = gün özeti kurye kapsamı |
+| ✅ Kurye 2 sekmeli kabuk | CourierShell | `watchAcikSiparisSayisi` (kurye kapsamı) | Yerel | Yalnız kurye; FAB `siparisAcma` | Kuryede 2 sekme + FAB kapısı; diğer rollerde 4 sekme |
+| ✅ "Sıradaki" kartı + "Sonra" numaralı liste + katlanır "Bugün teslim ettiklerin" | CourierHome | Kurye kapsamlı `orders`, `sort_index` | Yerel; teslim outbox'a | Kurye | Sıra `sort_index`'e uyar; boş durum; gecikme |
+| ✅ "Teslim edilecek" ve "Üstümdeki nakit" kutuları | CourierHome | açık siparişler; `CashHandoverRepository` önizlemesi | Yerel | Kurye (nakit `tahsilat`) | Devir sonrası 0 |
+| ✅ "Önce bunu" ve "Sırayı düzenle" | CourierOrderSheet, CourierHome | `sort_index` | Outbox | Kurye kendi kapsamında | Başa alma olayı |
+| ✅ İptal gerekçesi çipleri (zorunlu) + "İptal istendi" rozeti | CancelReqSheet, CourierHome | `iptalTalebiCoz` | Outbox | Kurye ister, patron/tezgâh onaylar | Çip seçilmeden pasif; rozet; ret sonrası dönüş |
+| ✅ Kasam: nakit kartı, ödeme dökümü, saha giderleri | CourierCash | kurye kapsamlı gün özeti | Yerel | Kurye | Döküm = gün özeti kurye kapsamı |
 
 ### A.10 Giriş, ilk açılış, abonelik, uyarılar, çağrı ekranı (dilim 10)
 

@@ -51,6 +51,10 @@ extension _GovdeYuzeyi on _HomeShellState {
         ],
       );
     }
+    // KURYE KABUĞU (dilim 9): Teslimatlar ve Kasam kuryenin kendi ekranlarıdır; Siparişler ve
+    // Müşteriler aşağıdaki ortak gövdeden gelir (kurye menüsünden açılır).
+    final kuryeGovdesi = _kuryeGovdesi(sekme, yetki, gorunur: gorunur);
+    if (kuryeGovdesi != null) return kuryeGovdesi;
     // REHBER KATMAN B — her sekme kendi turunu taşır (`RehberSahne`). Sekme ilk açıldığında
     // `initState`ten geçer ve turu bir kez oynar; gizliyken (`gorunur: false`) oynatmaz.
     //
@@ -116,7 +120,7 @@ extension _GovdeYuzeyi on _HomeShellState {
           // kullanıcıya kilitlenir. Sipariş listesindeki `userId` deseninin birebir ikizi —
           // rol yorumu TEK yerde (kabukta) kalsın.
           userId: _userId,
-          onMenu: () => _durumDegisti(() => _cekmece = true),
+          onMenu: _menuyuAc,
           basHarf: SipAvatar.basHarfler(_userName ?? _isletmeAdi),
         ),
       ),
@@ -133,7 +137,7 @@ extension _GovdeYuzeyi on _HomeShellState {
           // çizilmez. İkisi de burada verilir ki rol yorumu TEK yerde kalsın.
           yetki: yetki,
           canAssign: yetki.atama,
-          onMenu: () => _durumDegisti(() => _cekmece = true),
+          onMenu: _menuyuAc,
           basHarf: SipAvatar.basHarfler(_userName ?? _isletmeAdi),
         ),
       ),

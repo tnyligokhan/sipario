@@ -293,8 +293,9 @@ void main() {
 
   group('sipariş detayı — düğme etiketi ve karar bandı', () {
     // Yeni arayüzde (2026-12-03, prototip `OrderSheet`) etiketler "İptal" (yönetici) ve
-    // "İptal iste" (kurye); ikisi de önce neden çiplerini açar (ENVANTER D.22).
-    testWidgets('KURYE "İptal iste" görür, yöneticinin "İptal"ini GÖRMEZ', (tester) async {
+    // "Teslim edemedim" (kurye, dilim 9 `CourierOrderSheet`); ikisi de önce neden çiplerini açar
+    // (ENVANTER D.22). Kuryenin onay düğmesi "İptal iste" olarak kalır.
+    testWidgets('KURYE "Teslim edemedim" görür, yöneticinin "İptal"ini GÖRMEZ', (tester) async {
       genisYuzey(tester);
       final tezgah = IptalTezgahi();
       await tester.runAsync(() => tezgah.kur(oturumKullanicisi: 'k1'));
@@ -306,7 +307,7 @@ void main() {
       )));
       await akisiBekle(tester);
 
-      expect(find.text('İptal iste'), findsOneWidget);
+      expect(find.text('Teslim edemedim'), findsOneWidget);
       expect(find.text('İptal'), findsNothing,
           reason: 'yapamayacağı işi vaat eden düğme, reddin kendisinden çok güven bozar');
 
@@ -331,7 +332,7 @@ void main() {
       await akisiBekle(tester);
 
       expect(find.text('İptal'), findsOneWidget);
-      expect(find.text('İptal iste'), findsNothing);
+      expect(find.text('Teslim edemedim'), findsNothing);
 
       await tester.tap(find.text('İptal'));
       await akisiBekle(tester);
@@ -460,9 +461,11 @@ void main() {
       )));
       await akisiBekle(tester);
 
-      await tester.tap(find.text('İptal iste'));
+      await tester.tap(find.text('Teslim edemedim'));
       await akisiBekle(tester);
-      expect(find.text('Neden iptal ediliyor'), findsOneWidget);
+      // Kuryede başlık "Teslim edemedim", altında isteğin patrona gittiği yazar (prototip
+      // `CancelReqSheet`).
+      expect(find.textContaining('İsteğin patrona gider'), findsOneWidget);
       await tester.tap(find.text('Müşteri vazgeçti'));
       await akisiBekle(tester);
       await tester.tap(find.text('İptal iste'));

@@ -18,6 +18,7 @@ class CekmeceOzeti {
     this.bugunArama = 0,
     this.geriAranacak = 0,
     this.acikSiparis = 0,
+    this.kuryeAcik = 0,
     this.okunmamis = 0,
     this.bugunGiderKurus = 0,
     this.urunSayisi = 0,
@@ -34,6 +35,10 @@ class CekmeceOzeti {
   /// Bugün cevapsız kalıp sonradan aynı numarayla hiç konuşulmamış numara sayısı.
   final int geriAranacak;
   final int acikSiparis;
+
+  /// Oturumdaki kullanıcıya atanmış açık sipariş sayısı (kurye alt menüsündeki Teslimatlar
+  /// rozeti). Kimlik `sync_meta`dan okunur; oturum yoksa 0.
+  final int kuryeAcik;
   final int okunmamis;
   final int bugunGiderKurus;
   final int urunSayisi;
@@ -72,6 +77,9 @@ Stream<CekmeceOzeti> watchCekmeceOzeti(AppDatabase db, {DateTime? gun}) {
                     AND datetime(s.occurred_at) > datetime(m.occurred_at)))     AS geri,
           (SELECT COUNT(*) FROM orders
              WHERE deleted_at IS NULL AND status = 'open')                      AS acik,
+          (SELECT COUNT(*) FROM orders
+             WHERE deleted_at IS NULL AND status = 'open'
+               AND assigned_user_id = (SELECT user_id FROM sync_meta WHERE id = 1)) AS benim,
           (SELECT COUNT(*) FROM bildirimler
              WHERE okundu_at IS NULL AND temizlendi_at IS NULL)                 AS okunmamis,
           (SELECT COALESCE(SUM(amount_kurus), 0) FROM ledger_entries
@@ -99,6 +107,7 @@ Stream<CekmeceOzeti> watchCekmeceOzeti(AppDatabase db, {DateTime? gun}) {
           db.users,
           db.exemptNumbers,
           db.tenantSettings,
+          db.syncMeta,
         },
       )
       .watchSingle()
@@ -108,6 +117,7 @@ Stream<CekmeceOzeti> watchCekmeceOzeti(AppDatabase db, {DateTime? gun}) {
             bugunArama: r.read<int>('arama'),
             geriAranacak: r.read<int>('geri'),
             acikSiparis: r.read<int>('acik'),
+            kuryeAcik: r.read<int>('benim'),
             okunmamis: r.read<int>('okunmamis'),
             bugunGiderKurus: r.read<int>('gider'),
             urunSayisi: r.read<int>('urun'),

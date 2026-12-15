@@ -221,7 +221,7 @@ class _AnaEkranState extends State<AnaEkran> {
               children: [
                 StreamBuilder<int>(
                   stream: _okunmamis,
-                  builder: (context, b) => _Ust(
+                  builder: (context, b) => AnaUst(
                     ad: ad,
                     basHarf: widget.basHarf ?? SipAvatar.basHarfler(widget.sahipAdi),
                     okunmamis: b.data ?? 0,

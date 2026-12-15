@@ -256,6 +256,17 @@ const List<String> kYayinlanmamis = [
   'İşletme kimliğinde dükkân konumu seçilebilir, haritaya dokunarak ya da adresi arayarak, '
       'dükkân sipariş haritasında görünür',
   'Bildirim ayarlarındaki Bildirimi dene satırı kaldırıldı',
+  'Çağrı geçmişinde geri aranmayı bekleyen satırlar arasında boşluk var',
+  // ── aşama 9, kurye görünümü (16 Aralık 2026) ──
+  'Kuryenin kendi ekranı geldi, altta Teslimatlar ve Kasam sekmeleri var',
+  'Teslimatlar ekranında sıradaki teslimat büyük kartta, yol tarifi, ara ve teslim et tek '
+      'dokunuşta',
+  'Sonraki teslimatlar numaralı listede, Sırayı düzenle ile sürükleyerek sıralanır',
+  'Sipariş penceresinde Önce bunu siparişi sıranın başına alır',
+  'Teslim edemedim ile neden seçilerek iptal isteği gönderilir, sipariş patron onaylayana '
+      'kadar listede kalır',
+  'Kasam ekranında üstünüzdeki nakdi, günün teslim dökümünü ve saha giderlerini görürsünüz',
+  'Kuryenin menüsü alttan açılır, siparişler, müşteriler, bildirimler ve ayarlar orada',
 ];
 
 /// Sürüm notları — EN YENİSİ EN ÜSTTE. Yalnız YAYINLANMIŞ sürümler; kayıt yayın günü eklenir.

@@ -6,24 +6,32 @@
 part of 'ana_ekran.dart';
 
 /// Üst satır: tarih · bulut · zil · baş harfli menü; altında "Merhaba, {ad}".
-class _Ust extends StatelessWidget {
-  const _Ust({
+///
+/// Kurye kabuğu da aynı satırı kullanır (prototip `CourierHome`), zilin yerine harita
+/// düğmesiyle ([ikinciDugme]).
+class AnaUst extends StatelessWidget {
+  const AnaUst({
+    super.key,
     required this.ad,
     required this.basHarf,
-    required this.okunmamis,
     required this.senkron,
-    required this.onBildirimler,
     required this.onMenu,
+    this.okunmamis = 0,
+    this.onBildirimler,
     this.onSenkron,
+    this.ikinciDugme,
   });
 
   final String ad;
   final String basHarf;
   final int okunmamis;
   final SenkronGorunumu senkron;
-  final VoidCallback onBildirimler;
+  final VoidCallback? onBildirimler;
   final VoidCallback onMenu;
   final VoidCallback? onSenkron;
+
+  /// Zilin yerine çizilecek düğme; verilmezse zil.
+  final Widget? ikinciDugme;
 
   @override
   Widget build(BuildContext context) {
@@ -83,15 +91,16 @@ class _Ust extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              RehberHedef(
-                id: 'ana.zil',
-                child: SipIkonButon(
-                  ikon: 'Bell',
-                  etiket: 'Bildirimler',
-                  rozet: okunmamis > 0 ? '$okunmamis' : null,
-                  onTap: onBildirimler,
-                ),
-              ),
+              ikinciDugme ??
+                  RehberHedef(
+                    id: 'ana.zil',
+                    child: SipIkonButon(
+                      ikon: 'Bell',
+                      etiket: 'Bildirimler',
+                      rozet: okunmamis > 0 ? '$okunmamis' : null,
+                      onTap: onBildirimler,
+                    ),
+                  ),
               const SizedBox(width: 10),
               RehberHedef(
                 id: 'ana.menu',
