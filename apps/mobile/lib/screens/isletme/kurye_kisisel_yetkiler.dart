@@ -1,12 +1,13 @@
-// KİŞİYE ÖZEL KURYE YETKİLERİ — `KuryeYetkileriEkrani`nin KİŞİ KİPİ gövdesi.
+// KİŞİYE ÖZEL KURYE YETKİLERİ — `KuryeYetkileriEkrani`nin KİŞİ KİPİ gövdesi (prototip
+// `PermsPage` kişi kipi, dilim 8, 2026-12-15).
 //
-// Ayrı dosya, bilinçli: iki kip tek dosyada 500 satırı aşıyordu ve iki kipin kurgusu farklı
-// (biri iki durumlu şablon, diğeri üç durumlu ezme). 13 satırın TANIMI paylaşılır
-// (`kuryeYetkiSatirlari`), sunumu ayrışır.
+// Her satırın anahtarı kuryenin ETKİN değerini gösterir. Dokunuş o kuryeye özel bir karar yazar
+// (açık ya da kapalı) ve satır "Özel" rozeti alır; "varsayılana dön" kararı siler, yetki yeniden
+// bayi varsayılanından gelir. Satırın altında varsayılanın kendisi yazar: patron neyi
+// devraldığını görmeli, yoksa bayi varsayılanı değişince kuryenin yetkisinin neden oynadığını
+// anlayamaz.
 //
-// ÜÇ DURUM: Varsayılan (devral) · Açık · Kapalı. "Varsayılan" seçiliyken satırın rozeti
-// DEVRALINAN GERÇEK DEĞERİ yazar ("Varsayılan · kapalı") — yoksa patron neyi devraldığını
-// göremez ve bayi varsayılanını değiştirdiğinde kuryenin yetkisinin neden oynadığını anlayamaz.
+// `false` ezmesi ile "ezme yok" AYRI durumlardır: ilki varsayılan açık olsa bile kapatır.
 //
 // YAZMA YOLU: `CourierRepository.kuryeIzinEzmeleriKaydet` (users LWW upsert → outbox → sunucu).
 
@@ -16,6 +17,7 @@ import '../../data/app_database.dart';
 import '../../repo/courier_repository.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
+import '../../theme/components/states.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
@@ -23,211 +25,140 @@ import '../../repo/team.dart';
 import 'isletme_atomlari.dart';
 import 'kurye_yetki_bolumu.dart';
 
-/// Kişiye özel ezmesi olan kurye satırında gösterilen rozet — kuryeler listesi de bunu kullanır,
-/// böylece iki ekran aynı sözcüğü kullanır.
-const String kuryeOzelYetkiRozeti = 'özel yetki';
+/// Kişiye özel ezmesi olan kurye kartındaki rozet.
+const String kuryeOzelYetkiRozeti = 'Özel yetki';
 
 /// "Hepsini varsayılana döndür" sonrası bildirimi.
 const String kuryeYetkiSifirlandiMesaji = 'Yetkiler varsayılana döndürüldü';
 
-class KisiselYetkiGovdesi extends StatelessWidget {
+class KisiselYetkiGovdesi extends StatefulWidget {
   const KisiselYetkiGovdesi({
     super.key,
     required this.db,
     required this.userId,
-    required this.kuryeAdi,
+    required this.kisaAd,
     this.writable = true,
   });
 
   final AppDatabase db;
   final String userId;
-  final String kuryeAdi;
+  final String kisaAd;
   final bool writable;
 
   @override
-  Widget build(BuildContext context) {
-    // İKİ AKIŞ birlikte: bayi varsayılanı (devralınan değerin ne olduğunu göstermek için) ve
-    // bu kuryenin ezmeleri. İkisi de AKIŞTIR — patron başka bir cihazdan varsayılanı
-    // değiştirdiğinde bu ekrandaki "Varsayılan · kapalı" rozeti aynı turda tazelenmelidir.
-    return StreamBuilder<KuryeIzinleri>(
-      stream: watchKuryeIzinleri(db),
-      initialData: KuryeIzinleri.varsayilan,
-      builder: (context, varsayilanSnap) {
-        final varsayilan = varsayilanSnap.data ?? KuryeIzinleri.varsayilan;
-        return StreamBuilder<KuryeIzinEzmeleri>(
-          stream: watchKuryeEzmeleri(db, userId),
-          initialData: KuryeIzinEzmeleri.bos,
-          builder: (context, ezmeSnap) {
-            final ezme = ezmeSnap.data ?? KuryeIzinEzmeleri.bos;
-            return _Govde(
-              db: db,
-              userId: userId,
-              kuryeAdi: kuryeAdi,
-              writable: writable,
-              varsayilan: varsayilan,
-              ezme: ezme,
-            );
-          },
-        );
-      },
-    );
-  }
+  State<KisiselYetkiGovdesi> createState() => _KisiselYetkiGovdesiState();
 }
 
-class _Govde extends StatelessWidget {
-  const _Govde({
-    required this.db,
-    required this.userId,
-    required this.kuryeAdi,
-    required this.writable,
-    required this.varsayilan,
-    required this.ezme,
-  });
+class _KisiselYetkiGovdesiState extends State<KisiselYetkiGovdesi> {
+  // İKİ AKIŞ birlikte: bayi varsayılanı (devralınan değeri göstermek için) ve bu kuryenin
+  // ezmeleri. Patron başka bir cihazdan varsayılanı değiştirdiğinde satırlar aynı turda tazelenir.
+  late final Stream<KuryeIzinleri> _varsayilanAkisi = watchKuryeIzinleri(widget.db);
+  late final Stream<KuryeIzinEzmeleri> _ezmeAkisi = watchKuryeEzmeleri(widget.db, widget.userId);
 
-  final AppDatabase db;
-  final String userId;
-  final String kuryeAdi;
-  final bool writable;
-  final KuryeIzinleri varsayilan;
-  final KuryeIzinEzmeleri ezme;
-
-  Future<void> _yaz(BuildContext context, KuryeIzinEzmeleri yeni, String? mesaj) async {
-    if (!writable) {
+  Future<void> _yaz(KuryeIzinEzmeleri yeni, {String? mesaj}) async {
+    if (!widget.writable) {
       SipToast.goster(context, yetkiSaltOkunurUyarisi);
       return;
     }
-    await CourierRepository(db).kuryeIzinEzmeleriKaydet(userId, yeni);
-    if (mesaj != null && context.mounted) SipToast.goster(context, mesaj);
+    await CourierRepository(widget.db).kuryeIzinEzmeleriKaydet(widget.userId, yeni);
+    if (mesaj != null && mounted) SipToast.goster(context, mesaj);
   }
 
   @override
   Widget build(BuildContext context) {
-    final t = context.sip;
-
-    // Etkin (çözülmüş) izinler — kategori rozetindeki "N/M Açık" sayısı bunlardan gelir.
-    // Ezmeden değil: patronun görmek istediği "bu kurye bugün ne yapabiliyor" sorusunun cevabı.
-    final etkin = kuryeIzinleriCoz(varsayilan, ezme);
-
-    final kategoriler = <String, List<KuryeYetkiSatiri>>{};
-    for (final s in kuryeYetkiSatirlari) {
-      kategoriler.putIfAbsent(s.kategori, () => []).add(s);
-    }
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        SipSpace.govde,
-        SipSpace.sm,
-        SipSpace.govde,
-        SipSpace.x6,
+    return StreamBuilder<KuryeIzinleri>(
+      stream: _varsayilanAkisi,
+      initialData: KuryeIzinleri.varsayilan,
+      builder: (context, v) => StreamBuilder<KuryeIzinEzmeleri>(
+        stream: _ezmeAkisi,
+        initialData: KuryeIzinEzmeleri.bos,
+        builder: (context, e) => _govde(
+          v.data ?? KuryeIzinleri.varsayilan,
+          e.data ?? KuryeIzinEzmeleri.bos,
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SipNotKutusu(
-            ikon: SipIcons.user,
-            tur: SipNotTuru.bilgi,
-            onEtiket: 'Kişiye özel:',
-            metin: 'Yalnız $kuryeAdi için. "Varsayılan" bırakılanlar genel ayardan gelir.',
-          ),
-          const SizedBox(height: SipSpace.md),
+    );
+  }
 
-          for (final kat in kategoriler.entries) ...[
-            YetkiKategoriKarti(
-              kategoriAdi: kat.key,
-              rozetMetni: '${kat.value.where((s) => s.oku(etkin)).length}/${kat.value.length} Açık',
-              rozetVurgulu: kat.value.any((s) => s.oku(etkin)),
-              satirlar: [
-                for (final satir in kat.value)
-                  _EzmeSatiri(
-                    satir: satir,
-                    ezme: satir.ezmeOku(ezme),
-                    devralinan: satir.oku(varsayilan),
-                    onSec: (durum) => _yaz(
-                      context,
-                      satir.ezmeYaz(ezme, yetkiEzmeDegeri(durum)),
-                      null,
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: SipSpace.md),
-          ],
+  Widget _govde(KuryeIzinleri varsayilan, KuryeIzinEzmeleri ezme) {
+    final ad = widget.kisaAd;
+    // Etkin (çözülmüş) izinler: "bu kurye bugün ne yapabiliyor" sorusunun cevabı.
+    final etkin = kuryeIzinleriCoz(varsayilan, ezme);
+    final ozelSayi = kuryeYetkiSatirlari.where((s) => s.ezmeOku(ezme) != null).length;
+    final acik = kuryeYetkiSatirlari.where((s) => s.oku(etkin)).length;
 
-          const SizedBox(height: SipSpace.xs),
-          SipButon(
-            etiket: 'Hepsini varsayılana döndür',
-            ikon: SipIcons.sync,
-            tur: SipButonTuru.ikincil,
-            onTap: () => _yaz(context, KuryeIzinEzmeleri.bos, kuryeYetkiSifirlandiMesaji),
-          ),
-          const SizedBox(height: SipSpace.sm),
-          Text(
-            'Kişiye özel ayarlar silinir, tüm yetkiler genel ayardan gelir',
-            style: SipText.metin(11.5, w: 500).copyWith(color: t.muted),
-            textAlign: TextAlign.center,
+    return SipGovde(
+      children: [
+        YetkiHeroKarti(
+          acikSayi: acik,
+          toplam: kuryeYetkiSatirlari.length,
+          baslik: '$ad yetkileri',
+          aciklama: ozelSayi > 0
+              ? 'Yalnız $ad için $ozelSayi yetki farklı. Varsayılan bırakılanlar genel ayardan '
+                  'gelir'
+              : '$ad genel ayarları kullanıyor. Değiştirdiğiniz yetki yalnız ona uygulanır',
+        ),
+        if (ozelSayi > 0) ...[
+          const SizedBox(height: 16),
+          _HepsiniDondur(
+            onTap: () => _yaz(KuryeIzinEzmeleri.bos, mesaj: kuryeYetkiSifirlandiMesaji),
           ),
         ],
-      ),
+        for (final kat in kuryeYetkiKategorileri().entries) ...[
+          const SizedBox(height: 16),
+          YetkiKategoriKarti(
+            kategoriAdi: kat.key,
+            ozet: '${kat.value.where((s) => s.oku(etkin)).length}/${kat.value.length} açık',
+            satirlar: [
+              for (final s in kat.value)
+                YetkiAnahtarSatiri(
+                  anahtar: s.anahtar,
+                  etiket: s.etiket,
+                  aciklama: s.aciklama,
+                  acik: s.oku(etkin),
+                  ozel: s.ezmeOku(ezme) != null,
+                  varsayilan: s.oku(varsayilan),
+                  onDegis: (yeni) => _yaz(s.ezmeYaz(ezme, yeni)),
+                  onVarsayilanaDon:
+                      s.ezmeOku(ezme) == null ? null : () => _yaz(s.ezmeYaz(ezme, null)),
+                ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 }
 
-/// Üç durumlu tekil yetki satırı — etiket + rozet + açıklama + seçim rayı.
-class _EzmeSatiri extends StatelessWidget {
-  const _EzmeSatiri({
-    required this.satir,
-    required this.ezme,
-    required this.devralinan,
-    required this.onSec,
-  });
+class _HepsiniDondur extends StatelessWidget {
+  const _HepsiniDondur({required this.onTap});
 
-  final KuryeYetkiSatiri satir;
-
-  /// Bu kuryenin kararı — `null` ise devralınıyor.
-  final bool? ezme;
-
-  /// Bayi varsayılanındaki değer (rozette okunur biçimde gösterilir).
-  final bool devralinan;
-
-  final ValueChanged<YetkiEzmeDurumu> onSec;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    final durum = yetkiEzmeDurumu(ezme);
-    final devraliyor = durum == YetkiEzmeDurumu.varsayilan;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: SipSpace.sm, vertical: SipSpace.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SipDokun(
+      onTap: onTap,
+      zemin: t.butter.withValues(alpha: 0.5),
+      basiliZemin: t.butter,
+      radius: BorderRadius.circular(20),
+      padding: const EdgeInsets.all(14),
+      child: Row(
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  satir.etiket,
-                  style: SipText.metin(13, w: 600).copyWith(color: t.ink),
-                ),
-              ),
-              const SizedBox(width: SipSpace.sm),
-              YetkiRozeti(
-                metin: devraliyor
-                    ? 'Varsayılanı: ${devralinan ? 'açık' : 'kapalı'}'
-                    : kuryeOzelYetkiRozeti,
-                renk: devraliyor ? t.muted : t.accent,
-                zemin: devraliyor ? t.surface2 : t.accentSoft,
-              ),
-            ],
+          SipIcon('Undo2', boyut: 18, renk: t.ink),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Hepsini varsayılana döndür',
+                    style: SipText.metin(14, w: 700).copyWith(color: t.ink)),
+                Text('Kişiye özel ayarlar silinir, tüm yetkiler genel ayardan gelir',
+                    style: SipText.metin(12, w: 500).copyWith(color: t.muted)),
+              ],
+            ),
           ),
-          const SizedBox(height: 3),
-          Text(
-            satir.aciklama,
-            style: SipText.metin(11, w: 500).copyWith(color: t.muted),
-          ),
-          const SizedBox(height: SipSpace.sm),
-          UcDurumSecim(anahtar: satir.anahtar, durum: durum, onSec: onSec),
         ],
       ),
     );

@@ -1,26 +1,57 @@
-// KURYE DÜZENLEME SHEET'İ — ad · telefon · aktiflik · giriş bilgileri (kullanıcı adı/parola).
+// KURYE DÜZENLEME PENCERESİ — prototip `CourierFormSheet` (dilim 8, 2026-12-15).
 //
-// NEDEN AYRI DOSYA: `kuryeler_ekrani.dart` 754 satıra çıkmıştı (500 satır kuralı). Form kendi
-// başına bir bütündür: alan doğrulaması, kullanıcı adı çakışma kontrolü ve parola kuralı burada
-// yaşar; ekran yalnız sonucu (`KuryeGirdisi`) alır ve kaydeder.
+// İki gruplu form: Kurye (ad, telefon, sipariş alabilir) ve Giriş bilgileri (kullanıcı adı,
+// yeni parola). Alan doğrulaması [kuryeFormHatalari]nda yaşar ve saf test edilir.
 //
-// ⚠️ SÖZLEŞME DEĞİŞMEDİ: dışarıya açılan tek kapı yine `kuryeFormuAc` ve döndürdüğü
-// `KuryeGirdisi`dir; formun kendisi (`_KuryeFormu`) bu dosyada ÖZEL kalır.
+// KURYE EKLEME YOK (ENVANTER E.1): sunucuda ekleme ucu yok, hesap web panelinde açılır. Pencere
+// yalnız düzenler.
+//
+// KAYDETME AKIŞI DA BURADADIR ([kuryeyiDuzenle]): Kuryeler listesi ve kurye sayfası aynı yolu
+// çağırır. Sıra önemli: önce profil (çevrimdışı çalışır, outbox'a düşer), sonra kimlik (ONLINE).
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../auth/session.dart';
 import '../../data/app_database.dart';
+import '../../repo/courier_repository.dart';
+import '../../sync/team_api.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
 import '../../theme/tokens.dart';
-import '../../theme/typography.dart';
 import 'isletme_atomlari.dart';
-import 'kuryeler_ekrani.dart' show kuryeAktifMi;
 
-// ═══════════════════════════════════════════════════════════════════════════════════════════
-// Düzenleme sheet'i — CSS `.sb-form`
-// ═══════════════════════════════════════════════════════════════════════════════════════════
+/// Salt-okunur kip uyarısı — ürün/muaf ekranlarındaki eşdeğerleriyle aynı dil.
+const String kuryeSaltOkunurUyarisi = 'Aboneliğiniz sona erdiği için kayıt değiştirilemiyor';
+
+/// `users` aynasından yalnız kuryeler.
+List<User> kuryeleriAyikla(List<User> ekip) => ekip.where((u) => u.role == 'kurye').toList();
+
+bool kuryeAktifMi(User u) => u.status == 'active';
+
+/// Kimlik güncelleme dikişi — testler bunu sahteler.
+Future<bool> Function({
+  required AppDatabase db,
+  required String userId,
+  String? username,
+  String? password,
+}) kuryeKimligiGuncelle = _sunucudaKimlikGuncelle;
+
+Future<bool> _sunucudaKimlikGuncelle({
+  required AppDatabase db,
+  required String userId,
+  String? username,
+  String? password,
+}) async {
+  final meta = await db.syncState();
+  final token = meta.authToken;
+  if (token == null) {
+    throw TeamApiException('Oturumunuz bulunamadı. Çıkış yapıp yeniden girin.');
+  }
+
+  return TeamApi(baseUrl: Session.baseUrlOf(meta), token: token)
+      .kimlikGuncelle(userId, username: username, password: password);
+}
 
 @immutable
 class KuryeGirdisi {
@@ -46,9 +77,62 @@ Future<KuryeGirdisi?> kuryeFormuAc(
 }) {
   return sipSheet<KuryeGirdisi>(
     context,
-    baslik: 'Kuryeyi Düzenle',
+    baslik: 'Kuryeyi düzenle',
+    alt: kurye.name,
     govde: (ctx) => _KuryeFormu(kurye: kurye, tumKuryeler: tumKuryeler),
   );
+}
+
+/// Kuryeyi düzenler: pencereyi açar, sonucu yerelde ve gerekirse sunucuda kaydeder.
+Future<void> kuryeyiDuzenle(
+  BuildContext context, {
+  required AppDatabase db,
+  required User kurye,
+  required bool writable,
+}) async {
+  if (!writable) {
+    SipToast.goster(context, kuryeSaltOkunurUyarisi);
+    return;
+  }
+  final repo = CourierRepository(db);
+  final tumKuryeler = kuryeleriAyikla(await repo.watchAll().first);
+  if (!context.mounted) return;
+  final sonuc = await kuryeFormuAc(context, kurye: kurye, tumKuryeler: tumKuryeler);
+  if (sonuc == null || !context.mounted) return;
+
+  await repo.updateProfile(
+    kurye.id,
+    name: sonuc.ad,
+    phone: sonuc.telefon,
+    isActive: sonuc.aktif,
+  );
+  if (!context.mounted) return;
+
+  final yeniAd = (sonuc.kullaniciAdi.isEmpty || sonuc.kullaniciAdi == kurye.username)
+      ? null
+      : sonuc.kullaniciAdi;
+  if (yeniAd == null && sonuc.parola == null) {
+    SipToast.goster(context, 'Kurye kaydedildi');
+    return;
+  }
+
+  try {
+    final oturumDustu = await kuryeKimligiGuncelle(
+      db: db,
+      userId: kurye.id,
+      username: yeniAd,
+      password: sonuc.parola,
+    );
+    if (!context.mounted) return;
+    SipToast.goster(
+      context,
+      oturumDustu
+          ? 'Giriş bilgileri güncellendi. Kurye yeni parolayla tekrar girmeli'
+          : 'Kurye kaydedildi',
+    );
+  } on TeamApiException catch (e) {
+    if (context.mounted) SipToast.goster(context, e.mesaj);
+  }
 }
 
 class _KuryeFormu extends StatefulWidget {
@@ -118,77 +202,76 @@ class _KuryeFormuState extends State<_KuryeFormu> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SipFormEtiket('AD', ustBosluk: 2),
-        SipInput(
-          controller: _ad,
-          ipucu: 'Ör. Emre',
-          hata: _hata.containsKey('ad'),
-          otomatikOdak: true,
-          onChanged: (_) => _temizle(),
-        ),
-        if (_hata['ad'] != null) AlanNotu(_hata['ad']!),
-
-        const SipFormEtiket('TELEFON'),
-        SipInput(
-          controller: _telefon,
-          ipucu: '05XX XXX XX XX',
-          klavye: TextInputType.phone,
-          girdiFiltreleri: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 +()-]'))],
-          stil: SipText.tutar(15, w: 500),
-          hata: _hata.containsKey('telefon'),
-          onChanged: (_) => _temizle(),
-        ),
-        if (_hata['telefon'] != null) AlanNotu(_hata['telefon']!),
-
-        AktifToggle(
-          acik: _aktif,
-          etiket: _aktif ? 'Aktif, sipariş atanabilir' : 'Pasif, sipariş atanamaz',
-          onDegis: (v) => setState(() {
-            _aktif = v;
-            _hata = const {};
-          }),
+        SipFormGrubu(
+          baslik: 'Kurye',
+          children: [
+            SipFormSatiri(
+              etiket: 'Ad soyad',
+              ikon: 'UserRound',
+              controller: _ad,
+              ipucu: 'Örn. Emre',
+              hata: _hata['ad'],
+              buyukHarfKipi: TextCapitalization.words,
+              onChanged: (_) => _temizle(),
+            ),
+            SipFormSatiri(
+              etiket: 'Telefon',
+              ikon: 'Phone',
+              controller: _telefon,
+              ipucu: '05xx xxx xx xx',
+              klavye: TextInputType.phone,
+              girdiFiltreleri: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 +()-]'))],
+              hata: _hata['telefon'],
+              onChanged: (_) => _temizle(),
+            ),
+            SipToggle(
+              etiket: 'Sipariş alabilir',
+              altEtiket: 'Kapalıyken sipariş atanamaz',
+              ikon: 'Power',
+              acik: _aktif,
+              grupta: true,
+              onDegis: (v) => setState(() {
+                _aktif = v;
+                _hata = const {};
+              }),
+            ),
+          ],
         ),
         if (_hata['aktif'] != null) AlanNotu(_hata['aktif']!),
-
-        // ── GİRİŞ BİLGİLERİ ───────────────────────────────────────────────
-        const SipBolumBaslik('Giriş Bilgileri', ustBosluk: 20),
-        const SipFormEtiket('KULLANICI ADI', ustBosluk: 2),
-        SipInput(
-          controller: _kullaniciAdi,
-          ipucu: 'Ör. emre',
-          hata: _hata.containsKey('kullaniciAdi'),
-          girdiFiltreleri: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9._-]'))],
-          buyukHarfKipi: TextCapitalization.none,
-          klavye: TextInputType.visiblePassword,
-          klavyeOnerisi: false,
-          onChanged: (_) => _temizle(),
+        const SizedBox(height: SipSpace.lg),
+        SipFormGrubu(
+          baslik: 'Giriş bilgileri',
+          not: 'Parolayı değiştirirseniz kuryenin açık oturumu kapanır. Bu işlem internet ister',
+          children: [
+            SipFormSatiri(
+              etiket: 'Kullanıcı adı',
+              ikon: 'AtSign',
+              controller: _kullaniciAdi,
+              ipucu: 'Örn. emre',
+              hata: _hata['kullaniciAdi'],
+              girdiFiltreleri: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9._-]'))],
+              buyukHarfKipi: TextCapitalization.none,
+              klavye: TextInputType.visiblePassword,
+              klavyeOnerisi: false,
+              sesli: false,
+              onChanged: (_) => _temizle(),
+            ),
+            SipFormSatiri(
+              etiket: 'Yeni parola',
+              ikon: 'Lock',
+              controller: _parola,
+              ipucu: 'Değiştirmeyecekseniz boş bırakın',
+              hata: _hata['parola'],
+              buyukHarfKipi: TextCapitalization.none,
+              klavye: TextInputType.visiblePassword,
+              klavyeOnerisi: false,
+              sesli: false,
+              onChanged: (_) => _temizle(),
+            ),
+          ],
         ),
-        if (_hata['kullaniciAdi'] != null) AlanNotu(_hata['kullaniciAdi']!),
-
-        const SipFormEtiket('YENİ PAROLA'),
-        SipInput(
-          controller: _parola,
-          ipucu: 'Değiştirmeyecekseniz boş bırakın',
-          hata: _hata.containsKey('parola'),
-          // PAROLA KLAVYEYE BIRAKILMAZ (saha şikâyeti 2026-09-29, giriş yapamama): alan
-          // varsayılan olarak cümle başını BÜYÜK HARFE çeviriyor ve otomatik düzeltme açıktı.
-          // Patron "emre123" yazdığını sanırken sunucuya "Emre123" gidiyor, kurye girişte
-          // doğru parolayı yazdığı hâlde reddediliyordu.
-          buyukHarfKipi: TextCapitalization.none,
-          klavye: TextInputType.visiblePassword,
-          klavyeOnerisi: false,
-          onChanged: (_) => _temizle(),
-        ),
-        if (_hata['parola'] != null)
-          AlanNotu(_hata['parola']!)
-        else
-          const AlanNotu(
-            'Parolayı değiştirirseniz kuryenin açık oturumu kapanır. Bu işlem internet ister.',
-            tur: AlanNotuTuru.bilgi,
-          ),
-
         const SizedBox(height: SipSpace.x3),
-        SipButon(etiket: 'Kaydet', onTap: _kaydet),
+        SipButon(etiket: 'Kaydet', onTap: _kaydet, yukseklik: SipButonBoy.buyuk),
       ],
     );
   }

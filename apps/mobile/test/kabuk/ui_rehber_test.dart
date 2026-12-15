@@ -14,8 +14,10 @@ import 'package:sipario/rehber/nasil_yapilir_ekrani.dart';
 import 'package:sipario/rehber/rehber_deposu.dart';
 import 'package:sipario/rehber/rehber_hedef.dart';
 import 'package:sipario/rehber/rehber_modeli.dart';
+import 'package:sipario/rehber/rehber_nasil.dart';
 import 'package:sipario/rehber/rehber_sahne.dart';
 import 'package:sipario/theme/app_theme.dart';
+import 'package:sipario/theme/components/atoms.dart' show SipCip;
 
 import '../support/ekran_yardimcilari.dart';
 
@@ -378,6 +380,58 @@ void main() {
       expect(find.text('Kasayı devretmek'), findsOneWidget);
       expect(find.text('Kurye eklemek ve parola vermek'), findsNothing);
 
+      await kapat(tester);
+    });
+
+    testWidgets('kategori çipi listeyi o gruba daraltır, Tümü geri açar', (tester) async {
+      await ekranaKoy(tester, const NasilYapilirEkrani(kuryeMi: false));
+
+      await tester.tap(find.widgetWithText(SipCip, 'Ürün'));
+      await tester.pump();
+      expect(find.text('Biten ürünü listeden kaldırmak'), findsOneWidget);
+      expect(find.text('Yeni sipariş girmek'), findsNothing);
+
+      await tester.tap(find.widgetWithText(SipCip, 'Tümü'));
+      await tester.pump();
+      expect(find.text('Yeni sipariş girmek'), findsOneWidget);
+
+      await kapat(tester);
+    });
+
+    testWidgets('arama sonucu sayılır', (tester) async {
+      await ekranaKoy(tester, const NasilYapilirEkrani(kuryeMi: false));
+      await tester.enterText(find.byType(TextField).first, 'veresiye');
+      await tester.pump();
+      final n = nasilYapilirListesi(kuryeMi: false, arama: 'veresiye').length;
+      expect(find.text('$n konu bulundu'), findsOneWidget);
+      await kapat(tester);
+    });
+
+    testWidgets('Bana göster hedefi kabuğa bırakır; geri çağrım yoksa düğme yok', (tester) async {
+      NasilHedef? giden;
+      await ekranaKoy(
+          tester, NasilYapilirEkrani(kuryeMi: false, onGoster: (h) => giden = h));
+      await tester.tap(find.text('Veresiye tahsil etmek'));
+      await tester.pump();
+      await tester.tap(find.text('Bana göster'));
+      await tester.pump();
+      expect(giden, NasilHedef.borclular);
+      await kapat(tester);
+
+      await ekranaKoy(tester, const NasilYapilirEkrani(kuryeMi: false));
+      await tester.tap(find.text('Veresiye tahsil etmek'));
+      await tester.pump();
+      expect(find.text('Bana göster'), findsNothing);
+      await kapat(tester);
+    });
+
+    testWidgets('hedefsiz tarifte Bana göster çizilmez', (tester) async {
+      await ekranaKoy(tester, NasilYapilirEkrani(kuryeMi: false, onGoster: (_) {}));
+      await tester.enterText(find.byType(TextField).first, 'internet');
+      await tester.pump();
+      await tester.tap(find.text('İnternet yokken çalışmak'));
+      await tester.pump();
+      expect(find.text('Bana göster'), findsNothing);
       await kapat(tester);
     });
   });

@@ -60,6 +60,38 @@ enum RehberKitle {
       };
 }
 
+/// Yardım sayfasının kategorileri (prototip `HELP`), çip ve grup sırasıyla.
+enum NasilKategori {
+  siparis('Sipariş', 'ClipboardList'),
+  para('Para ve veresiye', 'Wallet'),
+  musteri('Müşteri', 'Users'),
+  urun('Ürün', 'Package'),
+  kurye('Kurye ve gün sonu', 'Moped'),
+  sorun('Ayar ve sorun', 'LifeBuoy');
+
+  const NasilKategori(this.ad, this.ikon);
+
+  final String ad;
+
+  /// Lucide adı.
+  final String ikon;
+}
+
+/// "Bana göster" ile açılan sayfa. Gezinmeyi kabuk yapar ve kendi kapısından geçirir:
+/// yetkisi olmayan kullanıcıya sayfa açılmaz, sebebi söylenir.
+enum NasilHedef {
+  siparisler,
+  musteriler,
+  kasa,
+  borclular,
+  cagrilar,
+  urunler,
+  kuryeler,
+  mesajlar,
+  muaf,
+  ayarlar,
+}
+
 /// KATMAN B — turun tek adımı.
 class RehberAdim {
   const RehberAdim({
@@ -106,6 +138,8 @@ class NasilYapilir {
   const NasilYapilir({
     required this.baslik,
     required this.adimlar,
+    required this.kategori,
+    this.hedef,
     this.kitle = RehberKitle.hepsi,
     this.etiketler = const [],
   });
@@ -113,6 +147,13 @@ class NasilYapilir {
   final String baslik;
   final List<String> adimlar;
   final RehberKitle kitle;
+
+  /// Yardım sayfasındaki grubu ve çipi.
+  final NasilKategori kategori;
+
+  /// "Bana göster" düğmesinin açacağı sayfa; null ise düğme çizilmez (tarifin gösterilecek
+  /// tek bir sayfası yok, ör. internetsiz çalışmak).
+  final NasilHedef? hedef;
 
   /// Aramada eşleşsin diye eklenen EŞ ANLAMLILAR — başlıkta geçmeyen ama esnafın kullandığı
   /// kelimeler ("borç" araması "veresiye" maddesini bulmalı).

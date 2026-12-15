@@ -17,7 +17,6 @@ import 'package:sipario/data/mesaj_sablonlari.dart';
 import 'package:sipario/repo/tenant_settings_repository.dart';
 import 'package:sipario/screens/isletme/ayarlar/mesaj_sablonlari_ekrani.dart';
 import 'package:sipario/screens/isletme/ayarlar/tahsilat_ayarlari_ekrani.dart';
-import 'package:sipario/theme/components/atoms.dart';
 
 import '../support/ekran_yardimcilari.dart';
 
@@ -31,12 +30,14 @@ void main() {
 
       await ekranaKoy(tester, TahsilatAyarlariEkrani(db: db));
 
-      expect(find.text('IBAN ALICI ADI'), findsOneWidget);
+      expect(find.text('IBAN alıcı adı'), findsOneWidget);
 
       final alanlar = find.byType(TextField);
       await tester.enterText(alanlar.at(0), 'TR33 0006 1005 1978 6457 8413 26');
       await tester.enterText(alanlar.at(1), 'Mehmet Yılmaz');
       await tester.pump();
+      // ÖNİZLEME hatırlatmaya eklenen gerçek bloğu gösterir (dilim 8).
+      expect(find.textContaining('Alıcı: Mehmet Yılmaz'), findsOneWidget);
       await dokun(tester, find.text('Kaydet'));
 
       final satir = await tester.runAsync(() => repo.get());
@@ -66,7 +67,7 @@ void main() {
       await kapat(tester);
     });
 
-    testWidgets('FİŞ ALANI PASİF ve "Çok yakında" işaretli', (tester) async {
+    testWidgets('FİŞ ALT NOTU PASİF ve "açılacak" diye işaretli', (tester) async {
       // Kullanıcı kararı 2026-08-13. `receipt_note` kolonu var, senkron taşıyor — ama onu
       // OKUYAN hiçbir yer yok: uygulamada fiş/teslim belgesi diye bir çıktı üretilmiyor. Alan
       // normal görünümde kaldığı sürece ürün tutmayacağı bir söz veriyordu.
@@ -77,12 +78,11 @@ void main() {
 
       await ekranaKoy(tester, TahsilatAyarlariEkrani(db: db));
 
-      expect(find.text('Çok yakında'), findsOneWidget);
-      expect(find.text('Fiş Alt Notu'), findsOneWidget,
+      // Dilim 8: yazılabilir alan yerine soluk bir bilgi satırı (prototip). Yazılacak alan yok.
+      expect(find.text('Fiş alt notu'), findsOneWidget,
           reason: 'bölüm görünür kalır — özellik geliyor, kaldırılmıyor');
-
-      final fisAlani = find.widgetWithText(SipInput, 'Teslim fişi özelliğiyle birlikte açılacak');
-      expect(tester.widget<SipInput>(fisAlani).aktif, isFalse);
+      expect(find.text('Teslim fişi özelliğiyle birlikte açılacak'), findsOneWidget);
+      expect(find.byType(TextField), findsNWidgets(2), reason: 'yalnız IBAN ve alıcı adı yazılır');
 
       await kapat(tester);
     });
@@ -97,7 +97,7 @@ void main() {
       await ekranaKoy(tester, MesajSablonlariEkrani(db: db));
 
       expect(find.text('Borç Hatırlatma'), findsOneWidget);
-      expect(find.text('Varsayılan metin'), findsNWidgets(kMesajTurleri.length + 1), // + borç hatırlatma satırı
+      expect(find.text('Varsayılan'), findsNWidgets(kMesajTurleri.length + 1), // + borç hatırlatma satırı
           reason: 'bayi "ben bunu değiştirmiş miydim" sorusunu listeden cevaplayabilmeli');
 
       await dokun(tester, find.text('Borç Hatırlatma'));

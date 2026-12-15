@@ -233,10 +233,15 @@ class KuryeKasaDurumu {
   String get kisaAd => kurye.name.trim().split(RegExp(r'\s+')).first;
 }
 
-/// Aktif kuryelerin bugünkü kasa durumu (ada göre).
-Future<List<KuryeKasaDurumu>> kuryeKasaDurumlari(AppDatabase db, DateTime gun) async {
+/// Aktif kuryelerin bugünkü kasa durumu (ada göre). [kuryeId] verilirse yalnız o kurye
+/// (kurye sayfası, dilim 8); rakamlar listeyle AYNI koddan çıkar.
+Future<List<KuryeKasaDurumu>> kuryeKasaDurumlari(AppDatabase db, DateTime gun,
+    {String? kuryeId}) async {
   final kuryeler = await (db.select(db.users)
-        ..where((u) => u.role.equals('kurye') & u.status.equals('active'))
+        ..where((u) =>
+            u.role.equals('kurye') &
+            u.status.equals('active') &
+            (kuryeId == null ? const Constant(true) : u.id.equals(kuryeId)))
         ..orderBy([(u) => OrderingTerm.asc(u.name)]))
       .get();
   final devir = CashHandoverRepository(db);

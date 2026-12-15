@@ -26,8 +26,8 @@ import '../../../theme/components/overlays.dart';
 import '../../../theme/components/states.dart';
 import '../../../theme/tokens.dart';
 import '../../../theme/typography.dart';
+import '../../customers/borc_hatirlatma.dart' show ibanOdemeBlogu;
 import '../iban.dart';
-import '../isletme_atomlari.dart';
 import '../isletme_profili_ekrani.dart' show profilSaltOkunurUyarisi;
 
 class TahsilatAyarlariEkrani extends StatefulWidget {
@@ -87,7 +87,6 @@ class _Form extends StatefulWidget {
 class _FormState extends State<_Form> {
   late final _iban = TextEditingController(text: ibanOkunur(widget.satir?.iban));
   late final _alici = TextEditingController(text: widget.satir?.ibanOwnerName ?? '');
-  late final _fisNotu = TextEditingController(text: widget.satir?.receiptNote ?? '');
 
   String? _ibanHata;
   bool _kaydediyor = false;
@@ -96,7 +95,6 @@ class _FormState extends State<_Form> {
   void dispose() {
     _iban.dispose();
     _alici.dispose();
-    _fisNotu.dispose();
     super.dispose();
   }
 
@@ -130,46 +128,105 @@ class _FormState extends State<_Form> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.sip;
     return SipGovde(
       children: [
-        const SipBolumBaslik('Havale / EFT', ustBosluk: 18),
-        const SipFormEtiket('IBAN', ustBosluk: 2),
-        SipInput(
-          controller: _iban,
-          ipucu: 'TR00 0000 0000 0000 0000 0000 00',
-          stil: SipText.tutar(15, w: 500),
-          girdiFiltreleri: [IbanBicimi()],
-          hata: _ibanHata != null,
-          onChanged: (_) {
-            if (_ibanHata != null) setState(() => _ibanHata = null);
+        const SipBolumBaslik('Havale ve EFT', ustBosluk: 18),
+        // ALICI ADI IBAN'IN HEMEN ALTINDA (kullanıcı isteği 2026-08-06): hesap sahibi çoğu zaman
+        // ŞAHIS adıdır; banka uygulaması havale ekranında ad soyad ister.
+        SipFormGrubu(children: [
+          SipFormSatiri(
+            etiket: 'IBAN',
+            ikon: 'Landmark',
+            controller: _iban,
+            ipucu: 'TR00 0000 0000 0000 0000 0000 00',
+            girdiFiltreleri: [IbanBicimi()],
+            buyukHarfKipi: TextCapitalization.characters,
+            sesli: false,
+            hata: _ibanHata,
+            onChanged: (_) {
+              if (_ibanHata != null) setState(() => _ibanHata = null);
+            },
+          ),
+          SipFormSatiri(
+            etiket: 'IBAN alıcı adı',
+            ikon: 'UserRound',
+            controller: _alici,
+            ipucu: 'Hesap sahibinin adı soyadı',
+          ),
+        ]),
+
+        // ÖNİZLEME (dilim 8, prototip): borç hatırlatmasına GERÇEKTE eklenen blok, yazdıkça
+        // değişir. Uydurma örnek metin değil, `ibanOdemeBlogu`nun kendi çıktısıdır.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+          child: Text('Hatırlatma mesajında böyle görünür',
+              style: SipText.metin(12.5, w: 600).copyWith(color: t.muted)),
+        ),
+        ListenableBuilder(
+          listenable: Listenable.merge([_iban, _alici]),
+          builder: (context, _) {
+            final blok = ibanOdemeBlogu(
+              iban: ibanNormal(_iban.text.trim()),
+              aliciAdi: _alici.text,
+              isletmeAdi: widget.satir?.businessName,
+            );
+            return Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 320),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFDCF8C6),
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(6),
+                    topRight: Radius.circular(20),
+                    bottomLeft: Radius.circular(20),
+                    bottomRight: Radius.circular(20),
+                  ),
+                ),
+                child: Text(
+                  blok.isEmpty ? 'IBAN girilmedi, mesajda hesap bilgisi çıkmaz' : blok,
+                  style: SipText.metin(13.5, w: 500, h: 1.45)
+                      .copyWith(color: const Color(0xFF111111)),
+                ),
+              ),
+            );
           },
         ),
-        if (_ibanHata != null) AlanNotu(_ibanHata!, tur: AlanNotuTuru.uyari),
-        // ALICI ADI IBAN'IN HEMEN ALTINDA (kullanıcı isteği 2026-08-06): hesap sahibi çoğu zaman
-        // ŞAHIS adıdır ve işletme adıyla aynı değildir; banka uygulaması havale ekranında ad
-        // soyad ister, müşteri "Merkez Su Bayii" yazınca işlemi tamamlayamaz.
-        const SipFormEtiket('IBAN ALICI ADI'),
-        SipInput(controller: _alici, ipucu: 'Hesap sahibinin adı soyadı'),
-        if (_ibanHata == null)
-          const AlanNotu(
-            'Hatırlatma mesajında bu bilgiler görünür',
-            tur: AlanNotuTuru.bilgi,
-          ),
 
-        // FİŞ BURAYA TAŞINDI, İŞLETME KİMLİĞİNDEN ÇIKTI (kullanıcı eleştirisi 2026-08-13):
-        // fiş bir tahsilat belgesidir, dükkânın kimlik bilgisi değil. Alan hâlâ PASİF —
-        // `receipt_note` kolonunu okuyan hiçbir çıktı yok (gerekçe `CokYakindaBaslik`ta).
-        const CokYakindaBaslik('Fiş Alt Notu'),
-        SipInput(
-          controller: _fisNotu,
-          ipucu: 'Teslim fişi özelliğiyle birlikte açılacak',
-          satirlar: 2,
-          aktif: false,
+        // FİŞ ALT NOTU hâlâ PASİF — `receipt_note` kolonunu okuyan hiçbir çıktı yok.
+        const SizedBox(height: 20),
+        Opacity(
+          opacity: 0.7,
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: t.surface2,
+              borderRadius: const BorderRadius.all(Radius.circular(22)),
+            ),
+            child: Row(children: [
+              SipIkonKutu(ikon: 'ReceiptText', cap: 40, ikonBoyut: 18, zemin: t.surface, radius: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Fiş alt notu', style: SipText.metin(15, w: 700).copyWith(color: t.ink)),
+                  Text('Teslim fişi özelliğiyle birlikte açılacak',
+                      style: SipText.metin(12.5, w: 500).copyWith(color: t.muted)),
+                ]),
+              ),
+            ]),
+          ),
         ),
 
         Padding(
           padding: const EdgeInsets.only(top: SipSpace.govde),
-          child: SipButon(etiket: 'Kaydet', onTap: _kaydet, yukleniyor: _kaydediyor),
+          child: SipButon(
+            etiket: 'Kaydet',
+            onTap: _kaydet,
+            yukleniyor: _kaydediyor,
+            yukseklik: SipButonBoy.buyuk,
+          ),
         ),
       ],
     );

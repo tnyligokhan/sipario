@@ -2206,6 +2206,17 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _isActiveMeta = const VerificationMeta(
     'isActive',
   );
@@ -2265,6 +2276,7 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
     imageUrl,
     imageLocalPath,
     optionsJson,
+    category,
     isActive,
     updatedOccurredAt,
     updatedDeviceId,
@@ -2342,6 +2354,12 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
         ),
       );
     }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
     if (data.containsKey('is_active')) {
       context.handle(
         _isActiveMeta,
@@ -2415,6 +2433,10 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
         DriftSqlType.string,
         data['${effectivePrefix}options_json'],
       ),
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      ),
       isActive: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_active'],
@@ -2465,6 +2487,10 @@ class Product extends DataClass implements Insertable<Product> {
   ///
   /// Gerekçe ve biçim `data/urun_secenekleri.dart` başlığında.
   final String? optionsJson;
+
+  /// KATEGORİ (dilim 8, 2026-12-15): `su|tup|icecek|gida|temizlik|ekipman` — liste
+  /// `data/urun_kategorileri.dart`. null = kategorisiz (eski ürün); uydurulmaz, "Gıda"ya sürülmez.
+  final String? category;
   final bool isActive;
   final String updatedOccurredAt;
   final String? updatedDeviceId;
@@ -2478,6 +2504,7 @@ class Product extends DataClass implements Insertable<Product> {
     this.imageUrl,
     this.imageLocalPath,
     this.optionsJson,
+    this.category,
     required this.isActive,
     required this.updatedOccurredAt,
     this.updatedDeviceId,
@@ -2501,6 +2528,9 @@ class Product extends DataClass implements Insertable<Product> {
     }
     if (!nullToAbsent || optionsJson != null) {
       map['options_json'] = Variable<String>(optionsJson);
+    }
+    if (!nullToAbsent || category != null) {
+      map['category'] = Variable<String>(category);
     }
     map['is_active'] = Variable<bool>(isActive);
     map['updated_occurred_at'] = Variable<String>(updatedOccurredAt);
@@ -2531,6 +2561,9 @@ class Product extends DataClass implements Insertable<Product> {
       optionsJson: optionsJson == null && nullToAbsent
           ? const Value.absent()
           : Value(optionsJson),
+      category: category == null && nullToAbsent
+          ? const Value.absent()
+          : Value(category),
       isActive: Value(isActive),
       updatedOccurredAt: Value(updatedOccurredAt),
       updatedDeviceId: updatedDeviceId == null && nullToAbsent
@@ -2556,6 +2589,7 @@ class Product extends DataClass implements Insertable<Product> {
       imageUrl: serializer.fromJson<String?>(json['imageUrl']),
       imageLocalPath: serializer.fromJson<String?>(json['imageLocalPath']),
       optionsJson: serializer.fromJson<String?>(json['optionsJson']),
+      category: serializer.fromJson<String?>(json['category']),
       isActive: serializer.fromJson<bool>(json['isActive']),
       updatedOccurredAt: serializer.fromJson<String>(json['updatedOccurredAt']),
       updatedDeviceId: serializer.fromJson<String?>(json['updatedDeviceId']),
@@ -2574,6 +2608,7 @@ class Product extends DataClass implements Insertable<Product> {
       'imageUrl': serializer.toJson<String?>(imageUrl),
       'imageLocalPath': serializer.toJson<String?>(imageLocalPath),
       'optionsJson': serializer.toJson<String?>(optionsJson),
+      'category': serializer.toJson<String?>(category),
       'isActive': serializer.toJson<bool>(isActive),
       'updatedOccurredAt': serializer.toJson<String>(updatedOccurredAt),
       'updatedDeviceId': serializer.toJson<String?>(updatedDeviceId),
@@ -2590,6 +2625,7 @@ class Product extends DataClass implements Insertable<Product> {
     Value<String?> imageUrl = const Value.absent(),
     Value<String?> imageLocalPath = const Value.absent(),
     Value<String?> optionsJson = const Value.absent(),
+    Value<String?> category = const Value.absent(),
     bool? isActive,
     String? updatedOccurredAt,
     Value<String?> updatedDeviceId = const Value.absent(),
@@ -2605,6 +2641,7 @@ class Product extends DataClass implements Insertable<Product> {
         ? imageLocalPath.value
         : this.imageLocalPath,
     optionsJson: optionsJson.present ? optionsJson.value : this.optionsJson,
+    category: category.present ? category.value : this.category,
     isActive: isActive ?? this.isActive,
     updatedOccurredAt: updatedOccurredAt ?? this.updatedOccurredAt,
     updatedDeviceId: updatedDeviceId.present
@@ -2628,6 +2665,7 @@ class Product extends DataClass implements Insertable<Product> {
       optionsJson: data.optionsJson.present
           ? data.optionsJson.value
           : this.optionsJson,
+      category: data.category.present ? data.category.value : this.category,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
       updatedOccurredAt: data.updatedOccurredAt.present
           ? data.updatedOccurredAt.value
@@ -2650,6 +2688,7 @@ class Product extends DataClass implements Insertable<Product> {
           ..write('imageUrl: $imageUrl, ')
           ..write('imageLocalPath: $imageLocalPath, ')
           ..write('optionsJson: $optionsJson, ')
+          ..write('category: $category, ')
           ..write('isActive: $isActive, ')
           ..write('updatedOccurredAt: $updatedOccurredAt, ')
           ..write('updatedDeviceId: $updatedDeviceId, ')
@@ -2668,6 +2707,7 @@ class Product extends DataClass implements Insertable<Product> {
     imageUrl,
     imageLocalPath,
     optionsJson,
+    category,
     isActive,
     updatedOccurredAt,
     updatedDeviceId,
@@ -2685,6 +2725,7 @@ class Product extends DataClass implements Insertable<Product> {
           other.imageUrl == this.imageUrl &&
           other.imageLocalPath == this.imageLocalPath &&
           other.optionsJson == this.optionsJson &&
+          other.category == this.category &&
           other.isActive == this.isActive &&
           other.updatedOccurredAt == this.updatedOccurredAt &&
           other.updatedDeviceId == this.updatedDeviceId &&
@@ -2700,6 +2741,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
   final Value<String?> imageUrl;
   final Value<String?> imageLocalPath;
   final Value<String?> optionsJson;
+  final Value<String?> category;
   final Value<bool> isActive;
   final Value<String> updatedOccurredAt;
   final Value<String?> updatedDeviceId;
@@ -2714,6 +2756,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     this.imageUrl = const Value.absent(),
     this.imageLocalPath = const Value.absent(),
     this.optionsJson = const Value.absent(),
+    this.category = const Value.absent(),
     this.isActive = const Value.absent(),
     this.updatedOccurredAt = const Value.absent(),
     this.updatedDeviceId = const Value.absent(),
@@ -2729,6 +2772,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     this.imageUrl = const Value.absent(),
     this.imageLocalPath = const Value.absent(),
     this.optionsJson = const Value.absent(),
+    this.category = const Value.absent(),
     this.isActive = const Value.absent(),
     required String updatedOccurredAt,
     this.updatedDeviceId = const Value.absent(),
@@ -2747,6 +2791,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     Expression<String>? imageUrl,
     Expression<String>? imageLocalPath,
     Expression<String>? optionsJson,
+    Expression<String>? category,
     Expression<bool>? isActive,
     Expression<String>? updatedOccurredAt,
     Expression<String>? updatedDeviceId,
@@ -2762,6 +2807,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
       if (imageUrl != null) 'image_url': imageUrl,
       if (imageLocalPath != null) 'image_local_path': imageLocalPath,
       if (optionsJson != null) 'options_json': optionsJson,
+      if (category != null) 'category': category,
       if (isActive != null) 'is_active': isActive,
       if (updatedOccurredAt != null) 'updated_occurred_at': updatedOccurredAt,
       if (updatedDeviceId != null) 'updated_device_id': updatedDeviceId,
@@ -2779,6 +2825,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     Value<String?>? imageUrl,
     Value<String?>? imageLocalPath,
     Value<String?>? optionsJson,
+    Value<String?>? category,
     Value<bool>? isActive,
     Value<String>? updatedOccurredAt,
     Value<String?>? updatedDeviceId,
@@ -2794,6 +2841,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
       imageUrl: imageUrl ?? this.imageUrl,
       imageLocalPath: imageLocalPath ?? this.imageLocalPath,
       optionsJson: optionsJson ?? this.optionsJson,
+      category: category ?? this.category,
       isActive: isActive ?? this.isActive,
       updatedOccurredAt: updatedOccurredAt ?? this.updatedOccurredAt,
       updatedDeviceId: updatedDeviceId ?? this.updatedDeviceId,
@@ -2829,6 +2877,9 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     if (optionsJson.present) {
       map['options_json'] = Variable<String>(optionsJson.value);
     }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
     if (isActive.present) {
       map['is_active'] = Variable<bool>(isActive.value);
     }
@@ -2858,6 +2909,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
           ..write('imageUrl: $imageUrl, ')
           ..write('imageLocalPath: $imageLocalPath, ')
           ..write('optionsJson: $optionsJson, ')
+          ..write('category: $category, ')
           ..write('isActive: $isActive, ')
           ..write('updatedOccurredAt: $updatedOccurredAt, ')
           ..write('updatedDeviceId: $updatedDeviceId, ')
@@ -8130,6 +8182,32 @@ class $TenantSettingsTable extends TenantSettings
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _soloBusinessMeta = const VerificationMeta(
+    'soloBusiness',
+  );
+  @override
+  late final GeneratedColumn<bool> soloBusiness = GeneratedColumn<bool>(
+    'solo_business',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("solo_business" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _workingDaysMeta = const VerificationMeta(
+    'workingDays',
+  );
+  @override
+  late final GeneratedColumn<String> workingDays = GeneratedColumn<String>(
+    'working_days',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _expenseCategoriesJsonMeta =
       const VerificationMeta('expenseCategoriesJson');
   @override
@@ -8218,6 +8296,8 @@ class $TenantSettingsTable extends TenantSettings
     courierCanCallLog,
     courierCanSeeAllCustomers,
     preparedProducts,
+    soloBusiness,
+    workingDays,
     expenseCategoriesJson,
     messageTemplatesJson,
     orderCodeDisplay,
@@ -8467,6 +8547,24 @@ class $TenantSettingsTable extends TenantSettings
         ),
       );
     }
+    if (data.containsKey('solo_business')) {
+      context.handle(
+        _soloBusinessMeta,
+        soloBusiness.isAcceptableOrUnknown(
+          data['solo_business']!,
+          _soloBusinessMeta,
+        ),
+      );
+    }
+    if (data.containsKey('working_days')) {
+      context.handle(
+        _workingDaysMeta,
+        workingDays.isAcceptableOrUnknown(
+          data['working_days']!,
+          _workingDaysMeta,
+        ),
+      );
+    }
     if (data.containsKey('expense_categories_json')) {
       context.handle(
         _expenseCategoriesJsonMeta,
@@ -8637,6 +8735,14 @@ class $TenantSettingsTable extends TenantSettings
         DriftSqlType.bool,
         data['${effectivePrefix}prepared_products'],
       )!,
+      soloBusiness: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}solo_business'],
+      )!,
+      workingDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}working_days'],
+      ),
       expenseCategoriesJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}expense_categories_json'],
@@ -8756,6 +8862,12 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
 
   /// BAYİNİN GİDER KATEGORİLERİ (saha, 2026-11-05) — JSON dizi. null = bayi düzenlemedi, varsayılan
   /// liste gösterilir. Çözümleme TEK yerdedir (`data/gider_kategorileri.dart`).
+  /// TEK KİŞİLİK İŞLETME (dilim 8, 2026-12-15): açıkken kurye adımları gizlenir (atama hedefi
+  /// yok sayılır). Varsayılan kapalı: bugünkü davranış korunur.
+  final bool soloBusiness;
+
+  /// Açık günler, Pazartesiden yedi hane ('1111110'). null = bilinmiyor, 'her gün' sayılır.
+  final String? workingDays;
   final String? expenseCategoriesJson;
 
   /// MÜŞTERİYE GİDEN BİLGİLENDİRME MESAJLARI (kullanıcı isteği 2026-11-06) — JSON nesne: bayinin
@@ -8799,6 +8911,8 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
     required this.courierCanCallLog,
     required this.courierCanSeeAllCustomers,
     required this.preparedProducts,
+    required this.soloBusiness,
+    this.workingDays,
     this.expenseCategoriesJson,
     this.messageTemplatesJson,
     required this.orderCodeDisplay,
@@ -8867,6 +8981,10 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
       courierCanSeeAllCustomers,
     );
     map['prepared_products'] = Variable<bool>(preparedProducts);
+    map['solo_business'] = Variable<bool>(soloBusiness);
+    if (!nullToAbsent || workingDays != null) {
+      map['working_days'] = Variable<String>(workingDays);
+    }
     if (!nullToAbsent || expenseCategoriesJson != null) {
       map['expense_categories_json'] = Variable<String>(expenseCategoriesJson);
     }
@@ -8938,6 +9056,10 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
       courierCanCallLog: Value(courierCanCallLog),
       courierCanSeeAllCustomers: Value(courierCanSeeAllCustomers),
       preparedProducts: Value(preparedProducts),
+      soloBusiness: Value(soloBusiness),
+      workingDays: workingDays == null && nullToAbsent
+          ? const Value.absent()
+          : Value(workingDays),
       expenseCategoriesJson: expenseCategoriesJson == null && nullToAbsent
           ? const Value.absent()
           : Value(expenseCategoriesJson),
@@ -9003,6 +9125,8 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
         json['courierCanSeeAllCustomers'],
       ),
       preparedProducts: serializer.fromJson<bool>(json['preparedProducts']),
+      soloBusiness: serializer.fromJson<bool>(json['soloBusiness']),
+      workingDays: serializer.fromJson<String?>(json['workingDays']),
       expenseCategoriesJson: serializer.fromJson<String?>(
         json['expenseCategoriesJson'],
       ),
@@ -9053,6 +9177,8 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
         courierCanSeeAllCustomers,
       ),
       'preparedProducts': serializer.toJson<bool>(preparedProducts),
+      'soloBusiness': serializer.toJson<bool>(soloBusiness),
+      'workingDays': serializer.toJson<String?>(workingDays),
       'expenseCategoriesJson': serializer.toJson<String?>(
         expenseCategoriesJson,
       ),
@@ -9093,6 +9219,8 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
     bool? courierCanCallLog,
     bool? courierCanSeeAllCustomers,
     bool? preparedProducts,
+    bool? soloBusiness,
+    Value<String?> workingDays = const Value.absent(),
     Value<String?> expenseCategoriesJson = const Value.absent(),
     Value<String?> messageTemplatesJson = const Value.absent(),
     String? orderCodeDisplay,
@@ -9136,6 +9264,8 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
     courierCanSeeAllCustomers:
         courierCanSeeAllCustomers ?? this.courierCanSeeAllCustomers,
     preparedProducts: preparedProducts ?? this.preparedProducts,
+    soloBusiness: soloBusiness ?? this.soloBusiness,
+    workingDays: workingDays.present ? workingDays.value : this.workingDays,
     expenseCategoriesJson: expenseCategoriesJson.present
         ? expenseCategoriesJson.value
         : this.expenseCategoriesJson,
@@ -9221,6 +9351,12 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
       preparedProducts: data.preparedProducts.present
           ? data.preparedProducts.value
           : this.preparedProducts,
+      soloBusiness: data.soloBusiness.present
+          ? data.soloBusiness.value
+          : this.soloBusiness,
+      workingDays: data.workingDays.present
+          ? data.workingDays.value
+          : this.workingDays,
       expenseCategoriesJson: data.expenseCategoriesJson.present
           ? data.expenseCategoriesJson.value
           : this.expenseCategoriesJson,
@@ -9271,6 +9407,8 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
           ..write('courierCanCallLog: $courierCanCallLog, ')
           ..write('courierCanSeeAllCustomers: $courierCanSeeAllCustomers, ')
           ..write('preparedProducts: $preparedProducts, ')
+          ..write('soloBusiness: $soloBusiness, ')
+          ..write('workingDays: $workingDays, ')
           ..write('expenseCategoriesJson: $expenseCategoriesJson, ')
           ..write('messageTemplatesJson: $messageTemplatesJson, ')
           ..write('orderCodeDisplay: $orderCodeDisplay, ')
@@ -9311,6 +9449,8 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
     courierCanCallLog,
     courierCanSeeAllCustomers,
     preparedProducts,
+    soloBusiness,
+    workingDays,
     expenseCategoriesJson,
     messageTemplatesJson,
     orderCodeDisplay,
@@ -9350,6 +9490,8 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
           other.courierCanCallLog == this.courierCanCallLog &&
           other.courierCanSeeAllCustomers == this.courierCanSeeAllCustomers &&
           other.preparedProducts == this.preparedProducts &&
+          other.soloBusiness == this.soloBusiness &&
+          other.workingDays == this.workingDays &&
           other.expenseCategoriesJson == this.expenseCategoriesJson &&
           other.messageTemplatesJson == this.messageTemplatesJson &&
           other.orderCodeDisplay == this.orderCodeDisplay &&
@@ -9387,6 +9529,8 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
   final Value<bool> courierCanCallLog;
   final Value<bool> courierCanSeeAllCustomers;
   final Value<bool> preparedProducts;
+  final Value<bool> soloBusiness;
+  final Value<String?> workingDays;
   final Value<String?> expenseCategoriesJson;
   final Value<String?> messageTemplatesJson;
   final Value<String> orderCodeDisplay;
@@ -9422,6 +9566,8 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
     this.courierCanCallLog = const Value.absent(),
     this.courierCanSeeAllCustomers = const Value.absent(),
     this.preparedProducts = const Value.absent(),
+    this.soloBusiness = const Value.absent(),
+    this.workingDays = const Value.absent(),
     this.expenseCategoriesJson = const Value.absent(),
     this.messageTemplatesJson = const Value.absent(),
     this.orderCodeDisplay = const Value.absent(),
@@ -9458,6 +9604,8 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
     this.courierCanCallLog = const Value.absent(),
     this.courierCanSeeAllCustomers = const Value.absent(),
     this.preparedProducts = const Value.absent(),
+    this.soloBusiness = const Value.absent(),
+    this.workingDays = const Value.absent(),
     this.expenseCategoriesJson = const Value.absent(),
     this.messageTemplatesJson = const Value.absent(),
     this.orderCodeDisplay = const Value.absent(),
@@ -9494,6 +9642,8 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
     Expression<bool>? courierCanCallLog,
     Expression<bool>? courierCanSeeAllCustomers,
     Expression<bool>? preparedProducts,
+    Expression<bool>? soloBusiness,
+    Expression<String>? workingDays,
     Expression<String>? expenseCategoriesJson,
     Expression<String>? messageTemplatesJson,
     Expression<String>? orderCodeDisplay,
@@ -9538,6 +9688,8 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
       if (courierCanSeeAllCustomers != null)
         'courier_can_see_all_customers': courierCanSeeAllCustomers,
       if (preparedProducts != null) 'prepared_products': preparedProducts,
+      if (soloBusiness != null) 'solo_business': soloBusiness,
+      if (workingDays != null) 'working_days': workingDays,
       if (expenseCategoriesJson != null)
         'expense_categories_json': expenseCategoriesJson,
       if (messageTemplatesJson != null)
@@ -9578,6 +9730,8 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
     Value<bool>? courierCanCallLog,
     Value<bool>? courierCanSeeAllCustomers,
     Value<bool>? preparedProducts,
+    Value<bool>? soloBusiness,
+    Value<String?>? workingDays,
     Value<String?>? expenseCategoriesJson,
     Value<String?>? messageTemplatesJson,
     Value<String>? orderCodeDisplay,
@@ -9620,6 +9774,8 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
       courierCanSeeAllCustomers:
           courierCanSeeAllCustomers ?? this.courierCanSeeAllCustomers,
       preparedProducts: preparedProducts ?? this.preparedProducts,
+      soloBusiness: soloBusiness ?? this.soloBusiness,
+      workingDays: workingDays ?? this.workingDays,
       expenseCategoriesJson:
           expenseCategoriesJson ?? this.expenseCategoriesJson,
       messageTemplatesJson: messageTemplatesJson ?? this.messageTemplatesJson,
@@ -9731,6 +9887,12 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
     if (preparedProducts.present) {
       map['prepared_products'] = Variable<bool>(preparedProducts.value);
     }
+    if (soloBusiness.present) {
+      map['solo_business'] = Variable<bool>(soloBusiness.value);
+    }
+    if (workingDays.present) {
+      map['working_days'] = Variable<String>(workingDays.value);
+    }
     if (expenseCategoriesJson.present) {
       map['expense_categories_json'] = Variable<String>(
         expenseCategoriesJson.value,
@@ -9785,6 +9947,8 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
           ..write('courierCanCallLog: $courierCanCallLog, ')
           ..write('courierCanSeeAllCustomers: $courierCanSeeAllCustomers, ')
           ..write('preparedProducts: $preparedProducts, ')
+          ..write('soloBusiness: $soloBusiness, ')
+          ..write('workingDays: $workingDays, ')
           ..write('expenseCategoriesJson: $expenseCategoriesJson, ')
           ..write('messageTemplatesJson: $messageTemplatesJson, ')
           ..write('orderCodeDisplay: $orderCodeDisplay, ')
@@ -16299,6 +16463,7 @@ typedef $$ProductsTableCreateCompanionBuilder =
       Value<String?> imageUrl,
       Value<String?> imageLocalPath,
       Value<String?> optionsJson,
+      Value<String?> category,
       Value<bool> isActive,
       required String updatedOccurredAt,
       Value<String?> updatedDeviceId,
@@ -16315,6 +16480,7 @@ typedef $$ProductsTableUpdateCompanionBuilder =
       Value<String?> imageUrl,
       Value<String?> imageLocalPath,
       Value<String?> optionsJson,
+      Value<String?> category,
       Value<bool> isActive,
       Value<String> updatedOccurredAt,
       Value<String?> updatedDeviceId,
@@ -16368,6 +16534,11 @@ class $$ProductsTableFilterComposer
 
   ColumnFilters<String> get optionsJson => $composableBuilder(
     column: $table.optionsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -16441,6 +16612,11 @@ class $$ProductsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isActive => $composableBuilder(
     column: $table.isActive,
     builder: (column) => ColumnOrderings(column),
@@ -16501,6 +16677,9 @@ class $$ProductsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
   GeneratedColumn<bool> get isActive =>
       $composableBuilder(column: $table.isActive, builder: (column) => column);
 
@@ -16554,6 +16733,7 @@ class $$ProductsTableTableManager
                 Value<String?> imageUrl = const Value.absent(),
                 Value<String?> imageLocalPath = const Value.absent(),
                 Value<String?> optionsJson = const Value.absent(),
+                Value<String?> category = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
                 Value<String> updatedOccurredAt = const Value.absent(),
                 Value<String?> updatedDeviceId = const Value.absent(),
@@ -16568,6 +16748,7 @@ class $$ProductsTableTableManager
                 imageUrl: imageUrl,
                 imageLocalPath: imageLocalPath,
                 optionsJson: optionsJson,
+                category: category,
                 isActive: isActive,
                 updatedOccurredAt: updatedOccurredAt,
                 updatedDeviceId: updatedDeviceId,
@@ -16584,6 +16765,7 @@ class $$ProductsTableTableManager
                 Value<String?> imageUrl = const Value.absent(),
                 Value<String?> imageLocalPath = const Value.absent(),
                 Value<String?> optionsJson = const Value.absent(),
+                Value<String?> category = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
                 required String updatedOccurredAt,
                 Value<String?> updatedDeviceId = const Value.absent(),
@@ -16598,6 +16780,7 @@ class $$ProductsTableTableManager
                 imageUrl: imageUrl,
                 imageLocalPath: imageLocalPath,
                 optionsJson: optionsJson,
+                category: category,
                 isActive: isActive,
                 updatedOccurredAt: updatedOccurredAt,
                 updatedDeviceId: updatedDeviceId,
@@ -18818,6 +19001,8 @@ typedef $$TenantSettingsTableCreateCompanionBuilder =
       Value<bool> courierCanCallLog,
       Value<bool> courierCanSeeAllCustomers,
       Value<bool> preparedProducts,
+      Value<bool> soloBusiness,
+      Value<String?> workingDays,
       Value<String?> expenseCategoriesJson,
       Value<String?> messageTemplatesJson,
       Value<String> orderCodeDisplay,
@@ -18855,6 +19040,8 @@ typedef $$TenantSettingsTableUpdateCompanionBuilder =
       Value<bool> courierCanCallLog,
       Value<bool> courierCanSeeAllCustomers,
       Value<bool> preparedProducts,
+      Value<bool> soloBusiness,
+      Value<String?> workingDays,
       Value<String?> expenseCategoriesJson,
       Value<String?> messageTemplatesJson,
       Value<String> orderCodeDisplay,
@@ -19013,6 +19200,16 @@ class $$TenantSettingsTableFilterComposer
 
   ColumnFilters<bool> get preparedProducts => $composableBuilder(
     column: $table.preparedProducts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get soloBusiness => $composableBuilder(
+    column: $table.soloBusiness,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get workingDays => $composableBuilder(
+    column: $table.workingDays,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -19196,6 +19393,16 @@ class $$TenantSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get soloBusiness => $composableBuilder(
+    column: $table.soloBusiness,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get workingDays => $composableBuilder(
+    column: $table.workingDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get expenseCategoriesJson => $composableBuilder(
     column: $table.expenseCategoriesJson,
     builder: (column) => ColumnOrderings(column),
@@ -19358,6 +19565,16 @@ class $$TenantSettingsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get soloBusiness => $composableBuilder(
+    column: $table.soloBusiness,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get workingDays => $composableBuilder(
+    column: $table.workingDays,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get expenseCategoriesJson => $composableBuilder(
     column: $table.expenseCategoriesJson,
     builder: (column) => column,
@@ -19446,6 +19663,8 @@ class $$TenantSettingsTableTableManager
                 Value<bool> courierCanCallLog = const Value.absent(),
                 Value<bool> courierCanSeeAllCustomers = const Value.absent(),
                 Value<bool> preparedProducts = const Value.absent(),
+                Value<bool> soloBusiness = const Value.absent(),
+                Value<String?> workingDays = const Value.absent(),
                 Value<String?> expenseCategoriesJson = const Value.absent(),
                 Value<String?> messageTemplatesJson = const Value.absent(),
                 Value<String> orderCodeDisplay = const Value.absent(),
@@ -19481,6 +19700,8 @@ class $$TenantSettingsTableTableManager
                 courierCanCallLog: courierCanCallLog,
                 courierCanSeeAllCustomers: courierCanSeeAllCustomers,
                 preparedProducts: preparedProducts,
+                soloBusiness: soloBusiness,
+                workingDays: workingDays,
                 expenseCategoriesJson: expenseCategoriesJson,
                 messageTemplatesJson: messageTemplatesJson,
                 orderCodeDisplay: orderCodeDisplay,
@@ -19518,6 +19739,8 @@ class $$TenantSettingsTableTableManager
                 Value<bool> courierCanCallLog = const Value.absent(),
                 Value<bool> courierCanSeeAllCustomers = const Value.absent(),
                 Value<bool> preparedProducts = const Value.absent(),
+                Value<bool> soloBusiness = const Value.absent(),
+                Value<String?> workingDays = const Value.absent(),
                 Value<String?> expenseCategoriesJson = const Value.absent(),
                 Value<String?> messageTemplatesJson = const Value.absent(),
                 Value<String> orderCodeDisplay = const Value.absent(),
@@ -19553,6 +19776,8 @@ class $$TenantSettingsTableTableManager
                 courierCanCallLog: courierCanCallLog,
                 courierCanSeeAllCustomers: courierCanSeeAllCustomers,
                 preparedProducts: preparedProducts,
+                soloBusiness: soloBusiness,
+                workingDays: workingDays,
                 expenseCategoriesJson: expenseCategoriesJson,
                 messageTemplatesJson: messageTemplatesJson,
                 orderCodeDisplay: orderCodeDisplay,

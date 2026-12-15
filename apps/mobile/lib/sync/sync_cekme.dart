@@ -245,6 +245,7 @@ extension SyncCekme on SyncEngine {
               // SEÇENEK LİSTESİ (2026-08-18) — favori listesiyle AYNI hoşgörü: sunucu metin de
               // gerçek JSON dizi de gönderebilir, ikisi de kabul edilir.
               optionsJson: Value(_jsonMetin(m['options'])),
+              category: Value(_sN(m['category'])),
               // imageLocalPath BİLEREK yazılmaz: cihaz-yerel alandır, sunucu payload'ında yoktur;
               // buraya null yazmak kullanıcının bu cihazdaki görselini silerdi.
               isActive: Value(_b(m['is_active'])),
@@ -390,6 +391,14 @@ extension SyncCekme on SyncEngine {
               // sayılır, yani bugünkü davranış. Haritalanmazsa patronun açtığı ayar kuryenin
               // telefonuna hiç inmez ve iki cihaz farklı bir ürün formu gösterir.
               preparedProducts: Value(_bV(m['prepared_products'], false)),
+              // TEK KİŞİLİK + ÇALIŞMA GÜNLERİ (dilim 8) — eski sunucu göndermezse dokunulmaz:
+              // varsayılana çekmek bayinin bu telefonda açtığı ayarı ilk senkronda silerdi.
+              soloBusiness: m.containsKey('solo_business')
+                  ? Value(_bV(m['solo_business'], false))
+                  : const Value.absent(),
+              workingDays: m.containsKey('working_days')
+                  ? Value(_sN(m['working_days']))
+                  : const Value.absent(),
               expenseCategoriesJson: Value(_jsonMetin(m['expense_categories'])),
               // Sunucu alanı HİÇ göndermiyorsa (henüz güncellenmemiş API) dokunulmaz: null yazmak
               // bayinin telefondaki mesajlarını ilk senkronda silerdi.

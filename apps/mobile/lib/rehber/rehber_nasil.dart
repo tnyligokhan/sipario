@@ -19,6 +19,8 @@ const List<NasilYapilir> kNasilYapilir = [
   // ── Günlük iş ──────────────────────────────────────────────────────────────────────────
   NasilYapilir(
     baslik: 'Yeni sipariş girmek',
+    kategori: NasilKategori.siparis,
+    hedef: NasilHedef.siparisler,
     etiketler: ['sipariş ekle', 'satış', 'kayıt'],
     adimlar: [
       'Alt menüdeki artı düğmesine bas',
@@ -30,6 +32,8 @@ const List<NasilYapilir> kNasilYapilir = [
   ),
   NasilYapilir(
     baslik: 'Telefonla gelen çağrıdan sipariş açmak',
+    kategori: NasilKategori.siparis,
+    hedef: NasilHedef.cagrilar,
     etiketler: ['arayan', 'telefon', 'çağrı'],
     adimlar: [
       'Telefon çaldığında ekranda müşteri kartı çıkar',
@@ -40,6 +44,8 @@ const List<NasilYapilir> kNasilYapilir = [
   ),
   NasilYapilir(
     baslik: 'Siparişi teslim etmek',
+    kategori: NasilKategori.para,
+    hedef: NasilHedef.siparisler,
     etiketler: ['teslimat', 'kapattım', 'bitir'],
     adimlar: [
       'Siparişler ekranından satıra dokun',
@@ -50,6 +56,8 @@ const List<NasilYapilir> kNasilYapilir = [
   ),
   NasilYapilir(
     baslik: 'Veresiye yazmak',
+    kategori: NasilKategori.para,
+    hedef: NasilHedef.borclular,
     etiketler: ['borç', 'defter', 'sonra alırım'],
     adimlar: [
       'Siparişi teslim ederken ödeme tipinde veresiye seç',
@@ -59,6 +67,8 @@ const List<NasilYapilir> kNasilYapilir = [
   ),
   NasilYapilir(
     baslik: 'Veresiye tahsil etmek',
+    kategori: NasilKategori.para,
+    hedef: NasilHedef.borclular,
     etiketler: ['borç aldım', 'ödeme aldım', 'kapattı'],
     adimlar: [
       'Müşteri kartını aç',
@@ -69,6 +79,8 @@ const List<NasilYapilir> kNasilYapilir = [
   ),
   NasilYapilir(
     baslik: 'Kapıda iskonto yapmak',
+    kategori: NasilKategori.para,
+    hedef: NasilHedef.siparisler,
     etiketler: ['indirim', 'fiyat kırma', 'yuvarlama'],
     adimlar: [
       'Sipariş kartını aç',
@@ -80,6 +92,8 @@ const List<NasilYapilir> kNasilYapilir = [
   // ── Müşteri ────────────────────────────────────────────────────────────────────────────
   NasilYapilir(
     baslik: 'Yeni müşteri kaydetmek',
+    kategori: NasilKategori.musteri,
+    hedef: NasilHedef.musteriler,
     etiketler: ['müşteri ekle', 'telefon defteri', 'kayıt aç'],
     adimlar: [
       'Alt menüdeki artı düğmesine bas ve Müşteri Ekle satırını seç',
@@ -90,6 +104,8 @@ const List<NasilYapilir> kNasilYapilir = [
   ),
   NasilYapilir(
     baslik: 'Bir müşteriye ikinci telefon ya da adres eklemek',
+    kategori: NasilKategori.musteri,
+    hedef: NasilHedef.musteriler,
     etiketler: ['ev iş', 'ikinci numara', 'şube'],
     adimlar: [
       'Müşteri kartını aç',
@@ -100,6 +116,8 @@ const List<NasilYapilir> kNasilYapilir = [
   ),
   NasilYapilir(
     baslik: 'Müşterinin konumunu düzeltmek',
+    kategori: NasilKategori.musteri,
+    hedef: NasilHedef.musteriler,
     etiketler: ['harita', 'pin', 'adres yanlış'],
     adimlar: [
       'Müşterinin kapısındayken müşteri kartını aç',
@@ -110,6 +128,8 @@ const List<NasilYapilir> kNasilYapilir = [
   ),
   NasilYapilir(
     baslik: 'Borç hatırlatma mesajı göndermek',
+    kategori: NasilKategori.para,
+    hedef: NasilHedef.borclular,
     etiketler: ['sms', 'yazışma', 'borcunu iste'],
     kitle: RehberKitle.yonetici,
     adimlar: [
@@ -120,6 +140,8 @@ const List<NasilYapilir> kNasilYapilir = [
   ),
   NasilYapilir(
     baslik: 'Müşteriye sipariş mesajı göndermek',
+    kategori: NasilKategori.musteri,
+    hedef: NasilHedef.siparisler,
     etiketler: ['bilgilendirme', 'whatsapp', 'yola çıktı', 'teslim edildi'],
     adimlar: [
       'Siparişe dokun',
@@ -129,6 +151,8 @@ const List<NasilYapilir> kNasilYapilir = [
   ),
   NasilYapilir(
     baslik: 'Yeni mesaj eklemek',
+    kategori: NasilKategori.musteri,
+    hedef: NasilHedef.mesajlar,
     etiketler: ['mesaj şablonu', 'hazır mesaj', 'kampanya'],
     kitle: RehberKitle.yonetici,
     adimlar: [
@@ -140,6 +164,8 @@ const List<NasilYapilir> kNasilYapilir = [
   ),
   NasilYapilir(
     baslik: 'Müşteriyi kara listeye almak',
+    kategori: NasilKategori.musteri,
+    hedef: NasilHedef.musteriler,
     etiketler: ['engelle', 'sipariş almak istemiyorum'],
     kitle: RehberKitle.yonetici,
     adimlar: [
@@ -152,10 +178,12 @@ const List<NasilYapilir> kNasilYapilir = [
   // ── Ürün ───────────────────────────────────────────────────────────────────────────────
   NasilYapilir(
     baslik: 'Ürün eklemek ya da fiyatını değiştirmek',
+    kategori: NasilKategori.urun,
+    hedef: NasilHedef.urunler,
     etiketler: ['zam', 'katalog', 'ürün listesi'],
     kitle: RehberKitle.yonetici,
     adimlar: [
-      'Menüden Tanımlamalar başlığını aç, Ürünler sayfasına gir',
+      'Menüden Yönetim başlığındaki Ürünler sayfasını aç',
       'Yeni ürün için üstteki ekle düğmesine bas',
       'Var olan ürünün fiyatını değiştirmek için satıra dokun',
       'Değişiklik yalnız bundan sonraki siparişleri etkiler, eski siparişler olduğu gibi kalır',
@@ -163,6 +191,8 @@ const List<NasilYapilir> kNasilYapilir = [
   ),
   NasilYapilir(
     baslik: 'Biten ürünü listeden kaldırmak',
+    kategori: NasilKategori.urun,
+    hedef: NasilHedef.urunler,
     etiketler: ['stok', 'tükendi', 'yok'],
     adimlar: [
       'Ürünler sayfasını aç',
@@ -175,6 +205,8 @@ const List<NasilYapilir> kNasilYapilir = [
   // ── Ekip ve teslimat ───────────────────────────────────────────────────────────────────
   NasilYapilir(
     baslik: 'Siparişi kuryeye vermek',
+    kategori: NasilKategori.siparis,
+    hedef: NasilHedef.siparisler,
     etiketler: ['atama', 'dağıt', 'ver'],
     kitle: RehberKitle.yonetici,
     adimlar: [
@@ -185,6 +217,8 @@ const List<NasilYapilir> kNasilYapilir = [
   ),
   NasilYapilir(
     baslik: 'Teslim sırasını değiştirmek',
+    kategori: NasilKategori.siparis,
+    hedef: NasilHedef.siparisler,
     etiketler: ['rota', 'sıralama', 'yol'],
     kitle: RehberKitle.yonetici,
     adimlar: [
@@ -195,30 +229,36 @@ const List<NasilYapilir> kNasilYapilir = [
   ),
   NasilYapilir(
     baslik: 'Kurye eklemek ve parola vermek',
+    kategori: NasilKategori.kurye,
+    hedef: NasilHedef.kuryeler,
     etiketler: ['eleman', 'personel', 'giriş bilgisi'],
     kitle: RehberKitle.yonetici,
     adimlar: [
-      'Menüden Tanımlamalar başlığını aç, Kuryeler sayfasına gir',
-      'Ekle düğmesine basıp adını ve telefonunu gir',
-      'Giriş adı kendiliğinden üretilir, parolayı sen belirlersin',
-      'Parola bir daha okunamaz, unutulursa yenisini yazarsın',
+      'Yeni kurye hesabı bilgisayardan web panelinde açılır',
+      'Kullanıcı adını ve parolayı kuryeye ilet, girişte firma kodu da gerekir',
+      'Firma kodu Kuryeler sayfasının altında yazar',
+      'Parola bir daha okunamaz, unutulursa kurye sayfasındaki Düzenle ile yenisini yazarsın',
     ],
   ),
   NasilYapilir(
     baslik: 'Kuryenin yetkilerini değiştirmek',
+    kategori: NasilKategori.kurye,
+    hedef: NasilHedef.kuryeler,
     etiketler: ['izin', 'kısıt', 'görebilsin mi'],
     kitle: RehberKitle.yonetici,
     adimlar: [
-      'Kuryeler sayfasından kişiye dokun',
-      'Yetkiler bölümünü aç',
-      'Her anahtar tek bir şeyi açar: tahsilat, iskonto, bütün müşterileri görme gibi',
-      'Boş bıraktığın anahtar işletme varsayılanını kullanır',
+      'Kuryeler sayfasının sağ üstündeki kalkan düğmesine bas',
+      'Bütün kuryeler için anahtarları aç ya da kapat, hazır şablonlardan birini de seçebilirsin',
+      'Tek bir kuryeye farklı yetki için kurye sayfasındaki Yetkiler düğmesine bas',
+      'Kişiye özel yetki Özel rozetiyle görünür, varsayılana dön ile geri alınır',
     ],
   ),
 
   // ── Kasa ───────────────────────────────────────────────────────────────────────────────
   NasilYapilir(
     baslik: 'Kasayı devretmek',
+    kategori: NasilKategori.kurye,
+    hedef: NasilHedef.kasa,
     etiketler: ['gün sonu', 'para teslim', 'devir'],
     kitle: RehberKitle.kurye,
     adimlar: [
@@ -230,6 +270,8 @@ const List<NasilYapilir> kNasilYapilir = [
   ),
   NasilYapilir(
     baslik: 'Günü kapatmak',
+    kategori: NasilKategori.kurye,
+    hedef: NasilHedef.kasa,
     etiketler: ['kapanış', 'akşam hesabı', 'gün sonu'],
     kitle: RehberKitle.yonetici,
     adimlar: [
@@ -241,6 +283,8 @@ const List<NasilYapilir> kNasilYapilir = [
   ),
   NasilYapilir(
     baslik: 'Yanlış kapanışı ya da devri geri almak',
+    kategori: NasilKategori.kurye,
+    hedef: NasilHedef.kasa,
     etiketler: ['hata', 'düzeltme', 'iptal'],
     adimlar: [
       'Gün Sonu ekranından ilgili kaydı aç',
@@ -251,6 +295,8 @@ const List<NasilYapilir> kNasilYapilir = [
   ),
   NasilYapilir(
     baslik: 'Saha gideri girmek',
+    kategori: NasilKategori.kurye,
+    hedef: NasilHedef.kasa,
     etiketler: ['benzin', 'masraf', 'harcama'],
     adimlar: [
       'Alt menüdeki artı düğmesine bas ve Gider Ekle satırını seç',
@@ -263,26 +309,31 @@ const List<NasilYapilir> kNasilYapilir = [
   // ── Kurulum ve sorun ───────────────────────────────────────────────────────────────────
   NasilYapilir(
     baslik: 'Telefon çaldığında müşteri ekranda çıkmıyor',
+    kategori: NasilKategori.sorun,
+    hedef: NasilHedef.ayarlar,
     etiketler: ['arayan tanıma', 'çalışmıyor', 'izin', 'pil'],
     adimlar: [
-      'Ayarlar sayfasını aç ve Uygulama satırına gir',
+      'Ayarlar sayfasını aç ve Uygulama bölümüne in',
       'Arayan tanıma anahtarının açık olduğundan emin ol',
-      'Kurulum ve izinler satırına basıp sihirbazı baştan çalıştır',
+      'Arayan tanıma kurulumu satırına basıp izinleri adım adım yeniden ver',
       'Pil ayarı adımını atlama, telefonun pil yönetimi uygulamayı arka planda kapatıyor olabilir',
     ],
   ),
   NasilYapilir(
     baslik: 'Bazı numaralar için ekran çıkmasın',
+    kategori: NasilKategori.sorun,
+    hedef: NasilHedef.muaf,
     etiketler: ['muaf', 'tedarikçi', 'kendi numaram'],
     kitle: RehberKitle.yonetici,
     adimlar: [
-      'Menüden Tanımlamalar başlığını aç, Muaf Numaralar sayfasına gir',
+      'Menüden Tanımlamalar başlığını aç, Muaf numaralar sayfasına gir',
       'Numarayı ekle',
       'O numara aradığında çağrı ekranı gösterilmez',
     ],
   ),
   NasilYapilir(
     baslik: 'İnternet yokken çalışmak',
+    kategori: NasilKategori.sorun,
     etiketler: ['bağlantı', 'çevrimdışı', 'sinyal yok'],
     adimlar: [
       'Hiçbir şey yapman gerekmez, uygulama internetsiz de tam çalışır',
@@ -293,18 +344,22 @@ const List<NasilYapilir> kNasilYapilir = [
   ),
   NasilYapilir(
     baslik: 'Koyu temayı açmak',
+    kategori: NasilKategori.sorun,
+    hedef: NasilHedef.ayarlar,
     etiketler: ['gece', 'karanlık', 'görünüm'],
     adimlar: [
-      'Menüyü aç, alttaki koyu tema anahtarını çevir',
-      'Aynı anahtar Ayarlar sayfasının Uygulama bölümünde de var',
+      'Ayarlar sayfasını aç ve Uygulama bölümüne in',
+      'Koyu tema anahtarını çevir',
     ],
   ),
   NasilYapilir(
     baslik: 'Rehberi baştan göstermek',
+    kategori: NasilKategori.sorun,
+    hedef: NasilHedef.ayarlar,
     etiketler: ['tur', 'yardım', 'sıfırla'],
     adimlar: [
-      'Ayarlar sayfasını aç ve Uygulama satırına gir',
-      'Rehberi baştan göster satırına bas',
+      'Yardım sayfasının en altındaki Rehberi baştan göster düğmesine bas',
+      'Aynı satır Ayarlar sayfasının Uygulama bölümünde de var',
       'Bütün ekran turları ve ilk adımlar listesi geri gelir',
     ],
   ),

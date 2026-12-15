@@ -18,7 +18,7 @@ import 'package:sipario/screens/orders/musteri_eylemleri.dart';
 import 'package:sipario/screens/orders/musteri_numara_secici.dart';
 import 'package:sipario/screens/orders/order_form_screen.dart';
 import 'package:sipario/sync/sync_service.dart';
-import 'package:sipario/screens/isletme/ayarlar/isletme_ayarlari_ekrani.dart';
+import 'package:sipario/screens/isletme/isletme_profili_ekrani.dart';
 import 'package:sipario/theme/app_theme.dart';
 
 import 'package:sipario/theme/components/bicim.dart' show sipPara;
@@ -186,7 +186,7 @@ void main() {
       await o.bekle();
       await tester.tap(find.text('Mesaj şablonları'));
       await o.bekle();
-      expect(find.text('Yeni Mesaj Ekle'), findsOneWidget);
+      expect(find.text('Yeni mesaj ekle'), findsOneWidget);
       await o.geriBas();
       await o.bekle();
 
@@ -194,12 +194,9 @@ void main() {
       await o.bekle();
       await tester.tap(find.text('İşletme kimliği'));
       await o.bekle();
-      expect(find.text('Tahsilat'), findsOneWidget);
-      expect(
-        find.descendant(of: find.byType(IsletmeAyarlariEkrani), matching: find.text('Mesajlar')),
-        findsNothing,
-        reason: 'İşletme sayfasından çıktı',
-      );
+      // Dilim 8: menüdeki İşletme kimliği doğrudan profil sayfasını açar; tahsilat, sipariş
+      // kodu ve ürün içerikleri Ayarlar'ın İşletme grubundadır.
+      expect(find.byType(IsletmeProfiliEkrani), findsOneWidget);
 
       await o.kapat();
     });
@@ -256,11 +253,10 @@ void main() {
       await tester.tap(find.text('Gider kategorileri'));
       await o.bekle();
 
-      await tester.tap(find.text('Kategori ekle'));
-      await o.bekle();
+      // Dilim 8: ekleme penceresi yok, ad üstteki alana yazılıp artıyla eklenir.
       await tester.enterText(find.byType(TextField).last, 'Kömür');
       await tester.pump();
-      await tester.tap(find.text('Kategoriyi Ekle'));
+      await tester.tap(find.bySemanticsLabel('Kategori ekle'));
       await o.bekle();
 
       expect(find.text('Kömür'), findsOneWidget);

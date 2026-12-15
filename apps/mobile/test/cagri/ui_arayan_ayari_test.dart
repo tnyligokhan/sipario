@@ -12,7 +12,11 @@ import 'package:sipario/theme/components/atoms.dart';
 import 'package:sipario/theme/app_theme.dart';
 
 import '../support/ekran_yardimcilari.dart';
-import 'package:sipario/screens/isletme/ayarlar/uygulama_ayarlari_ekrani.dart';
+import 'package:drift/native.dart';
+import 'package:sipario/data/app_database.dart';
+import 'package:sipario/screens/isletme/ayarlar_ekrani.dart';
+
+import '../support/yetki_yardimcilari.dart';
 
 void main() {
   // Gerçek depo platform kanalına (sqflite dizini) uzanır; widget testinde dikiş bellekle
@@ -82,17 +86,23 @@ void main() {
     });
   });
 
-  group('Ayarlar → Uygulama sayfası', () {
-    testWidgets('anahtar Arayan Tanıma kartının İLK satırıdır', (tester) async {
+  group('Ayarlar → Uygulama grubu', () {
+    testWidgets('anahtar Uygulama grubunun İLK satırıdır', (tester) async {
       // Ayarlar 2026-08-13'te hub + beş sayfaya bölündü; arayan tanıma öbeği UYGULAMA
       // sayfasında yaşıyor. Anahtarın bölümün İLK satırı olması kuralı değişmedi: diğer
       // satırlar (kurulum) özelliğin parçalarıdır, özelliğin kendisi hepsinden önce gelir.
       // ("Gelen çağrıyı dene" satırı 2026-08-18'de kaldırıldı — kullanıcı kararı.)
-      await ekranaKoy(tester, const UygulamaAyarlariEkrani());
+      // Dilim 8 (2026-12-15): ayrı Uygulama sayfası kalktı, satırlar tek sayfalık Ayarlar'da.
+      final db = AppDatabase(NativeDatabase.memory());
+      await ekranaKoy(tester, AyarlarEkrani(db: db, rol: 'kurye', yetki: tamYetki));
 
       expect(find.text('Arayan tanıma'), findsOneWidget);
-      // Bölümün diğer satırları anahtarın ALTINDA kalmaya devam eder.
-      expect(find.text('Kurulum ve izinler'), findsOneWidget);
+      // Kurulum satırı anahtarın ALTINDA kalmaya devam eder.
+      final anahtar = tester.getTopLeft(find.text('Arayan tanıma')).dy;
+      final kurulum = tester.getTopLeft(find.text('Arayan tanıma kurulumu')).dy;
+      final tema = tester.getTopLeft(find.text('Koyu tema')).dy;
+      expect(anahtar, lessThan(kurulum));
+      expect(anahtar, lessThan(tema), reason: 'grubun ilk satırı anahtardır');
 
       await kapat(tester);
     });

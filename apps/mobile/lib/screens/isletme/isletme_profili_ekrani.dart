@@ -30,6 +30,7 @@ import '../../repo/tenant_settings_repository.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
 import '../../theme/components/states.dart';
+import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 import 'isletme_atomlari.dart';
@@ -84,7 +85,7 @@ class _IsletmeProfiliEkraniState extends State<IsletmeProfiliEkrani> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SipUst(
-              baslik: 'İşletme Kimliği',
+              baslik: 'İşletme kimliği',
               onGeri: () => Navigator.of(context).maybePop(),
             ),
             Expanded(
@@ -133,6 +134,9 @@ class _FormState extends State<_Form> {
     'kapanis': TextEditingController(text: widget.veri.satir?.closesAt ?? '19:00'),
   };
 
+  /// Açık günler, Pazartesiden (dilim 8). Kayıt yoksa her gün açık.
+  late final List<bool> _gunler = calismaGunleriCoz(widget.veri.satir?.workingDays);
+
   Map<String, String> _hata = const {};
   bool _kaydediyor = false;
 
@@ -179,6 +183,7 @@ class _FormState extends State<_Form> {
       taxNumber: Value(_bosNull('vergiNo')),
       opensAt: Value(_metin('acilis')),
       closesAt: Value(_metin('kapanis')),
+      workingDays: Value(_gunler.map((a) => a ? '1' : '0').join()),
     );
     if (!mounted) return;
     setState(() => _kaydediyor = false);
@@ -199,60 +204,87 @@ class _FormState extends State<_Form> {
   @override
   Widget build(BuildContext context) {
     final kod = widget.veri.firmaKodu;
+    final t = context.sip;
     return SipGovde(
       children: [
-        FirmaKoduKarti(
-          kod: kod,
-          onKopyala: kod == null ? null : () => _kodKopyala(kod),
-        ),
-        const AlanNotu(
-          'Kullanıcılarınız bu kodla giriş yapar; değiştirilemez',
-          tur: AlanNotuTuru.bilgi,
-        ),
-
-        // Yıldız = zorunlu alan (tasarım `s-isletme.jsx:32,35,40`). İşaret olmadan kullanıcı
-        // hangi alanı boş bırakabileceğini ancak Kaydet'e basıp hata alınca öğreniyordu.
-        const SipBolumBaslik('Kimlik', ustBosluk: 20),
-        _alan('ad', 'İŞLETME ADI *', 'Ör. Merkez Bayi', ustBosluk: 2),
-        _alan('sahip', 'YETKİLİ *', 'Ad Soyad'),
-
-        const SipBolumBaslik('İletişim', ustBosluk: 20),
-        _alan('telefon', 'TELEFON *', '0242 XXX XX XX', telefon: true, ustBosluk: 2),
-        _alan('whatsapp', 'WHATSAPP HATTI', 'Boş bırakılabilir', telefon: true),
-        // İPUCU METNİ DÜZELTİLDİ (2026-08-13): eskiden "Dükkân adresi (fişte görünür)"
-        // yazıyordu ve bu düpedüz yanlıştı — uygulamada fiş diye bir çıktı yok. Ekran, ürünün
-        // yapmadığı bir şeyi vaat ediyordu.
-        _alan('adres', 'ADRES', 'Dükkân adresi', satirlar: 2),
-
-        const SipBolumBaslik('Vergi', ustBosluk: 20),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: _alan('vergiDairesi', 'VERGİ DAİRESİ', 'Ör. Muratpaşa', ustBosluk: 2)),
-            const SizedBox(width: SipSpace.xl),
-            Expanded(
-              child: _alan('vergiNo', 'VERGİ NO', '10-11 rakam',
-                  telefon: true, ustBosluk: 2),
-            ),
-          ],
+        const SizedBox(height: SipSpace.sm),
+        // KİMLİK KARTI (dilim 8, prototip `BusinessPage`): ad + yetkili canlı, altında firma kodu.
+        ListenableBuilder(
+          listenable: Listenable.merge(
+              [_alanlar['ad']!, _alanlar['sahip']!, _alanlar['telefon']!]),
+          builder: (context, _) => FirmaKoduKarti(
+            kod: kod,
+            ad: _metin('ad'),
+            alt: [_metin('sahip'), if (_metin('telefon').isNotEmpty) sipTelefon(_metin('telefon'))].where((e) => e.isNotEmpty).join(' · '),
+            onKopyala: kod == null ? null : () => _kodKopyala(kod),
+          ),
         ),
 
-        const SipBolumBaslik('Çalışma Saatleri', ustBosluk: 20),
-        _SaatSatiri(
-          acilis: _alanlar['acilis']!,
-          kapanis: _alanlar['kapanis']!,
-          hatali: _hata.containsKey('saat'),
-          onDegis: _temizle,
+        // Yıldız = zorunlu alan. İşaret olmadan kullanıcı hangi alanı boş bırakabileceğini
+        // ancak Kaydet'e basıp hata alınca öğreniyordu.
+        const SizedBox(height: 26),
+        SipFormGrubu(baslik: 'Kimlik', children: [
+          _alan('ad', 'İşletme adı *', 'Örn. Merkez Bayi', ikon: 'Store'),
+          _alan('sahip', 'Yetkili *', 'Ad soyad', ikon: 'UserRound'),
+        ]),
+        const SizedBox(height: 26),
+        SipFormGrubu(baslik: 'İletişim', children: [
+          _alan('telefon', 'Telefon *', '0242 000 00 00', ikon: 'Phone', telefon: true),
+          _alan('whatsapp', 'WhatsApp hattı', 'Boş bırakılabilir',
+              ikon: 'MessageCircle', telefon: true),
+          // İPUCU FİŞ VAAT ETMEZ (2026-08-13): uygulamada fiş diye bir çıktı yok.
+          _alan('adres', 'Adres', 'Dükkân adresi', ikon: 'MapPin'),
+        ]),
+
+        // ÇALIŞMA GÜNLERİ (dilim 8): yedi gün düğmesi, kayıt `working_days`a yazılır.
+        const SizedBox(height: 26),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+          child: Text('Çalışma saatleri',
+              style: SipText.metin(12.5, w: 700).copyWith(color: t.muted)),
         ),
+        GunSecici(
+          gunler: _gunler,
+          onDegis: (i) => setState(() => _gunler[i] = !_gunler[i]),
+        ),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(
+              child: SipFormGrubu(children: [
+            _alan('acilis', 'Açılış', '08:00', ikon: 'Sunrise', saat: true),
+          ])),
+          const SizedBox(width: 10),
+          Expanded(
+              child: SipFormGrubu(children: [
+            _alan('kapanis', 'Kapanış', '19:00', ikon: 'Sunset', saat: true),
+          ])),
+        ]),
         if (_hata['saat'] != null) AlanNotu(_hata['saat']!),
-        const AlanNotu(
-          'Bu saatlerin dışında çağrı bildirimi çıkmaz',
-          tur: AlanNotuTuru.bilgi,
+        ListenableBuilder(
+          listenable: Listenable.merge([_alanlar['acilis']!, _alanlar['kapanis']!]),
+          builder: (context, _) => Padding(
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+            child: Text(
+              calismaOzeti(_gunler, _metin('acilis'), _metin('kapanis')),
+              style: SipText.metin(12.5, w: 500).copyWith(color: t.muted),
+            ),
+          ),
         ),
+
+        const SizedBox(height: 26),
+        SipFormGrubu(baslik: 'Vergi', not: 'İsteğe bağlı', children: [
+          _alan('vergiDairesi', 'Vergi dairesi', 'Örn. Muratpaşa', ikon: 'Landmark'),
+          _alan('vergiNo', 'Vergi no', '10 ya da 11 hane', ikon: 'Hash', telefon: true),
+        ]),
 
         Padding(
           padding: const EdgeInsets.only(top: SipSpace.govde),
-          child: SipButon(etiket: 'Kaydet', onTap: _kaydet, yukleniyor: _kaydediyor),
+          child: SipButon(
+            etiket: 'Kaydet',
+            onTap: _kaydet,
+            yukleniyor: _kaydediyor,
+            yukseklik: SipButonBoy.buyuk,
+          ),
         ),
       ],
     );
@@ -262,128 +294,144 @@ class _FormState extends State<_Form> {
     String anahtar,
     String etiket,
     String ipucu, {
+    required String ikon,
     bool telefon = false,
-    int satirlar = 1,
-    double ustBosluk = 14,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SipFormEtiket(etiket, ustBosluk: ustBosluk),
-        SipInput(
-          controller: _alanlar[anahtar]!,
-          ipucu: ipucu,
-          satirlar: satirlar,
-          klavye: telefon ? TextInputType.phone : null,
-          stil: telefon ? SipText.tutar(15, w: 500) : null,
-          hata: _hata.containsKey(anahtar),
-          onChanged: (_) => _temizle(),
+    bool saat = false,
+  }) =>
+      SipFormSatiri(
+        etiket: etiket,
+        ikon: ikon,
+        controller: _alanlar[anahtar]!,
+        ipucu: ipucu,
+        klavye: saat ? TextInputType.datetime : (telefon ? TextInputType.phone : null),
+        girdiFiltreleri:
+            saat ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9:]'))] : null,
+        sesli: telefon || saat ? false : null,
+        hata: saat ? null : _hata[anahtar],
+        onChanged: (_) => _temizle(),
+      );
+}
+
+/// "Her gün 08:00–19:00 arası açık" / "Haftada 6 gün …". SAF, testle sınanır.
+String calismaOzeti(List<bool> gunler, String acilis, String kapanis) {
+  final n = gunler.where((g) => g).length;
+  if (n == 0) return 'Açık gün seçilmedi';
+  final gun = n == 7 ? 'Her gün' : 'Haftada $n gün';
+  return '$gun $acilis–$kapanis arası açık';
+}
+
+/// Yedi gün düğmesi; açık gün koyu, kapalı gün soluk.
+class GunSecici extends StatelessWidget {
+  const GunSecici({super.key, required this.gunler, required this.onDegis});
+
+  static const kisaAdlar = ['Pzt', 'Sal', 'Çar', 'Prş', 'Cum', 'Cmt', 'Paz'];
+  static const adlar = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+
+  final List<bool> gunler;
+  final ValueChanged<int> onDegis;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return Row(children: [
+      for (var i = 0; i < 7; i++) ...[
+        if (i > 0) const SizedBox(width: 6),
+        Expanded(
+          child: Semantics(
+            button: true,
+            selected: gunler[i],
+            label: '${adlar[i]} ${gunler[i] ? 'açık' : 'kapalı'}',
+            excludeSemantics: true,
+            child: SipDokun(
+              onTap: () => onDegis(i),
+              zemin: gunler[i] ? t.ink : t.surface,
+              golge: gunler[i] || t.koyu ? null : SipGolge.soft,
+              radius: const BorderRadius.all(Radius.circular(14)),
+              child: SizedBox(
+                height: 44,
+                child: Center(
+                  child: Text(kisaAdlar[i],
+                      style: SipText.metin(12.5, w: 700)
+                          .copyWith(color: gunler[i] ? t.surface : t.faint)),
+                ),
+              ),
+            ),
+          ),
         ),
-        if (_hata[anahtar] != null) AlanNotu(_hata[anahtar]!),
       ],
-    );
+    ]);
   }
 }
 
 /// CSS `.fk-kart` — koyu hero blok: "FİRMA KODU" + kod + Kopyala.
 class FirmaKoduKarti extends StatelessWidget {
-  const FirmaKoduKarti({super.key, required this.kod, this.onKopyala});
+  const FirmaKoduKarti({super.key, required this.kod, this.onKopyala, this.ad = '', this.alt = ''});
 
   final String? kod;
   final VoidCallback? onKopyala;
+
+  /// İşletme adı ve "yetkili · telefon"; boşsa yer tutucu yazılır.
+  final String ad;
+  final String alt;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
     return Container(
-      margin: const EdgeInsets.only(top: SipSpace.sm),
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-      decoration: BoxDecoration(color: t.hero, borderRadius: SipRadius.br2),
-      child: DefaultTextStyle(
-        style: const TextStyle(color: SipTokens.onHero),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // CSS `.fk-l`
-                  Text(
-                    'FİRMA KODU',
-                    style: SipText.metin(10, w: 800)
-                        .copyWith(color: SipTokens.onHeroMid, letterSpacing: 0.8),
-                  ),
-                  const SizedBox(height: 2),
-                  // CSS `.fk-kod`
-                  Text(
-                    kod ?? 'Henüz alınmadı',
-                    style: SipText.tutar(15, w: 700)
-                        .copyWith(color: SipTokens.onHero, letterSpacing: 0.3),
-                  ),
-                ],
-              ),
-            ),
-            if (onKopyala != null) ...[
-              const SizedBox(width: SipSpace.lg),
-              // Tasarımda (`s-isletme.jsx:27`) düz metin: onay ikonu "kopyalandı" gibi okunup
-              // düğmenin bir DURUM gösterdiği yanılgısını veriyordu.
-              SipMetinButon(
-                etiket: 'Kopyala',
-                zemin: SipTokens.onHeroFill2,
-                renk: SipTokens.onHero,
-                onTap: onKopyala,
-              ),
-            ],
-          ],
-        ),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: t.hero,
+        borderRadius: const BorderRadius.all(Radius.circular(28)),
       ),
-    );
-  }
-}
-
-/// Açılış — kapanış: iki ortalanmış saat alanı, aralarında kısa çizgi.
-class _SaatSatiri extends StatelessWidget {
-  const _SaatSatiri({
-    required this.acilis,
-    required this.kapanis,
-    required this.hatali,
-    required this.onDegis,
-  });
-
-  final TextEditingController acilis;
-  final TextEditingController kapanis;
-  final bool hatali;
-  final VoidCallback onDegis;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    return Padding(
-      padding: const EdgeInsets.only(top: SipSpace.md),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(child: _saatAlani(acilis, '08:00')),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: SipSpace.xl),
-            child: Text('—', style: SipText.metin(14, w: 700).copyWith(color: t.muted)),
+          Text(ad.isEmpty ? 'İşletme adı' : ad,
+              style: SipText.metin(22, w: 800)
+                  .copyWith(color: SipTokens.onHero, letterSpacing: -0.5, height: 1.15)),
+          const SizedBox(height: 2),
+          Text(alt.isEmpty ? 'Yetkili' : alt,
+              style: SipText.metin(13, w: 500).copyWith(color: SipTokens.onHeroMid)),
+          const SizedBox(height: 16),
+          SipDokun(
+            onTap: onKopyala,
+            zemin: SipTokens.onHeroFill2,
+            radius: const BorderRadius.all(Radius.circular(18)),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Firma kodu',
+                      style: SipText.metin(11, w: 600).copyWith(color: SipTokens.onHeroMid)),
+                  Text(kod ?? 'Henüz alınmadı',
+                      style: SipText.metin(17, w: 800)
+                          .copyWith(color: SipTokens.onHero, letterSpacing: 0.3)),
+                ]),
+              ),
+              if (onKopyala != null)
+                Container(
+                  height: 36,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: t.butter,
+                    borderRadius: const BorderRadius.all(Radius.circular(18)),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    SipIcon('Copy', boyut: 14, renk: t.butterInk),
+                    const SizedBox(width: 6),
+                    Text('Kopyala',
+                        style: SipText.metin(12.5, w: 800).copyWith(color: t.butterInk)),
+                  ]),
+                ),
+            ]),
           ),
-          Expanded(child: _saatAlani(kapanis, '19:00')),
+          const SizedBox(height: 10),
+          Text('Kullanıcılarınız bu kodla giriş yapar, değiştirilemez',
+              style: SipText.metin(12, w: 500).copyWith(color: SipTokens.onHeroMid)),
         ],
       ),
     );
   }
-
-  Widget _saatAlani(TextEditingController c, String ipucu) => SipInput(
-        controller: c,
-        ipucu: ipucu,
-        klavye: TextInputType.datetime,
-        girdiFiltreleri: [FilteringTextInputFormatter.allow(RegExp(r'[0-9:]'))],
-        stil: SipText.tutar(15, w: 600),
-        hizalama: TextAlign.center,
-        hata: hatali,
-        onChanged: (_) => onDegis(),
-      );
 }
 
 /// Kimlik doğrulaması — ekrandan BAĞIMSIZ (saf testle sınanır). Alan adı → hata metni.

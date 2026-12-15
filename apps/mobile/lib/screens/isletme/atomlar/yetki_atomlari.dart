@@ -1,12 +1,14 @@
-// KURYE YETKİ ekranlarının PAYLAŞILAN parçaları — iki kip de bunları kullanır.
-// Barrel: `../isletme_atomlari.dart` (ekranlar oradan import eder).
+// KURYE YETKİ ekranlarının PAYLAŞILAN parçaları — prototip `PermsPage`, `PermGroup`,
+// `SetToggle` (dilim 8, 2026-12-15). Barrel: `../isletme_atomlari.dart`.
 //
-// İKİ KİP VARDIR ve aynı 13 satırı gösterirler:
-//   • VARSAYILAN kipi (`tenant_settings`) — iki durumlu: açık / kapalı.
-//   • KİŞİ kipi (`users` ezmeleri)        — ÜÇ durumlu: devral / açık / kapalı.
-// Kategori kartının kabuğu (ikon, başlık, "N/13 Açık" rozeti) iki kipte de AYNIDIR; bu yüzden
-// satır içeriğini `List<Widget>` olarak dışarıdan alır — kabuğu kopyalamak, iki kipin zamanla
-// birbirinden görsel olarak ayrışması demekti.
+// İKİ KİP aynı 14 satırı aynı kabukla gösterir:
+//   • VARSAYILAN kipi (`tenant_settings`) — anahtar açık/kapalı.
+//   • KİŞİ kipi (`users` ezmeleri) — anahtar kuryenin ETKİN değerini gösterir; dokunuş o
+//     kuryeye özel karar yazar ve satır "Özel" rozeti alır. "varsayılana dön" kararı siler.
+// Eskiden kişi kipi üç durumlu bir seçim rayıydı (Varsayılan · Açık · Kapalı); prototip ikisini
+// tek anahtar ve bir bağlantıyla anlatıyor, devralınan değer satırın altında yazıyor.
+
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -15,171 +17,30 @@ import '../../../theme/icons.dart';
 import '../../../theme/tokens.dart';
 import '../../../theme/typography.dart';
 
-// ═══════════════════════════════════════════════════════════════════════════════════════════
-// Üç durumlu ezme seçimi
-// ═══════════════════════════════════════════════════════════════════════════════════════════
-
-/// Kişiye özel yetki satırının üç durumu. `KuryeIzinEzmeleri` alanlarındaki `bool?` ile birebir
-/// eşleşir: [varsayilan] ↔ `null`, [acik] ↔ `true`, [kapali] ↔ `false`.
-enum YetkiEzmeDurumu { varsayilan, acik, kapali }
-
-/// `bool?` → durum. `null` DEVRALMA demektir, "kapalı" değil — ikisini karıştırmak, bayi
-/// varsayılanını değiştirdiğinde kuryenin yetkisinin neden değişmediğini açıklanamaz kılar.
-YetkiEzmeDurumu yetkiEzmeDurumu(bool? ezme) => switch (ezme) {
-      null => YetkiEzmeDurumu.varsayilan,
-      true => YetkiEzmeDurumu.acik,
-      false => YetkiEzmeDurumu.kapali,
-    };
-
-/// Durum → `bool?` (yazma yönü).
-bool? yetkiEzmeDegeri(YetkiEzmeDurumu durum) => switch (durum) {
-      YetkiEzmeDurumu.varsayilan => null,
-      YetkiEzmeDurumu.acik => true,
-      YetkiEzmeDurumu.kapali => false,
-    };
-
-/// Üç durumlu seçim rayı — CSS `.segtab` dilinin üç hücreli hâli.
-///
-/// Her hücrenin SABİT bir [Key]'i vardır (`ezme-<anahtar>-varsayilan|acik|kapali`): ekranda
-/// 13 satır × 3 hücre = 39 aynı etiketli hücre bulunur ve testin doğru olana dokunabilmesinin
-/// tek güvenilir yolu anahtardır (metinle arama 13 eşleşme döndürür).
-class UcDurumSecim extends StatelessWidget {
-  const UcDurumSecim({
-    super.key,
-    required this.anahtar,
-    required this.durum,
-    required this.onSec,
-  });
-
-  /// Yetki satırının kimliği (ör. `tahsilat`) — hücre anahtarlarının ön eki.
-  final String anahtar;
-
-  final YetkiEzmeDurumu durum;
-  final ValueChanged<YetkiEzmeDurumu> onSec;
-
-  static const _etiketler = <YetkiEzmeDurumu, String>{
-    YetkiEzmeDurumu.varsayilan: 'Varsayılan',
-    YetkiEzmeDurumu.acik: 'Açık',
-    YetkiEzmeDurumu.kapali: 'Kapalı',
-  };
-
-  static const _anahtarEkleri = <YetkiEzmeDurumu, String>{
-    YetkiEzmeDurumu.varsayilan: 'varsayilan',
-    YetkiEzmeDurumu.acik: 'acik',
-    YetkiEzmeDurumu.kapali: 'kapali',
-  };
-
-  /// Testlerin dokunacağı hücre anahtarı — finder'ı elle kurmak yerine buradan üretilir.
-  static Key hucreAnahtari(String anahtar, YetkiEzmeDurumu durum) =>
-      Key('ezme-$anahtar-${_anahtarEkleri[durum]}');
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: t.surface2, borderRadius: SipRadius.brHap),
-      child: Row(
-        children: [
-          for (final d in YetkiEzmeDurumu.values)
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(left: d == YetkiEzmeDurumu.varsayilan ? 0 : 4),
-                child: GestureDetector(
-                  key: hucreAnahtari(anahtar, d),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onSec(d),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    height: 34,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: d == durum ? t.hero : Colors.transparent,
-                      borderRadius: SipRadius.brHap,
-                    ),
-                    child: Text(
-                      _etiketler[d]!,
-                      style: SipText.metin(12.5, w: d == durum ? 700 : 600).copyWith(
-                        color: d == durum ? SipTokens.onHero : t.muted,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════════════════
-// Rozet ve kategori kabuğu
-// ═══════════════════════════════════════════════════════════════════════════════════════════
-
-/// Hap biçimli küçük durum rozeti (CSS `.rozet`) — "Varsayılan · kapalı", "özel yetki", "3/13 Açık".
-class YetkiRozeti extends StatelessWidget {
-  const YetkiRozeti({
-    super.key,
-    required this.metin,
-    required this.renk,
-    required this.zemin,
-    this.punto = 10.5,
-  });
-
-  final String metin;
-  final Color renk;
-  final Color zemin;
-  final double punto;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: zemin, borderRadius: SipRadius.brHap),
-      child: Text(
-        metin,
-        style: SipText.metin(punto, w: 700).copyWith(color: renk),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-    );
-  }
-}
-
-/// Kategoriye göre ikon seçici — iki kip de aynı ikonları kullanır.
+/// Kategoriye göre ikon — iki kip de aynı ikonları kullanır.
 String yetkiKategoriIkonu(String kategori) => switch (kategori) {
-      'Sipariş ve Teslimat' => SipIcons.truck,
-      'Kasa ve Tahsilat' => SipIcons.wallet,
-      'Gün Sonu ve Devir' => SipIcons.clock,
-      'Müşteri ve Gizlilik' => SipIcons.phone,
-      'Ürün ve Stok' => SipIcons.box,
-      'Çağrı ve Ayarlar' => SipIcons.settings,
-      _ => SipIcons.settings,
+      'Sipariş ve teslimat' => 'ClipboardList',
+      'Kasa ve tahsilat' => 'Wallet',
+      'Gün sonu ve devir' => 'CalendarCheck',
+      'Müşteri ve gizlilik' => 'Users',
+      'Ürün ve stok' => 'Boxes',
+      'Çağrı' => 'PhoneIncoming',
+      _ => 'Settings',
     };
 
-/// Bir yetki kategorisinin kartı — ikon + başlık + sağ rozet + ayraçlı satırlar.
-///
-/// Satırları KENDİ üretmez: varsayılan kipinde iki durumlu toggle, kişi kipinde üç durumlu
-/// seçim gelir. Kabuk ortak, içerik kipe özeldir.
+/// Bir yetki kategorisinin kartı: sarı daire ikon, başlık, "N/M açık" ve ayraçlı satırlar.
 class YetkiKategoriKarti extends StatelessWidget {
   const YetkiKategoriKarti({
     super.key,
     required this.kategoriAdi,
-    required this.rozetMetni,
-    required this.rozetVurgulu,
+    required this.ozet,
     required this.satirlar,
   });
 
   final String kategoriAdi;
 
-  /// Sağ üstteki özet (ör. "2/4 Açık").
-  final String rozetMetni;
-
-  /// Rozet vurgulu mu (en az bir yetki açık) — kapalıyken sessiz gri.
-  final bool rozetVurgulu;
+  /// Sağ üstteki özet (ör. "2/4 açık").
+  final String ozet;
 
   final List<Widget> satirlar;
 
@@ -187,50 +48,244 @@ class YetkiKategoriKarti extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.sip;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: SipSpace.md, vertical: SipSpace.md),
-      decoration: BoxDecoration(color: t.surface, borderRadius: SipRadius.br3),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: t.surface,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: t.koyu ? null : SipGolge.soft,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: SipSpace.sm, vertical: SipSpace.xs),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
             child: Row(
               children: [
-                SipIkonKutu(
-                  ikon: yetkiKategoriIkonu(kategoriAdi),
-                  cap: 28,
-                  ikonBoyut: 14,
-                  kalinlik: 2.0,
-                  radius: SipRadius.hap,
-                  zemin: t.accentSoft,
-                  renk: t.accent,
+                Container(
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: t.butter, shape: BoxShape.circle),
+                  child: SipIcon(yetkiKategoriIkonu(kategoriAdi), boyut: 16, renk: t.butterInk),
                 ),
-                const SizedBox(width: SipSpace.md),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    kategoriAdi,
-                    style: SipText.metin(13.5, w: 700).copyWith(color: t.ink),
-                  ),
+                  child: Text(kategoriAdi,
+                      style: SipText.metin(15, w: 800).copyWith(color: t.ink)),
                 ),
-                YetkiRozeti(
-                  metin: rozetMetni,
-                  renk: rozetVurgulu ? t.ok : t.muted,
-                  zemin: rozetVurgulu ? t.okSoft : t.surface2,
-                ),
+                Text(ozet, style: SipText.tutar(12, w: 700).copyWith(color: t.muted)),
               ],
             ),
           ),
-          const SizedBox(height: SipSpace.xs),
           for (var i = 0; i < satirlar.length; i++) ...[
-            if (i > 0)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: SipSpace.sm),
-                child: Divider(color: t.line, height: 1),
-              ),
+            if (i > 0) Divider(height: 1, thickness: 1, color: t.line),
             satirlar[i],
           ],
         ],
       ),
     );
   }
+}
+
+/// Prototip `SetToggle` — etiket, açıklama, sağda anahtar. Kişi kipinde altında devralınan
+/// değer ve "varsayılana dön" bağlantısı çizilir.
+class YetkiAnahtarSatiri extends StatelessWidget {
+  const YetkiAnahtarSatiri({
+    super.key,
+    required this.anahtar,
+    required this.etiket,
+    required this.aciklama,
+    required this.acik,
+    required this.onDegis,
+    this.ozel = false,
+    this.varsayilan,
+    this.onVarsayilanaDon,
+  });
+
+  /// Satırın makine kimliği; dokunulan alanın anahtarı buradan üretilir ([satirAnahtari]).
+  final String anahtar;
+  final String etiket;
+  final String aciklama;
+  final bool acik;
+  final ValueChanged<bool> onDegis;
+
+  /// Kişiye özel karar var mı ("Özel" rozeti).
+  final bool ozel;
+
+  /// Kişi kipinde bayi varsayılanının değeri; null ise varsayılan kipidir, alt satır çizilmez.
+  final bool? varsayilan;
+
+  /// Kişiye özel kararı siler; null ise bağlantı çizilmez.
+  final VoidCallback? onVarsayilanaDon;
+
+  /// Testlerin dokunacağı anahtar.
+  static Key satirAnahtari(String anahtar) => Key('yetki-$anahtar');
+
+  /// "varsayılana dön" bağlantısının anahtarı.
+  static Key donusAnahtari(String anahtar) => Key('yetki-$anahtar-don');
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          toggled: acik,
+          child: GestureDetector(
+            key: satirAnahtari(anahtar),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onDegis(!acik),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, varsayilan == null ? 12 : 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(etiket,
+                                  style: SipText.metin(14, w: 700).copyWith(color: t.ink)),
+                            ),
+                            if (ozel) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                height: 20,
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                    color: t.butter, borderRadius: SipRadius.brHap),
+                                child: Text('Özel',
+                                    style: SipText.metin(10.5, w: 700)
+                                        .copyWith(color: t.butterInk)),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(aciklama,
+                            style: SipText.metin(12, w: 500, h: 1.35).copyWith(color: t.muted)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  SipKnob(acik: acik),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (varsayilan != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Row(
+              children: [
+                Text('Varsayılanı ${varsayilan! ? 'açık' : 'kapalı'}',
+                    style: SipText.metin(12, w: 500).copyWith(color: t.muted)),
+                if (onVarsayilanaDon != null) ...[
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    key: donusAnahtari(anahtar),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onVarsayilanaDon,
+                    child: Text(
+                      'varsayılana dön',
+                      style: SipText.metin(12, w: 700).copyWith(
+                        color: t.ink,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Prototip `PermsPage` koyu kartı: X/14 halkası, başlık ve açıklama.
+class YetkiHeroKarti extends StatelessWidget {
+  const YetkiHeroKarti({
+    super.key,
+    required this.acikSayi,
+    required this.toplam,
+    required this.baslik,
+    required this.aciklama,
+  });
+
+  final int acikSayi;
+  final int toplam;
+  final String baslik;
+  final String aciklama;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: t.hero, borderRadius: BorderRadius.circular(26)),
+      child: Row(
+        children: [
+          SizedBox.square(
+            dimension: 64,
+            child: CustomPaint(
+              painter: _Halka(oran: toplam == 0 ? 0 : acikSayi / toplam, renk: t.butter),
+              child: Center(
+                child: Text('$acikSayi/$toplam',
+                    style: SipText.tutar(15, w: 800).copyWith(color: SipTokens.onHero)),
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(baslik, style: SipText.metin(16, w: 800).copyWith(color: SipTokens.onHero)),
+                const SizedBox(height: 2),
+                Text(aciklama,
+                    style: SipText.metin(12.5, w: 500, h: 1.35)
+                        .copyWith(color: SipTokens.onHeroMid)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Halka extends CustomPainter {
+  const _Halka({required this.oran, required this.renk});
+
+  final double oran;
+  final Color renk;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const kalinlik = 6.0;
+    final r = (math.min(size.width, size.height) - kalinlik) / 2;
+    final merkez = size.center(Offset.zero);
+    final zemin = Paint()
+      ..color = SipTokens.onHeroFill2
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = kalinlik;
+    canvas.drawCircle(merkez, r, zemin);
+    if (oran <= 0) return;
+    final yay = Paint()
+      ..color = renk
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = kalinlik
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(Rect.fromCircle(center: merkez, radius: r), -math.pi / 2,
+        2 * math.pi * oran.clamp(0, 1), false, yay);
+  }
+
+  @override
+  bool shouldRepaint(_Halka eski) => eski.oran != oran || eski.renk != renk;
 }

@@ -1,27 +1,33 @@
-// Ürün ekle / düzenle formu — tasarım s-urunler.jsx (`Sheet` içindeki `.sb-form`).
-// Alanlar: görsel (.uf-gorsel*) · ad · birim fiyat + birim · barkod (.sdx-sb + .pos-barkod) ·
-// aktiflik anahtarı (.aktif-toggle) · silme notu (.silme-notu).
+// Ürün ekle / düzenle penceresi — prototip `ProductSheet` (dilim 8, 2026-12-15).
 //
-// Ürün SİLİNMEZ (geçmiş sipariş satırları ad/fiyatı kendi içinde taşır); kullanılmayan PASİF yapılır.
+// Üstte gruplu form (ad, satış fiyatı, barkod, satışta anahtarı), altında kategori (3×2), birim,
+// içindekiler (yalnız "hazırlanan ürün" yeteneği açıkken) ve görsel. Alt bölümdeki düğme formun
+// durumunu söyler; silme onayı da aynı yerde, ayrı bir pencere açmadan sorulur.
+//
+// Durum ve kurallar `urun_taslagi.dart` içinde; bu dosya yalnız çizer.
+//
+// Pasifleme ("Satışta" kapalı) geri açılabilir rafa kaldırmadır; SİLME (2026-09-26'dan beri)
+// kalıcıdır ve tombstone'dur. Geçmiş sipariş satırları ad/fiyatı kendi içinde taşıdığından
+// ikisi de geçmişi bozmaz.
 
 import 'dart:io';
 
-import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../data/app_database.dart';
-import '../../data/urun_secenekleri.dart';
-import '../../repo/product_repository.dart';
+import '../../data/tr_gun.dart';
+import '../../data/urun_kategorileri.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
-import '../isletme/isletme_atomlari.dart';
 import '../barkod/barkod_kamera.dart';
 import 'birimler.dart';
+import 'urun_sayilari.dart';
 import 'urun_secenek_alani.dart';
+import 'urun_taslagi.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 // Barkod / görsel
@@ -41,8 +47,8 @@ typedef GorselSecici = Future<String?> Function();
 /// Ürün görseli seçicisinin bağlantı noktası.
 ///
 /// GERÇEK SEÇİCİ HENÜZ BAĞLI DEĞİL: galeri erişimi bir eklenti ister (`image_picker`) ve o
-/// bağımlılık `pubspec.yaml`de YOK — bu vardiyada paket eklenmedi. Kanca burada duruyor ki paket
-/// geldiğinde uygulama kökünde TEK satırla bağlanabilsin ve form kodu hiç değişmesin:
+/// bağımlılık `pubspec.yaml`de YOK. Kanca burada duruyor ki paket geldiğinde uygulama kökünde
+/// TEK satırla bağlanabilsin ve form kodu hiç değişmesin:
 ///
 ///   urunGorselSecici = () async =>
 ///       (await ImagePicker().pickImage(source: ImageSource.gallery))?.path;
@@ -50,195 +56,65 @@ typedef GorselSecici = Future<String?> Function();
 /// Seçilen yol cihaz-yerel `products.imageLocalPath` kolonuna yazılır (senkronlanmaz).
 GorselSecici? urunGorselSecici;
 
-/// Formu açar; kaydedildiyse `true` döner.
+/// Pencereyi açar; kaydedildiyse `true` döner. [ad] ve [kategori] yeni ürünün başlangıç
+/// değerleridir (boş katalogdaki hızlı başlangıç çipleri).
 Future<bool> urunFormuAc(
   BuildContext context, {
   required AppDatabase db,
   Product? urun,
+  String? ad,
+  UrunKategorisi? kategori,
 }) async {
+  final hepsi = await (db.select(db.products)..where((t) => t.deletedAt.isNull())).get();
+  final kullanim = urun == null ? null : await urunKullanimi(db, urun.id, trGunu(DateTime.now()));
+  if (!context.mounted) return false;
+  final taslak = UrunTaslagi(
+    db: db,
+    urun: urun,
+    digerleri: [for (final u in hepsi) if (u.id != urun?.id) u],
+    satilan: kullanim?.satilan ?? 0,
+    acikSiparis: kullanim?.acikSiparis ?? 0,
+    ad: ad,
+    kategori: kategori,
+  );
+  // Taslak pencereyle birlikte ölür: gövde kapanış animasyonu bitince bırakır. Pencerenin
+  // sonucu döner dönmez bırakmak, kapanırken yeniden çizilen alanları bırakılmış denetleyiciye
+  // bağlardı.
   final sonuc = await sipSheet<bool>(
     context,
-    baslik: urun == null ? 'Yeni Ürün' : 'Ürünü Düzenle',
-    govde: (ctx) => _UrunFormu(db: db, urun: urun),
+    baslik: urun?.name ?? 'Yeni ürün',
+    alt: taslak.altBaslik,
+    govde: (ctx) => _UrunGovde(taslak: taslak),
+    altBolum: (ctx) => _UrunAltBolum(taslak: taslak),
   );
   return sonuc ?? false;
 }
 
-class _UrunFormu extends StatefulWidget {
-  const _UrunFormu({required this.db, required this.urun});
+class _UrunGovde extends StatefulWidget {
+  const _UrunGovde({required this.taslak});
 
-  final AppDatabase db;
-  final Product? urun;
+  final UrunTaslagi taslak;
 
   @override
-  State<_UrunFormu> createState() => _UrunFormuState();
+  State<_UrunGovde> createState() => _UrunGovdeState();
 }
 
-class _UrunFormuState extends State<_UrunFormu> {
-  late final TextEditingController _ad =
-      TextEditingController(text: widget.urun?.name ?? '');
-  late final TextEditingController _fiyat = TextEditingController(
-    text: widget.urun == null ? '' : _fiyatMetni(widget.urun!.unitPriceKurus),
-  );
-  /// KAYITTAKİ birim metni. Menü bunu DEĞİŞTİRMEZ, yalnız gösterir: sahadaki serbest değer
-  /// ("damacana") kullanıcı başka bir şey seçmedikçe olduğu gibi geri yazılır.
-  late String _birim = widget.urun?.unit ?? kVarsayilanBirim;
-
-  /// "Diğer…" seçildi — alan menü yerine serbest metin girişi çizer.
-  bool _birimSerbest = false;
-  late final TextEditingController _birimMetni = TextEditingController(text: _birim);
-
-  /// Ürünün malzeme listesi (2026-08-18). Kaynak doğruluk BURASI — alt bileşen durum tutmaz.
-  late List<UrunSecenegi> _secenekler = secenekleriCoz(widget.urun?.optionsJson);
-
-  late final TextEditingController _barkod =
-      TextEditingController(text: widget.urun == null ? '' : (urunBarkodu(widget.urun!) ?? ''));
-
-  late bool _aktif = widget.urun?.isActive ?? true;
-  late String? _gorsel = widget.urun == null ? null : urunGorseli(widget.urun!);
-
-  /// Alan adı → hata metni (tasarımdaki `hata` sözlüğü).
-  Map<String, String> _hata = const {};
-
-  bool _kaydediyor = false;
-
-  /// Kuruşu forma yazarken: tam liraysa "45", değilse "45,50" — kullanıcı kuruş girebilsin diye
-  /// tasarımın yalnız-tamsayı alanından ayrıldık (para kırmızı çizgisi: sessiz yuvarlama YOK).
-  static String _fiyatMetni(int kurus) {
-    if (kurus % 100 == 0) return (kurus ~/ 100).toString();
-    return '${kurus ~/ 100},${(kurus % 100).toString().padLeft(2, '0')}';
-  }
+class _UrunGovdeState extends State<_UrunGovde> {
+  UrunTaslagi get taslak => widget.taslak;
 
   @override
   void dispose() {
-    _ad.dispose();
-    _fiyat.dispose();
-    _birimMetni.dispose();
-    _barkod.dispose();
+    taslak.dispose();
     super.dispose();
   }
 
-  void _temizle() {
-    if (_hata.isNotEmpty) setState(() => _hata = const {});
+  Future<void> _barkodOkut(BuildContext context) async {
+    // Barkod düğmesi → KAMERA. Okunan kod doğrudan alana yazılır (kullanıcı kararı, 2026-07-26).
+    final kod = await barkodKameraAc(context);
+    if (kod != null && mounted) taslak.barkod.text = kod;
   }
 
-  Future<void> _kaydet() async {
-    if (_kaydediyor) return;
-    final hatalar = <String, String>{};
-
-    final ad = _ad.text.trim();
-    final barkod = _barkod.text.trim();
-    final kurus = _fiyatiCoz(_fiyat.text);
-
-    if (ad.length < 2) {
-      hatalar['ad'] = 'Ürün adı girin (en az 2 karakter)';
-    }
-    if (kurus == null || kurus <= 0) {
-      hatalar['fiyat'] = 'Fiyat 0’dan büyük olmalı';
-    }
-    if (barkod.isNotEmpty && barkod.length < 8) {
-      hatalar['barkod'] = 'Barkod en az 8 hane olmalı';
-    }
-
-    if (hatalar.isEmpty && ad.isNotEmpty) {
-      final digerleri = await _digerUrunler();
-      final ayniAd = digerleri.any((u) => u.name.toLowerCase() == ad.toLowerCase());
-      if (ayniAd) hatalar['ad'] = 'Bu adla kayıtlı ürün zaten var';
-      if (barkod.isNotEmpty &&
-          digerleri.any((u) => urunBarkodu(u) == barkod)) {
-        hatalar['barkod'] = 'Bu barkod başka üründe kayıtlı';
-      }
-    }
-
-    if (hatalar.isNotEmpty) {
-      if (mounted) setState(() => _hata = hatalar);
-      return;
-    }
-
-    setState(() => _kaydediyor = true);
-    final repo = ProductRepository(widget.db);
-    // Boş birim (serbest metin silinip kaydedildi) bugünkü davranışın aynısıyla varsayılana
-    // düşer; DOLU olan hiçbir değer dönüştürülmez.
-    final birim = _birim.trim().isEmpty ? kVarsayilanBirim : _birim.trim();
-    if (widget.urun == null) {
-      await repo.create(
-        name: ad,
-        unitPriceKurus: kurus!,
-        unit: birim,
-        barcode: barkod.isEmpty ? null : barkod,
-        imageLocalPath: _gorsel,
-        secenekler: _secenekler,
-      );
-    } else {
-      // `update` TÜM alanları yazar (verilmeyen null olur): sunucudan inen `imageUrl`
-      // düzenleme sırasında silinmesin diye mevcut değeri geri veriyoruz.
-      await repo.update(
-        widget.urun!.id,
-        name: ad,
-        unitPriceKurus: kurus!,
-        unit: birim,
-        isActive: _aktif,
-        barcode: barkod.isEmpty ? null : barkod,
-        imageUrl: widget.urun!.imageUrl,
-        imageLocalPath: _gorsel,
-        secenekler: _secenekler,
-      );
-    }
-    if (!mounted) return;
-    Navigator.of(context).pop(true);
-  }
-
-  /// Ürünü siler — onay sorulur (bu depoda onay yalnız bedeli olan eylemlerdedir; silme geri
-  /// alınamaz). Liste akışı ürünü kendiliğinden düşürür.
-  ///
-  /// Form `false` ile kapanır ve bildirimi KENDİSİ verir: `true` "kaydedildi" demektir ve
-  /// liste ona "Ürün kaydedildi" diye cevap verir — silinen ürün için yanlış cümle.
-  Future<void> _sil() async {
-    final urun = widget.urun;
-    if (urun == null || _kaydediyor) return;
-    final onay = await sipOnay(
-      context,
-      baslik: 'Ürünü sil',
-      mesaj: '"${urun.name}" katalogdan kaldırılacak ve yeni siparişte seçilemeyecek. '
-          'Geçmiş siparişler olduğu gibi kalır.',
-      onayEtiketi: 'Sil',
-      tehlike: true,
-    );
-    if (!onay || !mounted) return;
-    setState(() => _kaydediyor = true);
-    await ProductRepository(widget.db).delete(urun.id);
-    if (!mounted) return;
-    SipToast.goster(context, 'Ürün silindi');
-    Navigator.of(context).pop(false);
-  }
-
-  /// Aynı adı/barkodu taşıyan BAŞKA ürün var mı? (düzenlenen ürün hariç, silinmişler hariç)
-  Future<List<Product>> _digerUrunler() async {
-    final hepsi = await (widget.db.select(widget.db.products)
-          ..where((t) => t.deletedAt.isNull())
-          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
-        .get();
-    return hepsi.where((u) => u.id != widget.urun?.id).toList();
-  }
-
-  /// "45" → 4500 · "45,5" → 4550. Geçersizse null (para: sessiz kabul YOK).
-  static int? _fiyatiCoz(String metin) {
-    final s = metin.trim().replaceAll('.', '');
-    if (s.isEmpty) return null;
-    final parcalar = s.split(',');
-    if (parcalar.length > 2) return null;
-    final lira = int.tryParse(parcalar[0].isEmpty ? '0' : parcalar[0]);
-    if (lira == null) return null;
-    if (parcalar.length == 1) return lira * 100;
-    final kurusMetni = parcalar[1];
-    if (kurusMetni.isEmpty) return lira * 100;
-    if (kurusMetni.length > 2) return null;
-    final kr = int.tryParse(kurusMetni);
-    if (kr == null) return null;
-    return lira * 100 + int.parse(kurusMetni.padRight(2, '0'));
-  }
-
-  Future<void> _gorselSec() async {
+  Future<void> _gorselSec(BuildContext context) async {
     final secici = urunGorselSecici;
     if (secici == null) {
       SipToast.goster(context, 'Ürün görseli yakında eklenecek');
@@ -246,255 +122,412 @@ class _UrunFormuState extends State<_UrunFormu> {
     }
     final yol = await secici();
     if (yol == null || yol.isEmpty || !mounted) return;
-    setState(() => _gorsel = yol);
-  }
-
-  /// Barkod ikonu → KAMERA. Okunan kod doğrudan barkod alanına yazılır; arada elle
-  /// doldurulacak ikinci bir alan yoktur (kullanıcı kararı, 2026-07-26).
-  Future<void> _barkodOkut() async {
-    final kod = await barkodKameraAc(context);
-    if (kod == null || !mounted) return;
-    setState(() {
-      _barkod.text = kod;
-      _hata = const {};
-    });
+    taslak.degistir(() => taslak.gorsel = yol);
   }
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Etiketler ZATEN büyük harfle yazılır: Dart'ın `toUpperCase()`i yerelden bağımsızdır
-        // ve 'i' → 'I' üretir ("BIRIM"). Doğru Türkçe için büyük hâli burada verilir.
-        const SipFormEtiket('ÜRÜN GÖRSELİ', ustBosluk: 4),
-        _GorselAlani(
-          gorsel: _gorsel,
-          basHarf: _ad.text.trim().isEmpty ? '+' : trBuyuk(_ad.text.trim()[0]),
-          onSec: _gorselSec,
-          onKaldir: () => setState(() => _gorsel = null),
-        ),
-
-        const SipFormEtiket('ÜRÜN ADI'),
-        SipInput(
-          controller: _ad,
-          ipucu: 'Ör. Damacana 19 L',
-          hata: _hata.containsKey('ad'),
-          otomatikOdak: widget.urun == null,
-          onChanged: (_) => setState(() => _hata = const {}),
-        ),
-        if (_hata['ad'] != null) AlanNotu(_hata['ad']!),
-
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return ListenableBuilder(
+      listenable: taslak,
+      builder: (context, _) {
+        final u = taslak.urun;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+            SipFormGrubu(
+              children: [
+                SipFormSatiri(
+                  etiket: 'Ürün adı',
+                  ikon: 'Package',
+                  controller: taslak.ad,
+                  ipucu: 'Örn. Damacana 19 L',
+                  otomatikOdak: taslak.yeni && taslak.ad.text.isEmpty,
+                  hata: taslak.adHatasi,
+                ),
+                SipFormSatiri(
+                  etiket: taslak.fiyatDegisti
+                      ? 'Satış fiyatı, eskisi ${sipPara(u!.unitPriceKurus)}'
+                      : 'Satış fiyatı',
+                  ikon: 'Tag',
+                  onek: '₺',
+                  controller: taslak.fiyat,
+                  ipucu: '0',
+                  klavye: const TextInputType.numberWithOptions(decimal: true),
+                  girdiFiltreleri: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,]'))],
+                  sesli: false,
+                ),
+                SipFormSatiri(
+                  etiket: 'Barkod',
+                  ikon: 'ScanBarcode',
+                  controller: taslak.barkod,
+                  ipucu: 'Yok',
+                  klavye: TextInputType.number,
+                  girdiFiltreleri: [FilteringTextInputFormatter.digitsOnly],
+                  sesli: false,
+                  hata: taslak.barkodHatasi,
+                  sondaki: Semantics(
+                    button: true,
+                    label: 'Barkod okut',
+                    child: SipDokun(
+                      onTap: () => _barkodOkut(context),
+                      zemin: t.ton,
+                      radius: SipRadius.brHap,
+                      child: SizedBox.square(
+                        dimension: 36,
+                        child: Center(child: SipIcon('ScanLine', boyut: 16, renk: t.ink)),
+                      ),
+                    ),
+                  ),
+                ),
+                SipToggle(
+                  etiket: 'Satışta',
+                  ikon: 'Store',
+                  altEtiket: 'Kapalıyken siparişte görünmez',
+                  acik: taslak.aktif,
+                  grupta: true,
+                  onDegis: (v) => taslak.degistir(() => taslak.aktif = v),
+                ),
+              ],
+            ),
+            if (taslak.fiyatDegisti)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                child: Text(
+                  'Yeni fiyat sonraki siparişlere uygulanır, eski siparişler kendi fiyatıyla kalır',
+                  style: SipText.metin(12, w: 500, h: 1.35).copyWith(color: t.muted),
+                ),
+              ),
+            const SizedBox(height: 20),
+            _Baslik('Kategori'),
+            _KategoriSecimi(
+              secili: taslak.kategori,
+              onSec: (k) => taslak.degistir(() => taslak.kategori = k),
+            ),
+            const SizedBox(height: 20),
+            _Baslik('Birim'),
+            _BirimSecimi(taslak: taslak),
+            // İÇİNDEKİLER — kapısı bileşenin İÇİNDE (yalnız "hazırlanan ürün" yeteneği açıkken).
+            // Yetenek kapalıyken de mevcut liste KORUNUR: taslak onu kayıttan okur ve aynen yazar.
+            UrunSecenekBolumu(
+              db: taslak.db,
+              secenekler: taslak.secenekler,
+              onDegis: (l) => taslak.degistir(() => taslak.secenekler = l),
+            ),
+            const SizedBox(height: 20),
+            _Baslik('Görsel'),
+            _GorselAlani(
+              gorsel: taslak.gorsel,
+              ikon: taslak.kategori?.ikon ?? UrunKategorisi.digerIkon,
+              onSec: () => _gorselSec(context),
+              onKaldir: () => taslak.degistir(() => taslak.gorsel = null),
+            ),
+            if (u != null && !taslak.silmeOnayi) ...[
+              const SizedBox(height: 16),
+              Center(
+                child: SipDokun(
+                  onTap: taslak.calisiyor ? null : () => taslak.degistir(() => taslak.silmeOnayi = true),
+                  radius: SipRadius.brHap,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SipIcon('Trash2', boyut: 15, renk: t.danger),
+                      const SizedBox(width: 6),
+                      Text('Ürünü sil',
+                          style: SipText.metin(13.5, w: 700).copyWith(color: t.danger)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Alt bölüm: kaydet düğmesi ya da silme onayı.
+class _UrunAltBolum extends StatelessWidget {
+  const _UrunAltBolum({required this.taslak});
+
+  final UrunTaslagi taslak;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: taslak,
+      builder: (context, _) {
+        final t = context.sip;
+        final u = taslak.urun;
+        if (u != null && taslak.silmeOnayi) {
+          final acik = taslak.acikSiparis;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '${u.name} silinsin mi? ',
+                        style: SipText.metin(13.5, w: 800).copyWith(color: t.ink),
+                      ),
+                      TextSpan(
+                        text: 'Yeni siparişte seçilemez. Geçmiş siparişler olduğu gibi kalır'
+                            '${acik > 0 ? ', $acik açık sipariş de etkilenmez' : ''}',
+                        style: SipText.metin(13.5, w: 500, h: 1.35).copyWith(color: t.muted),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Row(
                 children: [
-                  const SipFormEtiket('BİRİM FİYAT (₺)'),
-                  SipInput(
-                    controller: _fiyat,
-                    ipucu: '0',
-                    klavye: const TextInputType.numberWithOptions(decimal: true),
-                    girdiFiltreleri: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,]'))],
-                    stil: SipText.tutar(15),
-                    hata: _hata.containsKey('fiyat'),
-                    onChanged: (_) => _temizle(),
+                  Expanded(
+                    child: SipButon(
+                      etiket: 'Vazgeç',
+                      tur: SipButonTuru.ikincil,
+                      yukseklik: SipButonBoy.buyuk,
+                      onTap: () => taslak.degistir(() => taslak.silmeOnayi = false),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: SipButon(
+                      etiket: 'Sil',
+                      tur: SipButonTuru.tehlike,
+                      yukseklik: SipButonBoy.buyuk,
+                      yukleniyor: taslak.calisiyor,
+                      onTap: () async {
+                        await taslak.sil();
+                        if (!context.mounted) return;
+                        SipToast.goster(context, 'Ürün silindi');
+                        // `false`: liste "Ürün kaydedildi" demesin; bildirimi silme kendi verdi.
+                        Navigator.of(context).pop(false);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+        }
+        return SipButon(
+          etiket: taslak.dugmeEtiketi,
+          yukseklik: SipButonBoy.buyuk,
+          yukleniyor: taslak.calisiyor,
+          onTap: taslak.hazir
+              ? () async {
+                  await taslak.kaydet();
+                  if (context.mounted) Navigator.of(context).pop(true);
+                }
+              : null,
+        );
+      },
+    );
+  }
+}
+
+class _Baslik extends StatelessWidget {
+  const _Baslik(this.metin);
+
+  final String metin;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+        child: Text(metin, style: SipText.metin(12.5, w: 700).copyWith(color: context.sip.muted)),
+      );
+}
+
+/// Prototip kategori ızgarası — 3×2, seçili mürekkep dolgu.
+class _KategoriSecimi extends StatelessWidget {
+  const _KategoriSecimi({required this.secili, required this.onSec});
+
+  final UrunKategorisi? secili;
+  final ValueChanged<UrunKategorisi> onSec;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    const kategoriler = UrunKategorisi.values;
+    Widget hucre(UrunKategorisi k) {
+      final on = k == secili;
+      return Expanded(
+        child: Semantics(
+          selected: on,
+          button: true,
+          child: SipDokun(
+            onTap: () => onSec(k),
+            zemin: on ? t.ink : t.bg,
+            kenarlik: on ? null : Border.all(color: t.line),
+            radius: const BorderRadius.all(Radius.circular(16)),
+            olcekle: true,
+            child: SizedBox(
+              height: 44,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SipIcon(k.ikon, boyut: 14, renk: on ? t.accentInk : t.ink),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      k.etiket,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SipText.metin(13, w: 600).copyWith(color: on ? t.accentInk : t.ink),
+                    ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: SipSpace.xl),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SipFormEtiket('BİRİM'),
-                  if (_birimSerbest)
-                    SipInput(
-                      controller: _birimMetni,
-                      ipucu: 'Birimi yazın',
-                      otomatikOdak: true,
-                      onChanged: (v) => _birim = v,
-                    )
-                  else
-                    BirimAlani(
-                      deger: _birim,
-                      onSec: (v) => setState(() => _birim = v),
-                      onDiger: () => setState(() {
-                        _birimSerbest = true;
-                        // Mevcut değerle DOLU açılır: "Diğer…"e basan bayi çoğu zaman var olanı
-                        // düzeltmek ister, sıfırdan yazmak değil.
-                        _birimMetni.text = _birim;
-                      }),
-                    ),
-                  if (_birimSerbest)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: SipMetinButon(
-                        etiket: 'Listeden seç',
-                        onTap: () => setState(() {
-                          _birimSerbest = false;
-                          _birim = _birimMetni.text;
-                        }),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        if (_hata['fiyat'] != null) AlanNotu(_hata['fiyat']!),
-
-        const SipFormEtiket('Barkod (isteğe bağlı)'),
-        Row(
-          children: [
-            Expanded(
-              child: SipInput(
-                controller: _barkod,
-                ipucu: 'Barkodu yazın ya da okutun',
-                klavye: TextInputType.number,
-                girdiFiltreleri: [FilteringTextInputFormatter.digitsOnly],
-                stil: SipText.tutar(15, w: 500),
-                hata: _hata.containsKey('barkod'),
-                onChanged: (_) => _temizle(),
-              ),
-            ),
-            const SizedBox(width: SipSpace.md),
-            // CSS `.pos-barkod` — 44×44, accent-soft, köşe 13.
-            SipDokun(
-              onTap: _barkodOkut,
-              zemin: t.accentSoft,
-              basiliZemin: t.accentSoft,
-              radius: const BorderRadius.all(Radius.circular(13)),
-              olcekle: true,
-              child: SizedBox.square(
-                dimension: 44,
-                child: Center(
-                  child: SipIcon(SipIcons.barkod, boyut: 20, kalinlik: 2, renk: t.accent),
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (_hata['barkod'] != null) AlanNotu(_hata['barkod']!),
-        const _SilmeNotu(
-          'Barkodsuz ürünler katalogda aramayla bulunur, barkodlular okutularak eklenir',
-          hizala: TextAlign.start,
-        ),
-
-        // İÇİNDEKİLER — kapısı bileşenin İÇİNDE (kullanıcı eleştirisi 2026-08-18: "su bayisinde
-        // içindekiler göstermek çok mantıklı değil"). Bölüm iki katmanlıdır: işletmenin
-        // "hazırlanan ürün" yeteneği + ürünün kendi malzeme listesi.
-        //
-        // ⚠️ YETENEK KAPALIYKEN DE MEVCUT LİSTE KORUNUR: `_secenekler` kayıttan okundu ve
-        // `_kaydet` onu aynen geri yazıyor. Kapı yalnız DÜZENLEYİCİYİ gizler — aksi hâlde
-        // yeteneği geçici kapatan bir dönerci, bir ürünü açıp kaydettiği anda o ürünün bütün
-        // malzemelerini sessizce kaybederdi.
-        UrunSecenekBolumu(
-          db: widget.db,
-          secenekler: _secenekler,
-          onDegis: (l) => setState(() => _secenekler = l),
-        ),
-
-        AktifToggle(
-          acik: _aktif,
-          etiket: _aktif ? 'Aktif, siparişte görünür' : 'Pasif, siparişte görünmez',
-          onDegis: (v) => setState(() => _aktif = v),
-        ),
-
-        const SizedBox(height: SipSpace.x3),
-        SipButon(etiket: 'Kaydet', onTap: _kaydet, yukleniyor: _kaydediyor),
-        // SİLME (kullanıcı kararı 2026-09-26): eskiden "Ürünler silinmez; Pasif yap" yazıyordu.
-        // Pasifleme duruyor — geri açılabilir rafa kaldırma odur; silme kalıcı temizliktir.
-        if (widget.urun != null) ...[
-          const SizedBox(height: SipSpace.md),
-          SipButon(
-            etiket: 'Ürünü sil',
-            ikon: SipIcons.trash,
-            tur: SipButonTuru.tehlike,
-            onTap: _kaydediyor ? null : _sil,
           ),
-          const _SilmeNotu('Geçmiş siparişlerdeki ürün adı ve tutarı değişmez'),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        for (var r = 0; r < kategoriler.length; r += 3) ...[
+          if (r > 0) const SizedBox(height: 8),
+          Row(
+            children: [
+              for (var i = r; i < r + 3; i++) ...[
+                if (i > r) const SizedBox(width: 8),
+                hucre(kategoriler[i]),
+              ],
+            ],
+          ),
         ],
       ],
     );
   }
 }
 
-/// CSS `.uf-gorsel` — 58×58 önizleme + açıklama + "Görsel Ekle / Değiştir / Kaldır".
+/// Birim: menüden seçilir, "Diğer…" serbest metin açar (sahadaki "damacana" gibi değerler
+/// kullanıcı başka bir şey seçmedikçe olduğu gibi geri yazılır).
+class _BirimSecimi extends StatefulWidget {
+  const _BirimSecimi({required this.taslak});
+
+  final UrunTaslagi taslak;
+
+  @override
+  State<_BirimSecimi> createState() => _BirimSecimiState();
+}
+
+class _BirimSecimiState extends State<_BirimSecimi> {
+  bool _serbest = false;
+  late final TextEditingController _metin = TextEditingController(text: widget.taslak.birim);
+
+  @override
+  void dispose() {
+    _metin.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final taslak = widget.taslak;
+    if (!_serbest) {
+      return BirimAlani(
+        deger: taslak.birim,
+        onSec: (v) => taslak.degistir(() => taslak.birim = v),
+        onDiger: () => setState(() {
+          _serbest = true;
+          // Mevcut değerle DOLU açılır: "Diğer…"e basan bayi çoğu zaman var olanı düzeltmek ister.
+          _metin.text = taslak.birim;
+        }),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SipInput(
+          controller: _metin,
+          ipucu: 'Birimi yazın',
+          otomatikOdak: true,
+          onChanged: (v) => taslak.degistir(() => taslak.birim = v),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: SipMetinButon(
+            etiket: 'Listeden seç',
+            onTap: () => setState(() => _serbest = false),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Görsel önizleme + "Görsel ekle / Değiştir / Kaldır".
 class _GorselAlani extends StatelessWidget {
   const _GorselAlani({
     required this.gorsel,
-    required this.basHarf,
+    required this.ikon,
     required this.onSec,
     required this.onKaldir,
   });
 
   final String? gorsel;
-  final String basHarf;
+  final String ikon;
   final VoidCallback onSec;
   final VoidCallback onKaldir;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    // CSS `.uf-gorsel-img.ph` — görsel yoksa baş harf yer tutucusu.
-    final harf = Text(
-      basHarf,
-      style: SipText.tutar(20, w: 800).copyWith(color: t.accent),
-    );
-    // Yerel dosya silinmiş/erişilemez olabilir (galeri temizliği, izin kaybı) → baş harfe dönülür.
-    // Sunucudan inen `imageUrl` burada ÇİZİLMEZ: offline-first kurulumda form açılışında ağ
-    // isteği yapılmaz; o durumda da yer tutucu kalır.
+    final yerTutucu = Center(child: SipIcon(ikon, boyut: 20, renk: t.ink));
+    // Sunucudan inen `imageUrl` burada ÇİZİLMEZ: offline-first kurulumda pencere açılışında ağ
+    // isteği yapılmaz. Yerel dosya silinmişse de yer tutucuya dönülür.
     final yerel = gorsel != null && !gorsel!.startsWith('http');
     return Container(
-      padding: const EdgeInsets.all(SipSpace.lg),
-      decoration: BoxDecoration(color: t.surface2, borderRadius: SipRadius.br2),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: t.bg,
+        borderRadius: SipRadius.br3,
+        border: Border.all(color: t.line),
+      ),
       child: Row(
         children: [
           Container(
-            width: 58,
-            height: 58,
-            alignment: Alignment.center,
+            width: 52,
+            height: 52,
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              color: t.accentSoft,
-              borderRadius: const BorderRadius.all(Radius.circular(14)),
+              color: t.ton,
+              borderRadius: const BorderRadius.all(Radius.circular(16)),
             ),
             child: yerel
                 ? Image.file(
                     File(gorsel!),
-                    width: 58,
-                    height: 58,
+                    width: 52,
+                    height: 52,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Center(child: harf),
+                    errorBuilder: (_, _, _) => yerTutucu,
                   )
-                : harf,
+                : yerTutucu,
           ),
-          const SizedBox(width: SipSpace.xl),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  gorsel == null
-                      ? 'Sipariş alırken ürün kartında görünür'
-                      : 'Görsel yüklendi',
-                  style: SipText.yardimci.copyWith(color: t.muted),
+                  gorsel == null ? 'Sipariş alırken ürün kartında görünür' : 'Görsel yüklendi',
+                  style: SipText.metin(12.5, w: 500).copyWith(color: t.muted),
                 ),
-                const SizedBox(height: 7),
+                const SizedBox(height: 4),
                 Row(
                   children: [
-                    SipMetinButon(
-                      etiket: gorsel == null ? 'Görsel Ekle' : 'Değiştir',
-                      onTap: onSec,
-                    ),
+                    SipMetinButon(etiket: gorsel == null ? 'Görsel ekle' : 'Değiştir', onTap: onSec),
                     if (gorsel != null) ...[
-                      const SizedBox(width: SipSpace.sm),
+                      const SizedBox(width: 8),
                       SipMetinButon(etiket: 'Kaldır', renk: t.danger, onTap: onKaldir),
                     ],
                   ],
@@ -507,24 +540,3 @@ class _GorselAlani extends StatelessWidget {
     );
   }
 }
-
-/// CSS `.silme-notu` — küçük, sönük, ortalanmış açıklama.
-class _SilmeNotu extends StatelessWidget {
-  const _SilmeNotu(this.metin, {this.hizala = TextAlign.center});
-
-  final String metin;
-  final TextAlign hizala;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: SipSpace.xl),
-      child: Text(
-        metin,
-        textAlign: hizala,
-        style: SipText.yardimci.copyWith(color: context.sip.muted),
-      ),
-    );
-  }
-}
-

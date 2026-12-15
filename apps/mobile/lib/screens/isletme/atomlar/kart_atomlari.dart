@@ -131,7 +131,8 @@ class DegerSatiri extends StatelessWidget {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════
-// CSS `.ayar-kart` / `.ayar-row` — ikon + başlık + alt açıklama + chevron/toggle
+// Prototip `SetGroup` kartı / `SetRow` satırı (dilim 8 giydirmesi, 2026-12-15) — 40'lık yuvarlak
+// ikon + başlık + alt açıklama + chevron/anahtar; kart beyaz, 26 köşe, yumuşak gölge
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 
 class AyarKarti extends StatelessWidget {
@@ -143,8 +144,12 @@ class AyarKarti extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.sip;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: SipSpace.md, vertical: SipSpace.xs),
-      decoration: BoxDecoration(color: t.surface, borderRadius: SipRadius.br3),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: t.surface,
+        borderRadius: const BorderRadius.all(Radius.circular(26)),
+        boxShadow: t.koyu ? null : SipGolge.soft,
+      ),
       child: Column(
         children: [
           for (var i = 0; i < satirlar.length; i++)
@@ -188,15 +193,22 @@ class AyarSatiri extends StatelessWidget {
     final t = context.sip;
     return SipDokun(
       onTap: onTap,
-      radius: SipRadius.br2,
-      padding: const EdgeInsets.symmetric(horizontal: SipSpace.md, vertical: 13),
+      radius: const BorderRadius.all(Radius.circular(20)),
+      padding: const EdgeInsets.all(14),
       child: Row(
         children: [
           if (ikon != null) ...[
-            SipIkonKutu(ikon: ikon!, cap: 34, ikonBoyut: 18, kalinlik: 1.9),
-            const SizedBox(width: SipSpace.xl),
-          ] else
-            const SizedBox(width: SipSpace.xs),
+            SipIkonKutu(
+              ikon: ikon!,
+              cap: 40,
+              ikonBoyut: 18,
+              kalinlik: 1.9,
+              zemin: t.surface2,
+              renk: t.ink,
+              radius: 20,
+            ),
+            const SizedBox(width: 12),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,24 +216,24 @@ class AyarSatiri extends StatelessWidget {
               children: [
                 Text(
                   baslik,
-                  style: SipText.metin(13.5, w: 700).copyWith(color: t.ink),
+                  style: SipText.metin(15, w: 700).copyWith(color: t.ink),
                 ),
                 if (altBaslik != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 2),
+                    padding: const EdgeInsets.only(top: 1),
                     child: Text(
                       altBaslik!,
-                      style: SipText.yardimci.copyWith(color: t.muted),
+                      style: SipText.metin(12.5, w: 500, h: 1.35).copyWith(color: t.muted),
                     ),
                   ),
               ],
             ),
           ),
-          const SizedBox(width: SipSpace.lg),
+          const SizedBox(width: 12),
           sag ??
               (onTap == null
                   ? const SizedBox.shrink()
-                  : SipIcon(SipIcons.chevR, boyut: 17, kalinlik: 2, renk: t.line2)),
+                  : SipIcon(SipIcons.chevR, boyut: 17, kalinlik: 2, renk: t.faint)),
         ],
       ),
     );

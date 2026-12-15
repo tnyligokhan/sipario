@@ -394,6 +394,11 @@ extension _GocMerdiveni on AppDatabase {
             // v37 — GİDER KATEGORİSİ (2026-12-11). Gider yazımı bu kolonu okur; eksik kalırsa
             // gider eklemek "no such column" ile düşerdi. Eski satırlar null kalır.
             ('ledger_entries', 'ALTER TABLE ledger_entries ADD COLUMN category TEXT'),
+            // v38 — ÜRÜN KATEGORİSİ (2026-12-15). Ürün yazımı ve listesi bu kolonu okur.
+            ('products', 'ALTER TABLE products ADD COLUMN category TEXT'),
+            // v39 — TEK KİŞİLİK İŞLETME + ÇALIŞMA GÜNLERİ (2026-12-15). Ayarlar ve kabuk okur.
+            ('tenant_settings', 'ALTER TABLE tenant_settings ADD COLUMN solo_business INTEGER NOT NULL DEFAULT 0'),
+            ('tenant_settings', 'ALTER TABLE tenant_settings ADD COLUMN working_days TEXT'),
           ]) {
             if (await AppDatabase._tabloVar(m, tablo)) {
               await AppDatabase._addColumnIfMissing(m, sql);

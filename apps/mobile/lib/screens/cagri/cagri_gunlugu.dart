@@ -1,169 +1,40 @@
-// Çağrı geçmişi listesi — "Son Aramalar".
+// Çağrı geçmişi — prototip `CallsPage` (docs/tasarim/sipario-v2.html).
 //
-// TASARIM DIŞI EKLEME (bilinçli): nihai tasarımda ayrı bir çağrı günlüğü EKRANI YOKTUR.
-// Çağrı geçmişinin tasarımdaki tek yüzeyi ana ekrandaki "Son Arama" bento kutusudur
-// (`s-ana.jsx:45`) ve o kutu yalnız EN SON aramayı gösterir — onun verisi için bu dosyadaki
-// [sonAramaAkisi] kullanılır. Tam liste ekranı, `call_logs` tablosu zaten geçmiş tuttuğu ve
-// bayinin "kim aramıştı" sorusunun makul olduğu için eklendi.
+// Üstte bugünün özeti (Gelen, Cevapsız, Siparişe dönen), altında Tümü / Cevapsız / Kayıtsız
+// süzgeci ve kişi süzgeci (patron "şu kuryenin aramaları" diye bakabilsin, 2026-08-13). Tümü
+// görünümünde bugün cevapsız kalıp geri aranmamış çağrılar "Geri aranmayı bekliyor" başlığıyla
+// en üste alınır ve aşağıdaki listede tekrar edilmez.
 //
-// (Eski sürümde bu dosya `s-bugun.jsx`e dayanıyordu; o dosya tasarımın TERK EDİLMİŞ bir ara
-// sürümü — `Sipario.html` onu hiç yüklemiyor ve kullandığı sınıfların hiçbiri CSS'te yok.
-// Yerini `s-ana.jsx` aldı. Referans alınmaz.)
+// LİSTE BUGÜNLE SINIRLI DEĞİL: son 50 çağrıyı gösterir (eski "Son Aramalar" davranışı; bayi
+// "dün kim aramıştı" diye de bakıyor). Özet şeridi ise yalnız bugünü sayar ve "bugün" der.
 //
-// ÖLÇÜ KAYNAĞI: güncel tasarımın liste satırı kalıbı `.akt-row` (Sipario.html 95–102):
-// 30'luk TAM YUVARLAK ikon, r2 köşe, 12/14 iç boşluk, 11 aralık, başlık 13.5/700,
-// alt satır 11.5 muted.
-//
-// DOKUNMA KURALI (`s-uygulama.jsx:90` — `onAramaAc`): numara KAYITLIYSA müşteri detayına
-// gidilir, KAYITSIZSA çağrı kartı açılır. Karar çağırana ait; bu ekran yalnız [AramaKaydi]
-// döndürür, `lib/screens/customers` ya da çağrı kartını kendisi TANIMAZ.
+// DOKUNMA KURALI (`onAramaAc`): numara KAYITLIYSA müşteri detayına gidilir, KAYITSIZSA çağrı
+// kartı açılır. Karar çağırana (kabuğa) ait; bu ekran yalnız [AramaKaydi] döndürür.
+// Satırdaki eylem düğmeleri de kabuğa bırakılır; verilmeyen eylemin düğmesi çizilmez.
 
-import '../../sync/yenileme.dart';
-import 'package:drift/drift.dart' show OrderingTerm, leftOuterJoin;
 import 'package:flutter/material.dart';
 
+import '../../data/app_database.dart';
 import '../../rehber/rehber_hedef.dart';
 import '../../rehber/rehber_modeli.dart';
 import '../../rehber/rehber_sahne.dart';
-
-import '../../data/app_database.dart';
 import '../../repo/call_log_repository.dart';
+import '../../sync/yenileme.dart';
 import '../../theme/components/atoms.dart';
+import '../../theme/components/ozet_kutusu.dart';
 import '../../theme/components/states.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 import 'cagri_kuyrugu.dart';
 import 'cagri_model.dart';
+import 'cagri_satiri.dart';
+import 'cagri_verisi.dart';
 
-/// Tek arama satırı — CSS `.akt-row`.
-class AramaSatiri extends StatelessWidget {
-  const AramaSatiri({super.key, required this.arama, this.onAc});
+export 'cagri_satiri.dart';
+export 'cagri_verisi.dart';
 
-  final AramaKaydi arama;
-  final ValueChanged<AramaKaydi>? onAc;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    final cevapsiz = arama.tip == AramaTipi.cevapsiz;
-    final kayitli = arama.kayitli;
-
-    // Alt satır: kayıtlıysa "numara · sonuç", kayıtsızsa yalnız sonuç (numara üstte baskın).
-    //
-    // ATIF DA BU SATIRDA (kullanıcı isteği 2026-08-13): çağrıyı kim karşıladı. AYRI BİR SATIR
-    // AÇILMADI — liste 50 kayda kadar uzuyor ve her kayda üçüncü bir satır eklemek listeyi iki
-    // katına çıkarıp taramayı bitirirdi; aynı ritim `AraTahsilatKarti`ta da böyle çözüldü.
-    //
-    // ⚠️ ATIF UYDURULMAZ: alan eklenmeden önceki kayıtlarda `user_id` NULL'dır ve `device_id`den
-    // kişiye geriye dönük eşleme yapmak "o gün o cihazı kim kullandı" varsayımıdır. Kimliği olup
-    // adı çözülemeyen satırda da ham UUID basılmaz. İkisinde de hiçbir şey yazılmaz: yanlış bir
-    // isim, bir kuryeyi yapmadığı aramadan sorumlu tutar.
-    final numara = sipTelefon(arama.numara);
-    final sonuc = arama.sonuc;
-    final kim = arama.kullaniciAdi;
-    final alt = [
-      if (kayitli) numara,
-      if (sonuc != null && sonuc.isNotEmpty) sonuc,
-      if (kim != null && kim.trim().isNotEmpty) kim.trim(),
-    ].join(', ');
-
-    return SipDokun(
-      onTap: onAc == null ? null : () => onAc!(arama),
-      zemin: t.surface,
-      radius: SipRadius.br2,
-      padding: const EdgeInsets.symmetric(horizontal: SipSpace.x2, vertical: SipSpace.xl),
-      child: Row(
-        children: [
-          // CSS `.akt-ic` — 30'luk tam yuvarlak.
-          //
-          // ÜÇ YÖN, ÜÇ GERÇEKTEN FARKLI İKON (2026-08-13 saha bulgusu). Önceki hâlde gelen
-          // `phone`, giden `phoneCall` çiziliyordu ve ikisi AYNI ahize yolunu paylaşıyor —
-          // `phoneCall`ın tek farkı sağ üstteki iki minik sinyal yayı ve 15 punto'da o yaylar
-          // görünmüyor. Kullanıcı bunu sahada bildirdi: "giden gelen çağrı ikonları belli
-          // değil". Artık ahizenin yanında YÖN OKU var.
-          //
-          // RENK DE AYIRIYOR ama tek başına taşımıyor: giden çağrı accent, gelen nötr, cevapsız
-          // danger. Rengi tek ayırt edici yapmak, renk körlüğünde ve güneş altında (bu ürünün
-          // kullanıldığı yer) yönü okunamaz kılardı — ok her koşulda okunur.
-          SipIkonKutu(
-            ikon: switch (arama.tip) {
-              AramaTipi.giden => SipIcons.phoneOut,
-              AramaTipi.cevapsiz => SipIcons.phoneOff,
-              AramaTipi.gelen => SipIcons.phoneIn,
-            },
-            cap: 30,
-            ikonBoyut: 15,
-            kalinlik: 2.4,
-            zemin: switch (arama.tip) {
-              AramaTipi.cevapsiz => t.dangerSoft,
-              AramaTipi.giden => t.accentSoft,
-              AramaTipi.gelen => t.surface2,
-            },
-            renk: switch (arama.tip) {
-              AramaTipi.cevapsiz => t.danger,
-              AramaTipi.giden => t.accent,
-              AramaTipi.gelen => t.ink2,
-            },
-          ),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  // CSS `.akt-t`
-                  kayitli ? (arama.ad ?? numara) : numara,
-                  // Kayıtsız numarada ad yerine numara durur ve sönükleşir.
-                  style: SipText.govdeKalin.copyWith(color: kayitli ? t.ink : t.ink2),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                // CSS `.akt-s` — yön sözcüğü ayrı bir metindir, `alt`ın içine katılmaz:
-                // uzun sonuç metni kısaldığında ilk kaybolacak şey yön olurdu. Bayi listede
-                // "kim aramıştı" kadar "ben mi aradım" sorusuna da cevap arar.
-                Padding(
-                  padding: const EdgeInsets.only(top: 1),
-                  child: Row(
-                    children: [
-                      Text(
-                        aramaTipiSozcugu(arama.tip),
-                        style: SipText.yardimci.copyWith(
-                          color: cevapsiz ? t.danger : t.muted,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      if (alt.isNotEmpty) ...[
-                        Text(
-                          ', ',
-                          style: SipText.yardimci.copyWith(color: t.muted),
-                        ),
-                        Flexible(
-                          child: Text(
-                            alt,
-                            style: SipText.yardimci.copyWith(color: t.muted),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: SipSpace.lg),
-          Text(
-            arama.saat,
-            style: SipText.saat.copyWith(color: t.muted),
-          ),
-        ],
-      ),
-    );
-  }
-}
+const _suzgecAdlari = ['Tümü', 'Cevapsız', 'Kayıtsız'];
 
 /// Çağrı geçmişi ekranı — SAF GÖRÜNÜM (liste dışarıdan verilir).
 /// Veriyle bağlanmış hâli için [CagriGunluguSayfasi].
@@ -177,6 +48,12 @@ class CagriGunluguEkrani extends StatelessWidget {
     this.kisiler = const [],
     this.seciliKullaniciId,
     this.onKullaniciSec,
+    this.ozet,
+    this.suzgec = CagriSuzgeci.tumu,
+    this.onSuzgec,
+    this.onGeriAra,
+    this.onKaydet,
+    this.onSiparis,
   });
 
   final List<AramaKaydi> aramalar;
@@ -185,23 +62,32 @@ class CagriGunluguEkrani extends StatelessWidget {
   final ValueChanged<AramaKaydi>? onAc;
 
   /// Süzgeçte listelenecek kullanıcılar. BOŞSA ya da TEK kişilikse şerit HİÇ çizilmez —
-  /// süzülecek bir şey olmayan bir kontrol, dokunulunca hiçbir şey değiştirmeyen ölü bir
-  /// kontroldür ve tek kişilik bayide "başkasının çağrıları" diye bir kavram yoktur.
+  /// tek kişilik bayide "başkasının çağrıları" diye bir kavram yoktur.
   final List<User> kisiler;
 
   /// null = herkes.
   final String? seciliKullaniciId;
   final ValueChanged<String?>? onKullaniciSec;
 
-  bool get _suzgecVar => onKullaniciSec != null && kisiler.length > 1;
+  /// Bugünün özeti; null ise üst şerit ve "Geri aranmayı bekliyor" bölümü çizilmez.
+  final CagriGunuOzeti? ozet;
+
+  final CagriSuzgeci suzgec;
+
+  /// null ise Tümü / Cevapsız / Kayıtsız şeridi çizilmez.
+  final ValueChanged<CagriSuzgeci>? onSuzgec;
+
+  final ValueChanged<AramaKaydi>? onGeriAra;
+  final ValueChanged<AramaKaydi>? onKaydet;
+  final ValueChanged<AramaKaydi>? onSiparis;
+
+  bool get _kisiSuzgeciVar => onKullaniciSec != null && kisiler.length > 1;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    // Scaffold + SafeArea: bu ekran tam sayfa olarak PUSH ediliyor (Ayarlar → Çağrı Geçmişi).
-    // İkisi de yoktu; başlık durum çubuğunun ALTINA giriyordu ve liste altta gezinme
-    // çubuğunun altından taşıyordu (2026-07-28 saha bulgusu). Depodaki diğer tam sayfa
-    // ekranlar (day_end_screen, customer_detail) zaten bu deseni kullanıyor.
+    // Scaffold + SafeArea: ekran tam sayfa PUSH ediliyor; ikisi olmadan başlık durum
+    // çubuğunun altına giriyordu (2026-07-28 saha bulgusu).
     return Scaffold(
       backgroundColor: t.bg,
       body: SafeArea(
@@ -209,26 +95,11 @@ class CagriGunluguEkrani extends StatelessWidget {
         child: Column(
           children: [
             SipUst(
-              baslik: 'Son Aramalar',
+              baslik: 'Çağrı geçmişi',
               onGeri: onGeri,
               sag: const [RehberYardimDugmesi(yuzey: RehberYuzey.cagriGunlugu)],
             ),
-            if (_suzgecVar)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                    SipSpace.govde, 0, SipSpace.govde, SipSpace.lg),
-                child: RehberHedef(
-
-                  id: 'cagri.suzgec',
-
-                  child: _KullaniciSuzgeci(
-                    kisiler: kisiler,
-                    secili: seciliKullaniciId,
-                    onSec: onKullaniciSec!,
-                  ),
-                ),
-              ),
-            Expanded(child: _govde(context)),
+            Expanded(child: yukleniyor ? const SipIskelet() : _govde(context)),
           ],
         ),
       ),
@@ -236,44 +107,180 @@ class CagriGunluguEkrani extends StatelessWidget {
   }
 
   Widget _govde(BuildContext context) {
-    if (yukleniyor) return const SipIskelet();
-    if (aramalar.isEmpty) {
-      // BOŞ DURUM SÜZGECİ BİLİR: süzülmüş listede "henüz arama yok" demek, bayiye dükkânda hiç
-      // çağrı olmadığını söylerdi — oysa yalnız SEÇİLEN KİŞİNİN çağrısı yok. Bu ayrım, süzgecin
-      // cevapladığı asıl sorudur ("Emre bugün hiç aramamış mı?").
-      if (seciliKullaniciId != null) {
-        return const SipBosDurum(
-          baslik: 'Bu kullanıcının çağrısı yok',
-          aciklama: 'Herkesi görmek için "Tümü"yü seçin',
-          ikon: SipIcons.phone,
-        );
-      }
-      return const SipBosDurum(
+    final t = context.sip;
+    final ozet = this.ozet;
+    // Bekleyenler yalnız süzülmemiş görünümde öne alınır: Cevapsız süzgecinde zaten listededir,
+    // kişi süzgecinde ise bugünün özeti o kişiye göre değil dükkâna göredir.
+    final bekleyenler = suzgec == CagriSuzgeci.tumu && seciliKullaniciId == null && ozet != null
+        ? ozet.bekleyenler
+        : const <AramaKaydi>[];
+    final onde = {for (final b in bekleyenler) b.id};
+    final liste = [
+      for (final a in aramalar)
+        if (!onde.contains(a.id)) a,
+    ];
+
+    return SipGovde(
+      // Aşağı çekerek yenile: liste sunucudan senkronla besleniyor (kullanıcı isteği 2026-07-29).
+      onYenile: yenile,
+      altBosluk: SipSpace.x4 + MediaQuery.viewPaddingOf(context).bottom,
+      children: [
+        if (ozet != null) ...[_OzetSeridi(ozet: ozet), const SizedBox(height: 16)],
+        if (onSuzgec != null) ...[
+          SipSegment(
+            secenekler: _suzgecAdlari,
+            secili: suzgec.index,
+            yukseklik: 40,
+            onSec: (i) => onSuzgec!(CagriSuzgeci.values[i]),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (_kisiSuzgeciVar) ...[
+          RehberHedef(
+            id: 'cagri.suzgec',
+            child: _KullaniciSuzgeci(
+              kisiler: kisiler,
+              secili: seciliKullaniciId,
+              onSec: onKullaniciSec!,
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (bekleyenler.isNotEmpty) ...[
+          _Baslik('Geri aranmayı bekliyor', renk: t.danger),
+          _Kart(satirlar: [
+            for (final a in bekleyenler) _satir(a, vurgulu: true),
+          ]),
+          const SizedBox(height: 16),
+          if (liste.isNotEmpty) _Baslik('Son aramalar', renk: t.muted),
+        ],
+        if (liste.isNotEmpty)
+          _Kart(satirlar: [
+            for (var i = 0; i < liste.length; i++)
+              rehberSar(i == 0 && bekleyenler.isEmpty ? 'cagri.satir' : null, _satir(liste[i])),
+          ])
+        else if (bekleyenler.isEmpty)
+          _bosDurum(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 14, 8, 0),
+          child: Text(
+            'Muaf numaralardan gelen aramalar listeye girmez',
+            style: SipText.metin(12, w: 500, h: 1.45).copyWith(color: t.muted),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _satir(AramaKaydi a, {bool vurgulu = false}) => AramaSatiri(
+        arama: a,
+        onAc: onAc,
+        onGeriAra: onGeriAra,
+        onKaydet: onKaydet,
+        onSiparis: onSiparis,
+        vurgulu: vurgulu,
+      );
+
+  /// BOŞ DURUM SÜZGECİ BİLİR: süzülmüş listede "henüz arama yok" demek, bayiye dükkânda hiç
+  /// çağrı olmadığını söylerdi; oysa yalnız seçilen süzgeçte yok.
+  Widget _bosDurum() {
+    final SipBosDurum bos;
+    if (seciliKullaniciId != null) {
+      bos = const SipBosDurum(
+        baslik: 'Bu kullanıcının çağrısı yok',
+        aciklama: 'Herkesi görmek için "Herkes"i seçin',
+        ikon: SipIcons.phone,
+      );
+    } else if (suzgec != CagriSuzgeci.tumu) {
+      bos = const SipBosDurum(
+        baslik: 'Bu süzgeçte arama yok',
+        aciklama: 'Hepsini görmek için "Tümü"yü seçin',
+        ikon: SipIcons.phone,
+      );
+    } else {
+      bos = const SipBosDurum(
         baslik: 'Henüz arama yok',
         aciklama: 'Gelen ve giden aramalar burada listelenir',
         ikon: SipIcons.phone,
       );
     }
-    return SipGovde(
-      // Aşağı çekerek yenile: liste sunucudan senkronla besleniyor (kullanıcı isteği 2026-07-29).
-      onYenile: yenile,
-      // SafeArea `bottom: false` — liste gezinme çubuğunun ALTINA kayabilsin (kaydırırken
-      // içerik oradan geçer) ama SON satır onun altında KALMASIN diye alt boşluğa sistem
-      // payı eklenir. Sabit bir boşluk, jest çubuğu olan ve olmayan cihazlarda tutmaz.
-      altBosluk: SipSpace.x4 + MediaQuery.viewPaddingOf(context).bottom,
+    return SipKart(padding: const EdgeInsets.symmetric(vertical: 8), child: bos);
+  }
+}
+
+/// Bugünün üç kutusu.
+class _OzetSeridi extends StatelessWidget {
+  const _OzetSeridi({required this.ozet});
+
+  final CagriGunuOzeti ozet;
+
+  @override
+  Widget build(BuildContext context) {
+    final bekleyen = ozet.bekleyenler.length;
+    return Row(
       children: [
-        for (var i = 0; i < aramalar.length; i++) ...[
-          if (i > 0) const SizedBox(height: SipSpace.sm),
-          rehberSar(i == 0 ? 'cagri.satir' : null,
-              AramaSatiri(arama: aramalar[i], onAc: onAc)),
-        ],
+        SipOzetKutusu(
+          etiket: 'Gelen',
+          deger: '${ozet.gelen}',
+          alt: 'bugün',
+          tur: OzetKutuTuru.koyu,
+        ),
+        const SizedBox(width: 8),
+        SipOzetKutusu(
+          etiket: 'Cevapsız',
+          deger: '${ozet.cevapsiz}',
+          alt: bekleyen > 0 ? '$bekleyen geri aranmadı' : 'hepsi arandı',
+          tur: bekleyen > 0 ? OzetKutuTuru.uyari : OzetKutuTuru.normal,
+        ),
+        const SizedBox(width: 8),
+        SipOzetKutusu(
+          etiket: 'Siparişe dönen',
+          deger: '%${ozet.siparisYuzdesi}',
+          alt: 'gelen aramaların',
+        ),
       ],
     );
   }
 }
 
+class _Baslik extends StatelessWidget {
+  const _Baslik(this.metin, {required this.renk});
+
+  final String metin;
+  final Color renk;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+        child: Text(metin, style: SipText.metin(13, w: 700).copyWith(color: renk)),
+      );
+}
+
+/// Satırları tek kartta, araya ince çizgiyle dizer.
+class _Kart extends StatelessWidget {
+  const _Kart({required this.satirlar});
+
+  final List<Widget> satirlar;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return SipKart(
+      padding: const EdgeInsets.all(6),
+      child: Column(
+        children: [
+          for (var i = 0; i < satirlar.length; i++) ...[
+            if (i > 0) Divider(height: 1, thickness: 1, indent: 12, endIndent: 12, color: t.line),
+            satirlar[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 // ═══════════════════════════════════════════════════════════════════════════════════════════
-// Veri bağlantısı — `call_logs` tablosu
+// Veri bağlantısı
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 
 /// Çağrı geçmişini DB'den okuyup ekrana besleyen sayfa.
@@ -287,12 +294,18 @@ class CagriGunluguSayfasi extends StatefulWidget {
     this.limit = 50,
     this.onGeri,
     this.onAc,
+    this.onGeriAra,
+    this.onKaydet,
+    this.onSiparis,
   });
 
   final AppDatabase db;
   final int limit;
   final VoidCallback? onGeri;
   final ValueChanged<AramaKaydi>? onAc;
+  final ValueChanged<AramaKaydi>? onGeriAra;
+  final ValueChanged<AramaKaydi>? onKaydet;
+  final ValueChanged<AramaKaydi>? onSiparis;
 
   @override
   State<CagriGunluguSayfasi> createState() => _CagriGunluguSayfasiState();
@@ -301,23 +314,23 @@ class CagriGunluguSayfasi extends StatefulWidget {
 class _CagriGunluguSayfasiState extends State<CagriGunluguSayfasi> {
   /// null = herkes. Seçiliyken yalnız o kullanıcının çağrıları listelenir.
   String? _kullaniciId;
+  CagriSuzgeci _suzgec = CagriSuzgeci.tumu;
 
   late Stream<List<AramaKaydi>> _akis = _akisKur();
+  late final Stream<CagriGunuOzeti> _ozet = watchCagriGunuOzeti(widget.db);
+  late final Stream<List<User>> _kisiler = watchAktifKullanicilar(widget.db);
 
-  Stream<List<AramaKaydi>> _akisKur() =>
-      aramaKayitlariAkisi(widget.db, limit: widget.limit, kullaniciId: _kullaniciId);
+  Stream<List<AramaKaydi>> _akisKur() => aramaKayitlariAkisi(widget.db,
+      limit: widget.limit, kullaniciId: _kullaniciId, suzgec: _suzgec);
 
-  void _kullaniciSec(String? id) {
-    setState(() {
-      _kullaniciId = id;
-      _akis = _akisKur();
-    });
-  }
+  void _yenidenKur(VoidCallback degisim) => setState(() {
+        degisim();
+        _akis = _akisKur();
+      });
 
   /// Kuyruk boşaltma bilerek `await` EDİLMEZ: ekran beklemeden çizilir, yeni satırlar
   /// yazıldıkça stream kendiliğinden tazelenir.
-  late final Future<int> _bosaltma =
-      CagriKuyrugu(CallLogRepository(widget.db)).bosalt();
+  late final Future<int> _bosaltma = CagriKuyrugu(CallLogRepository(widget.db)).bosalt();
 
   @override
   void initState() {
@@ -327,121 +340,39 @@ class _CagriGunluguSayfasiState extends State<CagriGunluguSayfasi> {
 
   @override
   Widget build(BuildContext context) {
-    // KİMLER LİSTELENİR: `users` aynasındaki HERKES değil, ÇAĞRISI OLANLAR da değil — aynadaki
-    // aktif kullanıcılar. Gerekçe: süzgeç bir keşif aracıdır ("Emre bugün kimi aramış"), ve
-    // yalnız çağrısı olanları göstermek "Emre hiç aramamış" sorusunu sorulamaz hâle getirirdi
-    // (adı listede olmayan kişi seçilemez).
+    // KİMLER LİSTELENİR: aynadaki aktif kullanıcılar, çağrısı olanlar değil — yalnız çağrısı
+    // olanları göstermek "Emre hiç aramamış mı" sorusunu sorulamaz hâle getirirdi.
     return StreamBuilder<List<User>>(
-      stream: watchAktifKullanicilar(widget.db),
-      builder: (context, kisiSnap) {
-        final kisiler = kisiSnap.data ?? const <User>[];
-        return StreamBuilder<List<AramaKaydi>>(
+      stream: _kisiler,
+      builder: (context, kisiSnap) => StreamBuilder<CagriGunuOzeti>(
+        stream: _ozet,
+        builder: (context, ozetSnap) => StreamBuilder<List<AramaKaydi>>(
           stream: _akis,
           builder: (context, anlik) => CagriGunluguEkrani(
             aramalar: anlik.data ?? const [],
             yukleniyor: anlik.connectionState == ConnectionState.waiting,
             onGeri: widget.onGeri,
             onAc: widget.onAc,
-            kisiler: kisiler,
+            kisiler: kisiSnap.data ?? const <User>[],
             seciliKullaniciId: _kullaniciId,
-            onKullaniciSec: _kullaniciSec,
+            onKullaniciSec: (id) => _yenidenKur(() => _kullaniciId = id),
+            ozet: ozetSnap.data,
+            suzgec: _suzgec,
+            onSuzgec: (s) => _yenidenKur(() => _suzgec = s),
+            onGeriAra: widget.onGeriAra,
+            onKaydet: widget.onKaydet,
+            onSiparis: widget.onSiparis,
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
 
-/// Süzgeçte listelenecek kullanıcılar — aynadaki AKTİF kayıtlar, ada göre.
-///
-/// `users` sunucu kaynaklı bir önbellektir; pasife alınmış kişi süzgeçte durmaz ama onun ESKİ
-/// çağrıları listede kalmaya devam eder (kayıt silinmez). Bu bilinçli: geçmiş, kadro
-/// değiştiğinde yeniden yazılmaz.
-Stream<List<User>> watchAktifKullanicilar(AppDatabase db) => (db.select(db.users)
-      ..where((u) => u.status.equals('active'))
-      ..orderBy([(u) => OrderingTerm.asc(u.name)]))
-    .watch();
-
-/// `call_logs` + `customers` sol birleşimi → ekranın modeli. Yeni çağrı üstte.
-///
-/// Müşteri adı JOIN'den gelir: çağrı kaydı yalnız `customer_id` tutar, ad zamanla değişebilir
-/// ve listede GÜNCEL ad görünmelidir (defterle aynı kişi olduğu anlaşılsın).
-/// [kullaniciId] verilirse YALNIZ o kullanıcının çağrıları; verilmezse bayinin tamamı.
-///
-/// SÜZGEÇ SORGUDA, EKRANDA DEĞİL (kullanıcı isteği 2026-08-13): patron "şu kuryenin aramaları"
-/// diye bakabilmeli. Listeyi çekip Dart tarafında elemek, `limit` ile birleştiğinde sessizce
-/// yanlış olurdu — son 50 kaydın içinde o kullanıcıdan 3 tane varsa ekran 3 satır gösterir ve
-/// bayi "kuryem hiç aramamış" sanırdı.
-Stream<List<AramaKaydi>> aramaKayitlariAkisi(
-  AppDatabase db, {
-  int limit = 50,
-  String? kullaniciId,
-}) {
-  final sorgu = db.select(db.callLogs).join([
-    leftOuterJoin(db.customers, db.customers.id.equalsExp(db.callLogs.customerId)),
-    // Çağrıyı karşılayan kullanıcının ADI buradan gelir. JOIN, tıpkı müşteri adında olduğu
-    // gibi: kayıt yalnız kimliği tutar, ad `users` aynasında değişebilir ve listede GÜNCEL ad
-    // görünmelidir.
-    leftOuterJoin(db.users, db.users.id.equalsExp(db.callLogs.userId)),
-  ])
-    ..where(db.callLogs.deletedAt.isNull())
-    ..orderBy([OrderingTerm.desc(db.callLogs.occurredAt)])
-    ..limit(limit);
-
-  if (kullaniciId != null) {
-    sorgu.where(db.callLogs.userId.equals(kullaniciId));
-  }
-
-  return sorgu.watch().map((satirlar) {
-    final simdi = DateTime.now();
-    return [
-      for (final s in satirlar)
-        aramaKaydinaCevir(
-          s.readTable(db.callLogs),
-          s.readTableOrNull(db.customers),
-          kullanici: s.readTableOrNull(db.users),
-          simdi: simdi,
-        ),
-    ];
-  });
-}
-
-/// Ana ekrandaki "Son Arama" bento kutusunun verisi (`s-ana.jsx:45`) — yalnız EN SON arama,
-/// kayıt yoksa `null` (kutu o zaman sönük çizilir). Tasarımdaki tek çağrı geçmişi yüzeyi
-/// budur; kutuya dokunmanın kuralı dosya başındaki DOKUNMA KURALI'dır.
-Stream<AramaKaydi?> sonAramaAkisi(AppDatabase db) =>
-    aramaKayitlariAkisi(db, limit: 1)
-        .map((liste) => liste.isEmpty ? null : liste.first);
-
-/// Tek satırın çevrimi. Sonucu yazılmamış kayıtsız çağrıda tasarımın varsayılan notu
-/// ("Kayıtsız numara") gösterilir — satır altı boş kalmasın.
-AramaKaydi aramaKaydinaCevir(
-  CallLog c,
-  Customer? musteri, {
-  User? kullanici,
-  DateTime? simdi,
-}) {
-  return AramaKaydi(
-    id: c.id,
-    numara: c.phoneE164,
-    saat: cagriSaatMetni(DateTime.tryParse(c.occurredAt), simdi: simdi),
-    tip: aramaTipiCoz(c.direction),
-    musteriId: musteri?.id,
-    ad: musteri?.name,
-    sonuc: c.outcome ?? (musteri == null ? 'Kayıtsız numara' : null),
-    kullaniciId: c.userId,
-    // Ad AYNADAN çözülür; kullanıcı silinmişse ya da ayna henüz inmemişse null kalır ve ekran
-    // ham UUID basmaz. Kimliği olup adı olmayan bir satır "bilinmiyor" der — yanlış bir isim
-    // yazmaktansa boş bırakmak dürüsttür.
-    kullaniciAdi: kullanici?.name,
-  );
-}
-
 /// Kullanıcıya göre süzme şeridi — "Tümü" + aktif kullanıcılar, yatay kaydırmalı.
 ///
-/// NEDEN SEGMENT DEĞİL: `SipSegment` sabit genişlikte eşit dilimler çizer ve üç kişiden sonra
-/// adlar kırpılmaya başlar; bir bayide beş kurye olabilir. Yatay hap şeridi, ad uzunluğu ne
-/// olursa olsun okunur kalır ve kaydırma doğal.
+/// NEDEN SEGMENT DEĞİL: sabit genişlikte eşit dilimler üç kişiden sonra adları kırpar; bir
+/// bayide beş kurye olabilir. Yatay hap şeridi ad uzunluğu ne olursa olsun okunur kalır.
 class _KullaniciSuzgeci extends StatelessWidget {
   const _KullaniciSuzgeci({
     required this.kisiler,
@@ -455,10 +386,9 @@ class _KullaniciSuzgeci extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // "Tümü" HER ZAMAN İLK: süzgeçten çıkış yolu, girişten daha kolay bulunabilir olmalı —
-    // seçili kişide kalıp geri dönemeyen kullanıcı listenin boş olduğunu sanır.
+    // "Herkes" HER ZAMAN İLK: süzgeçten çıkış yolu, girişten daha kolay bulunabilir olmalı.
     final secenekler = <({String? id, String etiket})>[
-      (id: null, etiket: 'Tümü'),
+      (id: null, etiket: 'Herkes'),
       for (final k in kisiler) (id: k.id, etiket: k.name),
     ];
 
@@ -474,15 +404,15 @@ class _KullaniciSuzgeci extends StatelessWidget {
           final secildi = s.id == secili;
           return SipDokun(
             onTap: () => onSec(s.id),
-            zemin: secildi ? t.accent : t.surface,
-            basiliZemin: secildi ? t.accent : t.surface2,
+            zemin: secildi ? t.hero : t.surface,
+            basiliZemin: secildi ? t.hero : t.surface2,
             radius: SipRadius.brHap,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Center(
               child: Text(
                 s.etiket,
                 style: SipText.metin(12.5, w: 700)
-                    .copyWith(color: secildi ? t.accentInk : t.ink2),
+                    .copyWith(color: secildi ? SipTokens.onHero : t.ink2),
               ),
             ),
           );

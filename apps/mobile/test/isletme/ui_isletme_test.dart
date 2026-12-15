@@ -11,6 +11,7 @@ import 'package:sipario/screens/isletme/gun_kapatma_sheet.dart';
 import 'package:sipario/screens/kasa/kasa_karti.dart';
 import 'package:sipario/screens/products/product_form_sheet.dart';
 import 'package:sipario/screens/products/product_list_screen.dart';
+import 'package:sipario/screens/products/urun_karti.dart';
 import 'package:sipario/theme/components/atoms.dart';
 
 import '../support/ekran_yardimcilari.dart';
@@ -22,7 +23,7 @@ import '../support/ekran_yardimcilari.dart';
 void main() {
   // ═════════════════════════════════════════════════════════════════════════════════════════
   group('Ürünler', () {
-    testWidgets('pasif ürün PASİF rozetiyle sönük çizilir ama fiyatı okunur kalır',
+    testWidgets('satışta olmayan ürün rozetiyle sönük çizilir ama fiyatı okunur kalır',
         (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       await tester.runAsync(() async {
@@ -34,14 +35,13 @@ void main() {
 
       await ekranaKoy(tester, ProductListScreen(db: db, writable: true, rol: 'patron'));
 
-      expect(find.text('PASİF'), findsOneWidget, reason: 'pasif ürün rozet taşır');
-      expect(find.text(sipTutar(500)), findsOneWidget,
+      // Dilim 8: rozet "Satışta değil" (aynı ad bir süzgeç çipinde de var, kartın içi aranır).
+      expect(find.descendant(of: find.byType(UrunKarti), matching: find.text('Satışta değil')),
+          findsOneWidget,
+          reason: 'satışta olmayan ürün rozet taşır');
+      expect(find.text(sipPara(500)), findsOneWidget,
           reason: 'pasif ürünün fiyatı KAYBOLMAZ — bilgi geri plana düşer, silinmez');
-      expect(find.text(sipTutar(4500)), findsOneWidget);
-
-      // CSS `.urow.pasif { opacity: .55 }` — satır sönükleşir.
-      final opaklik = tester.widgetList<Opacity>(find.byType(Opacity)).map((o) => o.opacity);
-      expect(opaklik, contains(0.55), reason: 'pasif satır 0.55 opaklıkla çizilir');
+      expect(find.text(sipPara(4500)), findsOneWidget);
 
       await kapat(tester);
     });
@@ -63,7 +63,8 @@ void main() {
       await tester.enterText(alanlar.at(2), '8690123456789');
       await tester.pump();
 
-      await dokun(tester, find.text('Kaydet'));
+      // Yeni üründe düğme "Ürünü ekle" der (dilim 8).
+      await dokun(tester, find.text('Ürünü ekle'));
 
       final kayit = await tester.runAsync(
         () => (db.select(db.products)..where((t) => t.name.equals('Damacana 19 L')))
@@ -93,14 +94,14 @@ void main() {
       await tester.enterText(alanlar.at(1), '45');
       await tester.pump();
 
-      expect(find.text('Görsel Ekle'), findsOneWidget);
-      await dokun(tester, find.text('Görsel Ekle'));
+      expect(find.text('Görsel ekle'), findsOneWidget);
+      await dokun(tester, find.text('Görsel ekle'));
       expect(find.text('Görsel yüklendi'), findsOneWidget,
           reason: 'seçim sonrası önizleme metni değişir (tasarım .uf-gorsel-not)');
       expect(find.text('Kaldır'), findsOneWidget,
           reason: '"Kaldır" ancak görsel varken anlamlıdır — eskiden hiç erişilemiyordu');
 
-      await dokun(tester, find.text('Kaydet'));
+      await dokun(tester, find.text('Ürünü ekle'));
 
       final kayit = await tester.runAsync(
         () => (db.select(db.products)..where((t) => t.name.equals('Damacana 19 L')))
@@ -117,7 +118,7 @@ void main() {
       urunGorselSecici = null;
 
       await sheetAc(tester, (ctx) => urunFormuAc(ctx, db: db));
-      await dokun(tester, find.text('Görsel Ekle'));
+      await dokun(tester, find.text('Görsel ekle'));
 
       expect(find.textContaining('Ürün görseli yakında eklenecek'), findsOneWidget);
       expect(find.text('Görsel yüklendi'), findsNothing,

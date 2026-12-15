@@ -61,7 +61,9 @@ import '../customers/customer_form_screen.dart' show musteriEkleSheet;
 import '../customers/customer_list_screen.dart';
 import '../isletme/ayarlar/cihazlar_ekrani.dart';
 import '../isletme/ayarlar/hesap_ekrani.dart';
-import '../isletme/ayarlar/isletme_ayarlari_ekrani.dart';
+import '../isletme/isletme_profili_ekrani.dart';
+import '../isletme/kurye_yetkileri_ekrani.dart';
+import '../../repo/tenant_settings_repository.dart' show watchTekKisilik;
 import '../isletme/ayarlar/mesaj_sablonlari_ekrani.dart';
 import '../isletme/ayarlar_ekrani.dart';
 import '../isletme/gider_akisi.dart';
@@ -88,6 +90,7 @@ import 'bugun_ozeti.dart' show BugunSiparis;
 import 'senkron_penceresi.dart';
 import '../orders/teslim_akisi.dart';
 import '../orders/order_list_eylemler.dart' show siparisKuryesiniDegistir;
+import '../orders/musteri_eylemleri.dart' show musteriyiAra;
 import '../../theme/components/atoms.dart' show SipAvatar, SipMeshZemin;
 import '../../guncelleme/surum_notlari.dart' show kSurumNotlari;
 import 'sekme_yonlendirme.dart';
@@ -102,6 +105,7 @@ part 'home_shell_durum.dart';
 part 'home_shell_gezinme.dart';
 part 'home_shell_cagri.dart';
 part 'home_shell_govde.dart';
+part 'home_shell_acma.dart';
 /// Kurulum sihirbazının "görüldü" damgası — CİHAZ-YEREL (`sync_meta.setup_completed_at`,
 /// sunucuya gitmez). Sihirbaz bittiğinde VE atlandığında yazılır: atlamak da bir karardır,
 /// yazılmazsa sihirbaz her açılışta önüne dikilirdi. Kapıyı kilitlemez — sihirbaz Ayarlar'dan
@@ -139,33 +143,6 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-/// Senkron hata cinsini bandın anlatacağı gerçeğe çevirir. Ekrandan AYRI saf fonksiyon: eşleme
-/// widget kurmadan test edilir ve tema katmanı `sync` paketine bağımlı olmaz (bağımlılık yönü
-/// ekran → tema + ekran → sync olarak kalır).
-SipBantTuru bantTuru(SyncHataTuru tur) => switch (tur) {
-      // `oturumKapandi` da OTURUM bandına düşer: kök zaten giriş ekranına dönüyor, ama bandın
-      // o kareyi doğru anlatması gerekir (dönüş bir sonraki karede olur).
-      SyncHataTuru.oturum || SyncHataTuru.oturumKapandi => SipBantTuru.oturum,
-      SyncHataTuru.sunucu => SipBantTuru.sunucu,
-      SyncHataTuru.veri => SipBantTuru.hata,
-      SyncHataTuru.ag || SyncHataTuru.yok => SipBantTuru.cevrimdisi,
-    };
-
-/// Durum çubuğu ikonları BEYAZ mı çizilsin (koyu hero'nun üstündeler mi)?
-///
-/// Ana ekranın tepesi koyu bir hero'dur ve ikonlar orada beyaz olmalıdır. AMA üstte bir BANT
-/// varsa (çevrimdışı · grace · güncelleme) durum çubuğunun altındaki artık hero değil, o açık
-/// renkli banttır — beyaz ikonlar orada görünmez olur ve bayi saati/pili okuyamaz
-/// (2026-07-28 saha bulgusu: güncelleme bandı çıkınca bildirim çubuğu bozuluyordu).
-///
-/// Saf fonksiyon: widget kurmadan test edilir. Yeni bir bant eklendiğinde [bantVar]'a katılmalı.
-bool heroDurumCubugu({
-  required bool anaSekme,
-  required bool kilit,
-  required bool bantVar,
-}) =>
-    anaSekme && !kilit && !bantVar;
-
 class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// Açılış sekmesi ANA EKRAN'dır (kullanıcı kararı, 2026-07-26).
   ///
@@ -202,7 +179,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// KENDİM SAYILMAM ve bu, BRIEF'in tek kişilik bayi kuralının tamamıdır: liste artık patronu
   /// da içerdiği için "liste boş değil" ölçütü tek kişilik bayide de doğru çıkardı ve malı zaten
   /// kendi götüren bayiye her siparişte anlamsız bir "kime atansın" adımı eklerdi.
-  bool get _atamaHedefiVar => _kuryeler.any((u) => u.id != _userId);
+  /// TEK KİŞİLİK İŞLETME (dilim 8) açıksa kurye adımları hiç görünmez, ekip olsa da.
+  bool get _atamaHedefiVar => !_tekKisilik && _kuryeler.any((u) => u.id != _userId);
+
+  /// İşletme ayarı "tek kişilik" (akıştan, başka cihazda çevrilse de güncel kalır).
+  bool _tekKisilik = false;
+  StreamSubscription<bool>? _tekKisilikSub;
 
   /// BU OTURUMUN ETKİN kurye yetkileri (2026-08-04; kişiselleştirme 2026-08-10). Bayi
   /// varsayılanı ile kullanıcının kendi ezmeleri çözülmüş hâlde gelir. AKIŞTAN okunur çünkü
@@ -315,6 +297,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     // ezmeleriyle çözülmüş hâli. `watchKuryeIzinleri` artık yalnız şablonu verir; kabuk onu
     // dinlemeye devam etseydi, kişiye özel olarak KAPATILAN bir yetki kuryenin kendi
     // telefonunda açık görünürdü.
+    _tekKisilikSub = watchTekKisilik(widget.db).listen((v) {
+      if (mounted) setState(() => _tekKisilik = v);
+    });
     _izinSub = watchOturumKuryeIzinleri(widget.db).listen((i) {
       if (!mounted) return;
       setState(() => _kuryeIzin = i);
@@ -391,6 +376,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     guncellemeServisi.durum.removeListener(_guncellemeBandiDegisti);
     _syncSub?.cancel();
     _kuryeSub?.cancel();
+    _tekKisilikSub?.cancel();
     _izinSub?.cancel();
     _metaSub?.cancel();
     _karantinaSub?.cancel();

@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sipario/data/app_database.dart';
+import 'package:sipario/data/outbox.dart';
 import 'package:sipario/main.dart';
 import 'package:sipario/screens/shell/home_shell.dart' show kurulumuDamgala;
 import 'package:sipario/screens/giris/login_screen.dart';
@@ -121,6 +122,50 @@ void main() {
     expect(meta.authToken, isNull);
     expect(meta.savedTenantCode, 'merkezbayi');
     expect(meta.savedUsername, 'patron');
+
+    await _kapat(tester);
+  });
+
+  testWidgets('401 sonrası pencere açılır ve bekleyen kayıt sayısını yazar (prototip SessionSheet)',
+      (tester) async {
+    final db = await _oturumluCihaz();
+    addTearDown(db.close);
+    await tester.runAsync(() => enqueueOutbox(db,
+        entityType: 'customer',
+        op: 'upsert',
+        entityId: 'm1',
+        payload: const {'id': 'm1'},
+        occurredAt: '2026-12-15T10:00:00.000Z'));
+
+    await _kokuKur(tester, db, _RedApi(401, '{"message":"Unauthenticated."}'));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(find.text('Oturumunuzun süresi doldu'), findsOneWidget);
+    expect(find.text('1 kayıt bu telefonda bekliyor, aynı hesapla girince gönderilir'),
+        findsOneWidget,
+        reason: 'kullanıcı "yazdıklarım kayboldu mu" diye sormadan cevabı görmeli');
+
+    // "Yeniden giriş yap" yalnız pencereyi kapatır; giriş ekranı altta bekler.
+    await tester.tap(find.text('Yeniden giriş yap'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Oturumunuzun süresi doldu'), findsNothing);
+    expect(find.byType(LoginScreen), findsOneWidget);
+
+    await _kapat(tester);
+  });
+
+  testWidgets('başka cihaz düşürmesinde başlık sebebi söyler, bekleyen yoksa onu da',
+      (tester) async {
+    final db = await _oturumluCihaz();
+    addTearDown(db.close);
+
+    await _kokuKur(tester, db, _RedApi(401, '{"message":"x","code":"oturum_baska_cihazda"}'));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(find.text('Hesabınız başka bir cihazda açıldı'), findsOneWidget);
+    expect(find.text('Gönderilmemiş kaydınız yok'), findsOneWidget);
 
     await _kapat(tester);
   });

@@ -10,8 +10,7 @@ import 'package:sipario/screens/cagri/arayan_tanima_ayari.dart';
 import 'package:sipario/screens/cagri/cagri_gunlugu.dart';
 import 'package:sipario/screens/isletme/ayarlar/bildirim_ayarlari_ekrani.dart';
 import 'package:sipario/screens/isletme/ayarlar/hakkinda_ekrani.dart';
-import 'package:sipario/screens/isletme/ayarlar/isletme_ayarlari_ekrani.dart';
-import 'package:sipario/screens/isletme/ayarlar/uygulama_ayarlari_ekrani.dart';
+import 'package:sipario/screens/isletme/ayarlar/tahsilat_ayarlari_ekrani.dart';
 import 'package:sipario/screens/isletme/ayarlar_ekrani.dart';
 import 'package:sipario/screens/isletme/isletme_profili_ekrani.dart';
 import 'package:sipario/screens/isletme/kuryeler_ekrani.dart';
@@ -95,8 +94,8 @@ void main() {
 
       await ekranaKoy(tester, IsletmeProfiliEkrani(db: db));
 
-      // Alan sırası: ad · sahip · telefon · whatsapp · adres · vergi dairesi · vergi no ·
-      // açılış · kapanış · fiş notu.
+      // Alan sırası: ad · sahip · telefon · whatsapp · adres · açılış · kapanış · vergi dairesi ·
+      // vergi no.
       final alanlar = find.byType(TextField);
       await tester.enterText(alanlar.at(0), 'Merkez Bayi');
       await tester.enterText(alanlar.at(1), 'Gökhan Tonyalı');
@@ -115,6 +114,7 @@ void main() {
       expect(satir.opensAt, '08:00');
       expect(satir.closesAt, '19:00');
       expect(satir.whatsapp, isNull, reason: 'boş bırakılan alan null yazılır');
+      expect(satir.workingDays, '1111111', reason: 'gün seçilmediyse her gün açık yazılır');
 
       await kapat(tester);
     });
@@ -126,10 +126,10 @@ void main() {
 
       // Tasarım `s-isletme.jsx:32,35,40` — yıldız olmadan zorunluluk ancak Kaydet'e basıp hata
       // alınca öğreniliyordu.
-      expect(find.text('İŞLETME ADI *'), findsOneWidget);
-      expect(find.text('YETKİLİ *'), findsOneWidget);
-      expect(find.text('TELEFON *'), findsOneWidget);
-      expect(find.text('WHATSAPP HATTI'), findsOneWidget,
+      expect(find.text('İşletme adı *'), findsOneWidget);
+      expect(find.text('Yetkili *'), findsOneWidget);
+      expect(find.text('Telefon *'), findsOneWidget);
+      expect(find.text('WhatsApp hattı'), findsOneWidget,
           reason: 'opsiyonel alan yıldız TAŞIMAZ — işaret ayırt edici olmalı');
 
       // ADRES İPUCU FİŞ VAAT ETMİYOR (eskiden "Dükkân adresi (fişte görünür)").
@@ -152,6 +152,26 @@ void main() {
       expect(find.text('IBAN ALICI ADI'), findsNothing);
       expect(find.text('Hatırlatma Mesajı'), findsNothing, reason: 'şablon → Ayarlar · Mesajlar');
       expect(find.text('Fiş Alt Notu'), findsNothing, reason: 'fiş → Ayarlar · Tahsilat');
+
+      await kapat(tester);
+    });
+
+    testWidgets('çalışma günleri seçilir ve kaydedilir (dilim 8)', (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      final repo = TenantSettingsRepository(db);
+      await ekranaKoy(tester, IsletmeProfiliEkrani(db: db));
+
+      final alanlar = find.byType(TextField);
+      await tester.enterText(alanlar.at(0), 'Merkez Bayi');
+      await tester.enterText(alanlar.at(1), 'Gökhan Tonyalı');
+      await tester.enterText(alanlar.at(2), '0242 111 22 33');
+      await dokun(tester, find.text('Paz'));
+      await tester.pump();
+      expect(find.text('Haftada 6 gün 08:00–19:00 arası açık'), findsOneWidget);
+
+      await dokun(tester, find.text('Kaydet'));
+      final satir = await tester.runAsync(() => repo.get());
+      expect(satir!.workingDays, '1111110', reason: 'Pazar kapalı');
 
       await kapat(tester);
     });
@@ -202,14 +222,14 @@ void main() {
         await kuryeEkle(db, id: 'p1', ad: 'Patron', rol: 'patron');
       });
 
-      await ekranaKoy(tester, KuryelerEkrani(db: db, rol: 'patron'));
+      await ekranaKoy(tester, KuryelerEkrani(db: db, rol: 'patron', yetki: tamYetki));
 
       expect(find.text('2 kayıtlı, 1 aktif'), findsOneWidget,
           reason: 'patron listeye girmez — bu ekran yalnız kuryeleri yönetir');
       expect(find.text('Emre'), findsOneWidget);
       expect(find.text(sipTelefon('05324152290')), findsOneWidget);
       expect(find.text('Telefon yok'), findsOneWidget);
-      expect(find.text('PASİF'), findsOneWidget);
+      expect(find.text('Pasif'), findsOneWidget, reason: 'pasif kurye durum çipiyle işaretlenir');
       expect(find.text('Patron'), findsNothing);
 
       await kapat(tester);
@@ -249,15 +269,15 @@ void main() {
       yasakliAra('Ayarlar');
       await kapat(tester);
 
-      // 2) İşletme
-      await ekranaKoy(tester, IsletmeAyarlariEkrani(db: db, writable: true));
-      yasakliAra('İşletme');
+      // 2) İşletme kimliği ve Tahsilat (eski İşletme hub'ının iki sayfası)
+      await ekranaKoy(tester, IsletmeProfiliEkrani(db: db));
+      yasakliAra('İşletme kimliği');
+      await kapat(tester);
+      await ekranaKoy(tester, TahsilatAyarlariEkrani(db: db, writable: true));
+      yasakliAra('Tahsilat');
       await kapat(tester);
 
-      // 3) Uygulama
-      await ekranaKoy(tester, const UygulamaAyarlariEkrani());
-      yasakliAra('Uygulama');
-      await kapat(tester);
+      // 3) Uygulama satırları artık Ayarlar sayfasının içinde, 1. adımda tarandı
 
       // 4) Bildirimler
       await ekranaKoy(tester, const BildirimAyarlariEkrani());
@@ -281,72 +301,87 @@ void main() {
       //      eklenti kaydı eksikken ayarlar ekranının tamamı bir sürüm satırı yüzünden
       //      açılamaz hâle gelemez (LateInitializationError dersi, 2026-07-27).
       expect(find.text('Sürüm'), findsOneWidget);
-      expect(find.textContaining('Sipario'), findsOneWidget,
+      expect(find.textContaining('Sipario'), findsWidgets,
           reason: 'sürüm satırı çizilmeli — platform kanalı yoksa nötr metne düşer');
 
       await kapat(tester);
     });
 
-    // AYARLAR ARTIK BİR HUB'DIR (2026-08-13): beş kategori satırı, her biri kendi sayfası.
-    // Eski test "tasarımın dört bölümü"nü kilitliyordu; o prototip bildirimler, sipariş kodu,
-    // kurye yetkileri ve hesap kavramı yokken çizilmişti ve uygulama onu çoktan aşmıştı.
-    // Kilitlenen şey artık kategori kümesidir — ve hub'ın İÇERİK TAŞIMADIĞI.
-    testWidgets('Ayarlar bir HUB: kategori satırları, gövdede ayar YOK', (tester) async {
+    // AYARLAR TEK SAYFA (dilim 8, 2026-12-15): bütün ayarlar gruplu tek listede, arama süzer.
+    // 2026-08-13 hub'ı (Hesap · Uygulama · Bildirimler · Hakkında) kalktı.
+    testWidgets('Ayarlar tek sayfa: patron bütün grupları görür, arama süzer', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
 
-      await ekranaKoy(
-        tester,
-        AyarlarEkrani(db: db, rol: 'patron', yetki: tamYetki, onOlcumler: () {}),
-      );
+      await ekranaKoy(tester, AyarlarEkrani(db: db, rol: 'patron', yetki: tamYetki));
 
-      for (final kategori in ['Uygulama', 'Bildirimler', 'Hakkında']) {
-        expect(find.text(kategori), findsOneWidget, reason: '$kategori kategorisi hub\'da VAR');
+      for (final grup in ['İşletme', 'Tanımlamalar', 'Ekip', 'Bildirimler', 'Uygulama']) {
+        expect(find.text(grup), findsWidgets, reason: '$grup grubu sayfada VAR');
       }
-
-      // HUB İÇERİK TAŞIMAZ: ayarın kendisi sayfasında yaşar. Hub hem menü hem içerik olsaydı,
-      // bölmenin tek sebebi olan "her tür kendi yerinde" kuralı ilk günden delinirdi.
-      expect(find.text('Koyu tema'), findsNothing);
-      expect(find.text('Lisans'), findsNothing);
-      expect(find.text('Gecikme ölçümleri'), findsNothing);
-
-      // Yönetim girişleri ÇEKMECEDE — iki giriş noktası olmaz.
-      expect(find.text('İşletme'), findsNothing, reason: '2026-11-06: Yönetim altına taşındı');
-      expect(find.text('Kuryeler'), findsNothing);
-      expect(find.text('Muaf telefonlar'), findsNothing);
-      // ÇAĞRI GEÇMİŞİ AYARLARDAN ÇIKTI (kullanıcı tespiti): bir iş kaydıdır, tercih değil.
+      expect(find.text('Koyu tema'), findsOneWidget, reason: 'Uygulama satırları yerinde');
+      expect(find.text('İlgilenmeniz gerekenler'), findsOneWidget, reason: 'IBAN girilmedi');
+      // ÇAĞRI GEÇMİŞİ AYARLARA DÖNMEDİ: bir iş kaydıdır, tercih değil (2026-08-13).
       expect(find.text('Çağrı Geçmişi'), findsNothing);
+
+      await tester.enterText(find.byType(TextField).first, 'iban');
+      await tester.pump();
+      expect(find.text('Tahsilat bilgileri'), findsOneWidget);
+      expect(find.text('Koyu tema'), findsNothing, reason: 'arama listeyi süzer');
+
+      await tester.enterText(find.byType(TextField).first, 'zzzz');
+      await tester.pump();
+      expect(find.text('Bu adda ayar yok'), findsOneWidget);
 
       await kapat(tester);
     });
 
-    testWidgets('kurye kendi cihaz tercihlerine erişir', (tester) async {
+    testWidgets('tek kişilik işletme anahtarı ayarı yazar', (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      await ekranaKoy(tester, AyarlarEkrani(db: db, rol: 'patron', yetki: tamYetki));
+
+      await tester.enterText(find.byType(TextField).first, 'tek kişilik');
+      await tester.pump();
+      await tester.tap(find.text('Tek kişilik işletme'));
+      await akislariBekle(tester);
+
+      final ayar = await tester.runAsync(() => db.select(db.tenantSettings).getSingle());
+      expect(ayar?.soloBusiness, isTrue);
+
+      await kapat(tester);
+    });
+
+    testWidgets('kurye yalnız kendi tercihlerini görür, işletme ve ekip gizli', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
 
       await ekranaKoy(tester, AyarlarEkrani(db: db, rol: 'kurye', yetki: tamYetki));
 
-      expect(find.text('Uygulama'), findsOneWidget, reason: 'kendi cihaz tercihleri açık kalır');
+      expect(find.text('Koyu tema'), findsOneWidget, reason: 'kendi cihaz tercihleri açık kalır');
+      expect(find.text('Hesap ve cihazlar'), findsOneWidget);
+      expect(find.text('İşletme kimliği'), findsNothing);
+      expect(find.text('Kuryeler'), findsNothing);
+      expect(find.text('Tek kişilik işletme'), findsNothing);
+      expect(find.text('İlgilenmeniz gerekenler'), findsNothing);
 
       await kapat(tester);
     });
 
     // Faz 0 ölçüm ekranı tasarımda YOK ama silinemez: çağrı kartının 1 SANİYELİK bütçesini
-    // (BRIEF kırmızı çizgisi) ölçen tek araç orası. Girişi tamamen kaldırınca ekran hiçbir
-    // yerden açılamaz hâle geldi, o yüzden `kDebugMode` ile geri kondu. Test sürümü debug
-    // derlemesidir; üretim derlemesinde satır hiç derlenmez.
+    // (BRIEF kırmızı çizgisi) ölçen tek araç orası. Test sürümü debug derlemesidir; üretim
+    // derlemesinde satır hiç derlenmez.
     testWidgets('Gecikme ölçümleri satırı geliştirme derlemesinde VAR ve ekranı açar',
         (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
       var acildi = false;
 
-      // Satır UYGULAMA sayfasına taşındı (2026-08-13 bölünmesi); hub yalnız kategori taşır.
       await ekranaKoy(
         tester,
-        UygulamaAyarlariEkrani(onOlcumler: () => acildi = true),
+        AyarlarEkrani(db: db, rol: 'patron', yetki: tamYetki, onOlcumler: () => acildi = true),
       );
+      await tester.enterText(find.byType(TextField).first, 'gecikme');
+      await tester.pump();
 
       expect(find.text('Gecikme ölçümleri'), findsOneWidget,
           reason: 'ölü dal bırakmıyoruz: araç geliştirme derlemesinde erişilebilir kalmalı');
-      expect(find.textContaining('geliştirme derlemesinde'), findsOneWidget,
-          reason: 'satır neden koşullu olduğunu kendi altyazısında söylüyor');
+      expect(find.textContaining('geliştirme derlemesinde'), findsOneWidget);
 
       await tester.tap(find.text('Gecikme ölçümleri'));
       await tester.pump();
@@ -471,7 +506,7 @@ void main() {
 
       for (final ekran in <Widget>[
         ProductListScreen(db: db, writable: true, rol: 'kurye'),
-        KuryelerEkrani(db: db, rol: 'kurye'),
+        KuryelerEkrani(db: db, rol: 'kurye', yetki: tamYetki),
         MuafEkrani(db: db, rol: 'kurye'),
       ]) {
         await ekranaKoy(tester, ekran);
@@ -485,7 +520,7 @@ void main() {
     testWidgets('yönetici rolünde Kuryeler ekranı açılır', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
 
-      await ekranaKoy(tester, KuryelerEkrani(db: db, rol: 'operator'));
+      await ekranaKoy(tester, KuryelerEkrani(db: db, rol: 'operator', yetki: tamYetki));
       expect(find.text('Bu ekran size kapalı'), findsNothing);
       // Liste boşken ayrı bir boş-durum bloğu YOK (tasarımda yok): bilgi notu hem neden boş
       // olduğunu hem nereden doldurulacağını söylüyor.

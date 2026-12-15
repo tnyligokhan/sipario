@@ -17,8 +17,9 @@ import 'package:sipario/data/app_database.dart';
 import 'package:sipario/data/sorgu_dizinleri.dart';
 import 'package:sipario/rehber/gorev_ilerlemesi.dart' show watchGorevDurumu;
 import 'package:sipario/repo/customer_repository.dart' show watchFavoriUrunler;
-import 'package:sipario/repo/tenant_settings_repository.dart' show watchHazirlananUrun;
-import 'package:sipario/screens/cagri/cagri_gunlugu.dart' show watchAktifKullanicilar;
+import 'package:sipario/repo/tenant_settings_repository.dart' show watchHazirlananUrun, watchTekKisilik;
+import 'package:sipario/screens/cagri/cagri_gunlugu.dart'
+    show CagriSuzgeci, aramaKayitlariAkisi, watchAktifKullanicilar, watchCagriGunuOzeti;
 import 'package:sipario/screens/customers/borclular_verisi.dart'
     show watchBorcluMusteriler, watchBorcluSiparisleri, watchBorcluDefteri, watchIsletmeProfili;
 import 'package:sipario/screens/customers/customer_ledger.dart'
@@ -68,6 +69,10 @@ import 'package:sipario/screens/orders/siparis_liste_sorgulari.dart'
 import 'package:sipario/screens/orders/siparis_tekrari.dart' show watchSonSiparis;
 import 'package:sipario/screens/products/product_list_screen.dart' show watchProducts;
 import 'package:sipario/screens/kasa/tarih_araligi.dart';
+import 'package:sipario/data/tr_gun.dart' show trGunu;
+import 'package:sipario/screens/products/urun_sayilari.dart';
+import 'package:sipario/screens/isletme/ayarlar/ayar_ozeti.dart';
+import 'package:sipario/screens/isletme/kurye_ozeti.dart' show watchKuryeDetayi, watchKuryeListesi;
 import 'package:sipario/screens/raporlar/rapor_verisi.dart' show RaporKiyasi, toplamAlacak;
 import 'package:sipario/screens/shell/ana_ozet.dart' show watchAnaOzet, watchSonHareketler;
 import 'package:sipario/screens/shell/bugun_ozeti.dart' show watchBugunOzeti;
@@ -176,6 +181,11 @@ final Map<String, _Akis> _ekranSorgulari = {
   'watchAtamaHedefleri': watchAtamaHedefleri,
   'watchYoneticiler': watchYoneticiler,
   'watchAktifKullanicilar': watchAktifKullanicilar,
+  'watchCagriGunuOzeti': watchCagriGunuOzeti,
+  'aramaKayitlariAkisi tümü': (db) => aramaKayitlariAkisi(db),
+  'aramaKayitlariAkisi cevapsız': (db) => aramaKayitlariAkisi(db, suzgec: CagriSuzgeci.cevapsiz),
+  'aramaKayitlariAkisi kayıtsız': (db) => aramaKayitlariAkisi(db, suzgec: CagriSuzgeci.kayitsiz),
+  'aramaKayitlariAkisi kişi': (db) => aramaKayitlariAkisi(db, kullaniciId: _k),
   'watchKuryeIzinleri': watchKuryeIzinleri,
   'watchKuryeEzmeleri': (db) => watchKuryeEzmeleri(db, _k),
   'watchOturumKuryeIzinleri': watchOturumKuryeIzinleri,
@@ -183,6 +193,14 @@ final Map<String, _Akis> _ekranSorgulari = {
   'raporOku 7 gün': (db) => Stream.fromFuture(RaporKiyasi.oku(db, _rapor(7))),
   'raporOku 14 gün': (db) => Stream.fromFuture(RaporKiyasi.oku(db, _rapor(14))),
   'toplamAlacak': (db) => Stream.fromFuture(toplamAlacak(db)),
+  // Ürünler (dilim 8) — kart rozeti ve pencere alt başlığı
+  'watchBugunSatilanlar': (db) => watchBugunSatilanlar(db, trGunu(DateTime.now())),
+  'watchAyarOzeti': watchAyarOzeti,
+  'watchTekKisilik': watchTekKisilik,
+  // Kuryeler sayfası ve kurye sayfası (dilim 8)
+  'watchKuryeListesi': watchKuryeListesi,
+  'watchKuryeDetayi': (db) => watchKuryeDetayi(db, _k),
+  'urunKullanimi': (db) => Stream.fromFuture(urunKullanimi(db, 'p1', trGunu(DateTime.now()))),
 };
 
 TarihAraligi _rapor(int gun) {

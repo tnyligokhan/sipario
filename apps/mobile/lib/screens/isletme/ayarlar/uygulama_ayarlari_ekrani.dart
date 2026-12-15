@@ -1,14 +1,11 @@
-// AYARLAR → UYGULAMA — cihaza ait tercihler ve arayan tanıma kurulumu.
+// AYARLAR → UYGULAMA satırları — cihaza ait tercihler ve kurtarma işleri.
 //
-// BURASI TERCİHLERİN KANONİK EVİDİR. Koyu tema ve arayan tanıma anahtarları ÇEKMECEDE DE var
-// (kullanıcı isteği 2026-08-13: günde birçok kez çevrilen şeyler elin altında olmalı) — ama o
-// bir KISAYOLDUR, ikinci bir kaynak değil: ikisi de aynı depoyu okuyup yazar
-// (`tema_deposu.dart`, `arayan_tanima_ayari.dart`). Bir yüzeyde çevrilen, diğeri açıldığında
-// yeni değeriyle görünür. "Aynı gerçeği iki yerde tutmak" yasağı DEĞERE ilişkindir, görünüme
-// değil; tek doğru kaynak korunuyor.
+// DİLİM 8 (2026-12-15): ayrı "Uygulama" sayfası kalktı, satırlar tek sayfalık Ayarlar'ın
+// Uygulama grubuna girdi (prototip `SettingsPage`). Satırlar burada kendi durumlarıyla yaşar,
+// sayfa yalnız sıralar ve arar.
 //
-// NEDEN ÇEKMECEDE VARKEN BURADA DA DURUYOR: bir bayi tercihini ararken önce Ayarlar'a bakar.
-// Yalnız çekmecede bıraksaydık, orayı fark etmeyen kullanıcı "koyu tema kaldırılmış" derdi.
+// Koyu tema ve arayan tanıma ÇEKMECEDE DE var (kısayol, ikinci kaynak değil): ikisi de aynı
+// depoyu okuyup yazar (`tema_deposu.dart`, `arayan_tanima_ayari.dart`).
 //
 // MAĞAZA KURALI: abonelik / ödeme / satın alma / fiyat / üyelik bağlantısı OLAMAZ.
 
@@ -16,186 +13,92 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../sync/indirme_ilerlemesi.dart';
-import '../../../theme/components/atoms.dart';
 import '../../../theme/components/overlays.dart';
-import '../../../theme/components/states.dart';
-import '../../../theme/icons.dart';
+import '../../../theme/components/atoms.dart';
 import '../../../theme/tokens.dart';
 import '../../../theme/typography.dart';
 import '../../../rehber/rehber_deposu.dart';
-import '../../cagri/arayan_tanima_ayari.dart';
 import '../../orders/order_list_parts.dart' show tutamacSagdaTercihi;
 import '../../orders/tutamac_deposu.dart';
 import '../isletme_atomlari.dart';
 
-class UygulamaAyarlariEkrani extends StatefulWidget {
-  const UygulamaAyarlariEkrani({
-    super.key,
-    this.koyuTema,
-    this.onTema,
-    this.onSihirbaz,
-    this.onOlcumler,
-    this.onBastanIndir,
-  });
+/// Koyu tema anahtarı. Değer DİNLENEBİLİR kaynaktan okunur (sahibi kabuk): sayfa push ile
+/// açıldığı için düz `bool` geçmek, tema dönünce anahtarı eski konumunda bırakırdı.
+class KoyuTemaSatiri extends StatelessWidget {
+  const KoyuTemaSatiri({super.key, this.koyuTema, this.onTema});
 
-  /// Geçerli tema — DEĞER değil DİNLENEBİLİR kaynak (sahibi kabuk). Düz `bool` geçmek yetmez:
-  /// bu sayfa `Navigator.push` ile açılıyor, kabuk yeniden çizilse bile rota kendi anlık
-  /// kopyasıyla kalır ve anahtar tema döndüğü hâlde eski konumunda takılı görünürdü.
   final ValueListenable<bool>? koyuTema;
   final ValueChanged<bool>? onTema;
 
-  /// Kurulum sihirbazını yeniden çalıştırır.
-  final VoidCallback? onSihirbaz;
-
-  /// Faz 0 gecikme ölçüm ekranı — satır YALNIZ hata ayıklama derlemesinde çizilir.
-  final VoidCallback? onOlcumler;
-
-  /// VERİYİ SUNUCUDAN BAŞTAN İNDİR — sıkışmış senkronun tek kurtarma yolu (2026-09-12).
-  ///
-  /// null ise satır ÇİZİLMEZ: kabuk bu geri çağrımı veremiyorsa (senkron motoru yoksa) düğmeyi
-  /// göstermek, basınca hiçbir şey olmayan bir düğme göstermek olurdu.
-  ///
-  /// Dönen değer: indirme turu BAŞARIYLA bitti mi (sonuç bildirimi buna göre yazılır).
-  final Future<bool> Function()? onBastanIndir;
-
   @override
-  State<UygulamaAyarlariEkrani> createState() => _UygulamaAyarlariEkraniState();
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+        valueListenable: koyuTema ?? const AlwaysStoppedAnimation<bool>(false),
+        builder: (context, koyu, _) => AyarSatiri(
+          ikon: 'Moon',
+          baslik: 'Koyu tema',
+          altBaslik: 'Gece kullanımında gözü yormaz',
+          onTap: () => onTema?.call(!koyu),
+          sag: SipKnob(acik: koyu),
+        ),
+      );
 }
 
-class _UygulamaAyarlariEkraniState extends State<UygulamaAyarlariEkrani> {
-  /// Sürükleme tutamacının tarafı. Depodan okunur; `tutamacSagdaTercihi` ekranların okuduğu
-  /// süreç-içi değerdir ve yazınca birlikte güncellenir.
-  bool _tutamacSagda = tutamacSagdaTercihi;
+/// Sürükleme tutamacının tarafı. Anahtarlı satırda alt başlık işlevi anlatır, durumu değil.
+class TutamacSatiri extends StatefulWidget {
+  const TutamacSatiri({super.key});
 
-  Future<void> _tutamacCevir() async {
-    final yeni = !_tutamacSagda;
-    setState(() => _tutamacSagda = yeni);
+  @override
+  State<TutamacSatiri> createState() => _TutamacSatiriState();
+}
+
+class _TutamacSatiriState extends State<TutamacSatiri> {
+  bool _sagda = tutamacSagdaTercihi;
+
+  Future<void> _cevir() async {
+    final yeni = !_sagda;
+    setState(() => _sagda = yeni);
     tutamacSagdaTercihi = yeni;
     await tutamacDeposu.yaz(yeni);
   }
 
   @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    return Scaffold(
-      backgroundColor: t.bg,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SipUst(baslik: 'Uygulama', onGeri: () => Navigator.of(context).maybePop()),
-            Expanded(
-              child: SipGovde(children: [
-                const SipBolumBaslik('Görünüm', ustBosluk: 18),
-                AyarKarti(satirlar: [
-                  AyarSatiri(
-                    ikon: SipIcons.moon,
-                    baslik: 'Koyu tema',
-                    onTap: () => widget.onTema?.call(!(widget.koyuTema?.value ?? false)),
-                    sag: ValueListenableBuilder<bool>(
-                      valueListenable:
-                          widget.koyuTema ?? const AlwaysStoppedAnimation<bool>(false),
-                      builder: (context, koyu, child) => SipKnob(acik: koyu),
-                    ),
-                  ),
-                  // SÜRÜKLEME TARAFI AYARLARA GELDİ (2026-08-13). Kalıcı bir CİHAZ tercihi
-                  // olmasına rağmen tek yaşadığı yer sipariş listesi ekranının içindeki bir
-                  // kontroldü — yani bayi onu ancak o ekranda, o an fark ederse bulabiliyordu.
-                  // Liste ekranındaki kontrol KALDI (orada bağlam doğru: sürüklerken değiştir);
-                  // burası tercihin adıyla anıldığı yer.
-                  AyarSatiri(
-                    ikon: SipIcons.grip,
-                    // BAŞLIK ANAHTARIN AÇIK HÂLİNİ SÖYLER (2026-08-18). Eskiden başlık
-                    // "Sürükleme tutamacı", alt başlık ise DURUMU yazıyordu — anahtarın yanında
-                    // durum iki kez okunuyor ve "açık ne demek?" sorusu cevapsız kalıyordu.
-                    // Anahtarlı satırda alt başlık NE İŞE YARADIĞINI anlatır, durumu değil.
-                    baslik: 'Tutamaç sağda',
-                    altBaslik: 'Siparişleri elle sıralarken',
-                    onTap: _tutamacCevir,
-                    sag: SipKnob(acik: _tutamacSagda),
-                  ),
-                ]),
+  Widget build(BuildContext context) => AyarSatiri(
+        ikon: 'GripVertical',
+        baslik: 'Tutamaç sağda',
+        altBaslik: 'Siparişleri elle sıralarken',
+        onTap: _cevir,
+        sag: SipKnob(acik: _sagda),
+      );
+}
 
-                const SipBolumBaslik('Arayan Tanıma', ustBosluk: 18),
-                AyarKarti(satirlar: [
-                  // AÇ/KAPA anahtarı EN ÜSTTE: bölümün diğer satırları (kurulum, deneme)
-                  // özelliğin parçalarıdır; özelliğin kendisinin düğmesi hepsinden önce gelir.
-                  const ArayanTanimaSatiri(),
-                  AyarSatiri(
-                    ikon: SipIcons.phone,
-                    baslik: 'Kurulum ve izinler',
-                    altBaslik: 'Telefon izinlerini yeniden ayarlayın',
-                    onTap: () {
-                      final sihirbaz = widget.onSihirbaz;
-                      if (sihirbaz == null) {
-                        SipToast.goster(context, 'Kurulum sihirbazı şu an açılamıyor');
-                      } else {
-                        sihirbaz();
-                      }
-                    },
-                  ),
-                  // Faz 0 gecikme ölçüm ekranı. Tasarımda YOK ve esnafın menüsünde işi de yok —
-                  // ama silinemez: çağrı kartının 1 SANİYELİK bütçesini (BRIEF kırmızı çizgisi)
-                  // ölçen tek araç orası. Girişi kaldırınca ekran hiçbir yerden açılamaz hâle
-                  // geldi (bu projede Ayarlar/Kuryeler/Muaf dalı aynen böyle ölmüştü), o yüzden
-                  // `kDebugMode` ile duruyor: geliştirmede ölçülür, üretimde satır derlenmez.
-                  if (kDebugMode && widget.onOlcumler != null)
-                    AyarSatiri(
-                      ikon: SipIcons.clock,
-                      baslik: 'Gecikme ölçümleri',
-                      altBaslik: 'Yalnız geliştirme derlemesinde görünür',
-                      onTap: widget.onOlcumler,
-                    ),
-                ]),
+/// Atlanan turlar kaybolmasın: rehber baştan gösterilir. Onay sorulmaz, iş verisine dokunmaz.
+class RehberSifirlaSatiri extends StatelessWidget {
+  const RehberSifirlaSatiri({super.key});
 
-                // ── REHBER ────────────────────────────────────────────────────────────────
-                //
-                // KENDİ BÖLÜMÜ VAR ve bilinçli: rehber bir görünüm tercihi de, arayan tanımanın
-                // parçası da değil. Buraya konmasının sebebi, turların ATLANABİLİR olmasıdır —
-                // atlanan şey kaybolmamalı ve geri çağrılacağı yer aranmadan bulunmalı.
-                const SipBolumBaslik('Rehber', ustBosluk: 18),
-                AyarKarti(satirlar: [
-                  AyarSatiri(
-                    ikon: SipIcons.info,
-                    baslik: 'Rehberi baştan göster',
-                    altBaslik: 'Ekran turları ve ilk adımlar listesi geri gelir',
-                    onTap: _rehberiSifirla,
-                  ),
-                ]),
+  @override
+  Widget build(BuildContext context) => AyarSatiri(
+        ikon: 'Compass',
+        baslik: 'Rehberi baştan göster',
+        altBaslik: 'Ekran turları ve ilk adımlar geri gelir',
+        onTap: () async {
+          await rehberDeposu.sifirla();
+          if (context.mounted) SipToast.goster(context, 'Rehber baştan gösterilecek');
+        },
+      );
+}
 
-                // ── VERİ ──────────────────────────────────────────────────────────────────
-                //
-                // NEDEN VAR (saha arızası 2026-09-12): senkron imleci ilerleyip satırlar bir
-                // şekilde uygulanmazsa o satırlar BİR DAHA gelmez — sunucu yalnız imleçten
-                // sonrasını gönderir. Çıkış+giriş de çözmez (`logout` imlece bilerek dokunmaz).
-                // Panelde 9.047 müşteri duruyordu, telefonda bir avuç; kullanıcının
-                // yapabileceği HİÇBİR ŞEY yoktu. Bu satır o çıkmazın kapısıdır.
-                if (widget.onBastanIndir != null) ...[
-                  const SipBolumBaslik('Veri', ustBosluk: 18),
-                  AyarKarti(satirlar: [
-                    AyarSatiri(
-                      ikon: SipIcons.indir,
-                      baslik: 'Verileri baştan indir',
-                      altBaslik: 'Müşteri ya da ürünler eksik görünüyorsa kullanın',
-                      onTap: _bastanIndir,
-                    ),
-                  ]),
-                  const IndirmeGostergesi(),
-                ],
-              ]),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+/// VERİYİ SUNUCUDAN BAŞTAN İNDİR — sıkışmış senkronun tek kurtarma yolu (saha arızası
+/// 2026-09-12: imleç ilerleyip satırlar uygulanmazsa bir daha gelmez, çıkış+giriş de çözmez).
+///
+/// ONAY SORULUR: büyük bayide dakikalar sürer ve mobil veri harcar. İlerleme satırın altında
+/// görünür ([IndirmeGostergesi]).
+class BastanIndirSatiri extends StatelessWidget {
+  const BastanIndirSatiri({super.key, required this.onBastanIndir});
 
-  /// ONAY SORULUR — rehber sıfırlamadan FARKLI olarak: bu işlem bütün veriyi sunucudan yeniden
-  /// indirir, büyük bir bayide dakikalar sürer ve mobil veri harcar. Bu depoda onay yalnız
-  /// bedeli olan eylemlerde vardır; buranın bedeli zamandır.
-  Future<void> _bastanIndir() async {
-    // İkinci dokunuş ikinci bir tur açmaz; kullanıcıya zaten sürdüğü söylenir.
+  /// İndirme turu BAŞARIYLA bitti mi (sonuç bildirimi buna göre yazılır).
+  final Future<bool> Function() onBastanIndir;
+
+  Future<void> _indir(BuildContext context) async {
     if (indirmeIlerlemesi.suruyor) {
       SipToast.goster(context, 'İndirme sürüyor');
       return;
@@ -207,14 +110,10 @@ class _UygulamaAyarlariEkraniState extends State<UygulamaAyarlariEkrani> {
           'Büyük bir listede bu birkaç dakika sürebilir. Kaydettiğiniz hiçbir şey silinmez.',
       onayEtiketi: 'İndir',
     );
-    if (!onay || !mounted) return;
-
-    // Bildirim İŞ BAŞLARKEN verilir: eskiden tur BİTTİKTEN sonra "indiriliyor" deniyordu ve
-    // dakikalar süren bekleyişte ekran hiçbir şey söylemiyordu. Süreç artık altta ilerleme
-    // çubuğuyla görünür; sonuç ayrıca bildirilir.
+    if (!onay || !context.mounted) return;
     SipToast.goster(context, 'Veriler indiriliyor');
-    final basarili = await widget.onBastanIndir!.call();
-    if (!mounted) return;
+    final basarili = await onBastanIndir();
+    if (!context.mounted) return;
     SipToast.goster(
       context,
       basarili
@@ -223,13 +122,22 @@ class _UygulamaAyarlariEkraniState extends State<UygulamaAyarlariEkrani> {
     );
   }
 
-  Future<void> _rehberiSifirla() async {
-    await rehberDeposu.sifirla();
-    if (!mounted) return;
-    // ONAY SORULMAZ: geri alınabilir ve zararsız bir işlem (hiçbir iş verisine dokunmuyor).
-    // Bu depoda onay yalnız tehlikeli eylemlerde vardır — çıkış, silme, iptal.
-    SipToast.goster(context, 'Rehber baştan gösterilecek');
-  }
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AyarSatiri(
+            ikon: 'CloudDownload',
+            baslik: 'Verileri baştan indir',
+            altBaslik: 'Müşteri ya da ürün eksik görünüyorsa',
+            onTap: () => _indir(context),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(14, 0, 14, 0),
+            child: IndirmeGostergesi(),
+          ),
+        ],
+      );
 }
 
 /// "Verileri baştan indir"in ilerlemesi (kullanıcı isteği 2026-09-26: "ne kadar kaldığını
@@ -257,7 +165,7 @@ class IndirmeGostergesi extends StatelessWidget {
             ? '${sipSayi(kaynak.inen)} kayıt indirildi'
             : '${sipSayi(kaynak.inen)} / ${sipSayi(toplam)} kayıt, yüzde ${(oran * 100).floor()}';
         return Padding(
-          padding: const EdgeInsets.only(top: SipSpace.md),
+          padding: const EdgeInsets.only(top: SipSpace.md, bottom: SipSpace.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

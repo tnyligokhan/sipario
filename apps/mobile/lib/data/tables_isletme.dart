@@ -158,6 +158,12 @@ class TenantSettings extends Table {
 
   /// BAYİNİN GİDER KATEGORİLERİ (saha, 2026-11-05) — JSON dizi. null = bayi düzenlemedi, varsayılan
   /// liste gösterilir. Çözümleme TEK yerdedir (`data/gider_kategorileri.dart`).
+  /// TEK KİŞİLİK İŞLETME (dilim 8, 2026-12-15): açıkken kurye adımları gizlenir (atama hedefi
+  /// yok sayılır). Varsayılan kapalı: bugünkü davranış korunur.
+  BoolColumn get soloBusiness => boolean().withDefault(const Constant(false))();
+
+  /// Açık günler, Pazartesiden yedi hane ('1111110'). null = bilinmiyor, 'her gün' sayılır.
+  TextColumn get workingDays => text().nullable()();
   TextColumn get expenseCategoriesJson => text().nullable()();
 
   /// MÜŞTERİYE GİDEN BİLGİLENDİRME MESAJLARI (kullanıcı isteği 2026-11-06) — JSON nesne: bayinin

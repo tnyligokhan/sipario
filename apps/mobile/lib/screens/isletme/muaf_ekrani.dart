@@ -46,7 +46,7 @@ class MuafEkrani extends StatelessWidget {
     final repo = ExemptNumberRepository(db);
     return YoneticiKapisi(
       rol: rol,
-      baslik: 'Muaf Numaralar',
+      baslik: 'Muaf numaralar',
       child: Scaffold(
         backgroundColor: t.bg,
         body: SafeArea(
@@ -59,7 +59,7 @@ class MuafEkrani extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SipUst(
-                    baslik: 'Muaf Numaralar',
+                    baslik: 'Muaf numaralar',
                     alt: liste == null
                         ? null
                         : '${liste.length} numara için çağrı kartı çıkmaz',
@@ -138,23 +138,17 @@ class _Govde extends StatelessWidget {
         if (liste.isEmpty)
           // Tasarım (`s-muaf.jsx:24`) `phone` ikonu + tek satır: `phoneOff` "çağrı engellendi"
           // gibi okunuyordu ve açıklama satırı üstteki notu kelime kelime tekrar ediyordu.
-          const SipBosDurum(
-            ikon: SipIcons.phone,
-            baslik: 'Muaf numara yok',
+          const Padding(
+            padding: EdgeInsets.only(top: SipSpace.md),
+            child: SipKart(child: SipBosDurum(ikon: 'PhoneOff', baslik: 'Muaf numara yok')),
           )
         else
+          // DİLİM 8 (prototip `ExemptPage`): satırlar tek beyaz kartta.
           Padding(
             padding: const EdgeInsets.only(top: SipSpace.md),
-            child: Column(
-              children: [
-                for (var i = 0; i < liste.length; i++)
-                  MuafSatiri(
-                    kayit: liste[i],
-                    sonSatir: i == liste.length - 1,
-                    onSil: () => _sil(context, liste[i]),
-                  ),
-              ],
-            ),
+            child: AyarKarti(satirlar: [
+              for (final m in liste) MuafSatiri(kayit: m, onSil: () => _sil(context, m)),
+            ]),
           ),
       ],
     );
@@ -170,69 +164,56 @@ class MuafSatiri extends StatelessWidget {
     super.key,
     required this.kayit,
     required this.onSil,
-    this.sonSatir = false,
   });
 
   final ExemptNumber kayit;
   final VoidCallback onSil;
-  final bool sonSatir;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
     final etiket = (kayit.label ?? '').trim();
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: sonSatir ? null : Border(bottom: BorderSide(color: t.line)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        child: Row(
-          children: [
-            // CSS `.ara-ic`
-            SipIkonKutu(
-              ikon: SipIcons.phone,
-              cap: 34,
-              ikonBoyut: 16,
-              kalinlik: 2,
-              zemin: t.surface2,
-              renk: t.muted,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
+      child: Row(
+        children: [
+          SipIkonKutu(
+            ikon: 'PhoneOff',
+            cap: 40,
+            ikonBoyut: 17,
+            zemin: t.surface2,
+            renk: t.muted,
+            radius: 20,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  etiket.isEmpty ? 'İsimsiz' : etiket,
+                  style: SipText.metin(14.5, w: 700).copyWith(color: t.ink),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  sipTelefon(kayit.phoneE164),
+                  style: SipText.tutar(12.5, w: 600).copyWith(color: t.muted),
+                ),
+              ],
             ),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    etiket.isEmpty ? 'İsimsiz' : etiket,
-                    style: SipText.metin(13.5, w: 700).copyWith(color: t.ink),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 1),
-                    child: Text(
-                      sipTelefon(kayit.phoneE164),
-                      style: SipText.tutar(12, w: 600).copyWith(color: t.muted),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: SipSpace.md),
-            // CSS `.ys-sil`
-            SipIkonButon(
-              ikon: SipIcons.x,
-              cap: 30,
-              ikonBoyut: 17,
-              kalinlik: 2.2,
-              renk: t.danger,
-              etiket: 'Listeden çıkar',
-              onTap: onSil,
-            ),
-          ],
-        ),
+          ),
+          SipIkonButon(
+            ikon: SipIcons.trash,
+            cap: 38,
+            ikonBoyut: 16,
+            renk: t.muted,
+            zemin: Colors.transparent,
+            etiket: 'Listeden çıkar',
+            onTap: onSil,
+          ),
+        ],
       ),
     );
   }

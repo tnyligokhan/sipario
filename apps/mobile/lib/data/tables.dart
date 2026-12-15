@@ -161,6 +161,10 @@ class Products extends Table {
   /// Gerekçe ve biçim `data/urun_secenekleri.dart` başlığında.
   TextColumn get optionsJson => text().nullable()();
 
+  /// KATEGORİ (dilim 8, 2026-12-15): `su|tup|icecek|gida|temizlik|ekipman` — liste
+  /// `data/urun_kategorileri.dart`. null = kategorisiz (eski ürün); uydurulmaz, "Gıda"ya sürülmez.
+  TextColumn get category => text().nullable()();
+
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
   TextColumn get updatedOccurredAt => text()();
   TextColumn get updatedDeviceId => text().nullable()();

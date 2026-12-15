@@ -137,6 +137,13 @@ class ProfileChangeApplier
             // gerekçenin tamamı migration 004015'te. NOT NULL olduğu için varsayılan false.
             // (Anahtar HİÇ gelmediğinde varsayılana düşmez, KORUNUR — üstteki filtre kapsar.)
             'prepared_products' => (bool) ($p['prepared_products'] ?? false),
+            // TEK KİŞİLİK İŞLETME + ÇALIŞMA GÜNLERİ (dilim 8, 2026-12-15). Bool gevşek dönüşümden
+            // korunur ("false" metni TRUE olmasın); günler yedi haneli 0/1 değilse null yazılır.
+            // (Anahtar HİÇ gelmediğinde KORUNUR, üstteki filtre kapsar.)
+            'solo_business' => filter_var($p['solo_business'] ?? false, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? false,
+            'working_days' => is_string($p['working_days'] ?? null) && preg_match('/^[01]{7}$/', $p['working_days']) === 1
+                ? $p['working_days']
+                : null,
             // GİDER KATEGORİLERİ (kullanıcı isteği 2026-11-05). null = bayi düzenlemedi, istemci
             // varsayılan listeyi gösterir. (Anahtar HİÇ gelmediğinde KORUNUR, üstteki filtre kapsar.)
             'expense_categories' => GiderKategorileri::dogrula($p['expense_categories'] ?? null),

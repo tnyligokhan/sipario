@@ -38,6 +38,7 @@ import '../theme/icons.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import 'bildirim_ayarlari.dart';
+import 'bildirim_kategori_satiri.dart';
 import 'bildirim_servisi.dart';
 import 'bildirim_sozlesmesi.dart';
 import 'kanal_durumu.dart';
@@ -187,7 +188,7 @@ class _BildirimAyarBolumuState extends State<BildirimAyarBolumu> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SipBolumBaslik('Bildirimler', ustBosluk: 18),
+        const SizedBox(height: 18),
         AyarKarti(satirlar: [
           if (!_izinVar)
             AyarSatiri(
@@ -225,25 +226,27 @@ class _BildirimAyarBolumuState extends State<BildirimAyarBolumu> {
             altBaslik: _sessizMetin(_ayarlar.sessizSaatler),
             onTap: _sessizSor,
           ),
-          // Kuryede yönetici kategorileri LİSTEYE HİÇ GİRMEZ (gerekçe: `yoneticiMi` yorumu).
-          // Boş bir widget eklemek yerine atlanır: kart satırlarının arasına ayırıcı çiziyor,
-          // görünmez bir satır görünür bir boşluk bırakırdı.
-          for (final k in BildirimKategori.values)
-            if (_listelenir(k))
-              AyarSatiri(
-                ikon: _ikon(k),
-                baslik: k.ad,
-                // ALT BAŞLIK ARIZAYI ÖNE ALIR (2026-08-22): heads-up beklenip de cihazda
-                // kapalıysa bayi bunu kategorinin açıklamasından ÖNCE okumalı. Anahtar açık
-                // görünürken bildirimin ekranın üstünde belirmemesi, "uygulama bozuk"
-                // izleniminin en sık kaynağıdır.
-                altBaslik: _headsUpKapali(k)
-                    ? 'Ekranın üstünde belirmiyor, telefon ayarından açılabilir'
-                    : k.aciklama,
-                onTap: () => _kategoriCevir(k),
-                sag: SipKnob(acik: _acik[k] ?? true),
-              ),
         ]),
+        // ÜÇ GRUP (dilim 8, prototip): Siparişler · Kasa ve gün · Sistem. Kuryede yönetici
+        // kategorileri LİSTEYE HİÇ GİRMEZ; boş kalan grubun başlığı da çizilmez.
+        for (final (grup, liste) in kBildirimGruplari)
+          if (liste.any(_listelenir)) ...[
+            SipBolumBaslik(grup, ustBosluk: 18),
+            AyarKarti(satirlar: [
+              for (final k in liste)
+                if (_listelenir(k))
+                  BildirimKategoriSatiri(
+                    kategori: k,
+                    acik: _acik[k] ?? true,
+                    // ALT BAŞLIK ARIZAYI ÖNE ALIR (2026-08-22): heads-up beklenip de cihazda
+                    // kapalıysa bayi bunu açıklamadan ÖNCE okumalı.
+                    altBaslik: _headsUpKapali(k)
+                        ? 'Ekranın üstünde belirmiyor, telefon ayarından açılabilir'
+                        : k.aciklama,
+                    onTap: () => _kategoriCevir(k),
+                  ),
+            ]),
+          ],
 
         // ── HEADS-UP ÖLÇÜMÜ ve DENEME (2026-08-22) ────────────────────────────────────────
         //
@@ -293,20 +296,6 @@ class _BildirimAyarBolumuState extends State<BildirimAyarBolumu> {
     String iki(int x) => x.toString().padLeft(2, '0');
     return '${iki(s.baslangicSaat)}:00 – ${iki(s.bitisSaat)}:00 arası sessiz, sabaha ertelenir';
   }
-
-  static String _ikon(BildirimKategori k) => switch (k) {
-        BildirimKategori.gunSonuOzeti => SipIcons.book,
-        BildirimKategori.gunKapanisHatirlatma => SipIcons.clock,
-        BildirimKategori.kullanimHakki => SipIcons.info,
-        BildirimKategori.sistem => SipIcons.settings,
-        BildirimKategori.guncellemeVar => SipIcons.indir,
-        BildirimKategori.siparisAtandi => SipIcons.box,
-        BildirimKategori.siparisIptal => SipIcons.alert,
-        BildirimKategori.siparisTeslim => SipIcons.check,
-        BildirimKategori.kasaDevri => SipIcons.wallet,
-        BildirimKategori.siparisIptalOnayi => SipIcons.hand,
-        BildirimKategori.yeniCihaz => SipIcons.user,
-      };
 }
 
 /// HEADS-UP ÖLÇÜMÜ + DENEME BİLDİRİMİ (kullanıcı isteği 2026-08-22).

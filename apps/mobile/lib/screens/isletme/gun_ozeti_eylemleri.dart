@@ -22,9 +22,11 @@ import 'package:flutter/material.dart';
 
 import '../../data/app_database.dart';
 import '../../repo/cash_handover_repository.dart';
+import '../../repo/day_closing_repository.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
 import 'ara_tahsilat_sheet.dart';
+import 'gun_kapatma_sheet.dart';
 import 'gun_sonu_ozet.dart';
 
 /// KURYE KAPSAMINDA SHEET İLE EKRAN AYNI ARALIĞI KONUŞMAYABİLİR — bunu söyleyen satırın metni.
@@ -162,4 +164,145 @@ Future<bool> araTahsilatIptalEt(
 
   SipToast.goster(context, '${sipTutar(kayit.countedCashKurus)} tahsilat iptal edildi');
   return true;
+}
+
+/// [bugunuKapat] sonucu: ekran neyi tazelesin.
+enum HesapKapatmaSonucu {
+  /// Pencere kapatıldı, hiçbir şey yazılmadı.
+  vazgecildi,
+
+  /// Repo engelledi (kapsam başka cihazdan kapanmış olabilir); mesaj gösterildi, ekran gerçeğe dönmeli.
+  engellendi,
+
+  /// Kapanış yazıldı.
+  kapatildi,
+}
+
+/// BUGÜNÜN hesabını kapatır: [kuryeId] verilirse o kuryenin hesabı ("Hepsini aldım", D.34),
+/// verilmezse gün hesabı. Kasa ekranı ve kurye sayfası AYNI akışı çağırır; para formülü tek yerde.
+///
+/// ⚠️ YETKİYİ SORMAZ (dosya başındaki ayrım): çağıran K2 kapısını tutar.
+Future<HesapKapatmaSonucu> bugunuKapat(
+  BuildContext context, {
+  required AppDatabase db,
+  required GunSonuGorunumu gorunum,
+  required String kapsamAdi,
+  String? kuryeId,
+}) async {
+  final scope = kuryeId == null ? ClosingScope.day : ClosingScope.courier;
+
+  // ÜÇ RAKAM DA REPO'DAN GELİR — ekran hiçbirini çıkarmaz, çıkarmamalı da.
+  //
+  // TARİHÇE (2026-08-06, iki kez ısırdı): önce burada görünüm modelinin "günün nakdi − ara
+  // tahsilat" getter'ı kullanılıyordu. O formül GÜN kapsamında doğru, KURYE kapsamında
+  // yanlıştı — kurye kapanışı beklenen tutarı kendi mutabakat penceresinden türetiyordu ve
+  // ikisini üst üste koymak aynı parayı iki kez düşürüyordu. Sheet'te yazan tutar arşive
+  // donan tutardan AYRIŞACAKTI ve kayıtlar append-only olduğu için o fark kalıcı olurdu.
+  // Getter o yüzden repo'dan tamamen kaldırıldı; beklenen nakdin tanımı artık tek yerde
+  // (`DayClosingRepository.onizle`) yaşıyor ve iki kapsam onu paylaşıyor.
+  //
+  // Yani buradaki kural sadece üslup değil: bu ekranda para formülü yazmak, sessizce yalan
+  // bir arşiv kaydı üretmenin en kısa yoludur.
+  // GÜN, YAZMA ANINDA yeniden okunur (`_gun` alanına güvenilmez): ekran akşamdan beri açık
+  // durmuş ve gece yarısını geçmiş olabilir. Damga DÜZELTİLMİŞ sunucu saatinden gelir — cihaz
+  // saati 40 dk ileriyken 23:40'ta `bugunTr()` yarını verir ve kapanış yanlış güne yazılırdı.
+  final gun = await bugunTrDuzeltilmis(db);
+  final onizleme = await DayClosingRepository(db)
+      .onizle(scope, userId: kuryeId, localDate: gun);
+  // Çerçeve satırı YALNIZ kurye kapsamındadır: gün kapsamında sheet de ekran da TAKVİM GÜNÜ
+  // konuşur, açıklanacak bir aralık farkı yoktur.
+  final not = kuryeId == null
+      ? null
+      : await cerceveNotu(
+          db,
+          gorunum,
+          kuryeId,
+          gun,
+          pencereNakit: onizleme.gunNakitKurus,
+          pencereTeslim: onizleme.dusulenKurus,
+        );
+  if (!context.mounted) return HesapKapatmaSonucu.vazgecildi;
+
+  final sonuc = await gunKapatmaSheet(
+    context,
+    kapsamAdi: kapsamAdi,
+    gunHesabi: kuryeId == null,
+    beklenen: onizleme.expectedCashKurus,
+    tamNakit: onizleme.gunNakitKurus,
+    teslimat: onizleme.deliveryCount,
+    // ETİKETLER KAPSAMDAN DEĞİL, VERİDEN TÜRER. `kuryeId == null` diye çıkarım yapmıyoruz:
+    // düşülen tutarın ne olduğunu repo `dusulenKalem` ile SÖYLÜYOR. Çıkarım yapsaydık, tanım
+    // bir daha değiştiğinde (bu vardiyada üç kez değişti) ekran sessizce eski anlamı yazmaya
+    // devam ederdi; enum ise yeni bir değer eklendiği an derlemeyi kırar.
+    ustEtiket: switch (onizleme.dusulenKalem) {
+      // Kurye kapsamında üst satır günün tamamı DEĞİL, o kuryenin PENCERE nakdidir (son
+      // kapanışından beri topladığı). Kurye gün içinde bir kez kapatıp yeniden çalışmışsa
+      // "Günün nakdi" yazmak yanlış olur — kimlik ancak aynı çerçevede tutar.
+      DusulenKalem.teslimEdilen => 'Topladığı nakit',
+      DusulenKalem.kuryelerdeKalan => 'Günün nakdi',
+    },
+    // "Ara tahsilatla alınan" (prototip) EDİLGEN biçimdedir ve bilinçlidir: bu sheet'i kurye de
+    // patron da açıyor;
+    // edilgen biçim ikisinde de doğru okunuyor ("aldığım"/"verdiğim" ayrımına düşmüyor).
+    //
+    // GÜN KAPSAMINDA İŞARET KELİMEYİ DE DEĞİŞTİRİR. Düşülen tutar orada kuryelerin O GÜNKÜ NET
+    // DEĞİŞİMİDİR ve negatif olabilir: kurye dünden taşıdığı nakdi bugün teslim ettiyse kasaya
+    // günün kendi nakdinden FAZLASI girer. "Kuryelerde kalan: + 5.000 ₺" cümlesi o durumda
+    // düpedüz yalandır — o para kuryede KALMADI, tam tersine kuryeden GELDİ. İşareti düzeltip
+    // kelimeyi bırakmak, bu vardiyanın altı kez ısırdığı hatanın aynısı olurdu: anlamı değişen
+    // sayıyı eski kelimesiyle taşımak.
+    //
+    // KURYE kapsamında böyle bir dal YOK ve olmamalı: teslim ancak AYNI pencerede toplanmış
+    // paradan yapılabilir (`_pencere` alttan açıktır), yani orada negatif matematiksel olarak
+    // imkânsızdır. Dal açsaydık, hiç oluşamayacak bir hâl için test edilemeyen kopya yazardık.
+    ortaEtiket: switch (onizleme.dusulenKalem) {
+      DusulenKalem.teslimEdilen => 'Ara tahsilatla alınan',
+      DusulenKalem.kuryelerdeKalan => onizleme.dusulenKurus < 0
+          ? 'Kuryelerden devir'
+          : 'Kuryelerde kalan',
+    },
+    ortaTutar: onizleme.dusulenKurus,
+    // GİDER SATIRI (2026-08-25): beklenen tutar giderden sonraki paradır ve döküm bunu
+    // yazmazsa bayi sebepsiz küçülmüş bir rakam görür. Sıfırken satır hiç çizilmez.
+    giderTutar: onizleme.giderKurus,
+    giderEtiket: kuryeId == null ? 'Gider (kasadan çıktı)' : 'Saha gideri',
+    cerceveNotu: not,
+    // TAZELİK HER İKİ KAPSAMA DA geçilir (lead kararı 2026-08-06): kurye kendi telefonundan
+    // da ara tahsilat teslim edebildiği için "günü kapatan cihaz zaten tahsilatı alan
+    // cihazdır" varsayımı tutmuyor — risk simetrik. Gürültü ayarı sheet'in içinde: gün
+    // kapsamında şerit yalnız BAYATKEN çizilir.
+    senkron: gorunum.senkron,
+  );
+  if (sonuc == null || !context.mounted) return HesapKapatmaSonucu.vazgecildi;
+
+  // Kapanış rakamları burada YENİDEN hesaplanmaz: repo submit anında kendi önizlemesini
+  // çağırır, böylece arşive donan tutar ekranın gösterdiğiyle aynı koddan çıkar.
+  // Fark ≠ 0 kapatmayı ENGELLEMEZ (BRIEF: eksik para görünür kalmalı) — kanıt olarak yazılır.
+  //
+  // ÜÇÜNCÜ KAPI REPODA (ara tahsilattaki desenin aynısı): kapanmış kapsam `StateError` atar.
+  // Ekran düğmeyi zaten kapatıyor, ama sheet AÇIKKEN senkron başka bir cihazdan gelen kapanışı
+  // indirebilir — o an ekranın bildiği durum bayattır. Yakalamasaydık kullanıcı, sayımını
+  // girip "Kapat"a bastıktan sonra hiçbir açıklama görmeden çöken bir ekranla kalırdı. Mesaj
+  // repo'dan geldiği gibi basılır: NE olduğunu bilirken "bir şeyler ters gitti" demek bilgi
+  // saklamaktır.
+  try {
+    await DayClosingRepository(db).kapat(
+      scope: scope,
+      userId: kuryeId,
+      countedCashKurus: sonuc.sayilan,
+      note: sonuc.not.isEmpty ? null : sonuc.not,
+      alsoHandover: kuryeId != null,
+      localDate: gun,
+    );
+  } on StateError catch (e) {
+    if (context.mounted) SipToast.goster(context, e.message);
+    return HesapKapatmaSonucu.engellendi;
+  }
+  if (!context.mounted) return HesapKapatmaSonucu.kapatildi;
+
+  SipToast.goster(
+    context,
+    kuryeId == null ? 'Gün kapatıldı ve arşivlendi' : '$kapsamAdi hesabı kapatıldı ve arşivlendi',
+  );
+  return HesapKapatmaSonucu.kapatildi;
 }

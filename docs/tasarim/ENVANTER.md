@@ -26,7 +26,7 @@
 | 5 | Müşteriler | ✅ 2026-12-10: liste, müşteri kartı, menü, ara/WhatsApp/konum/özel fiyat/tahsilat pencereleri, yeni müşteri ve düzenleme formu, Borçlular, toplu hatırlatma (açıklar aşağıda) | 1.32.0 | değişmedi |
 | 6 | Kasa ve gider | ✅ 2026-12-11: kasa kartı, kapatmadan önce, günün özeti, gün şeridi, geçmiş gün ve kurye devri, kaydırarak kapatma, ara tahsilat, gider penceresi + kategori, gider ayrıntısı, Giderler sayfası (açıklar aşağıda) | yayınlanmamış (1.18.0'a girer) | yayınlanmamış: `ledger_entries.category` (MINOR) |
 | 7 | Raporlar | ✅ 2026-12-14: rapor merkezi, aralık çubuğu, satış/ürün/kurye/müşteri/tahsilat raporları, önceki dönemle karşılaştırma, PDF paylaşımı, çekmecede Raporlar grubu (açıklar aşağıda) | yayınlanmamış (1.18.0'a girer) | değişmedi |
-| 8 | Yönetim ve uygulama sayfaları | ⬜ | | |
+| 8 | Yönetim ve uygulama sayfaları | ✅ 2026-12-15: ürün ızgarası ve kategoriler, tek aranabilir Ayarlar, kategorili bildirimler, işletme kimliği ve çalışma günleri, şablonlar, muaf, gider kategorileri, kuryeler ve kurye detayı, yetki şablonları, çağrı geçmişi, yardım, oturum penceresi, hesap (açıklar aşağıda) | yayınlanmamış (1.18.0'a girer) | yayınlanmamış: `products.category`, tek kişilik işletme, çalışma günleri (MINOR) |
 | 9 | Kurye görünümü | ⬜ | | |
 | 10 | Giriş, abonelik, uyarılar, çağrı ekranı | ⬜ | | |
 | 11 | C tablosu (prototipte olmayan yüzeyler) | ⬜ | | |
@@ -275,6 +275,14 @@ Yandex logosu (lisans gereği görünür) dikey 128 payla başlığın altına i
 - Cam yüzeylerin gölgesi kutunun içinden görünüyordu (gri şerit); `SipCamKutu` gölgeyi yalnız dışarıda çizer (alt çubuk, harita başlığı, lejant, boş sepet ipucu).
 - Golden `d3_harita.png` sahte zeminle (düz renk) üretilir; üst katman, kart rayı ve kapsül pinler gerçek çizimdir. Yandex zemini cihazda kontrol edilmeli.
 
+**Dilim 8 açıkları:**
+- "Teslimde konum al" anahtarı ve dükkân konumu yapılmadı: teslimde konum yazımı ve haritada dükkân pini ayrı iş, ekranda gösterilmez.
+- Yardım'da destek kartı yok (F.2: destek hattı sunucuda tanımlı değil); çekmecedeki Destek düğmesi tanımlıysa çıkar.
+- Kurye ekleme web panelinde kalır (E); mobil form yalnız düzenler. Kurye kartında uygulama sürümü yok (E.8).
+- Bildirim ayarlarında "Bildirimi dene" satırı duruyor (E.9 kaldırılmasını söylüyor); ayrı işte kaldırılacak.
+- Hesap: parola değişimi yalnız web panelinden (patrona adres açılır, diğer rollere sahibine başvurun notu); ekip cihazları ve uzaktan oturum kapatma yok (E.8).
+- Çağrı geçmişi ve kuryeler sayfasının açılış hızı telefonda ölçülmedi (PC'de büyük bayi hacminde 400 ms altında); Kasa ölçümüyle birlikte yapılacak.
+
 **Dilim 7 açıkları:**
 - Raporlar ve çekmecedeki Raporlar grubu yalnız geçmişi görene (patron) açık; prototip grubu her role çizer. Kurye gideri Kasa'dan açmaya devam eder.
 - Kuryeler kutusu "tek kişilik" ayarı yerine aktif kurye sayısına bakar (ayar dilim 8'de gelir); kuryesiz işletmede gizlenir.
@@ -446,49 +454,49 @@ Kurye izni kodda **14** (`KuryeIzinleri`, `tenant_settings.courierCan*`); protot
 
 | Prototip bileşeni | Uygulamadaki dosya | Durum | Veri / API değişikliği | Etkilenen testler | Kanca |
 |---|---|---|---|---|---|
-| BusinessPage (İşletme kimliği) | `isletme/isletme_profili_ekrani.dart` `IsletmeProfiliEkrani`, `FirmaKoduKarti` | VAR – yeniden giydir | Çalışma günleri ve dükkân konumu: `tenant_settings` alanı (JSON) + göç + **API MINOR** | ui_isletme_tahsilat_mesaj_test, isletme_kurallari_test, ui_dilim1_test | `#page=business` |
-| TemplatesPage (Mesaj şablonları) | `isletme/ayarlar/mesaj_sablonlari_ekrani.dart` `MesajSablonlariEkrani`; `data/mesaj_sablonlari.dart` | VAR – yeniden giydir | "Konum isteme" türü yeni (bkz. B.8); sınırlar kodda kalır | ui_isletme_tahsilat_mesaj_test, bilgilendirme_mesajlari_test | `#page=templates` |
-| TplEditSheet | `SablonDuzenleEkrani`; `isletme/hatirlatma_sablonu_alani.dart`; `isletme/whatsapp_bicim_cubugu.dart` | VAR – yeniden giydir | Tam sayfa → alt pencere; değişken sözdizimi kodda kalır | aynı | `#page=templates&sheet=tplEdit:borc` |
-| ExemptPage (Muaf numaralar) | `isletme/muaf_ekrani.dart` `MuafEkrani` | VAR – yeniden giydir | Yok | ui_isletme_ayarlar_test | `#page=exempt` |
-| ExpCatsPage (Gider kategorileri) | `isletme/gider_kategorileri_ekrani.dart` | VAR – yeniden giydir | "Bugün N gider" için yerel sayım | ui_isletme_ayarlar_test, ui_gider_test | `#page=expcats` |
-| CallsPage (Çağrı geçmişi) | `cagri/cagri_gunlugu.dart` `CagriGunluguSayfasi`, `AramaSatiri` | FARKLI – davranış değişir | 3'lü özet, Tümü/Cevapsız/Kayıtsız, "Geri aranmayı bekliyor" (türetilir) | ui_cagri_gunlugu_test, ui_cagri_yon_test, ui_cagri_cozumleme_test | `#page=calls` |
-| ProductsPage | `products/product_list_screen.dart` `ProductListScreen` | FARKLI – davranış değişir | 2 sütun kart, arama (ad/barkod), kategori çipleri, "Satışta değil", "N satıldı" (`satilanUrunler`) | ui_isletme_test, ui_dilim2_test, urun_silme_test, ui_rol_kapisi_test | `#page=products` |
-| ProdPriceSheet | `products/product_form_sheet.dart` içinden fiyat | VAR – yeniden giydir | Yok (prototipte de yalnız kanca) | urun_birimi_test | `#sheet=prodPrice:p1` |
-| ProductSheet | `products/product_form_sheet.dart` `urunFormuAc`; `barkod/barkod_kamera.dart` | FARKLI – davranış değişir | Kategori (6'lı, 3×2): `products.category` + göç + **API MINOR**; birim/görsel/seçenek korunur (C) | urun_silme_test, urun_birimi_test, urun_secenekleri_test, ui_dilim2_test | `#page=products&sheet=product:p1` |
-| SetRow / SetToggle / SetGroup | `isletme/atomlar/kart_atomlari.dart` `AyarKarti`, `AyarSatiri`; `form_atomlari.dart` `AktifToggle`; `SipKnob` | VAR – yeniden giydir | Yok | ui_isletme_ayarlar_test | — |
-| SettingsPage (tek aranabilir sayfa) | `isletme/ayarlar_ekrani.dart` `AyarlarEkrani` (4 satırlık hub) | FARKLI – davranış değişir | Arama, arayan tanıma kartı, "İlgilenmeniz gerekenler", 2×2 kısayol, 6 grup. "Tek kişilik işletme" ve "Teslimde konum al" (bkz. B.8) | ui_isletme_ayarlar_test, ui_arayan_ayari_test, ui_saha_listesi_test | `#page=settings` |
-| NotifSettingsPage | `isletme/ayarlar/bildirim_ayarlari_ekrani.dart`; `bildirim/bildirim_ayar_bolumu.dart` | FARKLI – davranış değişir | 3 kategoriye gruplama (istemcide), "Yönetici" rozeti; sessiz saat aralığı düzenlenebilir kalır | ui_sessiz_saatler_test, push_test | `#page=notifset` |
-| PaySettingsPage (Tahsilat) | `isletme/ayarlar/tahsilat_ayarlari_ekrani.dart`; `isletme/iban.dart` | VAR – yeniden giydir | Yok | ui_isletme_tahsilat_mesaj_test, isletme_kurallari_test | `#page=payset` |
-| AboutPage (Hakkında) | `isletme/ayarlar/hakkinda_ekrani.dart` `HakkindaEkrani` | VAR – yeniden giydir | Yok; "Türkiye'deki sunucularda" cümlesi taşınır (E.2) | isletme_kurallari_test, api_surumu_test, surum_notlari_test | `#page=about` |
-| CouriersPage (Kuryeler) | `isletme/kuryeler_ekrani.dart` `KuryelerEkrani`; `isletme/kurye_karti.dart` `KuryeKarti` | FARKLI – davranış değişir | 3'lü özet, durum (Sahada/Boşta/Pasif), nakit/devir; son görülme canlı konum bildiriminden; sürüm taşınmaz (E.8) | ui_isletme_ayarlar_test, ui_rol_kapisi_test, ui_kurye_kisisel_yetki_test | `#page=couriers` |
-| CourierPage (kurye detayı) | yok (karta dokununca form açılıyor) | YOK – yeni özellik | Kurye kapsamlı nakit (`gun_kapsami`), elindeki siparişler, son 7 gün; "Bir kısmını al" (`araTahsilatSheet`), "Hepsini aldım" (mevcut yönetici devri) | — | `#page=courier:c1` |
-| CourierFormSheet | `isletme/kurye_formu.dart` `kuryeFormuAc` (yalnız düzenleme) | VAR – yeniden giydir | Mobilden kurye ekleme bekleyen karar (bkz. E) | isletme_kurallari_test, ui_saha_listesi_test | `#page=couriers&sheet=courierForm:c1` |
-| PermGroup | `isletme/atomlar/yetki_atomlari.dart` `YetkiKategoriKarti` | VAR – yeniden giydir | Yok | ui_kurye_kisisel_yetki_test | — |
-| PermsPage, tüm kuryeler | `isletme/kurye_yetkileri_ekrani.dart` `KuryeYetkileriEkrani`, `_HizliSablonlar` | FARKLI – davranış değişir | 4 şablon (Önerilen, Tam yetki, Kısıtlı saha, Yalnız teslimat), X/14 halkası, gruplar; yazma `kuryeIzinleriKaydet` | kurye_yetkileri_test, yetki_matrisi_test, ui_kurye_kisitlari_test, ui_rol_kapisi_test | `#page=perms` |
-| PermsPage, kişi kipi | `isletme/kurye_kisisel_yetkiler.dart` `KisiselYetkiGovdesi`, `UcDurumSecim` | VAR – yeniden giydir | 3 durumlu seçici → anahtar + "Özel" rozeti + "varsayılana dön" | kurye_kisisel_yetki_test, ui_kurye_kisisel_yetki_test | `#page=perms:c1` |
-| AccountPage (Hesap ve cihazlar) | `isletme/ayarlar/hesap_ekrani.dart` `HesapEkrani`; `ayarlar/cihazlar_ekrani.dart` | FARKLI – davranış değişir | Abonelik bölümü TAŞINMAZ; ekip cihazları ve uzaktan oturum kapatma yok (E.8) | cihazlar_test, ui_isletme_ayarlar_test, isletme_kurallari_test | `#page=account` |
-| SessionSheet (Oturumunuzun süresi doldu) | `main.dart` `_oturumKapandi` (doğrudan giriş ekranı) | FARKLI – davranış değişir | Outbox sayısı var | sync_dayaniklilik_test, oturum_dusurme_test | `#sheet=session` |
-| HelpPage (Yardım) | `rehber/nasil_yapilir_ekrani.dart` `NasilYapilirEkrani`; `rehber/rehber_nasil.dart` | FARKLI – davranış değişir | Kategori alanı, kategori çipleri, destek kartı; "Bana göster" ilgili sayfayı açar | rehber_test, ui_rehber_test | `#page=help` |
+| ✅ BusinessPage (İşletme kimliği) (dükkân konumu yok) | `isletme/isletme_profili_ekrani.dart` `IsletmeProfiliEkrani`, `FirmaKoduKarti` | VAR – yeniden giydir | Çalışma günleri ve dükkân konumu: `tenant_settings` alanı (JSON) + göç + **API MINOR** | ui_isletme_tahsilat_mesaj_test, isletme_kurallari_test, ui_dilim1_test | `#page=business` |
+| ✅ TemplatesPage (Mesaj şablonları) | `isletme/ayarlar/mesaj_sablonlari_ekrani.dart` `MesajSablonlariEkrani`; `data/mesaj_sablonlari.dart` | VAR – yeniden giydir | "Konum isteme" türü yeni (bkz. B.8); sınırlar kodda kalır | ui_isletme_tahsilat_mesaj_test, bilgilendirme_mesajlari_test | `#page=templates` |
+| ✅ TplEditSheet | `SablonDuzenleEkrani`; `isletme/hatirlatma_sablonu_alani.dart`; `isletme/whatsapp_bicim_cubugu.dart` | VAR – yeniden giydir | Tam sayfa → alt pencere; değişken sözdizimi kodda kalır | aynı | `#page=templates&sheet=tplEdit:borc` |
+| ✅ ExemptPage (Muaf numaralar) | `isletme/muaf_ekrani.dart` `MuafEkrani` | VAR – yeniden giydir | Yok | ui_isletme_ayarlar_test | `#page=exempt` |
+| ✅ ExpCatsPage (Gider kategorileri) | `isletme/gider_kategorileri_ekrani.dart` | VAR – yeniden giydir | "Bugün N gider" için yerel sayım | ui_isletme_ayarlar_test, ui_gider_test | `#page=expcats` |
+| ✅ CallsPage (Çağrı geçmişi) | `cagri/cagri_gunlugu.dart` `CagriGunluguSayfasi`, `AramaSatiri` | FARKLI – davranış değişir | 3'lü özet, Tümü/Cevapsız/Kayıtsız, "Geri aranmayı bekliyor" (türetilir) | ui_cagri_gunlugu_test, ui_cagri_yon_test, ui_cagri_cozumleme_test | `#page=calls` |
+| ✅ ProductsPage | `products/product_list_screen.dart` `ProductListScreen` | FARKLI – davranış değişir | 2 sütun kart, arama (ad/barkod), kategori çipleri, "Satışta değil", "N satıldı" (`satilanUrunler`) | ui_isletme_test, ui_dilim2_test, urun_silme_test, ui_rol_kapisi_test | `#page=products` |
+| ✅ ProdPriceSheet | `products/product_form_sheet.dart` içinden fiyat | VAR – yeniden giydir | Yok (prototipte de yalnız kanca) | urun_birimi_test | `#sheet=prodPrice:p1` |
+| ✅ ProductSheet | `products/product_form_sheet.dart` `urunFormuAc`; `barkod/barkod_kamera.dart` | FARKLI – davranış değişir | Kategori (6'lı, 3×2): `products.category` + göç + **API MINOR**; birim/görsel/seçenek korunur (C) | urun_silme_test, urun_birimi_test, urun_secenekleri_test, ui_dilim2_test | `#page=products&sheet=product:p1` |
+| ✅ SetRow / SetToggle / SetGroup | `isletme/atomlar/kart_atomlari.dart` `AyarKarti`, `AyarSatiri`; `form_atomlari.dart` `AktifToggle`; `SipKnob` | VAR – yeniden giydir | Yok | ui_isletme_ayarlar_test | — |
+| ✅ SettingsPage (tek aranabilir sayfa) (Teslimde konum al yok) | `isletme/ayarlar_ekrani.dart` `AyarlarEkrani` (4 satırlık hub) | FARKLI – davranış değişir | Arama, arayan tanıma kartı, "İlgilenmeniz gerekenler", 2×2 kısayol, 6 grup. "Tek kişilik işletme" ve "Teslimde konum al" (bkz. B.8) | ui_isletme_ayarlar_test, ui_arayan_ayari_test, ui_saha_listesi_test | `#page=settings` |
+| ✅ NotifSettingsPage | `isletme/ayarlar/bildirim_ayarlari_ekrani.dart`; `bildirim/bildirim_ayar_bolumu.dart` | FARKLI – davranış değişir | 3 kategoriye gruplama (istemcide), "Yönetici" rozeti; sessiz saat aralığı düzenlenebilir kalır | ui_sessiz_saatler_test, push_test | `#page=notifset` |
+| ✅ PaySettingsPage (Tahsilat) | `isletme/ayarlar/tahsilat_ayarlari_ekrani.dart`; `isletme/iban.dart` | VAR – yeniden giydir | Yok | ui_isletme_tahsilat_mesaj_test, isletme_kurallari_test | `#page=payset` |
+| ✅ AboutPage (Hakkında) | `isletme/ayarlar/hakkinda_ekrani.dart` `HakkindaEkrani` | VAR – yeniden giydir | Yok; "Türkiye'deki sunucularda" cümlesi taşınır (E.2) | isletme_kurallari_test, api_surumu_test, surum_notlari_test | `#page=about` |
+| ✅ CouriersPage (Kuryeler) | `isletme/kuryeler_ekrani.dart` `KuryelerEkrani`; `isletme/kurye_karti.dart` `KuryeKarti` | FARKLI – davranış değişir | 3'lü özet, durum (Sahada/Boşta/Pasif), nakit/devir; son görülme canlı konum bildiriminden; sürüm taşınmaz (E.8) | ui_isletme_ayarlar_test, ui_rol_kapisi_test, ui_kurye_kisisel_yetki_test | `#page=couriers` |
+| ✅ CourierPage (kurye detayı) | yok (karta dokununca form açılıyor) | YOK – yeni özellik | Kurye kapsamlı nakit (`gun_kapsami`), elindeki siparişler, son 7 gün; "Bir kısmını al" (`araTahsilatSheet`), "Hepsini aldım" (mevcut yönetici devri) | — | `#page=courier:c1` |
+| ✅ CourierFormSheet (ekleme web panelinde) | `isletme/kurye_formu.dart` `kuryeFormuAc` (yalnız düzenleme) | VAR – yeniden giydir | Mobilden kurye ekleme bekleyen karar (bkz. E) | isletme_kurallari_test, ui_saha_listesi_test | `#page=couriers&sheet=courierForm:c1` |
+| ✅ PermGroup | `isletme/atomlar/yetki_atomlari.dart` `YetkiKategoriKarti` | VAR – yeniden giydir | Yok | ui_kurye_kisisel_yetki_test | — |
+| ✅ PermsPage, tüm kuryeler | `isletme/kurye_yetkileri_ekrani.dart` `KuryeYetkileriEkrani`, `_HizliSablonlar` | FARKLI – davranış değişir | 4 şablon (Önerilen, Tam yetki, Kısıtlı saha, Yalnız teslimat), X/14 halkası, gruplar; yazma `kuryeIzinleriKaydet` | kurye_yetkileri_test, yetki_matrisi_test, ui_kurye_kisitlari_test, ui_rol_kapisi_test | `#page=perms` |
+| ✅ PermsPage, kişi kipi | `isletme/kurye_kisisel_yetkiler.dart` `KisiselYetkiGovdesi`, `UcDurumSecim` | VAR – yeniden giydir | 3 durumlu seçici → anahtar + "Özel" rozeti + "varsayılana dön" | kurye_kisisel_yetki_test, ui_kurye_kisisel_yetki_test | `#page=perms:c1` |
+| ✅ AccountPage (Hesap ve cihazlar) | `isletme/ayarlar/hesap_ekrani.dart` `HesapEkrani`; `ayarlar/cihazlar_ekrani.dart` | FARKLI – davranış değişir | Abonelik bölümü TAŞINMAZ; ekip cihazları ve uzaktan oturum kapatma yok (E.8) | cihazlar_test, ui_isletme_ayarlar_test, isletme_kurallari_test | `#page=account` |
+| ✅ SessionSheet (Oturumunuzun süresi doldu) | `main.dart` `_oturumKapandi` (doğrudan giriş ekranı) | FARKLI – davranış değişir | Outbox sayısı var | sync_dayaniklilik_test, oturum_dusurme_test | `#sheet=session` |
+| ✅ HelpPage (Yardım) (destek kartı yok) | `rehber/nasil_yapilir_ekrani.dart` `NasilYapilirEkrani`; `rehber/rehber_nasil.dart` | FARKLI – davranış değişir | Kategori alanı, kategori çipleri, destek kartı; "Bana göster" ilgili sayfayı açar | rehber_test, ui_rehber_test | `#page=help` |
 
 ### B.8 Yönetim: yeni davranışlar
 
 | Özellik | Prototip bileşeni | Veri kaynağı | Çevrimdışı davranış | Rol ve yetki | Test planı |
 |---|---|---|---|---|---|
-| Ürün ızgarası: 2 sütun, arama (ad/barkod), kategori çipleri, "Satışta değil", "N satıldı", boş katalog hızlı çipleri | ProductsPage | `products` + `satilanUrunler` | Yerel | `urunYonetimi` | Süzgeç ve arama; silinmiş ürün gizli; sayaç |
-| Ürün kategorisi (Su, Tüp, İçecek, Gıda, Temizlik, Ekipman) | ProductSheet, ProductsPage, Composer | `products.category` + göç + **API MINOR** + senkron TAM SATIR | Outbox | `urunYonetimi` | Göç testi; kategorisiz eski kayıt "Diğer/Gıda" değil boş görünür; seçim |
-| Ürün formunda "Bugün N satıldı, M açık siparişte" + silmede açık sipariş notu | ProductSheet | `order_lines` | Yerel | `urunYonetimi` | Sayaçlar; silme geçmişi bozmaz (urun_silme_test) |
-| Ayarlar tek sayfa: arama, arayan tanıma durumu, "İlgilenmeniz gerekenler", 2×2 kısayol | SettingsPage | Pil izni, `tenant_settings.iban` | Yerel | Gruplar role göre süzülür | Arama eşleşmesi; boş arama; dikkat maddeleri |
-| "Tek kişilik işletme" anahtarı | SettingsPage | `tenant_settings` JSON alanı + **API MINOR** (bugün `atamaHedefiVar`dan türüyor; anahtar türetilen değeri ezer) | Outbox | Patron | Kurye adımları gizlenir |
+| ✅ Ürün ızgarası: 2 sütun, arama (ad/barkod), kategori çipleri, "Satışta değil", "N satıldı", boş katalog hızlı çipleri | ProductsPage | `products` + `satilanUrunler` | Yerel | `urunYonetimi` | Süzgeç ve arama; silinmiş ürün gizli; sayaç |
+| ✅ Ürün kategorisi (Su, Tüp, İçecek, Gıda, Temizlik, Ekipman) | ProductSheet, ProductsPage, Composer | `products.category` + göç + **API MINOR** + senkron TAM SATIR | Outbox | `urunYonetimi` | Göç testi; kategorisiz eski kayıt "Diğer/Gıda" değil boş görünür; seçim |
+| ✅ Ürün formunda "Bugün N satıldı, M açık siparişte" + silmede açık sipariş notu | ProductSheet | `order_lines` | Yerel | `urunYonetimi` | Sayaçlar; silme geçmişi bozmaz (urun_silme_test) |
+| ✅ Ayarlar tek sayfa: arama, arayan tanıma durumu, "İlgilenmeniz gerekenler", 2×2 kısayol | SettingsPage | Pil izni, `tenant_settings.iban` | Yerel | Gruplar role göre süzülür | Arama eşleşmesi; boş arama; dikkat maddeleri |
+| ✅ "Tek kişilik işletme" anahtarı | SettingsPage | `tenant_settings` JSON alanı + **API MINOR** (bugün `atamaHedefiVar`dan türüyor; anahtar türetilen değeri ezer) | Outbox | Patron | Kurye adımları gizlenir |
 | "Teslimde konum al" anahtarı | SettingsPage | Cihaz-yerel tercih (`tutamac_deposu` deseni) | Yerel | Herkes | Kapalıyken teslim konumsuz yazılır |
-| Kategorili bildirim tercihleri + "Yönetici" rozeti | NotifSettingsPage | `BildirimKategori` | Yerel | Kuryede `yalnizYonetici` gizli | Gruplama; kuryede gizleme |
-| Çalışma günleri + dükkân konumu "Güncelle" | BusinessPage | `tenant_settings` JSON + **API MINOR** | Outbox | Patron | Doğrulama; haritada dükkân pini |
-| 4. şablon "Yalnız teslimat", etkin şablon işareti, X/14 halkası | PermsPage | `tenant_settings` | Outbox (LWW) | Patron | Her şablonun 14 alanı; etkin şablon tespiti |
-| Kuryeler özet şeridi + zengin kart | CouriersPage | users + orders + handovers; son görülme `courier_locations` (canlı konum) | Son görülme çevrimiçi, gerisi yerel | Patron (+tezgâh `YoneticiKapisi`) | Durum hesabı; son görülme |
-| Kurye detay sayfası | CourierPage | `gun_kapsami`, `araTahsilatSheet`, `gunKapatmaSheet`, arşiv | Yerel; devir outbox'a | Patron (`gunuKapatma`) | Nakit dökümü; düğmelerin koşulu |
-| "Konum isteme" mesaj türü | TemplatesPage | `kMesajTurleri` | Outbox | Patron | Yalnız konumsuz müşteride sunulur |
-| Çağrı özeti (Gelen/Cevapsız/Siparişe dönen %), süzgeçler, "Geri aranmayı bekliyor", satır eylemleri | CallsPage | `call_logs` (`related_order_id`, `direction`) | Yerel | `cagriGunlugu` | Oran; geri arama eşleşmesi; muaf dışlanır |
-| Yardım: kategori, akordeon, destek kartı, "Bana göster" | HelpPage | `NasilYapilir` + kategori alanı | Yerel | Kurye kendi kitlesini görür | Süzgeç; arama sayısı |
-| "Oturum süresi doldu" penceresi (bekleyen kayıt sayısıyla) | SessionSheet | outbox sayısı | Yerel | Herkes | 401'de pencere; veri silinmez |
+| ✅ Kategorili bildirim tercihleri + "Yönetici" rozeti | NotifSettingsPage | `BildirimKategori` | Yerel | Kuryede `yalnizYonetici` gizli | Gruplama; kuryede gizleme |
+| ✅ Çalışma günleri + dükkân konumu "Güncelle" (dükkân konumu yok) | BusinessPage | `tenant_settings` JSON + **API MINOR** | Outbox | Patron | Doğrulama; haritada dükkân pini |
+| ✅ 4. şablon "Yalnız teslimat", etkin şablon işareti, X/14 halkası | PermsPage | `tenant_settings` | Outbox (LWW) | Patron | Her şablonun 14 alanı; etkin şablon tespiti |
+| ✅ Kuryeler özet şeridi + zengin kart | CouriersPage | users + orders + handovers; son görülme `courier_locations` (canlı konum) | Son görülme çevrimiçi, gerisi yerel | Patron (+tezgâh `YoneticiKapisi`) | Durum hesabı; son görülme |
+| ✅ Kurye detay sayfası | CourierPage | `gun_kapsami`, `araTahsilatSheet`, `gunKapatmaSheet`, arşiv | Yerel; devir outbox'a | Patron (`gunuKapatma`) | Nakit dökümü; düğmelerin koşulu |
+| ✅ "Konum isteme" mesaj türü | TemplatesPage | `kMesajTurleri` | Outbox | Patron | Yalnız konumsuz müşteride sunulur |
+| ✅ Çağrı özeti (Gelen/Cevapsız/Siparişe dönen %), süzgeçler, "Geri aranmayı bekliyor", satır eylemleri | CallsPage | `call_logs` (`related_order_id`, `direction`) | Yerel | `cagriGunlugu` | Oran; geri arama eşleşmesi; muaf dışlanır |
+| ✅ Yardım: kategori, akordeon, destek kartı, "Bana göster" (destek kartı yok) | HelpPage | `NasilYapilir` + kategori alanı | Yerel | Kurye kendi kitlesini görür | Süzgeç; arama sayısı |
+| ✅ "Oturum süresi doldu" penceresi (bekleyen kayıt sayısıyla) | SessionSheet | outbox sayısı | Yerel | Herkes | 401'de pencere; veri silinmez |
 
 ### A.9 Kurye görünümü (dilim 9)
 

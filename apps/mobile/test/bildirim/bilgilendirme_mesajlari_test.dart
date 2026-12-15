@@ -470,7 +470,7 @@ void main() {
       await tester.pumpWidget(sipKabuk(MesajSablonlariEkrani(db: t.db)));
       await akisiBekle(tester);
 
-      await tester.tap(find.text('Yeni Mesaj Ekle'));
+      await tester.tap(find.text('Yeni mesaj ekle'));
       await akisiBekle(tester);
       await tester.enterText(find.byType(TextField).first, 'Kampanya');
       final metin = find.byType(TextField).last;
@@ -506,7 +506,7 @@ void main() {
       final t = MesajTezgahi();
       await ekran.ekranaKoy(tester, MesajSablonlariEkrani(db: t.db));
 
-      await ekran.dokun(tester, find.text('Yeni Mesaj Ekle'));
+      await ekran.dokun(tester, find.text('Yeni mesaj ekle'));
       final alanlar = find.byType(TextField);
       await tester.enterText(alanlar.at(0), 'Kampanya');
       await tester.enterText(alanlar.at(1), 'Sayın ');
@@ -547,7 +547,7 @@ void main() {
       final t = MesajTezgahi();
       await ekran.ekranaKoy(tester, MesajSablonlariEkrani(db: t.db));
 
-      await ekran.dokun(tester, find.text('Yeni Mesaj Ekle'));
+      await ekran.dokun(tester, find.text('Yeni mesaj ekle'));
       await tester.pump(const Duration(milliseconds: 600));
       await ekran.dokun(tester, find.text('Kaydet'));
 

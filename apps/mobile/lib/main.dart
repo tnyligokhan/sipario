@@ -21,6 +21,7 @@ import 'rehber/rehber_deposu.dart';
 import 'repo/bildirim_kutusu.dart';
 import 'screens/shell/home_shell.dart';
 import 'screens/giris/login_screen.dart';
+import 'screens/giris/oturum_penceresi.dart';
 import 'screens/customers/hatirlatma_izi.dart';
 import 'screens/orders/tutamac_deposu.dart';
 import 'screens/products/product_form_sheet.dart';
@@ -106,6 +107,9 @@ class _SiparioAppState extends State<SiparioApp> {
   /// giriş ekranına döner ve hemen ardından bekleyen açılış devamı `_loggedIn = true` yazıp
   /// kullanıcıyı token'sız kabuğa geri sokardı — ekran dolu, hiçbir kayıt gitmiyor.
   bool _oturumDusuruldu = false;
+
+  /// "Oturumunuzun süresi doldu" penceresini giriş ekranının üstünde açmak için.
+  final _gezgin = GlobalKey<NavigatorState>();
 
   /// Kurulum sihirbazı kabuğun yerine gösteriliyor mu (ilk giriş).
   bool _sihirbaz = false;
@@ -282,7 +286,16 @@ class _SiparioAppState extends State<SiparioApp> {
     await _push?.kapat();
     _push = null;
     await _session.oturumuDusur();
+    // Bekleyen kayıt sayısı pencerede yazar: "yazdıklarım kayboldu mu?" sorusunun cevabı.
+    // Okunamazsa pencere yine açılır, sayı sıfır görünür; çıkışı engelleyecek bir şey değil.
+    final bekleyen = await widget.db.watchBekleyenSayisi().first.catchError((Object _) => 0);
     if (!mounted) return;
+    final kapanis =
+        OturumKapanisi(baskaCihaz: kod == 'oturum_baska_cihazda', bekleyen: bekleyen);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _gezgin.currentState?.overlay?.context;
+      if (c != null && _loggedIn == false) unawaited(oturumPenceresiGoster(c, kapanis));
+    });
     setState(() {
       _loggedIn = false;
       _sihirbaz = false;
@@ -320,6 +333,7 @@ class _SiparioAppState extends State<SiparioApp> {
       builder: (context, koyu, _) => MaterialApp(
         title: 'Sipario',
         debugShowCheckedModeBanner: false,
+        navigatorKey: _gezgin,
         theme: SipTheme.acik(),
         darkTheme: SipTheme.koyu(),
         themeMode: koyu ? ThemeMode.dark : ThemeMode.light,

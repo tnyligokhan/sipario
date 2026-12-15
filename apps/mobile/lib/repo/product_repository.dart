@@ -22,6 +22,8 @@ class ProductRepository {
     String? imageUrl,
     String? imageLocalPath,
     List<UrunSecenegi> secenekler = const [],
+    String? kategori,
+    bool isActive = true,
   }) async {
     final meta = await db.syncState();
     final at = correctedNowIso(meta.serverTimeOffsetMs);
@@ -39,6 +41,8 @@ class ProductRepository {
             imageUrl: Value(imageUrl),
             imageLocalPath: Value(imageLocalPath),
             optionsJson: Value(secenekMetni),
+            category: Value(kategori),
+            isActive: Value(isActive),
             updatedOccurredAt: at,
             updatedDeviceId: Value(device),
           ));
@@ -48,7 +52,8 @@ class ProductRepository {
           entityId: id,
           occurredAt: at,
           deviceId: device,
-          payload: _payload(id, name, unitPriceKurus, unit, barcode, imageUrl, true, secenekMetni));
+          payload: _payload(
+              id, name, unitPriceKurus, unit, barcode, imageUrl, isActive, secenekMetni, kategori));
     });
 
     return id;
@@ -64,6 +69,7 @@ class ProductRepository {
     String? imageUrl,
     String? imageLocalPath,
     List<UrunSecenegi> secenekler = const [],
+    String? kategori,
   }) async {
     final meta = await db.syncState();
     final at = correctedNowIso(meta.serverTimeOffsetMs);
@@ -79,6 +85,7 @@ class ProductRepository {
         imageUrl: Value(imageUrl),
         imageLocalPath: Value(imageLocalPath),
         optionsJson: Value(secenekMetni),
+        category: Value(kategori),
         isActive: Value(isActive),
         updatedOccurredAt: Value(at),
         updatedDeviceId: Value(device),
@@ -89,7 +96,8 @@ class ProductRepository {
           entityId: id,
           occurredAt: at,
           deviceId: device,
-          payload: _payload(id, name, unitPriceKurus, unit, barcode, imageUrl, isActive, secenekMetni));
+          payload: _payload(
+              id, name, unitPriceKurus, unit, barcode, imageUrl, isActive, secenekMetni, kategori));
     });
   }
 
@@ -115,6 +123,7 @@ class ProductRepository {
     String? imageUrl,
     bool isActive,
     String? optionsJson,
+    String? kategori,
   ) =>
       {
         'id': id,
@@ -128,6 +137,9 @@ class ProductRepository {
         // JSON'dur ve metne sarmak sunucuda ikinci bir çözümleme dalı açardı — favori ürünlerde
         // (2026-08-11) verilen kararın aynısı, gerekçesi `FavoriUrunler` başlığında.
         'options': optionsJson == null ? null : jsonDecode(optionsJson),
+        // KATEGORİ (dilim 8): anahtar HER ZAMAN gönderilir (null = kategorisiz). Sunucu anahtarı
+        // hiç görmezse mevcut değeri korur — alanı bilmeyen eski build kategoriyi silemez.
+        'category': kategori,
       };
 
   /// Sil (tombstone) — kullanıcı kararı 2026-09-26: "Yönetici ürün silebiliyor olmalı".
@@ -190,6 +202,7 @@ class ProductRepository {
             // `null` geçmek, sunucudaki listeyi sessizce siler ve ürün yeniden aktifleştiğinde
             // bayi malzemelerini baştan yazmak zorunda kalırdı.
             product.optionsJson,
+            product.category,
           ));
     });
   }

@@ -1,9 +1,9 @@
-// KURYE YETKİLERİ — 14 satırlık Genel Yetki Matrisi TANIMI ve kiracı düzeyi bölüm widget'ı.
+// KURYE YETKİLERİ — 14 satırlık Genel Yetki Matrisi TANIMI ve hızlı şablonlar.
 //
 // [kuryeYetkiSatirlari] TEK KAYNAKTIR ve İKİ KİP birden onu okur:
 //   • VARSAYILAN kipi (`tenant_settings`) — `oku`/`yaz`, iki durumlu.
 //   • KİŞİ kipi (`users` ezmeleri)        — `ezmeOku`/`ezmeYaz`, üç durumlu (null = devral).
-// Listeyi kişi kipi için kopyalamak, 13 satırın etiket/açıklamalarının zamanla ayrışması ve
+// Listeyi kişi kipi için kopyalamak, 14 satırın etiket/açıklamalarının zamanla ayrışması ve
 // aynı yetkinin iki ekranda farklı anlatılması demekti.
 //
 // AYAR ARTIK YALNIZ KİRACI DÜZEYİNDE DEĞİLDİR (kullanıcı kararı 2026-08-10): `tenant_settings`
@@ -11,16 +11,7 @@
 //
 // YAZMA YOLU MEVCUT: `tenant_settings` LWW upsert'i (outbox → sunucu).
 
-import 'package:flutter/material.dart';
-
-import '../../data/app_database.dart';
-import '../../repo/tenant_settings_repository.dart';
-import '../../theme/components/atoms.dart';
-import '../../theme/components/overlays.dart';
-import '../../theme/tokens.dart';
-import '../../theme/typography.dart';
 import '../../repo/team.dart';
-import 'isletme_atomlari.dart';
 
 /// Salt-okunur kip uyarısı.
 const String yetkiSaltOkunurUyarisi = 'Aboneliğiniz sona erdiği için yetkiler değiştirilemiyor';
@@ -58,7 +49,7 @@ const List<KuryeYetkiSatiri> kuryeYetkiSatirlari = [
   // 1. Sipariş & Teslimat Yönetimi
   KuryeYetkiSatiri(
     anahtar: 'musteri',
-    kategori: 'Sipariş ve Teslimat',
+    kategori: 'Sipariş ve teslimat',
     etiket: 'Müşteri ekleyip düzenleyebilir',
     aciklama: 'Yeni müşteri ekler, adres ve telefon düzeltir',
     oku: _musteriOku,
@@ -68,7 +59,7 @@ const List<KuryeYetkiSatiri> kuryeYetkiSatirlari = [
   ),
   KuryeYetkiSatiri(
     anahtar: 'siparis',
-    kategori: 'Sipariş ve Teslimat',
+    kategori: 'Sipariş ve teslimat',
     etiket: 'Sipariş oluşturabilir',
     aciklama: 'Sahadan yeni sipariş girer',
     oku: _siparisOku,
@@ -78,7 +69,7 @@ const List<KuryeYetkiSatiri> kuryeYetkiSatirlari = [
   ),
   KuryeYetkiSatiri(
     anahtar: 'tum_siparisler',
-    kategori: 'Sipariş ve Teslimat',
+    kategori: 'Sipariş ve teslimat',
     etiket: 'Tüm siparişleri görebilir',
     aciklama: 'Kapalıyken yalnız kendine atananları görür',
     oku: _tumSiparislerOku,
@@ -88,7 +79,7 @@ const List<KuryeYetkiSatiri> kuryeYetkiSatirlari = [
   ),
   KuryeYetkiSatiri(
     anahtar: 'gecmis_teslimatlar',
-    kategori: 'Sipariş ve Teslimat',
+    kategori: 'Sipariş ve teslimat',
     etiket: 'Geçmiş gün teslimatlarını görebilir',
     aciklama: 'Önceki günlerin teslimatlarına bakabilir',
     oku: _gecmisTeslimatlarOku,
@@ -100,7 +91,7 @@ const List<KuryeYetkiSatiri> kuryeYetkiSatirlari = [
   // 2. Kasa, Tahsilat & Finans
   KuryeYetkiSatiri(
     anahtar: 'tahsilat',
-    kategori: 'Kasa ve Tahsilat',
+    kategori: 'Kasa ve tahsilat',
     etiket: 'Kapıda tahsilat alabilir',
     aciklama: 'Kapıda nakit, kart veya havale tahsil eder',
     oku: _tahsilatOku,
@@ -110,7 +101,7 @@ const List<KuryeYetkiSatiri> kuryeYetkiSatirlari = [
   ),
   KuryeYetkiSatiri(
     anahtar: 'iskonto',
-    kategori: 'Kasa ve Tahsilat',
+    kategori: 'Kasa ve tahsilat',
     etiket: 'Kapıda iskonto yapabilir',
     aciklama: 'Kapıda fiyat kırabilir',
     oku: _iskontoOku,
@@ -120,7 +111,7 @@ const List<KuryeYetkiSatiri> kuryeYetkiSatirlari = [
   ),
   KuryeYetkiSatiri(
     anahtar: 'saha_gideri',
-    kategori: 'Kasa ve Tahsilat',
+    kategori: 'Kasa ve tahsilat',
     etiket: 'Saha gideri girebilir',
     aciklama: 'Benzin, tamir gibi masrafları kasadan düşer',
     oku: _sahaGideriOku,
@@ -132,7 +123,7 @@ const List<KuryeYetkiSatiri> kuryeYetkiSatirlari = [
   // 3. Gün Sonu & Kasa Devri
   KuryeYetkiSatiri(
     anahtar: 'gun_sonu',
-    kategori: 'Gün Sonu ve Devir',
+    kategori: 'Gün sonu ve devir',
     etiket: 'Gün sonu özetini görebilir',
     // METİN 2026-08-11'DE GERÇEĞE ÇEKİLDİ: eskiden "Tüm işletmenin günlük ciro/kasa özetini
     // görür" yazıyordu ve bu artık DOĞRU DEĞİL — kurye gün hesabını ("Tümü") hiçbir yetkiyle
@@ -148,7 +139,7 @@ const List<KuryeYetkiSatiri> kuryeYetkiSatirlari = [
   // 4. Müşteri & KVKK / İletişim
   KuryeYetkiSatiri(
     anahtar: 'tum_musteriler',
-    kategori: 'Müşteri ve Gizlilik',
+    kategori: 'Müşteri ve gizlilik',
     etiket: 'Tüm müşterileri görebilir',
     // AÇIKLAMA KAPALI HÂLİ ANLATIR ("tum_siparisler" satırıyla aynı kalıp): bayi bir anahtarı
     // kapatmadan önce kapattığında ne olacağını okumalı.
@@ -160,9 +151,9 @@ const List<KuryeYetkiSatiri> kuryeYetkiSatirlari = [
   ),
   KuryeYetkiSatiri(
     anahtar: 'telefon_maskeleme',
-    kategori: 'Müşteri ve Gizlilik',
+    kategori: 'Müşteri ve gizlilik',
     etiket: 'Müşteri telefonlarını maskele',
-    aciklama: 'Müşteri numarası 0532***12 diye gizlenir; arama yine yapılır',
+    aciklama: 'Numara 0532***12 diye gizlenir, arama yine yapılır',
     oku: _telefonMaskelemeOku,
     yaz: _telefonMaskelemeYaz,
     ezmeOku: _telefonMaskelemeEzmeOku,
@@ -170,7 +161,7 @@ const List<KuryeYetkiSatiri> kuryeYetkiSatirlari = [
   ),
   KuryeYetkiSatiri(
     anahtar: 'musteri_gecmis_defteri',
-    kategori: 'Müşteri ve Gizlilik',
+    kategori: 'Müşteri ve gizlilik',
     etiket: 'Müşteri geçmiş defterini görebilir',
     aciklama: 'Müşterinin geçmiş alışveriş ve ödemelerini görür',
     oku: _musteriGecmisDefteriOku,
@@ -180,9 +171,9 @@ const List<KuryeYetkiSatiri> kuryeYetkiSatirlari = [
   ),
   KuryeYetkiSatiri(
     anahtar: 'borc_hatirlatma',
-    kategori: 'Müşteri ve Gizlilik',
+    kategori: 'Müşteri ve gizlilik',
     etiket: 'Borç hatırlatma gönderebilir',
-    aciklama: 'Müşteriye WhatsApp/SMS ile borç hatırlatması gönderir',
+    aciklama: 'Müşteriye WhatsApp ile borç hatırlatması gönderir',
     oku: _borcHatirlatmaOku,
     yaz: _borcHatirlatmaYaz,
     ezmeOku: _borcHatirlatmaEzmeOku,
@@ -192,9 +183,9 @@ const List<KuryeYetkiSatiri> kuryeYetkiSatirlari = [
   // 5. Ürün & Stok
   KuryeYetkiSatiri(
     anahtar: 'stok_pasifleme',
-    kategori: 'Ürün ve Stok',
+    kategori: 'Ürün ve stok',
     etiket: 'Stokta yok işaretleyebilir',
-    aciklama: 'Tükenen ürünü "Stokta yok" işaretler',
+    aciklama: 'Tükenen ürünü stokta yok diye işaretler',
     oku: _stokPasiflemeOku,
     yaz: _stokPasiflemeYaz,
     ezmeOku: _stokPasiflemeEzmeOku,
@@ -204,7 +195,7 @@ const List<KuryeYetkiSatiri> kuryeYetkiSatirlari = [
   // 6. Çağrı & Sistem
   KuryeYetkiSatiri(
     anahtar: 'cagri_gunlugu',
-    kategori: 'Çağrı ve Ayarlar',
+    kategori: 'Çağrı',
     etiket: 'Dükkân çağrı geçmişini görebilir',
     aciklama: 'Dükkâna gelen aramaların geçmişini görür',
     oku: _cagriGunluguOku,
@@ -369,77 +360,92 @@ KuryeIzinleri _kopyala(
       tumMusteriler: tumMusteriler ?? i.tumMusteriler,
     );
 
-/// BAYİ VARSAYILANLARINI düzenleyen gömülü bölüm (kişiye özel ezmeleri DEĞİL — onlar
-/// `kurye_kisisel_yetkiler.dart` içindedir).
-class KuryeYetkiBolumu extends StatelessWidget {
-  const KuryeYetkiBolumu({super.key, required this.db, this.writable = true});
+/// Hızlı şablon (prototip `PERM_PRESETS`): bayi varsayılanını tek dokunuşla 14 değere çeker.
+class KuryeYetkiSablonu {
+  const KuryeYetkiSablonu({required this.ad, required this.aciklama, required this.izinler});
 
-  final AppDatabase db;
-  final bool writable;
+  final String ad;
+  final String aciklama;
+  final KuryeIzinleri izinler;
 
-  Future<void> _degistir(
-    BuildContext context,
-    KuryeIzinleri mevcut,
-    KuryeYetkiSatiri satir,
-    bool yeni,
-  ) async {
-    if (!writable) {
-      SipToast.goster(context, yetkiSaltOkunurUyarisi);
-      return;
-    }
-    await TenantSettingsRepository(db).kuryeIzinleriKaydet(satir.yaz(mevcut, yeni));
+  /// Şablonda açık yetki sayısı.
+  int get acikSayi => kuryeYetkiSatirlari.where((s) => s.oku(izinler)).length;
+
+  /// Verilen izinler bu şablonla birebir aynı mı (etkin şablon işareti)?
+  bool eslesir(KuryeIzinleri i) => kuryeYetkiSatirlari.every((s) => s.oku(i) == s.oku(izinler));
+}
+
+/// Dört şablon. Telefon maskeleme bir KISITTIR (açıkken numara gizlenir): yalnız tam yetkide
+/// kapalıdır.
+const List<KuryeYetkiSablonu> kuryeYetkiSablonlari = [
+  KuryeYetkiSablonu(ad: 'Önerilen', aciklama: 'Çoğu bayi için', izinler: KuryeIzinleri.varsayilan),
+  KuryeYetkiSablonu(
+    ad: 'Tam yetki',
+    aciklama: 'Güvenilir, eski kurye',
+    izinler: KuryeIzinleri(
+      musteri: true,
+      siparis: true,
+      tahsilat: true,
+      iskonto: true,
+      gunSonu: true,
+      tumSiparisler: true,
+      gecmisTeslimatlar: true,
+      sahaGideri: true,
+      telefonMaskeleme: false,
+      musteriGecmisDefteri: true,
+      borcHatirlatma: true,
+      stokPasifleme: true,
+      cagriGunlugu: true,
+      tumMusteriler: true,
+    ),
+  ),
+  KuryeYetkiSablonu(
+    ad: 'Kısıtlı saha',
+    aciklama: 'Teslim ve tahsilat',
+    izinler: KuryeIzinleri(
+      musteri: false,
+      siparis: false,
+      tahsilat: true,
+      iskonto: false,
+      gunSonu: false,
+      tumSiparisler: false,
+      gecmisTeslimatlar: false,
+      sahaGideri: false,
+      telefonMaskeleme: true,
+      musteriGecmisDefteri: false,
+      borcHatirlatma: false,
+      stokPasifleme: false,
+      cagriGunlugu: false,
+      tumMusteriler: false,
+    ),
+  ),
+  KuryeYetkiSablonu(
+    ad: 'Yalnız teslimat',
+    aciklama: 'Para almaz',
+    izinler: KuryeIzinleri(
+      musteri: false,
+      siparis: false,
+      tahsilat: false,
+      iskonto: false,
+      gunSonu: false,
+      tumSiparisler: false,
+      gecmisTeslimatlar: false,
+      sahaGideri: false,
+      telefonMaskeleme: true,
+      musteriGecmisDefteri: false,
+      borcHatirlatma: false,
+      stokPasifleme: false,
+      cagriGunlugu: false,
+      tumMusteriler: false,
+    ),
+  ),
+];
+
+/// Satırları kategoriye göre gruplar (tanım sırası korunur).
+Map<String, List<KuryeYetkiSatiri>> kuryeYetkiKategorileri() {
+  final k = <String, List<KuryeYetkiSatiri>>{};
+  for (final s in kuryeYetkiSatirlari) {
+    k.putIfAbsent(s.kategori, () => []).add(s);
   }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    return StreamBuilder<KuryeIzinleri>(
-      stream: watchKuryeIzinleri(db),
-      initialData: KuryeIzinleri.varsayilan,
-      builder: (context, snap) {
-        final izin = snap.data ?? KuryeIzinleri.varsayilan;
-
-        // Kategorilere göre gruplama
-        final kategoriler = <String, List<KuryeYetkiSatiri>>{};
-        for (final s in kuryeYetkiSatirlari) {
-          kategoriler.putIfAbsent(s.kategori, () => []).add(s);
-        }
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SipBolumBaslik('Kuryeler Ne Yapabilir', ustBosluk: 0),
-            Padding(
-              padding: const EdgeInsets.only(top: SipSpace.xs, bottom: SipSpace.sm),
-              child: Text(
-                'Tüm kuryeler için geçerli; kişiye özel ayarla değiştirilebilir. '
-                'Patron ve tezgâh hesapları bundan etkilenmez.',
-                style: SipText.metin(12, w: 600).copyWith(color: t.muted),
-              ),
-            ),
-            for (final kat in kategoriler.entries) ...[
-              Padding(
-                padding: const EdgeInsets.only(top: SipSpace.md, bottom: SipSpace.xs),
-                child: Text(
-                  kat.key,
-                  style: SipText.metin(11, w: 700).copyWith(color: t.accent),
-                ),
-              ),
-              for (final satir in kat.value)
-                Padding(
-                  padding: const EdgeInsets.only(top: SipSpace.sm),
-                  child: AktifToggle(
-                    acik: satir.oku(izin),
-                    etiket: satir.etiket,
-                    altEtiket: satir.aciklama,
-                    onDegis: (v) => _degistir(context, izin, satir, v),
-                  ),
-                ),
-            ],
-            const SizedBox(height: SipSpace.xl),
-          ],
-        );
-      },
-    );
-  }
+  return k;
 }

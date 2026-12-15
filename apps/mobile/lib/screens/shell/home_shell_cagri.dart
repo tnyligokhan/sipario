@@ -32,9 +32,44 @@ extension _CagriYuzeyi on _HomeShellState {
         db: widget.db,
         onGeri: () => Navigator.of(context).maybePop(),
         onAc: _aramayiAc,
+        onGeriAra: _geriAra,
+        // ÇİFT KAPI: yetkisi olmayana düğme hiç çizilmez, eylem de yetkiyi yeniden sorar.
+        onKaydet: _yazilabilir && _yetki.musteriDuzenleme ? _numarayiKaydet : null,
+        onSiparis: _yazilabilir && _yetki.siparisAcma ? _cagridanSiparis : null,
       ),
       rehber: RehberYuzey.cagriGunlugu,
     );
+  }
+
+  /// "Geri ara": telefon uygulamasını numarayla açar. Giden arama kendiliğinden günlüğe düşer
+  /// ve satır "geri arandı" olur; burada ayrıca bir kayıt yazılmaz.
+  Future<void> _geriAra(AramaKaydi arama) async {
+    final hata = await musteriyiAra(arama.numara);
+    if (hata != null && mounted) SipToast.goster(context, hata);
+  }
+
+  /// "Kaydet": kayıtsız numaradan yeni müşteri, sonra müşterinin sayfası.
+  Future<void> _numarayiKaydet(AramaKaydi arama) async {
+    if (!_yazilabilir || !_yetki.musteriDuzenleme) {
+      SipToast.goster(context, 'Müşteri ekleme yetkiniz yok');
+      return;
+    }
+    final sonuc = await musteriEkleSheet(context, db: widget.db, onTel: arama.numara);
+    if (sonuc == null || !mounted) return;
+    await _musteriAc(sonuc.id);
+  }
+
+  /// "+": kayıtlı müşteri için sipariş formu, müşteri seçili açılır.
+  Future<void> _cagridanSiparis(AramaKaydi arama) async {
+    if (!_yazilabilir || !_yetki.siparisAcma) {
+      SipToast.goster(context, 'Sipariş açma yetkiniz yok');
+      return;
+    }
+    await _git(OrderFormScreen(
+      db: widget.db,
+      writable: _yazilabilir,
+      initialCustomerId: arama.musteriId,
+    ));
   }
 
   /// Bir arama satırına dokunulduğunda (s-uygulama.jsx:90 kuralı): kayıtlıysa müşteri defteri,

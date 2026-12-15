@@ -109,15 +109,15 @@ const List<RehberAdim> urunlerTuru = [
   RehberAdim(
     hedef: 'urun.ekle',
     baslik: 'Yeni ürün eklemek',
-    metin: 'Bu satıra dokununca ürün formu açılır\n\n'
-        'Ad ve fiyat zorunludur; birim (adet, kilo, litre), barkod ve fotoğraf '
+    metin: 'Sağ üstteki artıya dokununca ürün penceresi açılır\n\n'
+        'Ad ve fiyat zorunludur; kategori, birim (adet, kilo, litre), barkod ve fotoğraf '
         'istersen eklenir',
   ),
   RehberAdim(
     hedef: 'urun.satir',
-    baslik: 'Bir ürün satırı',
-    metin: 'Solda fotoğrafı (yoksa baş harfi), ortada adı ve birimi, sağda fiyatı yazar\n\n'
-        'Satıra dokununca aynı form açılır ve fiyatı değiştirebilirsin',
+    baslik: 'Bir ürün kartı',
+    metin: 'Kartta kategorisi, adı ve fiyatı yazar; bugün satıldıysa kaç adet satıldığı da görünür\n\n'
+        'Karta dokununca aynı pencere açılır ve fiyatı değiştirebilirsin',
   ),
   RehberAdim(
     baslik: 'Fiyat değiştirmek geçmişi bozmaz',
@@ -126,9 +126,9 @@ const List<RehberAdim> urunlerTuru = [
   ),
   RehberAdim(
     baslik: 'Biten ürünü kapat, hiç satmayacağını sil',
-    metin: 'Ürün formundaki stok anahtarını kapatırsan ürün sipariş ekranında görünmez olur, '
+    metin: 'Ürün penceresindeki Satışta anahtarını kapatırsan ürün sipariş ekranında görünmez olur, '
         'yeniden açtığında geri gelir\n\n'
-        'Hiç satmayacağın ürünü formun altındaki Ürünü sil düğmesiyle silebilirsin. '
+        'Hiç satmayacağın ürünü pencerenin altındaki Ürünü sil düğmesiyle silebilirsin. '
         'Geçmiş siparişlerde ürünün adı ve tutarı olduğu gibi kalır',
   ),
   RehberAdim(
@@ -239,14 +239,15 @@ const List<RehberAdim> cagriGunluguTuru = [
     baslik: 'Çağrıdan sipariş açmak',
     metin: 'Satıra dokununca kayıtlı müşteride kartı, kayıtsız numarada '
         'çağrı kartı açılır\n\n'
-        'Kayıtsız numaradan tek dokunuşla yeni müşteri kaydı da açabilirsin',
+        'Sağdaki düğme işi kısaltır: cevapsız aramada Geri ara, kayıtsız numarada Kaydet, '
+        'kayıtlı müşteride artı ile yeni sipariş',
   ),
   RehberAdim(
     hedef: 'cagri.suzgec',
     baslik: 'Kim karşıladı',
     metin: 'Üstteki şeritten tek bir kişiyi seçip yalnız onun karşıladığı '
         'çağrıları görebilirsin\n\n'
-        'Tümü her zaman en başta durur, süzgeçten çıkış yolu girişten kolay olsun diye',
+        'Herkes her zaman en başta durur, süzgeçten çıkış yolu girişten kolay olsun diye',
     kitle: RehberKitle.yonetici,
     dene: 'Şeritten bir isim seç',
   ),

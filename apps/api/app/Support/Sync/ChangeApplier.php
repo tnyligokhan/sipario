@@ -298,6 +298,10 @@ class ChangeApplier
                 // Biçim/tekillik/sayı/fiyat kuralları UrunSecenekleri'nde (bu sınıf 500 satır
                 // sınırında ve FavoriUrunler ile aynı gerekçeyle ayrıldı).
                 'options' => UrunSecenekleri::liste($p['options'] ?? null),
+                // KATEGORİ (dilim 8, 2026-12-15): kısa anahtar (`su`, `tup`…). Anahtar HİÇ YOKSA
+                // mevcut değer KORUNUR (alanı bilmeyen eski build kategoriyi silemez); biçimsiz
+                // ya da boş değer null yazılır — istemci onu "Diğer" gösterir.
+                'category' => self::urunKategorisi($p['category'] ?? null),
             ],
             'exempt_number' => [
                 'phone_e164' => SyncPayload::req($p, 'phone_e164'),
@@ -329,6 +333,14 @@ class ChangeApplier
             ],
             default => throw new InvalidArgumentException("Bilinmeyen varlık: {$type}"),
         };
+    }
+
+    /** Ürün kategorisi anahtarı: küçük harf ve alt çizgi, en çok 20; değilse null. */
+    private static function urunKategorisi(mixed $v): ?string
+    {
+        $k = is_string($v) ? strtolower(trim($v)) : '';
+
+        return preg_match('/^[a-z_]{1,20}$/', $k) === 1 ? $k : null;
     }
 
     /**

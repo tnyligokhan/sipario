@@ -46,6 +46,9 @@ abstract class MesajKaydi {
   /// Hazır metin; bayinin kendi mesajında yoktur.
   String? get varsayilan => null;
 
+  /// Listedeki ikon (dilim 8, prototip `TPL_META`).
+  String get ikon => 'MessageSquareText';
+
   List<HatirlatmaYerTutucu> get yerTutucular => bilgilendirmeYerTutuculari;
 
   bool get adDuzenlenir => false;
@@ -69,6 +72,9 @@ class _BorcKaydi extends MesajKaydi {
 
   @override
   String get baslik => 'Borç Hatırlatma';
+
+  @override
+  String get ikon => 'NotebookPen';
 
   @override
   String get aciklama => 'Sipariş ayrıntısından ve Borçlular listesinden gönderilir';
@@ -101,6 +107,19 @@ class _SistemKaydi extends MesajKaydi {
 
   @override
   String get baslik => _tur.baslik;
+
+  @override
+  String get ikon => switch (_tur.anahtar) {
+        'siparis_alindi' => 'ClipboardCheck',
+        'yola_cikti' => 'Moped',
+        'gecikme' => 'ClockAlert',
+        'adreste_ulasilamadi' => 'DoorClosed',
+        'teslim_edildi' => 'PackageCheck',
+        'odeme_alindi' => 'HandCoins',
+        'siparis_iptal' => 'CircleX',
+        'konum_iste' => 'MapPin',
+        _ => 'MessageSquareText',
+      };
 
   @override
   String get aciklama => _tur.aciklama;
@@ -183,7 +202,7 @@ class _MesajSablonlariEkraniState extends State<MesajSablonlariEkrani> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SipUst(baslik: 'Mesajlar', onGeri: () => Navigator.of(context).maybePop()),
+            SipUst(baslik: 'Mesaj şablonları', onGeri: () => Navigator.of(context).maybePop()),
             Expanded(
               child: StreamBuilder<TenantSetting?>(
                 stream: _veri,
@@ -216,11 +235,12 @@ class _Liste extends StatelessWidget {
       );
 
   Widget _hazirSatir(BuildContext context, MesajKaydi k) => AyarSatiri(
-        ikon: SipIcons.chat,
+        ikon: k.ikon,
         baslik: k.baslik,
-        // ÖZEL Mİ VARSAYILAN MI listeden görünmeli: "ben bunu değiştirmiş miydim?"
-        altBaslik: k.ozelMetin == null ? 'Varsayılan metin' : 'Özel metin',
+        altBaslik: k.aciklama,
         onTap: () => _ac(context, k),
+        // ÖZEL Mİ VARSAYILAN MI listeden görünmeli: "ben bunu değiştirmiş miydim?"
+        sag: _Rozet(ozel: k.ozelMetin != null),
       );
 
   @override
@@ -230,50 +250,90 @@ class _Liste extends StatelessWidget {
     return SipGovde(
       children: [
         Padding(
-          padding: const EdgeInsets.only(top: SipSpace.xl),
+          padding: const EdgeInsets.fromLTRB(4, SipSpace.lg, 4, 0),
           child: Text(
-            'Müşterilerinize gönderilen hazır metinler. Sipariş ayrıntısındaki Bilgilendirme '
-            'Mesajı düğmesinden seçilirler ve gönderim anında gerçek bilgiyle dolarlar. Kalın, '
-            'italik gibi WhatsApp biçimlerini metin kutusunun üstündeki düğmelerle ekleyin.',
-            style: SipText.metin(12.5, w: 500, h: 1.5).copyWith(color: t.ink2),
+            'Müşterilerinize gönderilen hazır metinler. Siparişteki mesaj düğmesinden seçilir, '
+            'gönderirken gerçek bilgiyle dolar',
+            style: SipText.metin(13.5, w: 500, h: 1.5).copyWith(color: t.muted),
           ),
         ),
-        const SipBolumBaslik('Hazır Mesajlar', ustBosluk: 18),
+        const SipBolumBaslik('Hazır mesajlar', ustBosluk: 20),
         AyarKarti(satirlar: [
           for (final tur in kMesajTurleri) _hazirSatir(context, _SistemKaydi(tur, sablonlar)),
           _hazirSatir(context, _BorcKaydi(satir?.reminderTemplate)),
         ]),
-        const SipBolumBaslik('Kendi Mesajlarınız', ustBosluk: 18),
-        if (sablonlar.ozel.isNotEmpty)
-          AyarKarti(satirlar: [
-            for (final o in sablonlar.ozel)
-              AyarSatiri(
-                ikon: SipIcons.chat,
-                baslik: o.baslik,
-                onTap: () => _ac(context, _OzelKaydi(sablonlar, o)),
-              ),
-          ])
-        else
-          Text(
-            'Kampanya ya da duyuru gibi metinleri buradan ekleyin',
-            style: SipText.metin(12.5, w: 500, h: 1.5).copyWith(color: t.muted),
-          ),
-        Padding(
-          padding: const EdgeInsets.only(top: SipSpace.xl),
-          child: SipButon(
-            etiket: 'Yeni Mesaj Ekle',
-            tur: SipButonTuru.ikincil,
-            onTap: () {
-              if (!sablonlar.yeniEklenebilir) {
-                SipToast.goster(context, 'En çok ${MesajSablonlari.azamiOzel} mesaj eklenebilir');
-                return;
-              }
-              _ac(context, _OzelKaydi(sablonlar));
-            },
-          ),
+        SipBolumBaslik(
+          'Kendi mesajlarınız',
+          ustBosluk: 20,
+          sag: Text('${sablonlar.ozel.length}/${MesajSablonlari.azamiOzel}',
+              style: SipText.tutar(12, w: 600).copyWith(color: t.faint)),
         ),
+        AyarKarti(satirlar: [
+          for (final o in sablonlar.ozel)
+            AyarSatiri(
+              ikon: 'Megaphone',
+              baslik: o.baslik,
+              onTap: () => _ac(context, _OzelKaydi(sablonlar, o)),
+            ),
+          Padding(
+            padding: const EdgeInsets.all(6),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (sablonlar.yeniEklenebilir)
+                SipButon(
+                  etiket: 'Yeni mesaj ekle',
+                  ikon: SipIcons.plus,
+                  tur: SipButonTuru.ikincil,
+                  onTap: () => _ac(context, _OzelKaydi(sablonlar)),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text('En çok ${MesajSablonlari.azamiOzel} mesaj eklenebilir',
+                      textAlign: TextAlign.center,
+                      style: SipText.metin(12.5, w: 500).copyWith(color: t.muted)),
+                ),
+              if (sablonlar.ozel.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 10, 8, 4),
+                  child: Text('Kampanya ya da duyuru gibi metinleri buradan ekleyin',
+                      textAlign: TextAlign.center,
+                      style: SipText.metin(12, w: 500).copyWith(color: t.muted)),
+                ),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: SipSpace.x3),
       ],
     );
+  }
+}
+
+/// "Varsayılan" / "Özel metin" rozeti + chevron.
+class _Rozet extends StatelessWidget {
+  const _Rozet({required this.ozel});
+
+  final bool ozel;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Container(
+        height: 24,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          color: ozel ? t.butter : t.surface2,
+          borderRadius: const BorderRadius.all(Radius.circular(12)),
+        ),
+        child: Center(
+          widthFactor: 1,
+          child: Text(ozel ? 'Özel metin' : 'Varsayılan',
+              style: SipText.metin(10.5, w: 700).copyWith(color: ozel ? t.butterInk : t.muted)),
+        ),
+      ),
+      const SizedBox(width: 6),
+      SipIcon(SipIcons.chevR, boyut: 16, renk: t.faint),
+    ]);
   }
 }
 

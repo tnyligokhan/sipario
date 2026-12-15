@@ -11,7 +11,9 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../../data/app_database.dart';
 import '../../../guncelleme/guncelleme_sozlesmesi.dart' show kYapim;
 import '../../../theme/components/states.dart';
+import '../../../theme/icons.dart';
 import '../../../theme/tokens.dart';
+import '../../../theme/typography.dart';
 import '../isletme_atomlari.dart';
 import '../surum_notlari_ekrani.dart';
 
@@ -73,7 +75,27 @@ class HakkindaEkrani extends StatelessWidget {
               // satırı "Sürüm". Araya bir "Sürüm" başlığı koymak aynı kelimeyi iki kez üst
               // üste yazıyordu — ekranda tekrar, testte de belirsizlik (hangi "Sürüm"?).
               child: SipGovde(children: [
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
+                // MARKA BAŞLIĞI (dilim 8, prototip `AboutPage`): logo + ad. Sürümün kendisi
+                // kartın ilk satırında kalır; destek hattı sunucu ayarı tanımlanınca eklenecek.
+                Center(
+                  child: Container(
+                    width: 76,
+                    height: 76,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: t.accent,
+                      borderRadius: const BorderRadius.all(Radius.circular(24)),
+                    ),
+                    child: SipIcon(SipIcons.phoneCall, boyut: 34, kalinlik: 2.2, renk: t.accentInk),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Center(
+                  child: Text('Sipario',
+                      style: SipText.metin(24, w: 800).copyWith(color: t.ink, letterSpacing: -0.7)),
+                ),
+                const SizedBox(height: 20),
                 HakkindaKarti(db: db),
               ]),
             ),
@@ -107,6 +129,7 @@ class HakkindaKarti extends StatelessWidget {
           FutureBuilder<String>(
             future: siparioSurumunuOku(),
             builder: (context, surum) => AyarSatiri(
+              ikon: 'Info',
               baslik: 'Sürüm',
               altBaslik: surum.data ?? 'Sipario',
             ),
@@ -114,11 +137,17 @@ class HakkindaKarti extends StatelessWidget {
           // "Sunucu · API x.y.z" satırı KALDIRILDI (kullanıcı kararı 2026-09-29: sunucu bilgisi
           // hiçbir koşulda gösterilmez). Sözleşme sürümü önbellekte durmaya devam eder
           // (`sync_meta.api_version`); destek ihtiyacı doğarsa panelden okunur.
-          AyarSatiri(baslik: 'Lisans', altBaslik: lisansMetni(meta)),
+          AyarSatiri(
+            ikon: 'BadgeCheck',
+            baslik: 'Lisans',
+            altBaslik: lisansMetni(meta),
+            sag: _LisansRozeti(bitti: lisansBittiMi(meta)),
+          ),
           // "Yenilikler" AYRI VE ETİKETLİ bir satır; "Sürüm" satırını dokunulabilir yapmak
           // daha az yer kaplardı ama keşfedilebilir olmazdı — bir bayi bilgi satırına
           // dokunmayı denemez. Chevron `onTap` verildiği için kendiliğinden çizilir.
           AyarSatiri(
+            ikon: 'Sparkles',
             baslik: 'Yenilikler',
             altBaslik: 'Bu sürümde neler değişti',
             onTap: () => Navigator.of(context).push(
@@ -142,6 +171,39 @@ String lisansMetni(SyncMetaData? meta, {DateTime? simdi}) {
     parcalar.add('oto sıralama ${meta.routeCredits} hak');
   }
   return parcalar.join(', ');
+}
+
+/// Süre doldu mu — lisans rozeti "Bitti" yazar. Durum bilinmiyorsa null: rozet "Etkin" demez,
+/// hiç çizilmez ([_LisansRozeti] null için boş kalır).
+bool? lisansBittiMi(SyncMetaData? meta, {DateTime? simdi}) {
+  final t = DateTime.tryParse(meta?.validUntilIso ?? '');
+  if (t == null) return null;
+  return t.isBefore(simdi ?? DateTime.now());
+}
+
+/// Lisansın NÖTR durum rozeti; hiçbir eyleme bağlanmaz (mağaza kuralı).
+class _LisansRozeti extends StatelessWidget {
+  const _LisansRozeti({required this.bitti});
+
+  final bool? bitti;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = bitti;
+    if (b == null) return const SizedBox.shrink();
+    final t = context.sip;
+    return Container(
+      height: 28,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: b ? t.danger.withValues(alpha: 0.10) : t.okSoft,
+        borderRadius: const BorderRadius.all(Radius.circular(14)),
+      ),
+      child: Text(b ? 'Bitti' : 'Etkin',
+          style: SipText.metin(11.5, w: 700).copyWith(color: b ? t.danger : t.ok)),
+    );
+  }
 }
 
 String _kalanSureMetni(SyncMetaData? meta, {DateTime? simdi}) {

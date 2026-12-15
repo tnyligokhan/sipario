@@ -1,10 +1,12 @@
-// ÜRÜN TESTLERİNİN FİKSTÜRÜ — bellek içi veritabanı + kayıtlı ürün + silme olayının okunması.
+// ÜRÜN TESTLERİNİN FİKSTÜRÜ — bellek içi veritabanı + kayıtlı ürün + giden kutusu olayının okunması
+// + ürünlü sipariş (bugünkü satış ve açık sipariş sayıları için).
 
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:sipario/data/app_database.dart';
+import 'package:sipario/repo/order_repository.dart';
 import 'package:sipario/repo/product_repository.dart';
 
 class UrunOrtami {
@@ -14,8 +16,19 @@ class UrunOrtami {
 
   late final ProductRepository repo = ProductRepository(db);
 
-  Future<String> ekle(String ad, {int kurus = 4500}) =>
-      repo.create(name: ad, unitPriceKurus: kurus);
+  Future<String> ekle(String ad, {int kurus = 4500, String? kategori}) =>
+      repo.create(name: ad, unitPriceKurus: kurus, kategori: kategori);
+
+  /// [urunId]'den [adet] taşıyan bir sipariş açar; [teslim] ise nakit teslim eder.
+  Future<String> siparis(String urunId, int adet, {bool teslim = false}) async {
+    final u = await oku(urunId);
+    final orders = OrderRepository(db);
+    final id = await orders.create(lines: [
+      LineInput(productId: u.id, productName: u.name, unitPriceKurus: u.unitPriceKurus, qty: adet),
+    ]);
+    if (teslim) await orders.deliver(id, paymentType: 'cash');
+    return id;
+  }
 
   Future<Product> oku(String id) =>
       (db.select(db.products)..where((t) => t.id.equals(id))).getSingle();

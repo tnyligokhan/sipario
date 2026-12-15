@@ -402,6 +402,16 @@ return [
     | `category` gider satırına yazılır, başka türde yok sayılır; pull/snapshot alanı
     | modelden taşır. Eski istemci göndermez (null), eski kayıtlar null kalır.
     |
+    | ÜRÜN KATEGORİSİ (2026-12-15, dilim 8) — MINOR: `products.category` (nullable,
+    | en çok 20 karakter, küçük harf ve alt çizgi). Push yükündeki `category` ürüne
+    | yazılır, biçimsiz değer null olur; anahtar hiç yoksa mevcut değer korunur
+    | (eski istemci kategoriyi silemez). Pull/snapshot alanı modelden taşır.
+    |
+    | TEK KİŞİLİK İŞLETME + ÇALIŞMA GÜNLERİ (2026-12-15, dilim 8) — MINOR:
+    | `tenant_settings.solo_business` (bool, varsayılan false) ve `working_days`
+    | (Pazartesiden yedi haneli 0/1, nullable). Anahtar hiç yoksa mevcut değer
+    | korunur; biçimsiz gün dizisi null, "false" metni false yazılır.
+    |
     | ── (bundan sonraki yayınlanmamış değişiklikler buraya) ──────────────────
     */
 

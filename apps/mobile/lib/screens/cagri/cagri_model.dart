@@ -232,6 +232,9 @@ class AramaKaydi {
     this.sonuc,
     this.kullaniciId,
     this.kullaniciAdi,
+    this.zaman,
+    this.siparisVar = false,
+    this.geriAramaZamani,
   });
 
   final String id;
@@ -261,5 +264,18 @@ class AramaKaydi {
   /// inmemişse null kalır — ekran o zaman kimlik yerine "bilinmiyor" der, ham UUID basmaz.
   final String? kullaniciAdi;
 
+  /// Çağrının yerel saati. Gösterim için değil (o [saat]), bugün süzgeci ve sıralama için.
+  final DateTime? zaman;
+
+  /// Bu çağrıdan sipariş doğdu mu (`call_logs.related_order_id` dolu).
+  final bool siparisVar;
+
+  /// Cevapsız çağrıdan SONRA aynı numarayla kurulan ilk temas (giden arama ya da açılan gelen
+  /// arama), yerel saat. Null ise numara henüz geri aranmadı. Yalnız cevapsız satırda dolar.
+  final DateTime? geriAramaZamani;
+
   bool get kayitli => musteriId != null;
+
+  /// Cevapsız ve sonrasında hiç temas kurulmamış: "Geri aranmayı bekliyor" listesinin ölçütü.
+  bool get geriAranmayiBekliyor => tip == AramaTipi.cevapsiz && geriAramaZamani == null;
 }

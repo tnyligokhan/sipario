@@ -91,6 +91,7 @@ class SipFormSatiri extends StatefulWidget {
     this.otomatikOdak = false,
     this.buyukHarfKipi = TextCapitalization.sentences,
     this.aktif = true,
+    this.klavyeOnerisi = true,
   });
 
   final String etiket;
@@ -116,6 +117,10 @@ class SipFormSatiri extends StatefulWidget {
   final bool otomatikOdak;
   final TextCapitalization buyukHarfKipi;
   final bool aktif;
+
+  /// Kapalıyken klavye düzeltme ve öneri yapmaz. Parola ve kullanıcı adında kapatılır: düzeltme
+  /// "emre123"ü "Emre123"e çevirip girişi bozuyordu (saha şikâyeti 2026-09-29).
+  final bool klavyeOnerisi;
 
   @override
   State<SipFormSatiri> createState() => _SipFormSatiriState();
@@ -246,6 +251,8 @@ class _SipFormSatiriState extends State<SipFormSatiri> {
                             onSubmitted: widget.onSubmitted,
                             autofocus: widget.otomatikOdak,
                             textCapitalization: widget.buyukHarfKipi,
+                            autocorrect: widget.klavyeOnerisi,
+                            enableSuggestions: widget.klavyeOnerisi,
                             cursorColor: t.ink,
                             style: degerStili,
                             decoration: InputDecoration(

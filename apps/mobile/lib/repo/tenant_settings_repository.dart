@@ -62,6 +62,8 @@ class TenantSettingsRepository {
     Value<String?> reminderTemplate = const Value.absent(),
     Value<String> orderCodeDisplay = const Value.absent(),
     Value<bool> preparedProducts = const Value.absent(),
+    Value<bool> soloBusiness = const Value.absent(),
+    Value<String?> workingDays = const Value.absent(),
     Value<String?> expenseCategoriesJson = const Value.absent(),
     Value<String?> messageTemplatesJson = const Value.absent(),
     KuryeIzinleri? kuryeIzin,
@@ -100,6 +102,11 @@ class TenantSettingsRepository {
     final hazirlanan = preparedProducts.present
         ? preparedProducts.value
         : (mevcut?.preparedProducts ?? false);
+    // TEK KİŞİLİK + ÇALIŞMA GÜNLERİ (dilim 8) aynı kuralla taşınır.
+    final tekKisilik = soloBusiness.present
+        ? soloBusiness.value
+        : (mevcut?.soloBusiness ?? false);
+    final gunler = al(workingDays, mevcut?.workingDays);
     // Kurye yetkileri de aynı kuralla taşınır (2026-08-04): yetki ekranı dışındaki hiçbir
     // çağıran bu 13 anahtarı bilmez; eksik gönderilirse sunucu onları VARSAYILANA çeker ve
     // bayi adresini düzeltince kapattığı iskonto yetkisi sessizce geri açılırdı.
@@ -135,6 +142,8 @@ class TenantSettingsRepository {
       'courier_can_see_all_customers': izin.tumMusteriler,
       'order_code_display': kodTercihi,
       'prepared_products': hazirlanan,
+      'solo_business': tekKisilik,
+      'working_days': gunler,
       'expense_categories': giderKategorileri == null ? null : jsonDecode(giderKategorileri),
       'message_templates': mesajlar == null ? null : jsonDecode(mesajlar),
     };
@@ -171,6 +180,8 @@ class TenantSettingsRepository {
             courierCanSeeAllCustomers: Value(izin.tumMusteriler),
             orderCodeDisplay: Value(kodTercihi),
             preparedProducts: Value(hazirlanan),
+            soloBusiness: Value(tekKisilik),
+            workingDays: Value(gunler),
             expenseCategoriesJson: Value(giderKategorileri),
             messageTemplatesJson: Value(mesajlar),
             updatedOccurredAt: Value(at),
@@ -227,7 +238,29 @@ class TenantSettingsRepository {
 
   /// Yalnız "hazırlanan ürün" yeteneğini değiştirir (2026-08-18).
   Future<void> hazirlananUrunKaydet(bool acik) => save(preparedProducts: Value(acik));
+
+  /// Yalnız "tek kişilik işletme" anahtarını değiştirir (dilim 8, 2026-12-15).
+  Future<void> tekKisilikKaydet(bool acik) => save(soloBusiness: Value(acik));
+
+  /// Açık günleri yazar: Pazartesiden yedi hane, 1 açık 0 kapalı.
+  Future<void> calismaGunleriKaydet(List<bool> gunler) {
+    if (gunler.length != 7) throw ArgumentError.value(gunler, 'gunler', 'yedi gün olmalı');
+    return save(workingDays: Value(gunler.map((a) => a ? '1' : '0').join()));
+  }
 }
+
+/// Kayıtlı gün dizisini yedi elemanlı listeye çevirir; biçimsiz ya da yoksa her gün açık.
+List<bool> calismaGunleriCoz(String? kayit) =>
+    kayit != null && RegExp(r'^[01]{7}$').hasMatch(kayit)
+        ? [for (final c in kayit.split('')) c == '1']
+        : List.filled(7, true);
+
+/// "Tek kişilik işletme" açık mı: kabuk kurye adımlarını buna göre gizler. Kayıt yoksa kapalı.
+Stream<bool> watchTekKisilik(AppDatabase db) => db
+    .select(db.tenantSettings)
+    .watchSingleOrNull()
+    .map((s) => s?.soloBusiness ?? false)
+    .distinct();
 
 /// "Bu işletmede hazırlanan ürün var mı?" — ekranların okuduğu AKIŞ.
 ///

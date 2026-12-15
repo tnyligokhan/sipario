@@ -11,6 +11,8 @@ import 'package:sipario/screens/orders/order_detail_screen.dart';
 import 'package:sipario/screens/orders/order_form_screen.dart';
 import 'package:sipario/screens/orders/order_list_screen.dart';
 import 'package:sipario/screens/products/product_list_screen.dart';
+import 'package:sipario/screens/products/urun_karti.dart';
+import 'package:sipario/theme/components/atoms.dart' show SipCip, SipIkonButon, sipPara;
 
 /// Dilim 2 UI testleri: para ayrıştırma, sipariş/ürün sorguları, teslim ödeme kuralları.
 /// Sorgu ve kural mantığı ekrandan bağımsız fonksiyonlarda tutulur ve saf async sınanır
@@ -235,8 +237,8 @@ void main() {
 
   group('ProductListScreen (widget)', () {
     testWidgets('salt-okunur kipte ürün eklenemez', (tester) async {
-      // Ekleme yolu FAB'dan listenin başındaki kesikli "Yeni ürün ekle" satırına taşındı
-      // (CSS `.ys-ekle`); uyarı da SnackBar yerine `SipToast`. Kural aynı.
+      // Ekleme yolu başlıktaki mürekkep "Ürün ekle" yuvarlağıdır (dilim 8, prototip ProductsPage);
+      // uyarı `SipToast`. Kural aynı.
       final db = AppDatabase(NativeDatabase.memory());
       // `rol` AÇIKÇA VERİLİR (2026-08-17): yönetici kapısı artık tanınmayan/eksik rolde kapanıyor;
       // rolsüz kurulan bir ekran testi kapının kapalı hâlini ölçerdi, ekranın içeriğini değil.
@@ -244,7 +246,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: ProductListScreen(db: db, writable: false, rol: 'patron')));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
       await tester.pump();
-      await tester.tap(find.text('Yeni ürün ekle'));
+      await tester.tap(find.byWidgetPredicate((w) => w is SipIkonButon && w.etiket == 'Ürün ekle'));
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.text('Aboneliğiniz sona erdiği için yeni kayıt eklenemiyor'), findsOneWidget);
@@ -256,7 +258,7 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
 
-    testWidgets('yeniden tasarım (Ekran 5): sayaç + fiyat + pasif çipi çizilir', (tester) async {
+    testWidgets('dilim 8: sayaç + fiyat + satışta değil rozeti çizilir', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       await tester.runAsync(() async {
         final repo = ProductRepository(db);
@@ -269,12 +271,15 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
       await tester.pump();
 
-      expect(find.text('2 ürün, 1 aktif'), findsOneWidget,
-          reason: 'başlık altı canlı sayaç aktif/toplam ayrımını gösterir');
-      expect(find.text(formatKurus(4500)), findsOneWidget, reason: 'fiyat kartın sağında (amount)');
-      expect(find.text('PASİF'), findsOneWidget,
-          reason: 'pasif ürün BÜYÜK HARF çip taşır (CSS .urow-pasif text-transform: uppercase)');
-      expect(find.text(formatKurus(500)), findsOneWidget,
+      expect(find.text('2 ürün'), findsOneWidget,
+          reason: 'özet satırı ürün sayısını gösterir; bugün satış yoksa adet eklenmez');
+      expect(find.text(sipPara(4500)), findsOneWidget, reason: 'fiyat kartın altında');
+      expect(find.descendant(of: find.byType(UrunKarti), matching: find.text('Satışta değil')),
+          findsOneWidget,
+          reason: 'satışta olmayan ürün kartta rozet taşır');
+      expect(find.widgetWithText(SipCip, 'Satışta değil'), findsOneWidget,
+          reason: 'satışta olmayan ürün varken süzgeç çipi çıkar');
+      expect(find.text(sipPara(500)), findsOneWidget,
           reason: 'pasif üründe fiyat kaybolmaz, soluklaşır');
 
       await tester.pumpWidget(const SizedBox.shrink());
@@ -282,15 +287,17 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     });
 
-    testWidgets('yeniden tasarım (Ekran 5): boş durum ortak bileşenle', (tester) async {
+    testWidgets('dilim 8: boş katalog kartı ve hızlı başlangıç çipleri', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
 
       await tester.pumpWidget(MaterialApp(home: ProductListScreen(db: db, writable: true, rol: 'patron')));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
       await tester.pump();
 
-      expect(find.text('Henüz ürün yok'), findsOneWidget);
-      expect(find.text('Yukarıdan ekleyin. Sipariş alırken ürünler buradan seçilir.'), findsOneWidget);
+      expect(find.text('Katalog boş'), findsOneWidget);
+      expect(find.text('Sattığınız ürünleri fiyatıyla ekleyin. Sipariş açarken buradan seçilir'),
+          findsOneWidget);
+      expect(find.text('Damacana 19 L'), findsOneWidget, reason: 'hızlı başlangıç çipi');
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 5));

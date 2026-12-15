@@ -73,13 +73,14 @@ void main() {
     final db = await kur(tester);
     await ekranAc(tester, db);
 
-    expect(find.text('Ahmet Yıldız Yetkileri'), findsOneWidget);
-    expect(find.text('Kişiye özel 13 izin'), findsOneWidget);
+    expect(find.text('Ahmet yetkileri'), findsWidgets);
+    expect(find.text('Ahmet genel ayarları kullanıyor. Değiştirdiğiniz yetki yalnız ona uygulanır'),
+        findsOneWidget);
 
     await kapat(tester);
   });
 
-  testWidgets('"Açık" seçimi KAPALI varsayılanı ezer: users satırına true, outbox\'a olay iner',
+  testWidgets('kapalı varsayılanda anahtara dokunmak kişiye özel AÇIK yazar: users satırına true, outbox\'a olay iner',
       (tester) async {
     final db = await kur(tester);
     await ekranAc(tester, db);
@@ -87,7 +88,7 @@ void main() {
     // Başlangıç: iskonto ezmesi YOK (devralıyor → kapalı).
     expect((await kurye(tester, db)).courierCanDiscount, isNull);
 
-    await dokun(tester, find.byKey(UcDurumSecim.hucreAnahtari('iskonto', YetkiEzmeDurumu.acik)));
+    await dokun(tester, find.byKey(YetkiAnahtarSatiri.satirAnahtari('iskonto')));
 
     // ⭐ Yerel satır: artık kişiye özel AÇIK.
     expect((await kurye(tester, db)).courierCanDiscount, isTrue);
@@ -103,14 +104,14 @@ void main() {
     await kapat(tester);
   });
 
-  testWidgets('"Kapalı" seçimi AÇIK varsayılanı ezer — false, "ezme yok" ile karıştırılmaz',
+  testWidgets('açık varsayılanda anahtara dokunmak kişiye özel KAPALI yazar — false, "ezme yok" ile karıştırılmaz',
       (tester) async {
     final db = await kur(tester);
     await ekranAc(tester, db);
 
     await dokun(
       tester,
-      find.byKey(UcDurumSecim.hucreAnahtari('tahsilat', YetkiEzmeDurumu.kapali)),
+      find.byKey(YetkiAnahtarSatiri.satirAnahtari('tahsilat')),
     );
 
     // `false` ezmesi ile "ezme yok" AYRI durumlardır: ilki varsayılan açık olsa bile kapatır.
@@ -122,7 +123,7 @@ void main() {
     await kapat(tester);
   });
 
-  testWidgets('"Hepsini varsayılana döndür" 13 ezmeyi de NULL yapar', (tester) async {
+  testWidgets('"Hepsini varsayılana döndür" 14 ezmeyi de NULL yapar', (tester) async {
     final db = await kur(tester);
     // Önce iki kişisel karar yaz — düğmenin gerçekten SİLDİĞİ bir şey olsun.
     await tester.runAsync(() => (db.update(db.users)..where((t) => t.id.equals('k-1')))
@@ -142,11 +143,34 @@ void main() {
     await kapat(tester);
   });
 
+  testWidgets('"Özel" rozeti ve "varsayılana dön" yalnız o satırın kararını siler',
+      (tester) async {
+    final db = await kur(tester);
+    await tester.runAsync(() => (db.update(db.users)..where((t) => t.id.equals('k-1')))
+        .write(const UsersCompanion(
+          courierCanDiscount: Value(true),
+          courierCanCollect: Value(false),
+        )));
+
+    await ekranAc(tester, db);
+    expect(find.text('Özel'), findsNWidgets(2), reason: 'iki satırda kişiye özel karar var');
+    expect(find.text('Varsayılanı kapalı'), findsWidgets);
+
+    await dokun(tester, find.byKey(YetkiAnahtarSatiri.donusAnahtari('iskonto')));
+
+    final satir = await kurye(tester, db);
+    expect(satir.courierCanDiscount, isNull, reason: 'karar silindi, varsayılandan gelir');
+    expect(satir.courierCanCollect, isFalse, reason: 'öteki satırın kararı yerinde');
+    expect(find.text('Özel'), findsOneWidget);
+
+    await kapat(tester);
+  });
+
   testWidgets('SALT-OKUNUR kipte seçim veritabanına YAZMAZ, uyarı çıkar', (tester) async {
     final db = await kur(tester);
     await ekranAc(tester, db, writable: false);
 
-    await dokun(tester, find.byKey(UcDurumSecim.hucreAnahtari('iskonto', YetkiEzmeDurumu.acik)));
+    await dokun(tester, find.byKey(YetkiAnahtarSatiri.satirAnahtari('iskonto')));
 
     expect((await kurye(tester, db)).courierCanDiscount, isNull);
     expect(await outbox(tester, db), isEmpty);
@@ -161,7 +185,7 @@ void main() {
     await ekranAc(tester, db, rol: 'kurye');
 
     expect(
-      find.byKey(UcDurumSecim.hucreAnahtari('iskonto', YetkiEzmeDurumu.acik)),
+      find.byKey(YetkiAnahtarSatiri.satirAnahtari('iskonto')),
       findsNothing,
     );
 

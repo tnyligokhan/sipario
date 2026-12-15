@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/app_database.dart';
 import '../../data/musteri_fiyatlari.dart';
+import '../../data/urun_kategorileri.dart';
 import '../../data/urun_secenekleri.dart';
 import '../../repo/customer_repository.dart';
 import '../../theme/components/atoms.dart';
@@ -21,6 +22,7 @@ import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 import '../barkod/barkod_kamera.dart';
+import '../products/urun_karti.dart' show KategoriCipi;
 import 'katalog_sorgulari.dart';
 import 'order_queries.dart';
 import 'urun_secenek_secici.dart';

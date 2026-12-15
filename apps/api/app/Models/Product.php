@@ -42,6 +42,7 @@ class Product extends Model
         'image_url',
         'is_active',
         'options',
+        'category',
         'updated_occurred_at',
         'updated_device_id',
         'deleted_at',

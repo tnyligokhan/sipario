@@ -12,6 +12,33 @@
 
 part of 'home_shell.dart';
 
+/// Senkron hata cinsini bandın anlatacağı gerçeğe çevirir. Ekrandan AYRI saf fonksiyon: eşleme
+/// widget kurmadan test edilir ve tema katmanı `sync` paketine bağımlı olmaz (bağımlılık yönü
+/// ekran → tema + ekran → sync olarak kalır).
+SipBantTuru bantTuru(SyncHataTuru tur) => switch (tur) {
+      // `oturumKapandi` da OTURUM bandına düşer: kök zaten giriş ekranına dönüyor, ama bandın
+      // o kareyi doğru anlatması gerekir (dönüş bir sonraki karede olur).
+      SyncHataTuru.oturum || SyncHataTuru.oturumKapandi => SipBantTuru.oturum,
+      SyncHataTuru.sunucu => SipBantTuru.sunucu,
+      SyncHataTuru.veri => SipBantTuru.hata,
+      SyncHataTuru.ag || SyncHataTuru.yok => SipBantTuru.cevrimdisi,
+    };
+
+/// Durum çubuğu ikonları BEYAZ mı çizilsin (koyu hero'nun üstündeler mi)?
+///
+/// Ana ekranın tepesi koyu bir hero'dur ve ikonlar orada beyaz olmalıdır. AMA üstte bir BANT
+/// varsa (çevrimdışı · grace · güncelleme) durum çubuğunun altındaki artık hero değil, o açık
+/// renkli banttır — beyaz ikonlar orada görünmez olur ve bayi saati/pili okuyamaz
+/// (2026-07-28 saha bulgusu: güncelleme bandı çıkınca bildirim çubuğu bozuluyordu).
+///
+/// Saf fonksiyon: widget kurmadan test edilir. Yeni bir bant eklendiğinde [bantVar]'a katılmalı.
+bool heroDurumCubugu({
+  required bool anaSekme,
+  required bool kilit,
+  required bool bantVar,
+}) =>
+    anaSekme && !kilit && !bantVar;
+
 /// Kabuğun DURUM yüzeyi — sunucu satırını ekran durumuna çevirir.
 extension _DurumYuzeyi on _HomeShellState {
   /// Bir iş bittiğinde (ör. sipariş kaydı) kabuğu hedef sekmeye alır ve ÜSTÜNDEKİ push'ları

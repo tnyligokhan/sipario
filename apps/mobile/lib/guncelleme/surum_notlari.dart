@@ -225,6 +225,31 @@ const List<String> kYayinlanmamis = [
   'Günlük ciro ve veresiye ile tahsilat gün gün çubuklarla gösterilir, en iyi gün ayrıca yazar',
   'Raporu PDF olarak WhatsApp ya da e-postayla paylaşabilirsiniz',
   'Giderler sayfasına menüden de ulaşılır, bugünkü gider menüde görünür',
+  // ── yeni arayüz aşama 8: Yönetim sayfaları (15 Aralık 2026) ──
+  'Ürünler ekranı yenilendi, ürünler iki sütunlu kartlarda kategoriye göre gruplanır, '
+      'ad ya da barkodla aranır',
+  'Ürünlere kategori verilebilir, Su, Tüp, İçecek, Gıda, Temizlik ve Ekipman',
+  'Ürün kartında bugün kaç adet satıldığı, ürün penceresinde açık siparişte kaç kez geçtiği görünür',
+  'Yeni siparişte ürünler kategori çipleriyle süzülür',
+  'Ayarlar tek sayfada toplandı, üstteki aramayla istediğiniz ayarı hemen bulursunuz, '
+      'ilgilenmeniz gereken ayarlar en üstte yazar',
+  'Tek kişilik işletme anahtarı eklendi, açıkken kurye adımları gizlenir',
+  'İşletme kimliğinde çalışma günleri seçilebilir',
+  'Bildirim tercihleri, mesaj şablonları, gider kategorileri ve muaf numaralar yeni görünümde',
+  'Tahsilat ayarlarında hatırlatma mesajının müşteriye nasıl görüneceği yazar',
+  'Kuryeler sayfasının üstünde aktif kurye, bugünkü teslim ve kuryelerdeki nakit var, her '
+      'kuryenin durumu ve son görülmesi kartında yazar',
+  'Kuryeye dokununca kurye sayfası açılır, elindeki siparişler, bugünkü nakdi ve son 7 günü '
+      'görünür, nakdin bir kısmını ya da hepsini oradan alırsınız',
+  'Kurye yetkileri yenilendi, dört hazır şablon var, kişiye özel yetki Özel rozetiyle görünür '
+      've tek dokunuşla varsayılana döner',
+  'Çağrı geçmişinde bugünün özeti, Cevapsız ve Kayıtsız süzgeçleri var, geri aranmayı bekleyen '
+      'aramalar en üstte durur',
+  'Çağrı satırından tek dokunuşla geri arayabilir, numarayı kaydedebilir ya da sipariş açabilirsiniz',
+  'Muaf numaralardan gelen aramalar çağrı geçmişinde görünmez',
+  'Yardım sayfası konulara ayrıldı, Bana göster ile anlatılan sayfaya gidersiniz',
+  'Hesap sayfası yenilendi, firma kodunu tek dokunuşla kopyalayabilirsiniz',
+  'Oturum sona erdiğinde telefonda bekleyen kayıtların sayısı yazar, kayıtlar silinmez',
 ];
 
 /// Sürüm notları — EN YENİSİ EN ÜSTTE. Yalnız YAYINLANMIŞ sürümler; kayıt yayın günü eklenir.

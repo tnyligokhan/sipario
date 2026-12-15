@@ -1,12 +1,12 @@
 // YENİ SİPARİŞ — ADIM 2 KATALOG (prototip `Composer` katalog adımı, dilim 4, 2026-12-03).
 //
-// Arama ("N ürün içinde ara") + barkod yuvarlağı, çipler (Tümü · Çok satan), "{ad} genelde
-// bunları alıyor" (siyah "Son siparişi ekle" + favori kutuları), "Çok satanlar" ve ürünlerin
-// tamamı. Ürün satırına dokunmak bir adet ekler; sepetteki üründe satır sarılaşır ve
+// Arama ("N ürün içinde ara") + barkod yuvarlağı, çipler (Tümü · Çok satan · kategoriler), "{ad} genelde
+// bunları alıyor" (siyah "Son siparişi ekle" + favori kutuları), "Çok satanlar" ve ürünler
+// kategori bölümleriyle. Ürün satırına dokunmak bir adet ekler; sepetteki üründe satır sarılaşır ve
 // eksi / adet / artı çıkar, adede dokunmak tuş takımını açar.
 //
-// KATEGORİ ÇİPLERİ YOK: ürünün kategori alanı dilim 8'de (ürün penceresiyle) gelir; kategori
-// seçilemeyen bir katalogda boş çip göstermek yanlış olur (ENVANTER dilim 4 iş listesi).
+// KATEGORİ ÇİPLERİ (dilim 8): yalnız ürünü olan kategori çip olur. Kategorisiz (eski) ürünler
+// "Diğer"dedir; hiçbir ürünün kategorisi yoksa bölümleme yapılmaz, "Bütün ürünler" kalır.
 //
 // KORUNANLAR: seçenekli ürün (malzeme penceresi ve müşteri tercihi), özel fiyat (üstü çizili
 // liste fiyatı), barkod (kamera → arama), katalogda olmayan iş (serbest satır).
@@ -93,6 +93,9 @@ class _UrunKatalogAdimiState extends State<UrunKatalogAdimi> {
   String _sorgu = '';
   bool _cokSatan = false;
 
+  /// Seçili kategori çipi; null = Tümü / Çok satan.
+  KategoriCipi? _kategori;
+
   late final Stream<List<Product>> _urunler = watchKatalogUrunleri(widget.db);
   late final Stream<List<String>> _cokSatanlar = watchCokSatanlar(widget.db);
   late final Stream<List<Product>> _favoriler = widget.musteriId == null
@@ -136,6 +139,14 @@ class _UrunKatalogAdimiState extends State<UrunKatalogAdimi> {
     });
   }
 
+  /// Çip seçimi aramayı temizler (prototip `pickCat`).
+  void _cipSec({bool cokSatan = false, KategoriCipi? kategori}) => setState(() {
+    _cokSatan = cokSatan;
+    _kategori = kategori;
+    _arama.clear();
+    _sorgu = '';
+  });
+
   @override
   Widget build(BuildContext context) => StreamBuilder<List<Product>>(
     stream: _urunler,
@@ -172,6 +183,21 @@ class _UrunKatalogAdimiState extends State<UrunKatalogAdimi> {
         if (idden.containsKey(u.id)) u,
     ].take(8).toList();
     final ad = widget.musteriAdi;
+    UrunKategorisi? katOf(Product p) => UrunKategorisi.coz(p.category);
+    final sayilar = <UrunKategorisi?, int>{};
+    for (final p in tumu) {
+      sayilar[katOf(p)] = (sayilar[katOf(p)] ?? 0) + 1;
+    }
+    // Hiçbir ürünün kategorisi yoksa çip de bölüm de yok (güncellemeden sonraki ilk durum).
+    final kategorili = sayilar.keys.any((k) => k != null);
+    final gorunenKategoriler = [
+      for (final k in [...UrunKategorisi.values, null])
+        if ((sayilar[k] ?? 0) > 0) k,
+    ];
+    // Seçili kategorinin son ürünü gittiyse Tümü'ne dönülür.
+    final kategori = _kategori != null && (sayilar[_kategori!.kategori] ?? 0) > 0 && kategorili
+        ? _kategori
+        : null;
 
     Widget bolum(String baslik, String ikon, List<Product> liste, {Widget? sag}) => _Bolum(
       baslik: baslik,
@@ -209,29 +235,33 @@ class _UrunKatalogAdimiState extends State<UrunKatalogAdimi> {
           ),
         ),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            SipCip(
-              etiket: 'Tümü',
-              secili: !_cokSatan && !aranan,
-              onTap: () => setState(() {
-                _cokSatan = false;
-                _arama.clear();
-                _sorgu = '';
-              }),
-            ),
-            const SizedBox(width: 8),
-            SipCip(
-              etiket: 'Çok satan',
-              ikon: 'Award',
-              secili: _cokSatan && !aranan,
-              onTap: () => setState(() {
-                _cokSatan = true;
-                _arama.clear();
-                _sorgu = '';
-              }),
-            ),
-          ],
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          child: Row(
+            spacing: 8,
+            children: [
+              SipCip(
+                etiket: 'Tümü',
+                secili: !_cokSatan && kategori == null && !aranan,
+                onTap: () => _cipSec(cokSatan: false),
+              ),
+              SipCip(
+                etiket: 'Çok satan',
+                ikon: 'Award',
+                secili: _cokSatan && !aranan,
+                onTap: () => _cipSec(cokSatan: true),
+              ),
+              if (kategorili)
+                for (final k in gorunenKategoriler)
+                  SipCip(
+                    etiket: k?.etiket ?? 'Diğer',
+                    sayi: sayilar[k],
+                    secili: kategori == KategoriCipi(k) && !aranan,
+                    onTap: () => _cipSec(kategori: KategoriCipi(k)),
+                  ),
+            ],
+          ),
         ),
         const SizedBox(height: 20),
         if (tumu.isEmpty)
@@ -264,6 +294,12 @@ class _UrunKatalogAdimiState extends State<UrunKatalogAdimi> {
                 )
         else if (_cokSatan)
           bolum('Çok satanlar', 'Award', cokSatanlar.isEmpty ? tumu : cokSatanlar)
+        else if (kategori != null)
+          bolum(
+            kategori.kategori?.etiket ?? 'Diğer',
+            kategori.kategori?.ikon ?? UrunKategorisi.digerIkon,
+            [for (final p in tumu) if (katOf(p) == kategori.kategori) p],
+          )
         else ...[
           if (widget.musteriId != null && (favori.isNotEmpty || son.isNotEmpty)) ...[
             _GeneldeAlir(
@@ -283,7 +319,7 @@ class _UrunKatalogAdimiState extends State<UrunKatalogAdimi> {
               'Award',
               cokSatanlar.take(5).toList(),
               sag: SipDokun(
-                onTap: () => setState(() => _cokSatan = true),
+                onTap: () => _cipSec(cokSatan: true),
                 radius: SipRadius.brHap,
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 child: Row(
@@ -297,7 +333,17 @@ class _UrunKatalogAdimiState extends State<UrunKatalogAdimi> {
             ),
             const SizedBox(height: 28),
           ],
-          bolum('Bütün ürünler', 'Package', tumu),
+          if (!kategorili)
+            bolum('Bütün ürünler', 'Package', tumu)
+          else
+            for (final (i, k) in gorunenKategoriler.indexed) ...[
+              if (i > 0) const SizedBox(height: 28),
+              bolum(
+                k?.etiket ?? 'Diğer',
+                k?.ikon ?? UrunKategorisi.digerIkon,
+                [for (final p in tumu) if (katOf(p) == k) p],
+              ),
+            ],
         ],
         const SizedBox(height: 16),
         SipDokun(

@@ -39,9 +39,9 @@ extension _GezinmeYuzeyi on _HomeShellState {
       surum: kSurumNotlari.first.surum,
       // Destek hattı sunucu ayarıdır (ENVANTER F.2); tanımlanana kadar düğme çizilmez.
       onDestek: null,
-      // Prototipte "tek kişilik" AÇIK bir işletme ayarıdır (B.8, Ayarlar dilimi). Ayar gelene kadar
-      // türetilmiş değerle Kuryeler satırı gizlenmez: kurye eklememiş patron yolu kaybetmesin.
-      tekKisilik: false,
+      // "Tek kişilik işletme" AÇIK bir işletme ayarıdır (dilim 8): türetilmiş değer değil, kurye
+      // eklememiş patron Kuryeler satırını kaybetmesin.
+      tekKisilik: _tekKisilik,
       borclularGorunur: yetki.toplamBorclulariGorme,
       cagriGunluguGorunur: yetki.cagriGunlugu,
       urunlerGorunur: yetki.urunYonetimi,
@@ -124,6 +124,10 @@ extension _GezinmeYuzeyi on _HomeShellState {
     // tuşunda bütün ara sayfaları gezdirmesin. Gidilen sayfa menüde vurgulanır.
     Navigator.of(context).popUntil((r) => r.isFirst);
     _durumDegisti(() => _aktifGiris = g);
+    _girisAc(g);
+  }
+
+  void _girisAc(CekmeceGiris g) {
     switch (g) {
       case CekmeceGiris.bildirimler:
         _git(BildirimlerEkrani(db: widget.db));
@@ -145,13 +149,17 @@ extension _GezinmeYuzeyi on _HomeShellState {
         _git(SiparisHaritaEkrani(db: widget.db, writable: _yazilabilir),
             rehber: RehberYuzey.harita);
       case CekmeceGiris.hesap:
-        _git(HesapEkrani(db: widget.db, session: widget.session, onCikis: _cikis));
+        _git(HesapEkrani(
+            db: widget.db,
+            session: widget.session,
+            onCikis: _cikis,
+            onEsitleme: _senkronPenceresi));
       case CekmeceGiris.isletme:
         if (!_patronMu) {
           SipToast.goster(context, 'İşletme ayarlarını yalnız patron düzenler');
           return;
         }
-        _git(IsletmeAyarlariEkrani(db: widget.db, writable: _yazilabilir));
+        _git(IsletmeProfiliEkrani(db: widget.db, writable: _yazilabilir));
       case CekmeceGiris.mesajlar:
         if (!_patronMu) {
           SipToast.goster(context, 'Mesajları yalnız patron düzenler');
@@ -171,7 +179,15 @@ extension _GezinmeYuzeyi on _HomeShellState {
         // "kurye" ile aynı kovada. Bu satır bir vardiya boyunca rolsüz kaldı ve patron kendi
         // kuryelerini yönetemedi. Artık dört korunan ekranda da `rol` ZORUNLU alandır —
         // unutulursa derlenmez, sahada değil burada patlar.
-        _git(KuryelerEkrani(db: widget.db, writable: _yazilabilir, rol: _userRole),
+        _git(
+            KuryelerEkrani(
+              db: widget.db,
+              writable: _yazilabilir,
+              rol: _userRole,
+              yetki: _yetki,
+              kullaniciId: _userId,
+              onHarita: () => _girisAc(CekmeceGiris.harita),
+            ),
             rehber: RehberYuzey.kuryeler);
       case CekmeceGiris.muaf:
         if (!_yetki.muafTelefonYonetimi) {
@@ -187,10 +203,9 @@ extension _GezinmeYuzeyi on _HomeShellState {
           db: widget.db,
           rol: _userRole,
           yetki: _yetki,
-          // Hesap sayfası hem çekmeceden hem ayarlar hub'ından açılır; ikisi de AYNI ekranı
-          // ve AYNI çıkış akışını kullanır (çıkış onayı + oturum temizliği tek yerde).
-          session: widget.session,
-          onCikis: _cikis,
+          writable: _yazilabilir,
+          // Ayarlardan açılan sayfalar çekmeceyle AYNI kapıdan geçer.
+          onHedef: _ayarHedefi,
           onSihirbaz: _sihirbaziAc,
           koyuTema: _tema,
           onTema: _tema.ayarla,
@@ -203,12 +218,27 @@ extension _GezinmeYuzeyi on _HomeShellState {
       case CekmeceGiris.yardim:
         // KAPI YOK ve olmayacak: yardım her role açıktır. Ekran zaten role göre süzülür
         // (kurye yapamayacağı işin tarifini görmez) — o karar `NasilYapilirEkrani`nin işi.
-        _git(NasilYapilirEkrani(kuryeMi: _kuryeMi));
+        _git(NasilYapilirEkrani(kuryeMi: _kuryeMi, onGoster: _yardimHedefi));
     }
   }
 
+  /// Yardımdaki "Bana göster". Sekmeler doğrudan seçilir, sayfalar çekmeceyle AYNI kapıdan
+  /// açılır: yetkisi olmayan kullanıcıya sayfa açılmaz, sebebi söylenir.
+  void _yardimHedefi(NasilHedef h) => switch (h) {
+        NasilHedef.siparisler => _sekmeSec(SipSekme.siparis),
+        NasilHedef.musteriler => _sekmeSec(SipSekme.musteri),
+        NasilHedef.kasa => _sekmeSec(SipSekme.gunSonu),
+        NasilHedef.borclular => _girisAc(CekmeceGiris.borclular),
+        NasilHedef.cagrilar => _girisAc(CekmeceGiris.cagriGunlugu),
+        NasilHedef.urunler => _girisAc(CekmeceGiris.urunler),
+        NasilHedef.kuryeler => _girisAc(CekmeceGiris.kuryeler),
+        NasilHedef.mesajlar => _girisAc(CekmeceGiris.mesajlar),
+        NasilHedef.muaf => _girisAc(CekmeceGiris.muaf),
+        NasilHedef.ayarlar => _girisAc(CekmeceGiris.ayarlar),
+      };
+
   /// İşletme ve Mesajlar yalnız patronundur. Doğrudan rol sorulur: bu yüzeyin tek ölçütü budur
-  /// (gerekçe `isletme_ayarlari_ekrani.dart` başlığında).
+  /// (bu yüzeyin tek ölçütü rol adıdır, matris alanı değil).
   bool get _patronMu => _userRole == 'patron';
 
   /// Kurye kipinde miyiz — rehberin (görev kartı + turlar) hangi anlatıyı kuracağını belirler.
@@ -436,55 +466,6 @@ extension _GezinmeYuzeyi on _HomeShellState {
     if (ok) await SystemNavigator.pop();
   }
 
-  /// Raporlar (dilim 7, B.7) — geçmiş hesabı gören (patron) açar. Müşteri ve Borçlular
-  /// geçişleri kabuğun AYNI fonksiyonlarıdır; kendi kapılarını kendileri sorar.
-  void _raporlariAc() {
-    if (!_yetki.gecmisHesapArsivi) {
-      SipToast.goster(context, 'Raporlar size kapalı');
-      return;
-    }
-    _git(RaporlarEkrani(
-      db: widget.db,
-      bugun: bugunTr(),
-      // Tek kişilik işletmede (aktif kurye yok) Kuryeler kutusu çizilmez (prototip `solo`).
-      kuryeGoster: _cekmeceOzeti.aktifKurye > 0,
-      onGiderler: _giderleriAc,
-      onMusteri: _musteriAc,
-      onBorclular: _yetki.toplamBorclulariGorme ? _borclularAc : null,
-    ));
-  }
-
-  /// Giderler sayfası (Kasa'daki "Giderler" ile aynı sayfa), işletmenin tamamı.
-  void _giderleriAc() {
-    if (!_yetki.gecmisHesapArsivi) {
-      SipToast.goster(context, 'Giderler size kapalı');
-      return;
-    }
-    _git(GiderlerSayfasi(
-      db: widget.db,
-      bugun: bugunTr(),
-      iptalEdebilir: _yazilabilir && _yetki.sahaGideri,
-      iptalEdenUserId: _userId,
-      onEkle: _yazilabilir && _yetki.sahaGideri ? _giderEkle : null,
-    ));
-  }
-
-  /// "Borçlular" bento kutusu — Genel Yetki Matrisinde kuryelere kısıtlıdır.
-  void _borclularAc() {
-    if (!_yetki.toplamBorclulariGorme) {
-      SipToast.goster(context, 'Borçlular listesi size kapalı');
-      return;
-    }
-    _git(
-      BorclularEkrani(
-        db: widget.db,
-        writable: _yazilabilir,
-        yetki: _yetki,
-        canAssign: _yetki.atama,
-      ),
-      rehber: RehberYuzey.borclular,
-    );
-  }
 
   /// "Son aktivite" satırı: sekmeyi siparişe alır VE detayı açar (`s-uygulama.jsx:89`).
   /// Detay sheet'i sipariş katmanının yüzeyidir — buradan yalnız çağrılır.

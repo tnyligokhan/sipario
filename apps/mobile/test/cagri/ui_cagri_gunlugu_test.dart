@@ -74,7 +74,8 @@ void main() {
       expect(find.text('Dün'), findsOneWidget);
     });
 
-    testWidgets('cevapsız arama danger, diğerleri nötr ikon kutusu alır', (tester) async {
+    testWidgets('geri aranmayı bekleyen cevapsız dolu danger, diğerleri nötr ikon kutusu alır',
+        (tester) async {
       await tester.pumpWidget(
         _kabuk(const CagriGunluguEkrani(aramalar: aramalar)),
       );
@@ -92,10 +93,129 @@ void main() {
           .map((c) => (c.decoration as BoxDecoration?)?.color)
           .whereType<Color>()
           .toList();
-      expect(kutular, contains(jeton!.dangerSoft));
-      // Cevapsız YALNIZCA bir tane; diğer iki satır nötr surface2 zeminde durur.
-      expect(kutular.where((c) => c == jeton.dangerSoft).length, 1);
+      expect(kutular, contains(jeton!.danger));
+      // Cevapsız YALNIZCA bir tane; gelen satır nötr surface2 zeminde durur.
+      expect(kutular.where((c) => c == jeton.danger).length, 1);
       expect(kutular, contains(jeton.surface2));
+    });
+
+    testWidgets('geri aranmış cevapsız soluk kırmızı kalır ve geri arama saatini yazar',
+        (tester) async {
+      final jeton = SipTheme.acik().extension<SipTokens>()!;
+      await tester.pumpWidget(_kabuk(CagriGunluguEkrani(aramalar: [
+        AramaKaydi(
+          id: 'g1',
+          numara: '0216 555 01 88',
+          saat: '09:47',
+          tip: AramaTipi.cevapsiz,
+          geriAramaZamani: DateTime(2026, 12, 15, 10, 5),
+        ),
+      ], onGeriAra: (_) {})));
+
+      expect(find.textContaining('10:05 geri arandı'), findsOneWidget);
+      expect(find.text('Geri ara'), findsNothing, reason: 'geri aranmış satırda düğme yok');
+      final kutular = tester
+          .widgetList<Container>(find.descendant(
+            of: find.byType(AramaSatiri),
+            matching: find.byType(Container),
+          ))
+          .map((c) => (c.decoration as BoxDecoration?)?.color)
+          .whereType<Color>();
+      expect(kutular, contains(jeton.dangerSoft));
+      expect(kutular, isNot(contains(jeton.danger)));
+    });
+
+    testWidgets('satır eylemi: bekleyen cevapsızda Geri ara, kayıtsızda Kaydet, kayıtlıda artı',
+        (tester) async {
+      final cagrilan = <String>[];
+      await tester.pumpWidget(_kabuk(CagriGunluguEkrani(
+        aramalar: const [
+          AramaKaydi(id: 'm', numara: '0216 555 01 88', saat: '09:47', tip: AramaTipi.cevapsiz),
+          AramaKaydi(id: 'k', numara: '0212 444 11 22', saat: '09:30', tip: AramaTipi.gelen),
+          AramaKaydi(
+              id: 'r',
+              musteriId: 'm1',
+              ad: 'Ahmet Yılmaz',
+              numara: '0532 415 22 90',
+              saat: '09:10',
+              tip: AramaTipi.gelen),
+        ],
+        onGeriAra: (a) => cagrilan.add('ara:${a.id}'),
+        onKaydet: (a) => cagrilan.add('kaydet:${a.id}'),
+        onSiparis: (a) => cagrilan.add('siparis:${a.id}'),
+      )));
+
+      // Bekleyen cevapsız kayıtsız numaradadır ama Geri ara önce gelir: tek düğme çizilir.
+      expect(find.text('Geri ara'), findsOneWidget);
+      expect(find.text('Kaydet'), findsOneWidget);
+      expect(find.bySemanticsLabel('Ahmet Yılmaz için sipariş aç'), findsOneWidget);
+
+      await tester.tap(find.text('Geri ara'));
+      await tester.tap(find.text('Kaydet'));
+      await tester.tap(find.bySemanticsLabel('Ahmet Yılmaz için sipariş aç'));
+      await tester.pump();
+      expect(cagrilan, ['ara:m', 'kaydet:k', 'siparis:r']);
+    });
+
+    testWidgets('eylem verilmezse (yetki yok) düğme hiç çizilmez', (tester) async {
+      await tester.pumpWidget(_kabuk(const CagriGunluguEkrani(aramalar: aramalar)));
+      expect(find.text('Geri ara'), findsNothing);
+      expect(find.text('Kaydet'), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('için sipariş aç')), findsNothing);
+    });
+
+    testWidgets('özet şeridi bugünü sayar, bekleyenler en üstte ve listede tekrar etmez',
+        (tester) async {
+      final bugun = [
+        const AramaKaydi(
+            id: 'b1', numara: '0216 555 01 88', saat: '11:00', tip: AramaTipi.cevapsiz),
+        AramaKaydi(
+            id: 'b2',
+            numara: '0216 555 01 99',
+            saat: '10:00',
+            tip: AramaTipi.cevapsiz,
+            geriAramaZamani: DateTime(2026, 12, 15, 10, 30)),
+        const AramaKaydi(
+            id: 'b3',
+            musteriId: 'm1',
+            ad: 'Ahmet Yılmaz',
+            numara: '0532 415 22 90',
+            saat: '09:00',
+            tip: AramaTipi.gelen,
+            siparisVar: true),
+        const AramaKaydi(
+            id: 'b4', numara: '0533 000 00 00', saat: '08:00', tip: AramaTipi.giden),
+      ];
+      await tester.pumpWidget(_kabuk(CagriGunluguEkrani(
+        aramalar: bugun,
+        ozet: CagriGunuOzeti(bugun),
+        onSuzgec: (_) {},
+      )));
+
+      // Gelen 3 (cevapsızlar dahil), Cevapsız 2, bir tanesi geri aranmadı, %33 siparişe döndü.
+      expect(find.text('3'), findsOneWidget);
+      expect(find.text('1 geri aranmadı'), findsOneWidget);
+      expect(find.text('%33'), findsOneWidget);
+
+      expect(find.text('Geri aranmayı bekliyor'), findsOneWidget);
+      expect(find.text('Son aramalar'), findsOneWidget);
+      // b1 yalnız bekleyenler bölümünde: numarası bir kez görünür.
+      expect(find.text('0216 555 01 88'), findsOneWidget);
+      expect(find.byType(AramaSatiri), findsNWidgets(4));
+
+      for (final ad in ['Tümü', 'Cevapsız', 'Kayıtsız']) {
+        expect(find.text(ad), findsWidgets);
+      }
+      expect(find.text('Muaf numaralardan gelen aramalar listeye girmez'), findsOneWidget);
+    });
+
+    testWidgets('süzgeçli boş listede süzgeç boş durumu çıkar', (tester) async {
+      await tester.pumpWidget(_kabuk(CagriGunluguEkrani(
+        aramalar: const [],
+        suzgec: CagriSuzgeci.kayitsiz,
+        onSuzgec: (_) {},
+      )));
+      expect(find.text('Bu süzgeçte arama yok'), findsOneWidget);
     });
 
     testWidgets('satıra dokunmak kaydı geri döndürür', (tester) async {

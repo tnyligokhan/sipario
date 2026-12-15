@@ -33,6 +33,8 @@ use Illuminate\Support\Carbon;
  * @property bool $courier_can_discount
  * @property bool $courier_can_day_end
  * @property bool $prepared_products işletmede hazırlanan ürün var mı (ürün seçenekleri anahtarı)
+ * @property bool $solo_business tek kişilik işletme: kurye adımları gizlenir (dilim 8)
+ * @property string|null $working_days açık günler, Pazartesiden yedi karakter ('1111110')
  * @property string $order_code_display 'musteri' | 'siparis' — sipariş satırında hangi kod görünür
  * @property Carbon $updated_occurred_at
  * @property string|null $updated_device_id
@@ -80,6 +82,8 @@ class TenantSetting extends Model
         'courier_can_see_all_customers',
         'order_code_display',
         'prepared_products',
+        'solo_business',
+        'working_days',
         'expense_categories',
         'message_templates',
         'updated_occurred_at',
@@ -114,6 +118,7 @@ class TenantSetting extends Model
         return [
             'updated_occurred_at' => 'datetime',
             'prepared_products' => 'boolean',
+            'solo_business' => 'boolean',
             'expense_categories' => 'array',
             'message_templates' => 'array',
             'courier_can_customers' => 'boolean',
