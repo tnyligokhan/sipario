@@ -29,7 +29,7 @@
 | 8 | Yönetim ve uygulama sayfaları | ✅ 2026-12-15: ürün ızgarası ve kategoriler, tek aranabilir Ayarlar, kategorili bildirimler, işletme kimliği ve çalışma günleri, şablonlar, muaf, gider kategorileri, kuryeler ve kurye detayı, yetki şablonları, çağrı geçmişi, yardım, oturum penceresi, hesap (açıklar aşağıda) | yayınlanmamış (1.18.0'a girer) | yayınlanmamış: `products.category`, tek kişilik işletme, çalışma günleri (MINOR) |
 | 9 | Kurye görünümü | ✅ 2026-12-16: iki sekmeli kurye kabuğu, Teslimatlar (Sıradaki, Sonra, bugün teslim ettiklerin), Sırayı düzenle, Önce bunu, Teslim edemedim, Kasam, alttan kurye menüsü (açıklar aşağıda) | yayınlanmamış (1.18.0'a girer) | değişmedi |
 | 10 | Giriş, abonelik, uyarılar, çağrı ekranı | ✅ 2026-12-16: giriş ve parola kurtarma, rol alan izin sihirbazı, ilk indirme ekranı, salt okunur abonelik görünümü, tek satır uyarı kapsülleri ve uyarı penceresi, güncelleme kapsülünde Sonra, uygulama içi bildirim kartı, gruplu Bildirimler, akordeon Yenilikler, zengin çağrı kartı (açıklar aşağıda) | yayınlanmamış (1.18.0'a girer) | değişmedi |
-| 11 | C tablosu (prototipte olmayan yüzeyler) | ⬜ | | |
+| 11 | C tablosu (prototipte olmayan yüzeyler) | ✅ 2026-12-16: 30 satır denetlendi, eski tonlar 13 dosyada prototip tonlarına çevrildi, rehber balonu mürekkep kart (açıklar C tablosunun altında) | yayınlanmamış (1.18.0'a girer) | değişmedi |
 
 ---
 
@@ -588,37 +588,39 @@ karantina → AlertSheet (A.10), müşteri konum seçici → LocSheet (A.5), oto
 
 | Uygulama yüzeyi | Dosya | Giydirileceği prototip dili | Etkilenen testler |
 |---|---|---|---|
-| Gün arşivi detayları: tahsilat, veresiye, ürün | `isletme/gun_tahsilat_detay.dart`, `gun_veresiye_detay.dart`, `gun_arsiv_detay.dart`, `gun_urun_bolumu.dart`, `gun_arsivi.dart` | Sheet + FGroup satırları + ExpRow dili | ui_gun_tahsilat_test, gun_tahsilat_detay_test, ui_gun_arsivi_test |
-| Sipariş kodu ayarı (satırda müşteri kodu mu sipariş kodu mu) | `isletme/siparis_kodu_ayari.dart` `SiparisKoduSatiri` | SettingsPage "İşletme" grubu, SetRow + iki seçenekli Picks | ui_kodlar_test |
-| Kasa kapsam seçici (Tümü / Kendi / Elemanlar / kişi) | `isletme/gun_kapsami.dart` `GunKapsamSecici` | Kasa başlığı altında Chip satırı | ui_gun_tahsilat_test, ui_ara_tahsilat_test |
-| Kapanışta sayım alanı ve fark | `isletme/gun_kapatma_sheet.dart` | CloseSheet içinde Amount + Sonuç kutusu dili | ui_kapanis_ucluk_test, kapanis_butunlugu_test |
-| Kapanışı geri alma (yönetici parolası) | `isletme/kapanis_geri_alma.dart` | Sheet + FRow parola + coral Pill | kapanis_geri_alma_test |
-| Kapanmamış gün bandı + geçmiş günü kapatma | `isletme/kapanmamis_gun_banti.dart`, `repo/kapanmamis_gunler.dart` | Uyarı kapsülü + ArchiveView | kapanmamis_gunler_test, gecmis_gun_kapatma_test |
-| Sunucuya son ulaşma şeridi (kurye kapanışı, ara tahsilat) | `isletme/senkron_seridi.dart` `SenkronTazeligiSeridi` | FGroup notu dili | ui_senkron_tazeligi_test |
-| Abonelik lütuf bandı (7 gün) | `home_shell_govde.dart` `_GraceBandi` | Uyarı kapsülü (nötr metin) | ui_kabuk_test |
-| Bekleyen / oturum / sunucuya ulaşılamıyor / kalıcı hata bantları | `theme/components/states.dart` `SipBantTuru` | Uyarı kapsülü + AlertSheet; metinler koddan | ui_temel_test, ui_bekleyen_bant_test, sync_dayaniklilik_test |
-| Kara liste rozeti ve sert engel | `customers/kara_liste.dart`; `orders/siparis_kapisi.dart` | Badge "Kara listede" + GuardSheet dili | ui_kara_liste_test |
-| Müşteriyi sil, Bakiye düzeltme (telafi kaydı) | `customers/customer_detail_cards.dart` `MusteriTehlikeliEylemler`; `customer_sheets.dart` | CustMenuSheet satırları + onay Sheet + Amount | ui_dilim3_test, ui_musteri_yetki_kapisi_test |
-| Müşteri favorileri ve ürün tercihleri | `customers/musteri_favorileri.dart`, `musteri_urun_tercihleri.dart` | CustomerDetail içinde FGroup + Chip | favori_ve_satir_notu_test |
-| Konum adayları (Google / Yandex etiketli) | `customers/customer_location_picker.dart` `AdaySatiri` | LocSheet içinde FGroup satırları | ui_musteri_konum_test |
-| Sipariş detayında Bilgilendirme mesajı, Tahsilat al, Geçmiş siparişler, Müşteriyi düzenle | `orders/bilgilendirme_mesaji.dart`; `order_detail_eylemler.dart`; `order_detail_parts.dart` `GecmisBolumu` | WaSheet, CollectSheet, FGroup dili | bilgilendirme_mesajlari_test, ui_tahsilat_ekran_test |
-| Sepet satırı iskontosu | `orders/iskonto_sheet.dart` | Sheet + Amount + Picks | ui_iskonto_test |
-| Ürün seçenek seçici, serbest satır | `orders/urun_secenek_secici.dart`; `orders/order_parts.dart` | Sheet + Chip + Stepper | urun_secenekleri_test, ui_pos_katalog_test |
-| Ürün formunda görsel, birim, seçenek/ek ücret alanları | `products/product_form_sheet.dart` `_GorselAlani`; `products/birimler.dart`; `products/urun_secenek_alani.dart` | ProductSheet FGroup/FRow + "İçindekiler" dili | urun_birimi_test, urun_secenekleri_test, ui_dilim2_test |
-| Hazırlanan ürün ayarı ve kapatma onayı | `isletme/hazirlanan_urun_ayari.dart` | SetToggle + onay Sheet | ui_isletme_ayarlar_test |
-| Barkod kamera (fener, elle giriş) | `barkod/barkod_kamera.dart` | Tam ekran kamera, glass çipler + Round düğmeler, elle giriş Sheet | ui_barkod_fener_test, ui_dilim2_test |
-| Haritada canlı kurye katmanı, gerçek yol çizgisi, pin özet penceresi, konumsuz bandı | `orders/harita_kurye_katmani.dart`, `harita_yol_cizgisi.dart`, `siparis_harita_ozet.dart`, `harita_isaretler.dart` | MapPage kurye işaretçisi, rota bandı, alt kart rayı, kapsül | ui_kurye_konumu_test, ui_siparis_harita_yol_test, ui_siparis_harita_test |
-| İşletme ayarları ara sayfası | `isletme/ayarlar/isletme_ayarlari_ekrani.dart` | SettingsPage "İşletme" grubuna katlanır | ui_isletme_ayarlar_test, ui_isletme_tahsilat_mesaj_test |
-| Uygulama ayarları (görünüm, arayan tanıma, rehber, veriyi baştan indir) | `isletme/ayarlar/uygulama_ayarlari_ekrani.dart`; `cagri/arayan_tanima_ayari.dart` | SettingsPage "Uygulama" grubu + indirme Sheet'i | ui_isletme_ayarlar_test, ui_arayan_ayari_test |
-| Bildirim izni satırı, anlık bildirim durumu, üstte gösterim ölçümü ("Bildirimi dene" kaldırılır, E.9) | `bildirim/bildirim_ayar_bolumu.dart` | NotifSettingsPage SetGroup + SetRow | ui_sessiz_saatler_test, push_test, heads_up_olcumu_test |
-| Cihazlar sayfası, hesap kimlik satırları | `isletme/ayarlar/cihazlar_ekrani.dart`; `hesap_ekrani.dart` | AccountPage "Bu cihaz" kartı + koyu kimlik kartı (ekip listesi yok, E.8) | cihazlar_test, ui_isletme_ayarlar_test |
-| Yetki matrisi kartı (Kuryeler sayfasında) | `isletme/kuryeler_ekrani.dart` `_YetkiMatrisiHeroKarti` | Kuryeler sayfasında SetRow "Kurye yetkileri" | ui_isletme_ayarlar_test, ui_kurye_kisisel_yetki_test |
-| Rol kapısı kapalı ekranı | `isletme/atomlar/rol_kapisi.dart` `YoneticiKapisi` | Empty bileşeni | ui_rol_kapisi_test |
-| Muaf ve gider kategorisi silme onayları | `isletme/muaf_ekrani.dart`, `gider_kategorileri_ekrani.dart` | TplEditSheet silme onayı dili | ui_isletme_ayarlar_test |
-| Bildirim kutusunda Temizle ve kaydırarak silme | `screens/bildirim/bildirimler_ekrani.dart` | InboxPage satır dili | bildirim_kutusu_test |
-| Rehber turları (spot + balon) | `rehber/rehber_sahne.dart`, `rehber_balon.dart`, `rehber_spot.dart`, `rehber_turlari*.dart` | Balon: ink kart + butter düğme (lift gölge); spot perde ink/40 | rehber_test, ui_rehber_test |
-| Ortak form ve kart atomları | `isletme/atomlar/form_atomlari.dart`, `kart_atomlari.dart`, `isletme/isletme_atomlari.dart` | FRow / FToggle / SetRow / Pill (0.3'teki sınıflara indirgenir) | ui_isletme_*, ui_gider_test |
-| Geliştirici ölçüm ekranları (yalnız geliştirme derlemesi) | `phase0/phase0_screen.dart`, `phase0_kartlar.dart`, `phase0_test_karti.dart`, `setup_wizard.dart` | Jeton değişimiyle kendiliğinden geçer; ayrıca giydirilmez | ui_olcu_test |
+| ✅ Gün arşivi detayları: tahsilat, veresiye, ürün | `isletme/gun_tahsilat_detay.dart`, `gun_veresiye_detay.dart`, `gun_arsiv_detay.dart`, `gun_urun_bolumu.dart`, `gun_arsivi.dart` | Sheet + FGroup satırları + ExpRow dili | ui_gun_tahsilat_test, gun_tahsilat_detay_test, ui_gun_arsivi_test |
+| ✅ Sipariş kodu ayarı (satırda müşteri kodu mu sipariş kodu mu) | `isletme/siparis_kodu_ayari.dart` `SiparisKoduSatiri` | SettingsPage "İşletme" grubu, SetRow + iki seçenekli Picks | ui_kodlar_test |
+| ✅ Kasa kapsam seçici (Tümü / Kendi / Elemanlar / kişi) | `isletme/gun_kapsami.dart` `GunKapsamSecici` | Kasa başlığı altında Chip satırı | ui_gun_tahsilat_test, ui_ara_tahsilat_test |
+| ✅ Kapanışta sayım alanı ve fark | `isletme/gun_kapatma_sheet.dart` | CloseSheet içinde Amount + Sonuç kutusu dili | ui_kapanis_ucluk_test, kapanis_butunlugu_test |
+| ✅ Kapanışı geri alma (yönetici parolası) | `isletme/kapanis_geri_alma.dart` | Sheet + FRow parola + coral Pill | kapanis_geri_alma_test |
+| ✅ Kapanmamış gün bandı + geçmiş günü kapatma | `isletme/kapanmamis_gun_banti.dart`, `repo/kapanmamis_gunler.dart` | Uyarı kapsülü + ArchiveView | kapanmamis_gunler_test, gecmis_gun_kapatma_test |
+| ✅ Sunucuya son ulaşma şeridi (kurye kapanışı, ara tahsilat) | `isletme/senkron_seridi.dart` `SenkronTazeligiSeridi` | FGroup notu dili | ui_senkron_tazeligi_test |
+| ✅ Abonelik lütuf bandı (7 gün) | `home_shell_govde.dart` `_GraceBandi` | Uyarı kapsülü (nötr metin) | ui_kabuk_test |
+| ✅ Bekleyen / oturum / sunucuya ulaşılamıyor / kalıcı hata bantları | `theme/components/states.dart` `SipBantTuru` | Uyarı kapsülü + AlertSheet; metinler koddan | ui_temel_test, ui_bekleyen_bant_test, sync_dayaniklilik_test |
+| ✅ Kara liste rozeti ve sert engel | `customers/kara_liste.dart`; `orders/siparis_kapisi.dart` | Badge "Kara listede" + GuardSheet dili | ui_kara_liste_test |
+| ✅ Müşteriyi sil, Bakiye düzeltme (telafi kaydı) | `customers/customer_detail_cards.dart` `MusteriTehlikeliEylemler`; `customer_sheets.dart` | CustMenuSheet satırları + onay Sheet + Amount | ui_dilim3_test, ui_musteri_yetki_kapisi_test |
+| ✅ Müşteri favorileri ve ürün tercihleri | `customers/musteri_favorileri.dart`, `musteri_urun_tercihleri.dart` | CustomerDetail içinde FGroup + Chip | favori_ve_satir_notu_test |
+| ✅ Konum adayları (Google / Yandex etiketli) | `customers/customer_location_picker.dart` `AdaySatiri` | LocSheet içinde FGroup satırları | ui_musteri_konum_test |
+| ✅ Sipariş detayında Bilgilendirme mesajı, Tahsilat al, Geçmiş siparişler, Müşteriyi düzenle | `orders/bilgilendirme_mesaji.dart`; `order_detail_eylemler.dart`; `order_detail_parts.dart` `GecmisBolumu` | WaSheet, CollectSheet, FGroup dili | bilgilendirme_mesajlari_test, ui_tahsilat_ekran_test |
+| ✅ Sepet satırı iskontosu | `orders/iskonto_sheet.dart` | Sheet + Amount + Picks | ui_iskonto_test |
+| ✅ Ürün seçenek seçici, serbest satır | `orders/urun_secenek_secici.dart`; `orders/order_parts.dart` | Sheet + Chip + Stepper | urun_secenekleri_test, ui_pos_katalog_test |
+| ✅ Ürün formunda görsel, birim, seçenek/ek ücret alanları | `products/product_form_sheet.dart` `_GorselAlani`; `products/birimler.dart`; `products/urun_secenek_alani.dart` | ProductSheet FGroup/FRow + "İçindekiler" dili | urun_birimi_test, urun_secenekleri_test, ui_dilim2_test |
+| ✅ Hazırlanan ürün ayarı ve kapatma onayı | `isletme/hazirlanan_urun_ayari.dart` | SetToggle + onay Sheet | ui_isletme_ayarlar_test |
+| ✅ Barkod kamera (fener, elle giriş) | `barkod/barkod_kamera.dart` | Tam ekran kamera, glass çipler + Round düğmeler, elle giriş Sheet | ui_barkod_fener_test, ui_dilim2_test |
+| ✅ Haritada canlı kurye katmanı, gerçek yol çizgisi, pin özet penceresi, konumsuz bandı | `orders/harita_kurye_katmani.dart`, `harita_yol_cizgisi.dart`, `siparis_harita_ozet.dart`, `harita_isaretler.dart` | MapPage kurye işaretçisi, rota bandı, alt kart rayı, kapsül | ui_kurye_konumu_test, ui_siparis_harita_yol_test, ui_siparis_harita_test |
+| ✅ İşletme ayarları ara sayfası | `isletme/ayarlar/isletme_ayarlari_ekrani.dart` | SettingsPage "İşletme" grubuna katlanır | ui_isletme_ayarlar_test, ui_isletme_tahsilat_mesaj_test |
+| ✅ Uygulama ayarları (görünüm, arayan tanıma, rehber, veriyi baştan indir) | `isletme/ayarlar/uygulama_ayarlari_ekrani.dart`; `cagri/arayan_tanima_ayari.dart` | SettingsPage "Uygulama" grubu + indirme Sheet'i | ui_isletme_ayarlar_test, ui_arayan_ayari_test |
+| ✅ Bildirim izni satırı, anlık bildirim durumu, üstte gösterim ölçümü ("Bildirimi dene" kaldırılır, E.9) | `bildirim/bildirim_ayar_bolumu.dart` | NotifSettingsPage SetGroup + SetRow | ui_sessiz_saatler_test, push_test, heads_up_olcumu_test |
+| ✅ Cihazlar sayfası, hesap kimlik satırları | `isletme/ayarlar/cihazlar_ekrani.dart`; `hesap_ekrani.dart` | AccountPage "Bu cihaz" kartı + koyu kimlik kartı (ekip listesi yok, E.8) | cihazlar_test, ui_isletme_ayarlar_test |
+| ✅ Yetki matrisi kartı (Kuryeler sayfasında) | `isletme/kuryeler_ekrani.dart` `_YetkiMatrisiHeroKarti` | Kuryeler sayfasında SetRow "Kurye yetkileri" | ui_isletme_ayarlar_test, ui_kurye_kisisel_yetki_test |
+| ✅ Rol kapısı kapalı ekranı | `isletme/atomlar/rol_kapisi.dart` `YoneticiKapisi` | Empty bileşeni | ui_rol_kapisi_test |
+| ✅ Muaf ve gider kategorisi silme onayları | `isletme/muaf_ekrani.dart`, `gider_kategorileri_ekrani.dart` | TplEditSheet silme onayı dili | ui_isletme_ayarlar_test |
+| ✅ Bildirim kutusunda Temizle ve kaydırarak silme | `screens/bildirim/bildirimler_ekrani.dart` | InboxPage satır dili | bildirim_kutusu_test |
+| ✅ Rehber turları (spot + balon) | `rehber/rehber_sahne.dart`, `rehber_balon.dart`, `rehber_spot.dart`, `rehber_turlari*.dart` | Balon: ink kart + butter düğme (lift gölge); spot perde ink/40 | rehber_test, ui_rehber_test |
+| ✅ Ortak form ve kart atomları | `isletme/atomlar/form_atomlari.dart`, `kart_atomlari.dart`, `isletme/isletme_atomlari.dart` | FRow / FToggle / SetRow / Pill (0.3'teki sınıflara indirgenir) | ui_isletme_*, ui_gider_test |
+| ✅ Geliştirici ölçüm ekranları (yalnız geliştirme derlemesi) | `phase0/phase0_screen.dart`, `phase0_kartlar.dart`, `phase0_test_karti.dart`, `setup_wizard.dart` | Jeton değişimiyle kendiliğinden geçer; ayrıca giydirilmez | ui_olcu_test |
+
+**Dilim 11 denetimi (2026-12-16):** her satırın dosyası eski kalıplara tarandı (Material varsayılan diyaloğu/listesi/düğmesi, elle renk ve stil, çıplak bottom sheet, prototip paletinde olmayan `accentSoft`/`warn`/`warnSoft`). Kalıp çıkan 13 dosya prototip tonlarına çevrildi: vurgu zemini `butter`, nötr düğme zemini `surface2` (`bg-line/.06`), uyarı yazısı `danger` (`text-coral`), nötr bilgi `muted` (`text-sub`); rehber balonu mürekkep kart + tereyağı düğme oldu, barkod feneri açıkken tereyağı, rol kapısı ortak `SipBosDurum`. Diğer satırlar zaten ortak bileşenlerle (sipSheet, FGroup/FRow, Amount, AyarSatiri, Empty, uyarı kapsülü) çiziliyor; tahsilat/veresiye/ürün ayrıntı dosyaları, işletme ayarları ara sayfası ve yetki matrisi kartı önceki dilimlerde kalktı. Açık: C dışındaki A yüzeylerinde `accentSoft`/`warn` hâlâ 30 kadar yerde duruyor (POS kataloğu, iptal onayı, satır notu, gün takvimi, çağrı satırı, ürün kartı); bunlar dilimlerinde bilinçli seçilmiş olabilir, ayrı bir turda prototiple karşılaştırılmalı.
 
 ---
 

@@ -61,7 +61,7 @@ void main() {
     expect(find.bySemanticsLabel('Feneri aç'), findsNothing);
   });
 
-  testWidgets('AÇIK durum GÖRÜNÜR: zemin accent\'e döner, ikon kalınlaşır', (tester) async {
+  testWidgets('AÇIK durum GÖRÜNÜR: zemin tereyağına döner, ikon kalınlaşır', (tester) async {
     // Kullanıcı ışığın yandığını düğmeden anlamalı; kameranın önündeki sahne beyaz da olabilir
     // siyah da, tek başına görüntüye bakarak karar veremez.
     await dugmeyiAc(tester, acik: false);
@@ -72,7 +72,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(dugmeZemini(tester), isNot(kapaliZemin), reason: 'açık hâl dolu çizilmeli');
-    expect(dugmeZemini(tester), SipTokens.acik.accent);
+    expect(dugmeZemini(tester), SipTokens.acik.butter, reason: 'prototip: kamera üstünde açık hâl tereyağı');
     expect(fenerIkonu(tester).kalinlik, greaterThan(kapaliKalinlik),
         reason: 'renk körü kullanıcı da ayırt edebilmeli');
   });

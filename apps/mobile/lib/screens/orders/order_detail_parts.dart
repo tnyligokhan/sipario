@@ -183,7 +183,7 @@ class _AdresBolumuState extends State<AdresBolumu> {
                           ? 'Konum kayıtlı (${adres.konumMetni})'
                           : 'Konum alınmamış',
                       style: SipText.metin(11, w: 700)
-                          .copyWith(color: adres.konumVar ? t.ok : t.warn),
+                          .copyWith(color: adres.konumVar ? t.ok : t.muted),
                     ),
                     const SizedBox(height: SipSpace.md),
                     if (_calisiyor)
@@ -248,11 +248,11 @@ class _KonumButonu extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SipIcon(calisiyor ? SipIcons.clock : ikon,
-              boyut: 13, kalinlik: 2.2, renk: calisiyor ? t.muted : t.accent),
+              boyut: 13, kalinlik: 2.2, renk: calisiyor ? t.muted : t.ink),
           const SizedBox(width: 6),
           Text(
             etiket,
-            style: SipText.metin(12, w: 800).copyWith(color: calisiyor ? t.muted : t.accent),
+            style: SipText.metin(12, w: 800).copyWith(color: calisiyor ? t.muted : t.ink),
           ),
         ],
       ),

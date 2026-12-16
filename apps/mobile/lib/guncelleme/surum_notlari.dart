@@ -294,6 +294,8 @@ const List<String> kYayinlanmamis = [
   'Bağlantı uyarısının açıklaması daha net, kayıtlarınızın telefonda durduğunu söyler',
   'Kurulumda Zorunlu ve İsteğe bağlı etiketleri derli toplu, pil adımı yalnız telefonunuzda olan '
       'ayarı anlatır',
+  'Uygulama rehberinin balonları koyu zeminde, ilerleme düğmesi sarı',
+  'Barkod okuturken açık fener sarı görünür, ürün seçeneklerinde ve favorilerde seçilenler sarıyla işaretlenir',
 ];
 
 /// Sürüm notları — EN YENİSİ EN ÜSTTE. Yalnız YAYINLANMIŞ sürümler; kayıt yayın günü eklenir.

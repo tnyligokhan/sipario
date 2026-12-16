@@ -149,7 +149,7 @@ class _KameraGovdeState extends State<_KameraGovde> {
           _uyari ?? 'Barkodu çerçeveye getirin. Okunduğunda alana kendiliğinden yazılır.',
           textAlign: TextAlign.center,
           style: SipText.metin(12.5, w: 500)
-              .copyWith(color: _uyari == null ? t.muted : t.warn),
+              .copyWith(color: _uyari == null ? t.muted : t.danger),
         ),
       ],
     );
@@ -232,8 +232,9 @@ class BarkodFenerDugmesi extends StatelessWidget {
         opacity: kullanilabilir ? 1 : 0.62,
         child: SipDokun(
           onTap: onTap,
-          zemin: acik ? t.accent : SipTokens.scrim,
-          basiliZemin: acik ? t.accent : SipTokens.onHeroFill2,
+          // Prototip: kamera üstünde cam çip, açık hâl tereyağı.
+          zemin: acik ? t.butter : SipTokens.scrim,
+          basiliZemin: acik ? t.butter : SipTokens.onHeroFill2,
           radius: SipRadius.brHap,
           child: SizedBox.square(
             dimension: cap,
@@ -243,7 +244,7 @@ class BarkodFenerDugmesi extends StatelessWidget {
                 boyut: 20,
                 // Açıkken çizgi kalınlaşır: renk körü kullanıcı da "dolu" hâli ayırt etmeli.
                 kalinlik: acik ? 2.6 : 2.1,
-                renk: SipTokens.onHero,
+                renk: acik ? t.butterInk : SipTokens.onHero,
               ),
             ),
           ),
@@ -263,7 +264,7 @@ class _NisanCizgisi extends StatelessWidget {
     return Center(
       child: FractionallySizedBox(
         widthFactor: 0.72,
-        child: Container(height: 2, color: t.accent),
+        child: Container(height: 2, color: t.butter),
       ),
     );
   }

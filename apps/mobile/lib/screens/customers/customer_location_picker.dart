@@ -143,7 +143,7 @@ class AdayBilgi extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 7),
       child: Row(
         children: [
-          SipIcon(SipIcons.info, boyut: 14, kalinlik: 2, renk: t.accent),
+          SipIcon(SipIcons.info, boyut: 14, kalinlik: 2, renk: t.muted),
           const SizedBox(width: SipSpace.sm),
           Expanded(
             child: Text(
@@ -181,8 +181,8 @@ class AdaySatiri extends StatelessWidget {
             width: 32,
             height: 32,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: t.accentSoft, borderRadius: SipRadius.brHap),
-            child: SipIcon(SipIcons.pin, boyut: 16, kalinlik: 2.1, renk: t.accent),
+            decoration: BoxDecoration(color: t.ton, borderRadius: SipRadius.brHap),
+            child: SipIcon(SipIcons.pin, boyut: 16, kalinlik: 2.1, renk: t.ink),
           ),
           const SizedBox(width: SipSpace.lg),
           Expanded(
@@ -209,7 +209,7 @@ class AdaySatiri extends StatelessWidget {
                           aday.kesinlikNotu!,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: SipText.metin(11, w: 700).copyWith(color: t.warn),
+                          style: SipText.metin(11, w: 700).copyWith(color: t.danger),
                         ),
                       ),
                     ],
@@ -253,7 +253,7 @@ class SipDokunAday extends StatelessWidget {
     return SipDokun(
       onTap: onTap,
       zemin: t.surface,
-      basiliZemin: t.accentSoft,
+      basiliZemin: t.surface2,
       radius: SipRadius.br2,
       padding: const EdgeInsets.symmetric(horizontal: SipSpace.xl, vertical: 11),
       kenarlik: Border.all(color: t.line, width: 1.5),

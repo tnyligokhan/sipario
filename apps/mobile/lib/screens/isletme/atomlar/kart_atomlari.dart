@@ -111,7 +111,7 @@ class DegerSatiri extends StatelessWidget {
           Text(
             deger,
             style: (toplam ? SipText.gsToplamDeger : SipText.gsSatirDeger).copyWith(
-              color: gecersiz ? t.muted : (degerRengi ?? (toplam ? t.accent : t.ink)),
+              color: gecersiz ? t.muted : (degerRengi ?? t.ink),
               decoration: gecersiz ? TextDecoration.lineThrough : null,
               decorationColor: gecersiz ? t.muted : null,
               decorationThickness: gecersiz ? 1.6 : null,

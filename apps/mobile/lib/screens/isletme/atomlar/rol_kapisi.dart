@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../theme/components/atoms.dart';
+import '../../../theme/components/states.dart' show SipBosDurum;
 import '../../../theme/icons.dart';
 import '../../../theme/tokens.dart';
 import '../../../theme/typography.dart';
@@ -94,39 +95,15 @@ class SipUstYerine extends StatelessWidget {
   }
 }
 
+/// Prototip `Empty` (ENVANTER C): ortak boş durum bileşeni, kilit ikonu, nötr ton.
 class KapaliKapiMetni extends StatelessWidget {
   const KapaliKapiMetni({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 30),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SipIkonKutu(
-            ikon: SipIcons.lock,
-            cap: 66,
-            ikonBoyut: 30,
-            kalinlik: 1.6,
-            zemin: t.surface2,
-            renk: t.muted,
-          ),
-          const SizedBox(height: SipSpace.x3),
-          Text(
-            'Bu ekran size kapalı',
-            style: SipText.bosBaslik.copyWith(color: t.ink),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: SipSpace.sm),
-          Text(
-            'Açtırmak için işletme yöneticinizle görüşün',
-            style: SipText.bosAciklama.copyWith(color: t.muted),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SipBosDurum(
+        ikon: SipIcons.lock,
+        baslik: 'Bu ekran size kapalı',
+        aciklama: 'Açtırmak için işletme yöneticinizle görüşün',
+        ton: context.sip.ton,
+      );
 }

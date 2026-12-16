@@ -56,18 +56,27 @@ class RehberBalon extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (okYonu == RehberOk.yukari) _OkUcu(yon: RehberOk.yukari, yeri: okYeri),
-          SipKart(
+          // Prototip dili (ENVANTER C): mürekkep kart, tereyağı düğme, `lift` gölge. Perde
+          // ink/40'tır (`SipTokens.scrim`); beyaz kart perdeyle aynı tonda kayboluyordu.
+          Container(
             padding: const EdgeInsets.fromLTRB(
                 SipSpace.x3, SipSpace.xl, SipSpace.x3, SipSpace.xl),
+            decoration: BoxDecoration(
+              color: t.hero,
+              borderRadius: SipRadius.br3,
+              boxShadow: SipGolge.lift,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 _Ilerleme(sira: sira, toplam: toplam, onAtla: onAtla),
                 const SizedBox(height: SipSpace.lg),
-                Text(adim.baslik, style: SipText.metin(15.5, w: 700).copyWith(color: t.ink)),
+                Text(adim.baslik,
+                    style: SipText.metin(15.5, w: 700).copyWith(color: SipTokens.onHero)),
                 const SizedBox(height: SipSpace.sm),
-                Text(adim.metin, style: SipText.metin(13, h: 1.45).copyWith(color: t.ink2)),
+                Text(adim.metin,
+                    style: SipText.metin(13, h: 1.45).copyWith(color: SipTokens.onHeroStrong)),
                 if (etkilesim) ...[
                   const SizedBox(height: SipSpace.xl),
                   _DeneSeridi(metin: adim.dene),
@@ -76,16 +85,22 @@ class RehberBalon extends StatelessWidget {
                 Row(
                   children: [
                     if (onGeri != null)
-                      SipMetinButon(etiket: 'Geri', ikon: SipIcons.left, onTap: onGeri),
+                      SipMetinButon(
+                        etiket: 'Geri',
+                        ikon: SipIcons.left,
+                        renk: SipTokens.onHero,
+                        onTap: onGeri,
+                      ),
                     const Spacer(),
                     // ETKİLEŞİMLİ ADIMDA "Sonraki" YERİNE "Geç" YAZAR: asıl yol hedefe
                     // dokunmaktır, düğme yalnız kaçış kapısıdır. İkisini aynı kelimeyle
                     // sunmak, kullanıcıyı denemeden geçmeye davet ederdi.
                     if (etkilesim)
-                      SipMetinButon(etiket: 'Geç', onTap: onIleri)
+                      SipMetinButon(etiket: 'Geç', renk: SipTokens.onHero, onTap: onIleri)
                     else
                       SipButon(
                         etiket: son ? 'Bitti' : 'Sonraki',
+                        tur: SipButonTuru.butter,
                         genisle: false,
                         yukseklik: 40,
                         yatayPadding: 20,
@@ -129,7 +144,7 @@ class _Ilerleme extends StatelessWidget {
                     width: i == sira - 1 ? 16 : 6,
                     height: 6,
                     decoration: BoxDecoration(
-                      color: i < sira ? t.accent : t.line2,
+                      color: i < sira ? t.butter : SipTokens.onHeroFill2,
                       borderRadius: SipRadius.brHap,
                     ),
                   ),
@@ -139,10 +154,10 @@ class _Ilerleme extends StatelessWidget {
           ),
         Text(
           '$sira/$toplam',
-          style: SipText.metin(11, w: 700).copyWith(color: t.muted),
+          style: SipText.metin(11, w: 700).copyWith(color: SipTokens.onHeroMid),
         ),
         const Spacer(),
-        SipMetinButon(etiket: 'Rehberi kapat', onTap: onAtla),
+        SipMetinButon(etiket: 'Rehberi kapat', renk: SipTokens.onHeroMid, onTap: onAtla),
       ],
     );
   }
@@ -161,15 +176,15 @@ class _DeneSeridi extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(
           horizontal: SipSpace.xl, vertical: SipSpace.lg),
-      decoration: BoxDecoration(color: t.accentSoft, borderRadius: SipRadius.br2),
+      decoration: BoxDecoration(color: SipTokens.onHeroFill2, borderRadius: SipRadius.br2),
       child: Row(
         children: [
-          SipIcon(SipIcons.hand, boyut: 17, kalinlik: 2.2, renk: t.accent),
+          SipIcon(SipIcons.hand, boyut: 17, kalinlik: 2.2, renk: t.butter),
           const SizedBox(width: SipSpace.lg),
           Expanded(
             child: Text(
               metin,
-              style: SipText.metin(12.5, w: 700, h: 1.35).copyWith(color: t.accent),
+              style: SipText.metin(12.5, w: 700, h: 1.35).copyWith(color: t.butter),
             ),
           ),
         ],
@@ -193,7 +208,7 @@ class _OkUcu extends StatelessWidget {
     final t = context.sip;
     return SizedBox(
       height: 8,
-      child: CustomPaint(painter: _OkBoyaci(yon: yon, merkez: yeri, renk: t.surface)),
+      child: CustomPaint(painter: _OkBoyaci(yon: yon, merkez: yeri, renk: t.hero)),
     );
   }
 }

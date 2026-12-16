@@ -142,8 +142,10 @@ class _SecenekCipi extends StatelessWidget {
 
     final (zemin, yazi) = switch ((ekstra, secili)) {
       (false, true) => (t.surface2, t.ink),
-      (false, false) => (t.warnSoft, t.warn),
-      (true, true) => (t.accentSoft, t.accent),
+      // Prototip tonları: çıkarılan malzeme mercan (`bg-coral/10 text-coral`), eklenen ekstra
+      // tereyağı (`bg-butter`).
+      (false, false) => (t.dangerSoft, t.danger),
+      (true, true) => (t.butter, t.butterInk),
       (true, false) => (t.surface2, t.muted),
     };
 

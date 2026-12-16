@@ -174,8 +174,8 @@ class _BildirimAyarBolumuState extends State<BildirimAyarBolumu> {
               altBaslik: 'Bildirim göstermek için izin gerekir',
               sag: SipMetinButon(
                 etiket: 'İzin ver',
-                zemin: t.accentSoft,
-                renk: t.accent,
+                zemin: t.butter,
+                renk: t.butterInk,
                 onTap: _izinIste,
               ),
             ),
@@ -317,8 +317,8 @@ class _HeadsUpBolumu extends StatelessWidget {
               altBaslik: 'Telefonun bildirim ayarından açabilirsiniz',
               sag: SipMetinButon(
                 etiket: 'Ayarı aç',
-                zemin: t.warnSoft,
-                renk: t.warn,
+                zemin: t.dangerSoft,
+                renk: t.danger,
                 onTap: () => onAyarAc(kapaliOlanlar.first),
               ),
             ),
@@ -429,14 +429,14 @@ class _SaatSeridi extends StatelessWidget {
           final secildi = saat == secili;
           return SipDokun(
             onTap: () => onSec(saat),
-            zemin: secildi ? t.accent : t.surface2,
+            zemin: secildi ? t.hero : t.surface2,
             radius: SipRadius.brHap,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Center(
               child: Text(
                 saat.toString().padLeft(2, '0'),
                 style: SipText.tutar(14, w: 700)
-                    .copyWith(color: secildi ? t.accentInk : t.ink2),
+                    .copyWith(color: secildi ? SipTokens.onHero : t.ink2),
               ),
             ),
           );

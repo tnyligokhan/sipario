@@ -26,17 +26,17 @@ class EkleSatiri extends StatelessWidget {
       painter: _KesikliCerceve(renk: t.line2, radius: SipRadius.r2),
       child: SipDokun(
         onTap: onTap,
-        basiliZemin: t.accentSoft,
+        basiliZemin: t.surface2,
         radius: SipRadius.br2,
         padding: const EdgeInsets.symmetric(vertical: 13),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            SipIcon(SipIcons.plus, boyut: 20, kalinlik: 2.3, renk: t.accent),
+            SipIcon(SipIcons.plus, boyut: 20, kalinlik: 2.3, renk: t.ink),
             const SizedBox(width: SipSpace.md),
             Text(
               etiket,
-              style: SipText.metin(13.5, w: 700).copyWith(color: t.accent),
+              style: SipText.metin(13.5, w: 700).copyWith(color: t.ink),
             ),
           ],
         ),
@@ -92,7 +92,8 @@ class AlanNotu extends StatelessWidget {
     final t = context.sip;
     final (renk, ikon) = switch (tur) {
       AlanNotuTuru.hata => (t.danger, SipIcons.alert),
-      AlanNotuTuru.uyari => (t.warn, SipIcons.info),
+      // Prototipte uyarı tonu mercandır (`text-coral`); ayrı bir kahverengi yoktur.
+      AlanNotuTuru.uyari => (t.danger, SipIcons.info),
       AlanNotuTuru.bilgi => (t.muted, SipIcons.info),
     };
     return Padding(

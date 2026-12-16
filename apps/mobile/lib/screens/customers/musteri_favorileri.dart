@@ -110,7 +110,7 @@ class MusteriFavorileri extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: SipSpace.xs),
                 child: Text(
                   duzenleEtiketi,
-                  style: SipText.metin(12, w: 700).copyWith(color: t.accent),
+                  style: SipText.metin(12, w: 700).copyWith(color: t.ink),
                 ),
               ),
             ),
@@ -126,7 +126,7 @@ class MusteriFavorileri extends StatelessWidget {
                     horizontal: SipSpace.x2, vertical: 13),
                 child: Row(
                   children: [
-                    SipIcon(SipIcons.plus, boyut: 16, kalinlik: 2.2, renk: t.accent),
+                    SipIcon(SipIcons.plus, boyut: 16, kalinlik: 2.2, renk: t.ink),
                     const SizedBox(width: SipSpace.md),
                     Expanded(
                       child: Text(
@@ -181,7 +181,7 @@ class _FavoriSatiri extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: SipSpace.x2, vertical: 11),
       child: Row(
         children: [
-          SipIcon(SipIcons.box, boyut: 16, kalinlik: 2.1, renk: t.accent),
+          SipIcon(SipIcons.box, boyut: 16, kalinlik: 2.1, renk: t.muted),
           const SizedBox(width: SipSpace.md),
           Expanded(
             child: Text(
@@ -299,7 +299,7 @@ class _FavoriSeciciState extends State<_FavoriSecici> {
                   padding: const EdgeInsets.only(bottom: SipSpace.sm),
                   child: SipDokun(
                     onTap: () => _degistir(u),
-                    zemin: _idler.contains(u.id) ? t.accentSoft : t.bg,
+                    zemin: _idler.contains(u.id) ? t.butter : t.bg,
                     radius: SipRadius.br2,
                     padding: const EdgeInsets.symmetric(
                         horizontal: SipSpace.x2, vertical: 13),
@@ -313,7 +313,7 @@ class _FavoriSeciciState extends State<_FavoriSecici> {
                             style: SipText.metin(13.5,
                                     w: _idler.contains(u.id) ? 700 : 600)
                                 .copyWith(
-                                    color: _idler.contains(u.id) ? t.accent : t.ink2),
+                                    color: _idler.contains(u.id) ? t.butterInk : t.ink2),
                           ),
                         ),
                         const SizedBox(width: SipSpace.md),
@@ -324,7 +324,7 @@ class _FavoriSeciciState extends State<_FavoriSecici> {
                         if (_idler.contains(u.id)) ...[
                           const SizedBox(width: SipSpace.md),
                           SipIcon(SipIcons.check,
-                              boyut: 17, kalinlik: 2.4, renk: t.accent),
+                              boyut: 17, kalinlik: 2.4, renk: t.butterInk),
                         ],
                       ],
                     ),

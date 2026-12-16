@@ -421,7 +421,7 @@ class _DuzeltmeGovdeState extends State<_DuzeltmeGovde> {
             padding: const EdgeInsets.only(top: SipSpace.md),
             child: SipHataSatiri(
               metin: 'Bu düzeltmeyle müşteri alacaklı duruma geçecek',
-              renk: t.warn,
+              renk: t.muted,
               ikon: SipIcons.info,
             ),
           ),

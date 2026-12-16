@@ -132,7 +132,7 @@ class YsEkleDugmesi extends StatelessWidget {
       padding: const EdgeInsets.only(top: SipSpace.sm),
       child: SipDokun(
         onTap: onTap,
-        basiliZemin: t.accentSoft,
+        basiliZemin: t.surface2,
         radius: SipRadius.br2,
         kenarlik: Border.all(color: t.line2, width: 1.5),
         padding: const EdgeInsets.symmetric(vertical: 13),
@@ -140,12 +140,12 @@ class YsEkleDugmesi extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (ikon != null) ...[
-              SipIcon(ikon!, boyut: 20, kalinlik: 2.3, renk: t.accent),
+              SipIcon(ikon!, boyut: 20, kalinlik: 2.3, renk: t.ink),
               const SizedBox(width: SipSpace.md),
             ],
             Flexible(
               child: Text(etiket,
-                  style: SipText.metin(13.5, w: 700).copyWith(color: t.accent),
+                  style: SipText.metin(13.5, w: 700).copyWith(color: t.ink),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis),
             ),

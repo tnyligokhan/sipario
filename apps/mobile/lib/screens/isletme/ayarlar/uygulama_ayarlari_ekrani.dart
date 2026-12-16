@@ -175,7 +175,7 @@ class IndirmeGostergesi extends StatelessWidget {
                   value: oran,
                   minHeight: 6,
                   backgroundColor: t.surface2,
-                  color: t.accent,
+                  color: t.ink,
                 ),
               ),
               const SizedBox(height: SipSpace.sm),

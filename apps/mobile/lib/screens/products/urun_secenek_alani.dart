@@ -237,15 +237,14 @@ class _UrunSecenekAlaniState extends State<UrunSecenekAlani> {
             const SizedBox(width: SipSpace.md),
             SipDokun(
               onTap: _doldu ? null : _ekle,
-              zemin: _doldu ? t.surface2 : t.accentSoft,
-              basiliZemin: t.accentSoft,
+              zemin: _doldu ? t.surface2 : t.butter,
               radius: const BorderRadius.all(Radius.circular(13)),
               olcekle: true,
               child: SizedBox.square(
                 dimension: 44,
                 child: Center(
                   child: SipIcon(SipIcons.plus,
-                      boyut: 20, kalinlik: 2.4, renk: _doldu ? t.muted : t.accent),
+                      boyut: 20, kalinlik: 2.4, renk: _doldu ? t.muted : t.butterInk),
                 ),
               ),
             ),
@@ -337,12 +336,12 @@ class _DurumAnahtari extends StatelessWidget {
     final t = context.sip;
     return SipDokun(
       onTap: () => onDegis(!icinde),
-      zemin: icinde ? t.okSoft : t.accentSoft,
+      zemin: icinde ? t.okSoft : t.butter,
       radius: SipRadius.brHap,
       padding: const EdgeInsets.symmetric(horizontal: SipSpace.xl, vertical: 6),
       child: Text(
         icinde ? 'İçinde' : 'Ekstra',
-        style: SipText.metin(11.5, w: 700).copyWith(color: icinde ? t.ok : t.accent),
+        style: SipText.metin(11.5, w: 700).copyWith(color: icinde ? t.ok : t.butterInk),
       ),
     );
   }
