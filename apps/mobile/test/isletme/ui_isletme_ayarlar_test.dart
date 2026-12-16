@@ -470,7 +470,7 @@ void main() {
       // açık · yazma kapalı · kiminle görüşülür) tek yoğun paragraf taşıyordu ve "ben şimdi ne
       // yapabiliyorum" sorusunun cevabı cümlenin ortasında kalıyordu. Kilitlenen şey cümlenin
       // kendisi değil, kullanıcının ÜÇ GERÇEĞİ de görmesi.
-      expect(find.textContaining(trBuyuk('Yalnızca görüntüleme')), findsOneWidget);
+      expect(find.text('Yalnızca görüntüleme'), findsOneWidget);
       expect(find.text('Açık'), findsOneWidget, reason: 'ne yapabildiği yazmalı');
       expect(find.text('Kapalı'), findsOneWidget, reason: 'ne yapamadığı da yazmalı');
       expect(find.textContaining('okunmaya devam eder'), findsOneWidget);
@@ -483,7 +483,7 @@ void main() {
             reason: '"$yasak" kilit ekranında gösterilemez (mağaza kuralı)');
       }
 
-      await tester.tap(find.text('Kayıtları Görüntüle'));
+      await tester.tap(find.text('Kayıtları görüntüle'));
       await tester.pump();
       expect(goruntulendi, isTrue, reason: 'düğme kabuğa geri dönüşü bildirir');
 
@@ -493,7 +493,7 @@ void main() {
     testWidgets('abonelik kilidi: kabuk geri dönüş vermezse düğme çizilmez', (tester) async {
       await ekranaKoy(tester, const Scaffold(body: SubscriptionLockedScreen()));
 
-      expect(find.text('Kayıtları Görüntüle'), findsNothing,
+      expect(find.text('Kayıtları görüntüle'), findsNothing,
           reason: 'rota sahibi kabuktur; işini yapamayacak düğme çizilmez');
       expect(find.textContaining('Bitiş:'), findsNothing,
           reason: 'bitiş bilinmiyorsa uydurma tarih basılmaz');

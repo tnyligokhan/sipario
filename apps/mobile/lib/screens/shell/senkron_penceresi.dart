@@ -20,11 +20,23 @@ Future<void> senkronPenceresiAc(
   required SenkronGorunumu durum,
   required int bekleyen,
   DateTime? sonEsitleme,
+  Stream<int>? bekleyenAkisi,
 }) {
   return sipSheet<void>(
     context,
     baslik: 'Bağlantı',
-    govde: (ctx) => _Govde(durum: durum, bekleyen: bekleyen, sonEsitleme: sonEsitleme),
+    // BEKLEYEN SAYISI CANLI (ENVANTER B.10): pencere açıkken kayıt gönderilince sayı düşer.
+    govde: (ctx) => bekleyenAkisi == null
+        ? _Govde(durum: durum, bekleyen: bekleyen, sonEsitleme: sonEsitleme)
+        : StreamBuilder<int>(
+            stream: bekleyenAkisi,
+            initialData: bekleyen,
+            builder: (_, s) => _Govde(
+              durum: durum,
+              bekleyen: s.data ?? bekleyen,
+              sonEsitleme: sonEsitleme,
+            ),
+          ),
   );
 }
 

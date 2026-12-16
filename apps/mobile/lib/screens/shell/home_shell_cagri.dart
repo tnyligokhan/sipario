@@ -93,7 +93,11 @@ extension _CagriYuzeyi on _HomeShellState {
 
     // Yön GEÇMİŞ SATIRINDAN gelir: kart yönü kendi başına bilemez, verilmezse "GELEN ÇAĞRI"
     // varsayar ve bayi kendi yaptığı aramanın kartında gelen çağrı görürdü.
-    final eylem = await cagriKartiGoster(context, kisi: kisi, yon: arama.tip);
+    final ayrinti = await _cagriAyrintisi(kisi);
+    if (!mounted) return;
+    final eylem = await cagriKartiGoster(context,
+        kisi: kisi, yon: arama.tip, ayrinti: ayrinti, muafEklenebilir: _muafEklenebilir);
+    if (eylem == CagriEylemi.muaf && mounted) return _cagriEylemiUygula(eylem!, kisi);
     if (eylem != CagriEylemi.kaydet || !mounted) return;
 
     if (!_yazilabilir) {
@@ -113,11 +117,34 @@ extension _CagriYuzeyi on _HomeShellState {
   /// bakiye şeridi / müşteri kodu / adres / "Defteri Aç" dalları hiç çizilemiyordu.
   Future<void> _cagriKartiAc(String numara) async {
     final kisi = await cagriKisiCoz(widget.db, numara);
+    final ayrinti = await _cagriAyrintisi(kisi);
     if (!mounted) return;
-    final eylem = await cagriKartiGoster(context, kisi: kisi);
+    final eylem = await cagriKartiGoster(context,
+        kisi: kisi, ayrinti: ayrinti, muafEklenebilir: _muafEklenebilir);
     if (eylem == null || !mounted) return;
-    await _cagriEylemiUygula(eylem, kisi);
+    await _cagriEylemiUygula(eylem, kisi, ayrinti: ayrinti);
   }
+
+  /// Kartın zengin bölümleri (dilim 10). Yetki çözücüye geçer: kişinin göremeyeceği veri
+  /// hiç okunmaz. Okuma patlarsa kart eskisi gibi, bölümsüz açılır.
+  Future<CagriAyrinti> _cagriAyrintisi(CagriKisi kisi) async {
+    try {
+      return await cagriAyrintiCoz(
+        widget.db,
+        numara: kisi.numara,
+        musteriId: kisi.musteriId,
+        benimId: _userId,
+        defterGorunur: _yetki.musteriGecmisDefteri,
+        siparisAcabilir: _yazilabilir && _yetki.siparisAcma,
+      );
+    } on Object catch (e) {
+      debugPrint('Çağrı ayrıntısı okunamadı: ${e.runtimeType}');
+      return CagriAyrinti.bos;
+    }
+  }
+
+  /// "Kişisel numara, bir daha gösterme" yalnız patrona (muaf listesi yönetici işidir).
+  bool get _muafEklenebilir => _yazilabilir && _yetki.muafTelefonYonetimi;
 
   /// Kart KAPANDIKTAN sonra çalışan gezinme. Tasarım `s-uygulama.jsx:111-113`: her eylem
   /// önce `setCagri(null)` ile kartı kapatır, sonra hedefe gider — kart kendini pop ederek
@@ -126,10 +153,41 @@ extension _CagriYuzeyi on _HomeShellState {
   /// ESKİDEN dönen eylem ATILIYORDU (`await cagriKartiGoster(...)`, sonuç kullanılmadan):
   /// "Sipariş Oluştur", "Defteri Aç" ve "Müşteri Olarak Kaydet" yalnız kartı kapatıyor,
   /// hiçbiri bir yere gitmiyordu. Cihazda görüldü, 2026-07-26.
-  Future<void> _cagriEylemiUygula(CagriEylemi eylem, CagriKisi kisi) async {
+  Future<void> _cagriEylemiUygula(
+    CagriEylemi eylem,
+    CagriKisi kisi, {
+    CagriAyrinti ayrinti = CagriAyrinti.bos,
+  }) async {
     switch (eylem) {
       case CagriEylemi.kapat:
         return;
+
+      // "Aynısını tekrarla": taslak formda açılır (DECISIONS 2026-12-10), kapı aynı.
+      case CagriEylemi.tekrar:
+        final siparisId = ayrinti.tekrarSiparisId;
+        if (!_yazilabilir || !_yetki.siparisAcma || siparisId == null) {
+          return _cagriEylemiUygula(CagriEylemi.siparis, kisi);
+        }
+        final taslak = await cagriTekrarTaslagi(widget.db, siparisId);
+        if (!mounted) return;
+        _durumDegisti(() => _sekme = SipSekme.siparis);
+        await _git(OrderFormScreen(
+          db: widget.db,
+          writable: _yazilabilir,
+          initialCustomerId: kisi.musteriId,
+          baslangicSatirlari: taslak,
+        ));
+
+      case CagriEylemi.kuryeAra:
+        final tel = ayrinti.acikSiparis?.kuryeTelefonu;
+        if (tel == null) return;
+        final hata = await musteriyiAra(tel);
+        if (hata != null && mounted) SipToast.goster(context, hata);
+
+      case CagriEylemi.muaf:
+        if (!_muafEklenebilir) return;
+        await cagriNumarasiniMuafYap(widget.db, kisi.numara);
+        if (mounted) SipToast.goster(context, 'Numara muaf, bir daha kart çıkmaz');
 
       case CagriEylemi.siparis:
         if (!_yazilabilir) {
@@ -332,10 +390,16 @@ extension _CagriYuzeyi on _HomeShellState {
   /// dokunmakla listedeki satıra dokunmak AYNI yere gitmeli ([_bildirimYoluAc]). İki ayrı
   /// yönlendirme yazsaydık biri bir gün ötekinden farklı bir ekran açardı.
   Future<void> _bildirimleriAc() async {
+    _durumDegisti(() => _cekmece = false);
     final yol = await Navigator.of(context).push<String>(
       MaterialPageRoute<String>(builder: (_) => BildirimlerEkrani(db: widget.db)),
     );
     if (yol == null || yol.isEmpty || !mounted) return;
+    // "Bildirim ayarları" (dilim 10): ayarlar sayfası çekmece girişiyle aynı yoldan açılır.
+    if (yol == BildirimlerEkrani.ayarlarYolu) {
+      _cekmeceGirisi(CekmeceGiris.ayarlar);
+      return;
+    }
     await _bildirimYoluAc(yol);
   }
 

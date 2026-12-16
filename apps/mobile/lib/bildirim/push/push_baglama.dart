@@ -14,7 +14,9 @@ import '../../guncelleme/guncelleme_servisi.dart' show guncellemeServisi;
 import '../../sync/cihaz_api.dart';
 import '../../sync/sync_service.dart';
 import '../bildirim_ayarlari.dart';
+import '../../repo/bildirim_kutusu.dart';
 import '../bildirim_sozlesmesi.dart';
+import '../uygulama_ici_kart.dart';
 import 'push_servisi.dart';
 import 'push_sozlesmesi.dart';
 
@@ -66,6 +68,13 @@ Future<PushServisi?> pushKur(AppDatabase db, SyncService sync) async {
     },
     ayrintiOku: (mesaj) => pushAyrintisi(db, mesaj),
     surumDenetle: () => guncellemeServisi.sessizKontrol(zorla: true),
+    onPlanKarti: (taslak) async {
+      if (!uygulamaIciKart.yuzeyVar) return false;
+      // Kart sistem bildiriminin YERİNE geçer, kutunun değil: satır yine listeye düşer.
+      await BildirimKutusu(db)
+          .yaz(taslak, occurredAtIso: DateTime.now().toUtc().toIso8601String());
+      return uygulamaIciKart.goster(taslak);
+    },
   );
 
   await servis.kur();

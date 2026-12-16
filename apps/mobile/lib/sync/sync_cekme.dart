@@ -82,7 +82,8 @@ extension SyncCekme on SyncEngine {
             // İndirmenin BAŞLADIĞI sayaç: ilk sayfada yanıttan, sonraki sayfalarda diskten.
             baslangicSeq: meta.snapshotSeq ?? resp.cursor);
         indirmeIlerlemesi.sayfaIslendi(
-            resp.entities.values.fold<int>(0, (toplam, satirlar) => toplam + satirlar.length));
+            resp.entities.values.fold<int>(0, (toplam, satirlar) => toplam + satirlar.length),
+            turler: {for (final e in resp.entities.entries) e.key: e.value.length});
       } else {
         atlanan += await _applyDelta(resp);
       }

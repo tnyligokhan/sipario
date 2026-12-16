@@ -12,8 +12,6 @@
 // Xiaomi/MIUI'nin "Diğer izinler" adımı KALDIRILDI: tasarımda yok, CSS'te de karşılığı yok
 // (`.xiaomi-toggle` tanımlıydı ama hiçbir ekran kullanmıyordu).
 
-import '../../theme/icons.dart';
-
 /// Tek bir izin adımı.
 class IzinAdimi {
   const IzinAdimi({
@@ -28,6 +26,8 @@ class IzinAdimi {
     this.ikincilEylem,
     this.ikincilEtiket,
     this.ikincilVarlikAnahtari,
+    this.birincilAciklama,
+    this.ikincilAciklama,
   });
 
   final String anahtar;
@@ -61,7 +61,18 @@ class IzinAdimi {
   /// (Pixel'de otomatik başlatma kavramı yok) düğme hiç görünmez — hiçbir yere gitmeyen bir
   /// düğme, kullanıcıya "bir şeyi eksik yaptım" hissi bırakır.
   final String? ikincilVarlikAnahtari;
+
+  /// Ayar kartlarının alt satırı (pil adımı iki kartla çizilir, prototip `battery`).
+  final String? birincilAciklama;
+  final String? ikincilAciklama;
+
+  /// İki ayar kartıyla çizilen adım mı (pil)?
+  bool get ayarKartli => ikincilEylem != null;
 }
+
+/// Konum adımının kanal yerine Dart'tan istendiğini belirten sahte eylem adı
+/// (`konum/cihaz_konumu.dart` `konumIzni`).
+const String kKonumEylemi = 'konum';
 
 /// Sihirbazın adımları — tasarım `s-sihirbaz.jsx:3-10` ile aynı sıra, aynı metin.
 const List<IzinAdimi> izinAdimlari = [
@@ -69,7 +80,7 @@ const List<IzinAdimi> izinAdimlari = [
     anahtar: 'tarama',
     ad: 'Arayan tanıma',
     neden: 'Telefon çaldığında arayan numarayı okuyup müşterinizle eşleştirmek için gereklidir',
-    ikon: SipIcons.phone,
+    ikon: 'PhoneIncoming',
     eylem: 'requestScreeningRole',
     durumAnahtari: 'hasScreeningRole',
     zorunlu: true,
@@ -78,7 +89,7 @@ const List<IzinAdimi> izinAdimlari = [
     anahtar: 'rehber',
     ad: 'Rehber erişimi',
     neden: 'Kayıtlı müşterilerinizi arayan numarayla eşleştirmek için rehbere erişilir',
-    ikon: SipIcons.users,
+    ikon: 'BookUser',
     eylem: 'requestContactsPermission',
     durumAnahtari: 'hasContactsPermission',
   ),
@@ -86,7 +97,7 @@ const List<IzinAdimi> izinAdimlari = [
     anahtar: 'overlay',
     ad: 'Diğer uygulamaların üzerinde göster',
     neden: 'Çağrı kartını başka uygulamaların üzerinde, en üstte gösterebilmek için gereklidir',
-    ikon: SipIcons.box,
+    ikon: 'PictureInPicture2',
     eylem: 'requestOverlayPermission',
     durumAnahtari: 'canDrawOverlays',
     zorunlu: true,
@@ -95,7 +106,7 @@ const List<IzinAdimi> izinAdimlari = [
     anahtar: 'bildirim',
     ad: 'Bildirimler',
     neden: 'Yeni sipariş ve borç hatırlatmalarını size iletebilmek için',
-    ikon: SipIcons.info,
+    ikon: 'Bell',
     eylem: 'requestNotificationPermission',
     durumAnahtari: 'hasNotificationPermission',
   ),
@@ -103,7 +114,7 @@ const List<IzinAdimi> izinAdimlari = [
     anahtar: 'kilit',
     ad: 'Kilit ekranında göster',
     neden: 'Telefon kilitliyken bile çağrı kartının çıkması için',
-    ikon: SipIcons.lock,
+    ikon: 'LockKeyhole',
     eylem: 'requestFullScreenIntent',
     durumAnahtari: 'canUseFullScreenIntent',
   ),
@@ -116,13 +127,51 @@ const List<IzinAdimi> izinAdimlari = [
   IzinAdimi(
     anahtar: 'pil',
     ad: 'Arka planda çalışma',
-    neden: 'Telefon uygulamayı arka planda kapatırsa çağrı kartı çıkmaz. Bu ekranda iki ayar '
-        'var: pil kısıtlamasını kaldırın, cihazınızda varsa otomatik başlatmayı da açın.',
-    ikon: SipIcons.bolt,
+    neden: 'Telefon uygulamayı arka planda kapatırsa çağrı kartı çıkmaz. Bu ekranda iki ayar var',
+    ikon: 'BatteryCharging',
     eylem: 'openBatterySettings',
-    birincilEtiket: 'Pil Ayarını Aç',
+    birincilEtiket: 'Pil ayarını aç',
+    birincilAciklama: 'Sipario için pil kısıtlamasını kaldırın',
     ikincilEylem: 'openAutostartSettings',
-    ikincilEtiket: 'Otomatik Başlatmayı Aç',
+    ikincilEtiket: 'Otomatik başlatmayı aç',
+    ikincilAciklama: 'Telefon yeniden başlayınca Sipario da açılsın',
+    ikincilVarlikAnahtari: 'hasAutostartSettings',
+  ),
+];
+
+/// KURYE ADIMLARI (ENVANTER D.45, prototip `PERMS.kurye`): kurye arama kartı kullanmaz, ona
+/// gereken üç izin vardır. Bildirim zorunludur (atanan sipariş ondan gelir), konum yol tarifi ve
+/// teslim noktası için, pil ise bildirimin gecikmemesi için. Kuryede deneme çağrısı adımı yoktur.
+const List<IzinAdimi> kuryeIzinAdimlari = [
+  IzinAdimi(
+    anahtar: 'bildirim',
+    ad: 'Bildirimler',
+    neden: 'Sana sipariş verildiğinde haber verebilmek için',
+    ikon: 'Bell',
+    eylem: 'requestNotificationPermission',
+    durumAnahtari: 'hasNotificationPermission',
+    zorunlu: true,
+  ),
+  IzinAdimi(
+    anahtar: 'konum',
+    ad: 'Konum',
+    neden: 'Teslim noktasını kaydetmek ve yol tarifi açabilmek için',
+    ikon: 'MapPin',
+    eylem: kKonumEylemi,
+    durumAnahtari: 'konumIzni',
+  ),
+  IzinAdimi(
+    anahtar: 'pil',
+    ad: 'Arka planda çalışma',
+    neden: 'Telefon uygulamayı arka planda kapatırsa yeni sipariş bildirimi gecikir. Bu ekranda iki '
+        'ayar var',
+    ikon: 'BatteryCharging',
+    eylem: 'openBatterySettings',
+    birincilEtiket: 'Pil ayarını aç',
+    birincilAciklama: 'Sipario için pil kısıtlamasını kaldırın',
+    ikincilEylem: 'openAutostartSettings',
+    ikincilEtiket: 'Otomatik başlatmayı aç',
+    ikincilAciklama: 'Telefon yeniden başlayınca Sipario da açılsın',
     ikincilVarlikAnahtari: 'hasAutostartSettings',
   ),
 ];

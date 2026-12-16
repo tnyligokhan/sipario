@@ -1,5 +1,6 @@
-// Kurulum sihirbazının paylaşılan parçaları — Sipario.html `.siz-*` ve `.izb-*`.
-// Ekranın kendisi izin_sihirbazi.dart'ta; burası yalnız görsel yapı taşları (500 satır sınırı).
+// İzin sihirbazının görsel parçaları — prototip `PermWizard` (docs/tasarim/sipario-v2.html).
+//
+// Davranış `izin_sihirbazi.dart`'ta, adım tanımları `izin_adimlari.dart`'ta.
 
 import 'package:flutter/material.dart';
 
@@ -8,239 +9,280 @@ import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 
-/// CSS `.siz-ilerle` — üstte 4px ilerleme çubuğu (bar accent, ray surface-2).
-class SihirbazIlerleme extends StatelessWidget {
-  const SihirbazIlerleme({super.key, required this.oran});
+/// Bir adımın kullanıcı tarafındaki sonucu.
+enum IzinDurumu { bekliyor, verildi, reddedildi }
 
-  /// 0..1
-  final double oran;
+/// Üstteki parçalı ilerleme: her adım bir çubuk, sağda "Adım k/N".
+///
+/// Verilen adım mürekkep, reddedilen mercan, şu anki tereyağı, kalanlar soluk.
+class SihirbazIlerleme extends StatelessWidget {
+  const SihirbazIlerleme({
+    super.key,
+    required this.durumlar,
+    required this.aktif,
+    this.onGeri,
+  });
+
+  final List<IzinDurumu> durumlar;
+
+  /// Şu anki adımın sırası (0'dan). `durumlar.length` ise deneme adımıdır.
+  final int aktif;
+
+  final VoidCallback? onGeri;
+
+  /// İlerleme oranı (0..1) — testler ve erişilebilirlik için.
+  double get oran => durumlar.isEmpty ? 1 : ((aktif + 1) / durumlar.length).clamp(0, 1);
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    return Semantics(
-      label: 'Kurulum ilerlemesi',
-      value: '%${(oran * 100).round()}',
-      child: SizedBox(
-        height: 4,
-        child: LayoutBuilder(
-          builder: (context, kutu) => Stack(
-            children: [
-              Container(color: t.surface2),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                curve: const Cubic(0.2, 0.8, 0.2, 1),
-                width: kutu.maxWidth * oran.clamp(0.0, 1.0),
-                decoration: BoxDecoration(
-                  color: t.accent,
-                  borderRadius: const BorderRadius.only(
-                    topRight: Radius.circular(SipRadius.hap),
-                    bottomRight: Radius.circular(SipRadius.hap),
+    final n = durumlar.length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 24, 0),
+      child: Row(
+        children: [
+          if (onGeri != null)
+            SipIkonButon(
+              ikon: SipIcons.left,
+              cap: 40,
+              ikonBoyut: 20,
+              renk: t.ink,
+              etiket: 'Geri',
+              tur: SipYuvarlakTur.hayalet,
+              onTap: onGeri!,
+            )
+          else
+            const SizedBox(width: 12),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Row(
+              children: [
+                for (var k = 0; k < n; k++) ...[
+                  if (k > 0) const SizedBox(width: 6),
+                  Expanded(
+                    child: AnimatedContainer(
+                      duration: SipHareket.sure(context, const Duration(milliseconds: 300)),
+                      height: 6,
+                      decoration: BoxDecoration(
+                        borderRadius: SipRadius.brHap,
+                        color: switch (durumlar[k]) {
+                          IzinDurumu.verildi => t.ink,
+                          IzinDurumu.reddedildi => t.danger,
+                          IzinDurumu.bekliyor => k == aktif ? t.butter : t.line,
+                        },
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            ],
+                ],
+              ],
+            ),
           ),
-        ),
+          const SizedBox(width: 12),
+          Text(
+            aktif < n ? 'Adım ${aktif + 1}/$n' : 'Deneme',
+            style: SipText.tutar(12.5).copyWith(color: t.muted),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// CSS `.siz-logo` renk varyantları.
-enum SihirbazLogoTuru { marka, basari, hata }
-
-/// CSS `.siz-logo` — 66'lık yuvarlatılmış kare. [nabiz] true iken `.calis` animasyonu.
-class SihirbazLogo extends StatefulWidget {
-  const SihirbazLogo({
+/// Adımın büyük ikon kutusu: tereyağı zemin; izin verilince mürekkep zemin + tereyağı tik.
+class SihirbazIkonKutusu extends StatelessWidget {
+  const SihirbazIkonKutusu({
     super.key,
     required this.ikon,
-    this.tur = SihirbazLogoTuru.marka,
-    this.nabiz = false,
+    this.verildi = false,
+    this.zemin,
+    this.renk,
   });
 
   final String ikon;
-  final SihirbazLogoTuru tur;
-  final bool nabiz;
-
-  @override
-  State<SihirbazLogo> createState() => _SihirbazLogoState();
-}
-
-class _SihirbazLogoState extends State<SihirbazLogo>
-    with SingleTickerProviderStateMixin {
-  // `late final … = ifade` YAZILMAZ: nabız kapalıyken hiçbir yol denetleyiciye dokunmaz ve
-  // tembel başlatıcı ilk kez dispose() içinde koşar — o anda element deaktive olduğundan
-  // SingleTickerProviderStateMixin'in TickerMode araması patlar. Kurulum initState'te yapılır.
-  late final AnimationController _c;
-
-  @override
-  void initState() {
-    super.initState();
-    _c = AnimationController(vsync: this, duration: const Duration(seconds: 1));
-    if (widget.nabiz) _c.repeat(reverse: true);
-  }
-
-  @override
-  void didUpdateWidget(covariant SihirbazLogo eski) {
-    super.didUpdateWidget(eski);
-    if (widget.nabiz && !_c.isAnimating) {
-      _c.repeat(reverse: true);
-    } else if (!widget.nabiz && _c.isAnimating) {
-      _c.stop();
-      _c.value = 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    final (zemin, murekkep) = switch (widget.tur) {
-      SihirbazLogoTuru.marka => (t.accent, t.accentInk),
-      // Durum dolgusunun mürekkebi temaya bağlıdır: açıkta beyaz, koyuda koyu (bkz. durumInk).
-      SihirbazLogoTuru.basari => (t.ok, t.durumInk),
-      SihirbazLogoTuru.hata => (t.danger, t.durumInk),
-    };
-    final kutu = Container(
-      width: 66,
-      height: 66,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: zemin, borderRadius: BorderRadius.circular(21)),
-      child: SipIcon(widget.ikon, boyut: 34, kalinlik: 2.1, renk: murekkep),
-    );
-    if (!widget.nabiz) return kutu;
-    return ScaleTransition(
-      scale: Tween(begin: 1.0, end: 1.06).animate(_c),
-      child: kutu,
-    );
-  }
-}
-
-/// CSS `.izb-ic` — izin adımının 70'lik yuvarlak ikonu; verilmişse dolu yeşil.
-class IzinIkonu extends StatelessWidget {
-  const IzinIkonu({super.key, required this.ikon, required this.verildi});
-
-  final String ikon;
   final bool verildi;
+  final Color? zemin;
+  final Color? renk;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      width: 70,
-      height: 70,
+    return Container(
+      width: 64,
+      height: 64,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: verildi ? t.ok : t.accentSoft,
-        shape: BoxShape.circle,
+        color: zemin ?? (verildi ? t.ink : t.butter),
+        borderRadius: SipRadius.br3,
       ),
       child: SipIcon(
         verildi ? SipIcons.check : ikon,
-        boyut: 40,
-        kalinlik: 1.9,
-        renk: verildi ? t.durumInk : t.accent,
+        boyut: 28,
+        kalinlik: 2.1,
+        renk: renk ?? (verildi ? t.butter : t.butterInk),
       ),
     );
   }
 }
 
-/// CSS `.siz-h1`.
-class SihirbazBaslik extends StatelessWidget {
-  const SihirbazBaslik(this.metin, {super.key});
+/// "Zorunlu" / "İsteğe bağlı" etiketi.
+class SihirbazZorunluluk extends StatelessWidget {
+  const SihirbazZorunluluk({super.key, required this.zorunlu});
 
-  final String metin;
+  final bool zorunlu;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: SipSpace.x4),
-        child: Text(
-          metin,
-          style: SipText.sihirbazBaslik.copyWith(color: context.sip.ink),
-          textAlign: TextAlign.center,
-        ),
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return Container(
+      height: 24,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: zorunlu ? t.ink : t.line,
+        borderRadius: SipRadius.brHap,
+      ),
+      child: Text(
+        zorunlu ? 'Zorunlu' : 'İsteğe bağlı',
+        style: SipText.metin(11, w: 700).copyWith(color: zorunlu ? t.bg : t.muted),
+      ),
+    );
+  }
+}
+
+/// Büyük başlık (26/800).
+class SihirbazBaslik extends StatelessWidget {
+  const SihirbazBaslik(this.metin, {super.key, this.boyut = 26});
+
+  final String metin;
+  final double boyut;
+
+  @override
+  Widget build(BuildContext context) => Text(
+        metin,
+        style: SipText.metin(boyut, w: 800, h: 1.2)
+            .copyWith(color: context.sip.ink, letterSpacing: -boyut * .035),
       );
 }
 
-/// CSS `.siz-p` — açıklama paragrafı (max 34ch).
+/// Açıklama paragrafı (15, sönük).
 class SihirbazMetin extends StatelessWidget {
   const SihirbazMetin(this.metin, {super.key});
 
   final String metin;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: SipSpace.lg),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 300),
-          child: Text(
-            metin,
-            style: SipText.sihirbazMetin.copyWith(color: context.sip.ink2),
-            textAlign: TextAlign.center,
-          ),
-        ),
+  Widget build(BuildContext context) => Text(
+        metin,
+        style: SipText.metin(15, h: 1.6).copyWith(color: context.sip.muted),
       );
 }
 
-/// CSS `.izb-zorunlu` / `.izb-verildi` / `.siz-guven` — hap rozet.
-class SihirbazRozet extends StatelessWidget {
-  const SihirbazRozet({
-    super.key,
-    required this.etiket,
-    required this.renk,
-    required this.zemin,
-    this.ikon,
-    this.buyukHarf = false,
-    this.ustBosluk = SipSpace.md,
-  });
-
-  final String etiket;
-  final Color renk;
-  final Color zemin;
-  final String? ikon;
-  final bool buyukHarf;
-  final double ustBosluk;
+/// Yeşil "İzin verildi" çipi.
+class SihirbazVerildi extends StatelessWidget {
+  const SihirbazVerildi({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(top: ustBosluk),
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: ikon == null ? 10 : SipSpace.x2,
-          vertical: ikon == null ? 3 : SipSpace.md,
-        ),
-        decoration: BoxDecoration(color: zemin, borderRadius: SipRadius.brHap),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (ikon != null) ...[
-              SipIcon(ikon!, boyut: 15, kalinlik: 2.4, renk: renk),
-              const SizedBox(width: 7),
-            ],
-            Text(
-              buyukHarf ? trBuyuk(etiket) : etiket,
-              style: (buyukHarf ? SipText.izinZorunlu : SipText.izinDurum)
-                  .copyWith(color: renk),
-            ),
-          ],
-        ),
+    final t = context.sip;
+    return Container(
+      height: 36,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(color: t.okSoft, borderRadius: SipRadius.brHap),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SipIcon(SipIcons.check, boyut: 15, kalinlik: 2.6, renk: t.ok),
+          const SizedBox(width: 8),
+          Text('İzin verildi', style: SipText.metin(13, w: 700).copyWith(color: t.ok)),
+        ],
       ),
     );
   }
 }
 
-// `SihirbazNot` (CSS `.siz-not` madde kutusu) KALDIRILDI: tasarımın hiçbir ekranı kullanmıyor
-// (`.siz-not` CSS'te tanımlı ama ölü) ve tek tüketicisi olan MIUI/pil "maddeler" listesi de
-// adım tanımından çıktı — izin gerekçesi tek cümledir.
+/// Adım reddedilince çıkan not: zorunluda mercan, isteğe bağlıda sönük yazı.
+class SihirbazReddedildi extends StatelessWidget {
+  const SihirbazReddedildi({super.key, required this.zorunlu});
 
-/// CSS `.siz-atla-btn` — sönük düz metin düğmesi.
+  final bool zorunlu;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(color: t.dangerSoft, borderRadius: SipRadius.br18),
+      child: Text(
+        zorunlu
+            ? 'Bu izin kartın çalışması için zorunludur'
+            : 'Bu izni atladınız. Sonra Menü, Ayarlar bölümünden açabilirsiniz',
+        style: SipText.metin(13.5, w: 600, h: 1.5)
+            .copyWith(color: zorunlu ? t.danger : t.muted),
+      ),
+    );
+  }
+}
+
+/// Pil adımındaki ayar kartı: dokununca sistem ayarını açar; açıldıysa mürekkep zemin.
+class SihirbazAyarKarti extends StatelessWidget {
+  const SihirbazAyarKarti({
+    super.key,
+    required this.baslik,
+    required this.aciklama,
+    required this.acildi,
+    required this.onTap,
+  });
+
+  final String baslik;
+  final String aciklama;
+  final bool acildi;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return SipDokun(
+      onTap: onTap,
+      zemin: acildi ? t.ink : t.surface,
+      radius: SipRadius.br3,
+      golge: acildi ? null : SipGolge.soft,
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: acildi ? t.butter : t.line,
+              shape: BoxShape.circle,
+            ),
+            child: SipIcon(acildi ? SipIcons.check : 'Settings2',
+                boyut: 18, renk: acildi ? t.butterInk : t.ink),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(baslik,
+                    style: SipText.metin(15, w: 700).copyWith(color: acildi ? t.bg : t.ink)),
+                Text(
+                  acildi ? 'Açıldı' : aciklama,
+                  style: SipText.metin(12.5)
+                      .copyWith(color: acildi ? t.bg.withValues(alpha: .6) : t.muted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Zeminsiz ikincil metin düğmesi ("Şimdilik atla", "Bu adımı geç", "Yine de devam et").
 class SihirbazAtlaButonu extends StatelessWidget {
   const SihirbazAtlaButonu({super.key, required this.etiket, required this.onTap});
 
@@ -249,19 +291,133 @@ class SihirbazAtlaButonu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    final t = context.sip;
+    return SipDokun(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.only(top: 2),
-        child: SizedBox(
-          height: 44,
-          child: Center(
-            child: Text(
-              etiket,
-              style: SipText.metin(13, w: 600).copyWith(color: context.sip.muted),
+      zemin: Colors.transparent,
+      basiliZemin: t.surface2,
+      radius: SipRadius.brHap,
+      padding: const EdgeInsets.symmetric(vertical: 13),
+      child: Center(
+        child: Text(etiket, style: SipText.metin(13.5, w: 700).copyWith(color: t.muted)),
+      ),
+    );
+  }
+}
+
+/// Karşılamadaki koyu pano: örnek bir gelen arama kartı ve güvence satırı.
+///
+/// Kartta gerçek kişi ya da tutar YOKTUR (prototipin örnek verisi taşınmaz, ENVANTER E.3);
+/// kart ne göreceğini söyler.
+class SihirbazKarsilamaPanosu extends StatelessWidget {
+  const SihirbazKarsilamaPanosu({super.key, required this.kurye});
+
+  final bool kurye;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return Container(
+      height: 210,
+      decoration: BoxDecoration(
+        color: t.koyu ? t.hero2 : t.ink,
+        borderRadius: BorderRadius.circular(32),
+      ),
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: t.surface,
+              borderRadius: SipRadius.br3,
+              boxShadow: SipGolge.lift,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: t.butter, borderRadius: SipRadius.br14),
+                  child: SipIcon(kurye ? 'BellRing' : 'PhoneIncoming',
+                      boyut: 20, renk: t.butterInk),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(kurye ? 'Yeni teslimat' : 'Gelen arama',
+                          style: SipText.metin(11.5, w: 700).copyWith(color: t.muted)),
+                      Text(kurye ? 'Sana sipariş verildi' : 'Müşteriniz ekranda',
+                          style: SipText.metin(16, w: 800).copyWith(color: t.ink)),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
+          const Spacer(),
+          Row(
+            children: [
+              const SipIcon('ShieldCheck', boyut: 15, renk: SipTokens.onHeroMid),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  kurye
+                      ? 'İzinler yalnız teslimat için kullanılır'
+                      : 'İzinler yalnız arayanı tanımak için kullanılır',
+                  style: SipText.metin(12.5, w: 600).copyWith(color: SipTokens.onHeroMid),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Deneme adımındaki izin özeti: her satırda izin adı ve Verildi / Eksik / Atlandı.
+class SihirbazOzetSatiri extends StatelessWidget {
+  const SihirbazOzetSatiri({
+    super.key,
+    required this.ikon,
+    required this.ad,
+    required this.verildi,
+    required this.zorunlu,
+  });
+
+  final String ikon;
+  final String ad;
+  final bool verildi;
+  final bool zorunlu;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return SizedBox(
+      height: 48,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          children: [
+            SipIcon(ikon, boyut: 17, renk: t.muted),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(ad,
+                  overflow: TextOverflow.ellipsis,
+                  style: SipText.metin(14, w: 600).copyWith(color: t.ink)),
+            ),
+            Text(
+              verildi ? 'Verildi' : (zorunlu ? 'Eksik' : 'Atlandı'),
+              style: SipText.metin(12.5, w: 700)
+                  .copyWith(color: verildi ? t.ok : (zorunlu ? t.danger : t.faint)),
+            ),
+          ],
         ),
       ),
     );

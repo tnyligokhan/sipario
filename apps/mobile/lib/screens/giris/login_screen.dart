@@ -1,7 +1,8 @@
-// GİRİŞ — s-giris.jsx + Sipario.html `.giris*`.
+// GİRİŞ — prototip `LoginScreen` (docs/tasarim/sipario-v2.html).
 //
-// Üst yarı koyu mürekkep hero (logo + "Sipario" wordmark + slogan), alt yarı `--bg` zeminli,
-// üst köşeleri r4 yuvarlak form. MAĞAZA KURALI (BRIEF — pazarlıksız): kayıt/üyelik/fiyat/satın
+// Kâğıt zemin: marka işareti, "Sipario" başlığı ve slogan, ikonlu üç alan, TEK hata kutusu,
+// "Beni hatırla" anahtarı ile "Parolamı unuttum" aynı satırda; altta sabit "Giriş yap" düğmesi.
+// Giriş hatasında sallanma TAŞINMAZ (ENVANTER F.3). MAĞAZA KURALI (BRIEF — pazarlıksız): kayıt/üyelik/fiyat/satın
 // alma bağlantısı YOK; ekranda yalnız giriş vardır.
 //
 // KİMLİK: **Firma Kodu + Kullanıcı Adı + Parola** (+ gelişmiş: sunucu adresi).
@@ -17,6 +18,7 @@ import 'package:flutter/services.dart';
 
 import '../../auth/auth_api.dart';
 import '../../auth/session.dart';
+import 'giris_parcalari.dart';
 import 'parola_kurtarma_sheet.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/components/atoms.dart';
@@ -195,56 +197,170 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Ekrandaki TEK hata: önce ilk doğrulama hatası (alan sırasıyla), yoksa sunucunun metni.
+  String? get _gosterilenHata {
+    for (final k in const ['firma', 'kullanici', 'parola']) {
+      final h = _hata[k];
+      if (h != null) return h;
+    }
+    return _sunucuHata;
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
+    final alt = MediaQuery.paddingOf(context).bottom;
+    final hata = _gosterilenHata;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      // Üst yarı DAİMA koyu hero — durum çubuğu ikonları beyaz.
-      value: SipTheme.sistemCubuklari(t).copyWith(
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-      ),
+      value: SipTheme.sistemCubuklari(t),
       child: Scaffold(
-        backgroundColor: t.hero,
+        backgroundColor: t.bg,
         resizeToAvoidBottomInset: true,
-        body: LayoutBuilder(
-          // Ekran boyundan kısaysa içerik alta yaslanır (CSS `.giris-marka { margin-top: auto }`),
-          // uzunsa kaydırılır (CSS `.giris { overflow-y: auto }`).
-          //
-          // `IntrinsicHeight` + `Spacer` KULLANILMAZ: intrinsic ölçüm metni sonsuz genişlikte
-          // hesapladığından sarmalanan satırları (doğrulama hataları, uzun sunucu hatası) tek
-          // satır sayıyor ve kısa ekranda gövde taşıyordu. `mainAxisSize.min` + `end` aynı
-          // yerleşimi ölçüm yapmadan verir: yükseklik `minHeight`e uzar, artan boşluk üste gider.
-          builder: (context, kutu) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: kutu.maxHeight),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.end,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Align(alignment: Alignment.centerLeft, child: SipMarka()),
+                      const SizedBox(height: 20),
+                      Text(
+                        'Sipario',
+                        style: SipText.metin(32, w: 800, h: 1.15)
+                            .copyWith(color: t.ink, letterSpacing: -1.28),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Telefon çaldığında müşteriniz ekranda',
+                        style: SipText.metin(15, w: 500).copyWith(color: t.muted),
+                      ),
+                      const SizedBox(height: 18),
+                      GirisAlani(
+                        etiket: 'Firma kodu',
+                        ikon: 'Store',
+                        controller: _firma,
+                        ipucu: 'Örn. merkezbayi',
+                        aktif: !_busy,
+                        hata: _hata.containsKey('firma'),
+                        onChanged: (_) => _temizle(),
+                      ),
+                      GirisAlani(
+                        etiket: 'Kullanıcı adı',
+                        ikon: 'UserRound',
+                        controller: _kullanici,
+                        ipucu: 'Örn. mehmet.usta',
+                        aktif: !_busy,
+                        hata: _hata.containsKey('kullanici'),
+                        onChanged: (_) => _temizle(),
+                      ),
+                      GirisAlani(
+                        etiket: 'Parola',
+                        ikon: 'Lock',
+                        controller: _password,
+                        ipucu: 'En az 4 karakter',
+                        gizli: !_parolaGorunur,
+                        aktif: !_busy,
+                        hata: _hata.containsKey('parola'),
+                        onChanged: (_) => _temizle(),
+                        onSubmitted: (_) => _gonder(),
+                        sonEk: _ParolaGozu(
+                          gorunur: _parolaGorunur,
+                          onTap: () => setState(() => _parolaGorunur = !_parolaGorunur),
+                        ),
+                      ),
+                      if (hata != null) ...[
+                        const SizedBox(height: 14),
+                        GirisHataKutusu(hata),
+                      ],
+                      const SizedBox(height: 12),
+                      _HatirlaSatiri(
+                        hatirla: _hatirla,
+                        busy: _busy,
+                        onHatirla: (v) => setState(() => _hatirla = v),
+                        onParolaUnuttum: () => parolaKurtarmaAc(
+                          context,
+                          session: widget.session,
+                          // Kullanıcının ZATEN YAZDIĞI kimlik taşınır: aynı iki alanı ikinci kez
+                          // istemek kurtarma yolunu gereksiz yere zorlaştırırdı.
+                          firmaKodu: _firma.text,
+                          kullaniciAdi: _kullanici.text,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(24, 8, 24, 20 + alt),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SipButon(
+                      etiket: 'Giriş yap',
+                      sondakiIkon: 'ArrowRight',
+                      yukseklik: SipButonBoy.buyuk,
+                      yukleniyor: _busy,
+                      onTap: _gonder,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Firma kodunuzu ve hesabınızı işletme sahibi oluşturur',
+                      textAlign: TextAlign.center,
+                      style: SipText.metin(12.5, w: 500).copyWith(color: t.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Beni hatırla" anahtarı ile "Parolamı unuttum" bağlantısı aynı satırda.
+///
+/// Anahtarın dokunma hedefi TÜM etiketli bölgedir; "Parolamı unuttum" zeminsiz bir metin
+/// bağlantısıdır ama hedefi 44 px yüksekliğindedir (araçta, ayaktayken kullanılıyor).
+class _HatirlaSatiri extends StatelessWidget {
+  const _HatirlaSatiri({
+    required this.hatirla,
+    required this.busy,
+    required this.onHatirla,
+    required this.onParolaUnuttum,
+  });
+
+  final bool hatirla;
+  final bool busy;
+  final ValueChanged<bool> onHatirla;
+  final VoidCallback onParolaUnuttum;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            toggled: hatirla,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: busy ? null : () => onHatirla(!hatirla),
+              child: Row(
                 children: [
-                  _Marka(ustBosluk: MediaQuery.paddingOf(context).top),
-                  _Form(
-                    firma: _firma,
-                    kullanici: _kullanici,
-                    parola: _password,
-                    busy: _busy,
-                    hata: _hata,
-                    sunucuHata: _sunucuHata,
-                    parolaGorunur: _parolaGorunur,
-                    onParolaGoruntule: () =>
-                        setState(() => _parolaGorunur = !_parolaGorunur),
-                    hatirla: _hatirla,
-                    onHatirla: (v) => setState(() => _hatirla = v),
-                    onDegis: _temizle,
-                    onGonder: _gonder,
-                    onParolaUnuttum: () => parolaKurtarmaAc(
-                      context,
-                      session: widget.session,
-                      // Kullanıcının ZATEN YAZDIĞI kimlik taşınır: aynı iki alanı ikinci kez
-                      // istemek, kurtarma yolunu gereksiz yere zorlaştırırdı.
-                      firmaKodu: _firma.text,
-                      kullaniciAdi: _kullanici.text,
+                  SipKnob(acik: hatirla),
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: Text(
+                      'Beni hatırla',
+                      style: SipText.metin(14, w: 600).copyWith(color: t.ink),
                     ),
                   ),
                 ],
@@ -252,225 +368,26 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// CSS `.giris-marka` — logo + wordmark + slogan.
-class _Marka extends StatelessWidget {
-  const _Marka({required this.ustBosluk});
-
-  final double ustBosluk;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(30, SipSpace.x6 + ustBosluk, 30, 34),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: t.accent,
-              borderRadius: BorderRadius.circular(17),
-            ),
-            child: SipIcon(SipIcons.phoneCall, boyut: 26, kalinlik: 2.2, renk: t.accentInk),
+        SipDokun(
+          onTap: busy ? null : onParolaUnuttum,
+          zemin: Colors.transparent,
+          basiliZemin: t.surface2,
+          radius: SipRadius.brHap,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+          child: Text(
+            'Parolamı unuttum',
+            style: SipText.metin(13.5, w: 700).copyWith(color: busy ? t.faint : t.muted),
           ),
-          const SizedBox(height: SipSpace.x5),
-          Text('Sipario', style: SipText.wordmark.copyWith(color: SipTokens.onHero)),
-          const SizedBox(height: SipSpace.md),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 300),
-            child: Text(
-              'Telefon çaldığında müşteriniz ekranda',
-              style: SipText.slogan.copyWith(color: SipTokens.onHeroMid),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// CSS `.giris-form` — üst köşeleri r4 yuvarlak, `--bg` zeminli form bloğu.
-class _Form extends StatelessWidget {
-  const _Form({
-    required this.firma,
-    required this.kullanici,
-    required this.parola,
-    required this.busy,
-    required this.hata,
-    required this.sunucuHata,
-    required this.parolaGorunur,
-    required this.onParolaGoruntule,
-    required this.hatirla,
-    required this.onHatirla,
-    required this.onDegis,
-    required this.onGonder,
-    this.onParolaUnuttum,
-  });
-
-  final TextEditingController firma;
-  final TextEditingController kullanici;
-  final TextEditingController parola;
-  final bool busy;
-
-  /// Alan anahtarı → hata metni ('firma' | 'kullanici' | 'parola').
-  final Map<String, String> hata;
-
-  /// Sunucudan dönen nötr hata (401/403/429) — forma değil, düğmenin üstüne yazılır.
-  final String? sunucuHata;
-
-  final bool parolaGorunur;
-  final VoidCallback onParolaGoruntule;
-
-  final bool hatirla;
-  final ValueChanged<bool> onHatirla;
-
-  final VoidCallback onDegis;
-  final VoidCallback onGonder;
-
-  /// "Parolamı unuttum" akışı; null ise satır HİÇ çizilmez (önizleme/test yolu).
-  final VoidCallback? onParolaUnuttum;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    return Container(
-      decoration: BoxDecoration(
-        color: t.bg,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(SipRadius.r4),
-          topRight: Radius.circular(SipRadius.r4),
         ),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        SipSpace.x6,
-        32,
-        SipSpace.x6,
-        40 + MediaQuery.paddingOf(context).bottom,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SipFormEtiket('Firma Kodu', ustBosluk: 0),
-          SipInput(
-            controller: firma,
-            ipucu: 'Örnek: merkezbayi',
-            aktif: !busy,
-            hata: hata.containsKey('firma'),
-            buyukHarfKipi: TextCapitalization.none,
-            // Kimlik alanı: öneri ve otomatik düzeltme KAPALI (gerekçe `SipInput.klavyeOnerisi`).
-            // `visiblePassword` klavyesi Android'de öneri çubuğunu da kapatır; yalnız
-            // `enableSuggestions: false` bazı Samsung klavyelerinde yetmiyor.
-            klavye: TextInputType.visiblePassword,
-            klavyeOnerisi: false,
-            onChanged: (_) => onDegis(),
-          ),
-          if (hata['firma'] != null) _Hata(hata['firma']!),
-          const SipFormEtiket('Kullanıcı Adı'),
-          SipInput(
-            controller: kullanici,
-            ipucu: 'Örnek: mehmet.usta',
-            aktif: !busy,
-            hata: hata.containsKey('kullanici'),
-            buyukHarfKipi: TextCapitalization.none,
-            klavye: TextInputType.visiblePassword,
-            klavyeOnerisi: false,
-            onChanged: (_) => onDegis(),
-          ),
-          if (hata['kullanici'] != null) _Hata(hata['kullanici']!),
-          const SipFormEtiket('Parola'),
-          SipInput(
-            controller: parola,
-            ipucu: '••••••••',
-            gizli: !parolaGorunur,
-            aktif: !busy,
-            hata: hata.containsKey('parola'),
-            buyukHarfKipi: TextCapitalization.none,
-            // Göz düğmesiyle AÇILAN parola düz metin alanına döner ve klavye onu düzeltmeye
-            // başlardı; parola her iki hâlde de öneri almaz.
-            klavye: TextInputType.visiblePassword,
-            klavyeOnerisi: false,
-            onChanged: (_) => onDegis(),
-            onSubmitted: (_) => onGonder(),
-            sonEk: _ParolaGozu(gorunur: parolaGorunur, onTap: onParolaGoruntule),
-          ),
-          if (hata['parola'] != null) _Hata(hata['parola']!),
-          // "Beni hatırla" parolanın HEMEN ALTINDA: kimlik alanlarının kapanışıdır ve
-          // tercihi, ilgili olduğu alanların yanında sunar. Hata satırlarından SONRA gelir
-          // ki bir hata belirdiğinde kutu yer değiştirmesin.
-          Align(
-            alignment: Alignment.centerLeft,
-            child: SipOnayKutusu(
-              etiket: 'Beni hatırla',
-              isaretli: hatirla,
-              aktif: !busy,
-              onDegis: onHatirla,
-            ),
-          ),
-          if (sunucuHata != null) _Hata(sunucuHata!),
-          const SizedBox(height: SipSpace.lg),
-          SipButon(etiket: 'Giriş Yap', onTap: onGonder, yukleniyor: busy),
-          // PAROLA KURTARMA (kullanıcı isteği 2026-08-13): uygulamada bu yol HİÇ YOKTU ve
-          // parolasını unutan kullanıcının yapabildiği tek şey birini aramaktı.
-          //
-          // ⚠️ `SipMetinButon` KULLANILMAZ ve bu bir tasarım kararıdır. O atom bir ARAÇ ÇUBUĞU
-          // ÇİPİDİR: her zaman zemin çizer (`t.surface`) ve `stretch` hizalı bu sütunda tam
-          // genişliğe yayılıp KOCAMAN BEYAZ BİR KUTUYA dönüşüyordu — birincil "Giriş Yap"
-          // düğmesinin hemen altında ikinci bir düğme gibi duruyor, onunla yarışıyor ve formun
-          // ritmini bozuyordu (önizleme PNG'sinde görüldü, kullanıcı da bildirdi).
-          //
-          // DOĞRUSU SESSİZ BİR BAĞLANTI: zeminsiz, ORTALANMIŞ, accent renkli metin. Birincil
-          // eylem giriştir; kurtarma yolu keşfedilebilir olmalı ama görsel ağırlık istememeli.
-          // Dokunma hedefi yine de 44 punto yüksekliğinde — metnin kendisi küçük olsa da parmak
-          // için küçük olamaz (araçta, ayaktayken kullanılıyor).
-          if (onParolaUnuttum != null)
-            Center(
-              child: SipDokun(
-                onTap: busy ? null : onParolaUnuttum,
-                zemin: Colors.transparent,
-                basiliZemin: t.surface2,
-                radius: SipRadius.brHap,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                child: Text(
-                  'Parolamı unuttum',
-                  style: SipText.metin(12.5, w: 700).copyWith(
-                    color: busy ? t.muted : t.accent,
-                  ),
-                ),
-              ),
-            ),
-          const SizedBox(height: SipSpace.xl),
-          Text(
-            'Firma kodunuzu ve hesabınızı işletme sahibi oluşturur',
-            textAlign: TextAlign.center,
-            style: SipText.girisAlt.copyWith(color: t.muted),
-          ),
-        ],
-      ),
+      ],
     );
   }
 }
 
-/// Parola alanının içindeki göster/gizle düğmesi.
+/// Parola alanının içindeki göster/gizle düğmesi (prototipte de var).
 ///
-/// NEDEN VAR (tasarımda yok): `s-giris.jsx` parolayı düz `type="password"` ile çiziyor çünkü
-/// tarayıcı alanı KENDİ göz düğmesiyle donatır — Android'de öyle bir hediye yoktur. Bayinin
-/// parolası yöneticisi tarafından verilmiş, çoğu zaman ezberlenmemiş bir metindir; noktalara
-/// bakarak üçüncü kez yanlış yazmak, girişin en sık takıldığı yerdir.
-///
-/// İKON DEĞİŞİR AMA ANLAMI SABİT: `goz` = "göstermek için dokun" (parola gizli),
-/// `gozKapali` = "gizlemek için dokun" (parola açık). Ters yazmak (durumu resmetmek) yaygın
-/// bir karışıklık kaynağıdır; buradaki sözleşme EYLEMİ resmeder ve `semanticLabel` de aynı
-/// eylemi söyler — ekran okuyucu kullanan bayi ikonu göremez.
+/// İKON EYLEMİ RESMEDER: `goz` = "göstermek için dokun" (parola gizli), `gozKapali` =
+/// "gizlemek için dokun". `semanticLabel` de aynı eylemi söyler.
 class _ParolaGozu extends StatelessWidget {
   const _ParolaGozu({required this.gorunur, required this.onTap});
 
@@ -485,47 +402,15 @@ class _ParolaGozu extends StatelessWidget {
       label: gorunur ? 'Parolayı gizle' : 'Parolayı göster',
       child: SipDokun(
         onTap: onTap,
-        radius: SipRadius.br2,
-        // Yatay dolgu dokunma hedefini alanın sağ kenarına kadar genişletir; dikeyde
-        // kutunun 46 px sözleşmesi `suffixIconConstraints` ile zaten korunuyor.
-        padding: const EdgeInsets.symmetric(horizontal: SipSpace.md, vertical: SipSpace.md),
+        zemin: t.line,
+        radius: SipRadius.brHap,
+        padding: const EdgeInsets.all(11),
         child: SipIcon(
           gorunur ? SipIcons.gozKapali : SipIcons.goz,
-          boyut: 19,
+          boyut: 18,
           kalinlik: 2,
-          renk: t.muted,
+          renk: t.ink,
         ),
-      ),
-    );
-  }
-}
-
-/// CSS `.ym-err` — alan altındaki kırmızı hata satırı.
-class _Hata extends StatelessWidget {
-  const _Hata(this.metin);
-
-  final String metin;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    return Padding(
-      padding: const EdgeInsets.only(top: SipSpace.sm),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: SipIcon(SipIcons.alert, boyut: 13, kalinlik: 2.2, renk: t.danger),
-          ),
-          const SizedBox(width: 5),
-          Expanded(
-            child: Text(
-              metin,
-              style: SipText.metin(12, w: 700).copyWith(color: t.danger),
-            ),
-          ),
-        ],
       ),
     );
   }

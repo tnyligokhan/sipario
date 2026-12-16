@@ -52,10 +52,10 @@ void main() {
   /// Karşılamadan son adıma (pil) kadar ilerler.
   Future<void> pilAdimina(WidgetTester tester) async {
     await ekranaKoy(tester, const IzinSihirbazi(channel: kanal));
-    await tester.tap(find.text('Kuruluma Başla'));
+    await tester.tap(find.text('Kuruluma başla'));
     await tester.pump();
     for (var i = 0; i < 5; i++) {
-      await tester.tap(find.text('Devam'));
+      await tester.tap(find.text('Devam et'));
       await tester.pump();
     }
     expect(find.text('Adım 6/6'), findsOneWidget);
@@ -82,9 +82,9 @@ void main() {
     testWidgets('birincil düğme PİL ayarını açar (otomatik başlatmayı DEĞİL)', (tester) async {
       await pilAdimina(tester);
 
-      expect(find.text('Pil Ayarını Aç'), findsOneWidget);
+      expect(find.text('Pil ayarını aç'), findsOneWidget);
       cagrilar.clear();
-      await tester.tap(find.text('Pil Ayarını Aç'));
+      await tester.tap(find.text('Pil ayarını aç'));
       await tester.pump();
 
       expect(cagrilar, contains('openBatterySettings'));
@@ -97,9 +97,9 @@ void main() {
     testWidgets('ikincil düğme otomatik başlatmayı açar', (tester) async {
       await pilAdimina(tester);
 
-      expect(find.text('Otomatik Başlatmayı Aç'), findsOneWidget);
+      expect(find.text('Otomatik başlatmayı aç'), findsOneWidget);
       cagrilar.clear();
-      await tester.tap(find.text('Otomatik Başlatmayı Aç'));
+      await tester.tap(find.text('Otomatik başlatmayı aç'));
       await tester.pump();
 
       expect(cagrilar, contains('openAutostartSettings'));
@@ -115,8 +115,8 @@ void main() {
       otomatikBaslatmaVar = false;
       await pilAdimina(tester);
 
-      expect(find.text('Pil Ayarını Aç'), findsOneWidget);
-      expect(find.text('Otomatik Başlatmayı Aç'), findsNothing);
+      expect(find.text('Pil ayarını aç'), findsOneWidget);
+      expect(find.text('Otomatik başlatmayı aç'), findsNothing);
 
       await kapat(tester);
     });
@@ -126,11 +126,11 @@ void main() {
       // durumu gizlerdi. Adımı tamamlayan birincil eylemdir.
       await pilAdimina(tester);
 
-      await tester.tap(find.text('Otomatik Başlatmayı Aç'));
+      await tester.tap(find.text('Otomatik başlatmayı aç'));
       await tester.pump();
 
       expect(find.text('İzin verildi'), findsNothing);
-      expect(find.text('Pil Ayarını Aç'), findsOneWidget, reason: 'adım hâlâ açık');
+      expect(find.text('Pil ayarını aç'), findsOneWidget, reason: 'adım hâlâ açık');
 
       await kapat(tester);
     });

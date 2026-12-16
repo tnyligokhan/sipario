@@ -221,11 +221,11 @@ void main() {
     testWidgets('ilerleme çubuğu adım ilerledikçe artar', (tester) async {
       await ekranaKoy(tester, const IzinSihirbazi(channel: kanal));
 
-      // Karşılama adımında ilerleme çubuğu HENÜZ yok (CSS: .siz-karsilama'da bar çizilmez).
+      // Karşılama adımında ilerleme çubuğu HENÜZ yok (prototip PermWizard).
       expect(find.byType(SihirbazIlerleme), findsNothing);
-      expect(find.text('Kuruluma Başla'), findsOneWidget);
+      expect(find.text('Kuruluma başla'), findsOneWidget);
 
-      await tester.tap(find.text('Kuruluma Başla'));
+      await tester.tap(find.text('Kuruluma başla'));
       await tester.pump();
 
       double oran() => tester.widget<SihirbazIlerleme>(find.byType(SihirbazIlerleme)).oran;
@@ -236,14 +236,14 @@ void main() {
 
       // İzin verilmiş görünüyor → düğme "Devam"a döner ve adım ilerler.
       expect(find.text('İzin verildi'), findsOneWidget);
-      await tester.tap(find.text('Devam'));
+      await tester.tap(find.text('Devam et'));
       await tester.pump();
 
       expect(find.text('Adım 2/6'), findsOneWidget);
       final ikinci = oran();
       expect(ikinci, greaterThan(ilk));
 
-      await tester.tap(find.text('Devam'));
+      await tester.tap(find.text('Devam et'));
       await tester.pump();
 
       expect(oran(), greaterThan(ikinci));
@@ -254,9 +254,9 @@ void main() {
     testWidgets('geri düğmesi adımı ve ilerlemeyi geri alır', (tester) async {
       await ekranaKoy(tester, const IzinSihirbazi(channel: kanal));
 
-      await tester.tap(find.text('Kuruluma Başla'));
+      await tester.tap(find.text('Kuruluma başla'));
       await tester.pump();
-      await tester.tap(find.text('Devam'));
+      await tester.tap(find.text('Devam et'));
       await tester.pump();
 
       final ikinci =

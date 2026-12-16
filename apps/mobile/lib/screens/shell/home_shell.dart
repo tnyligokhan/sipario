@@ -42,12 +42,11 @@ import '../../sync/yenileme.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/components/overlays.dart';
 import '../../theme/components/states.dart';
-import '../../theme/icons.dart';
 import '../../theme/tema_deposu.dart';
 import '../../theme/tokens.dart';
-import '../../theme/typography.dart';
 import '../ana_ekran/ana_ekran.dart';
 import '../cagri/cagri_cozumleyici.dart';
+import '../cagri/cagri_ek_eylemleri.dart';
 import '../cagri/cagri_eylem_kanali.dart';
 import '../cagri/cagri_gunlugu.dart';
 import '../cagri/cagri_karti.dart';
@@ -91,6 +90,9 @@ import 'cekmece_ozeti.dart';
 import 'yeni_kayit_menusu.dart';
 import 'bugun_ozeti.dart' show BugunSiparis;
 import 'senkron_penceresi.dart';
+import 'uyari_kapsulu.dart';
+import 'uyari_penceresi.dart';
+import 'uygulama_ici_kart_katmani.dart';
 import '../orders/teslim_akisi.dart';
 import '../orders/order_list_eylemler.dart' show siparisKuryesiniDegistir;
 import '../orders/musteri_eylemleri.dart' show musteriyiAra;
@@ -110,6 +112,7 @@ part 'home_shell_cagri.dart';
 part 'home_shell_govde.dart';
 part 'home_shell_acma.dart';
 part 'home_shell_kurye.dart';
+part 'home_shell_uyari.dart';
 /// Kurulum sihirbazının "görüldü" damgası — CİHAZ-YEREL (`sync_meta.setup_completed_at`,
 /// sunucuya gitmez). Sihirbaz bittiğinde VE atlandığında yazılır: atlamak da bir karardır,
 /// yazılmazsa sihirbaz her açılışta önüne dikilirdi. Kapıyı kilitlemez — sihirbaz Ayarlar'dan
@@ -168,6 +171,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   String? _tenantName;
   String? _userName;
   DateTime? _validUntil;
+
+  /// Kilitliyken "Kayıtları görüntüle" denildi mi (salt okunur gezinti, `home_shell_uyari.dart`).
+  bool _kayitlarAcik = false;
+
+  /// Son başarılı eşitlemenin sunucu damgası — uyarı penceresinin "N gündür" hesabı.
+  DateTime? _sonSunucuSaati;
 
   /// Oto sıralama kontörü — sunucu sahipli (senkronla iner), çekmece kartında gösterilir.
   /// null iken kart hiç çizilmez.
@@ -420,6 +429,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final t = context.sip;
     final yetki = _yetki;
     final sekme = _sekme;
+    final kilitEkrani = _kilitEkrani();
+    if (kilitEkrani != null) return kilitEkrani;
     final heroluEkran = heroDurumCubugu(
       anaSekme: sekme == SipSekme.ana,
       kilit: _kilit,
@@ -444,21 +455,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           children: [
             Column(
               children: [
-                if (_senkronBandi != null)
-                  SafeArea(
-                    bottom: false,
-                    child: SipCevrimdisiBant(tur: _senkronBandi!),
-                  ),
-                if (_access == AccessLevel.grace)
-                  const SafeArea(bottom: false, child: _GraceBandi()),
+                // Tek satırlık uyarı kapsülleri (`home_shell_uyari.dart`).
+                _ustKapsuller(),
                 // Güncelleme bandı — KOŞULSUZ mount edilir; kapalıyken (mağaza derlemesi ya da
                 // güncelleme yokken) kendisi hiçbir şey çizmez. Koşulu buraya yazmamak bilinçli:
                 // `if` ile sarılsaydı "ağaçta var mı" testi mağaza varsayılanında hep boş döner
                 // ve bandın bağlanmadığı yine fark edilmezdi (2026-07-28 saha bulgusu: servis
                 // güncellemeyi buluyordu ama hiçbir ekran onu çizmiyordu).
                 //
-                // En ALTTAKİ bant: çevrimdışı ve grace uyarıları daha acildir. Durum çubuğu
-                // boşluğunu yalnız üstünde başka bant yokken kendisi ekler.
+                // En ALTTAKİ kapsül: senkron ve abonelik uyarıları daha acildir. Durum çubuğu
+                // boşluğunu yalnız üstünde başka kapsül yokken kendisi ekler.
                 GuncellemeBanti(ustBosluk: !_ustBantVar),
                 Expanded(child: _govdeYigini(sekme, yetki)),
               ],
@@ -478,6 +484,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               // Kuryede iki sekmeli alt menü (`home_shell_kurye.dart`).
               child: RehberHedef(id: 'ana.altnav', child: _altNav(sekme, yetki)),
             ),
+            // Ön planda gelen bildirim kartı (prototip PushBanner), her şeyin üstünde.
+            UygulamaIciKartKatmani(db: widget.db),
           ],
         ),
         ),

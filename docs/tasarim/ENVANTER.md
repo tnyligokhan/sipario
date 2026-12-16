@@ -28,7 +28,7 @@
 | 7 | Raporlar | ✅ 2026-12-14: rapor merkezi, aralık çubuğu, satış/ürün/kurye/müşteri/tahsilat raporları, önceki dönemle karşılaştırma, PDF paylaşımı, çekmecede Raporlar grubu (açıklar aşağıda) | yayınlanmamış (1.18.0'a girer) | değişmedi |
 | 8 | Yönetim ve uygulama sayfaları | ✅ 2026-12-15: ürün ızgarası ve kategoriler, tek aranabilir Ayarlar, kategorili bildirimler, işletme kimliği ve çalışma günleri, şablonlar, muaf, gider kategorileri, kuryeler ve kurye detayı, yetki şablonları, çağrı geçmişi, yardım, oturum penceresi, hesap (açıklar aşağıda) | yayınlanmamış (1.18.0'a girer) | yayınlanmamış: `products.category`, tek kişilik işletme, çalışma günleri (MINOR) |
 | 9 | Kurye görünümü | ✅ 2026-12-16: iki sekmeli kurye kabuğu, Teslimatlar (Sıradaki, Sonra, bugün teslim ettiklerin), Sırayı düzenle, Önce bunu, Teslim edemedim, Kasam, alttan kurye menüsü (açıklar aşağıda) | yayınlanmamış (1.18.0'a girer) | değişmedi |
-| 10 | Giriş, abonelik, uyarılar, çağrı ekranı | ⬜ | | |
+| 10 | Giriş, abonelik, uyarılar, çağrı ekranı | ✅ 2026-12-16: giriş ve parola kurtarma, rol alan izin sihirbazı, ilk indirme ekranı, salt okunur abonelik görünümü, tek satır uyarı kapsülleri ve uyarı penceresi, güncelleme kapsülünde Sonra, uygulama içi bildirim kartı, gruplu Bildirimler, akordeon Yenilikler, zengin çağrı kartı (açıklar aşağıda) | yayınlanmamış (1.18.0'a girer) | değişmedi |
 | 11 | C tablosu (prototipte olmayan yüzeyler) | ⬜ | | |
 
 ---
@@ -274,6 +274,16 @@ Yandex logosu (lisans gereği görünür) dikey 128 payla başlığın altına i
 - Kart rayında kurye için prototipin ayrı kartı (sıra numarası, Yol tarifi düğmesi) yerine listedeki kart kullanıldı; Yol tarifi detaydadır.
 - Cam yüzeylerin gölgesi kutunun içinden görünüyordu (gri şerit); `SipCamKutu` gölgeyi yalnız dışarıda çizer (alt çubuk, harita başlığı, lejant, boş sepet ipucu).
 - Golden `d3_harita.png` sahte zeminle (düz renk) üretilir; üst katman, kart rayı ve kapsül pinler gerçek çizimdir. Yandex zemini cihazda kontrol edilmeli.
+
+**Dilim 10 açıkları:**
+- Telefon çalarken çizilen yerli kart (Kotlin) değişmedi: zengin bölümler (açık sipariş, her zamanki, hareketler, bugünkü arama, kara liste) yalnız uygulama açıkken çıkan kartta. Yerli kartta süre ölçümü yapılınca eklenecek (F.5).
+- Çağrı kartı prototipin tam ekran koyu düzenine geçmedi; mevcut kart yeni bölümlerle zenginleşti. Telefonda çağrı anı ölçülmedi.
+- "Aynısını tekrarla" siparişi doğrudan yazmaz, sipariş formunu dolu açar (DECISIONS 2026-12-10). Her zamanki sipariş son TESLİM EDİLMİŞ siparişten gelir.
+- "Bugün N kez aradı" kayda geçmiş gelen aramaları sayar; çalan arama kuyruktan inmeden sayılmaz, rozet 2 ve üstünde çıkar.
+- Destek hattı tanımlı değil (F.2): uyarı penceresinde "Destek hattını ara" yok, abonelik ekranında "işletme yöneticinizle görüşün" yazar. Abonelik yenileme, ücret ve satın alma mobilde yok (E.1).
+- Kapalı bildirim kategorisi uygulama içi karta da kutuya da düşmez (kutu kuralı korunur); prototipteki "tercih kapalıysa yalnız kutuya" uygulanmadı.
+- Uygulama içi kart yalnız kabuk açıkken çıkar; giriş, sihirbaz, ilk indirme ve kilit ekranında sistem bildirimi gelir.
+- Kurye sihirbazında konum izni yalnız ön plan iznidir; arka plan konumu istenmez.
 
 **Dilim 9 açıkları:**
 - Kurye kendi kasasını devretmez (D.49): Kasam'da kaydırma yerine "gün sonunda devret" bilgisi, devirden sonra yeşil onay. Devri patron Kasa ya da kurye sayfasından alır.
@@ -534,37 +544,37 @@ Kurye izni kodda **14** (`KuryeIzinleri`, `tenant_settings.courierCan*`); protot
 
 | Prototip bileşeni | Uygulamadaki dosya | Durum | Veri / API değişikliği | Etkilenen testler | Kanca |
 |---|---|---|---|---|---|
-| BrandMark | `screens/giris/login_screen.dart` `_Marka`; `sihirbaz/sihirbaz_parcalari.dart` `SihirbazLogo` | VAR – yeniden giydir | Yok | ui_dilim1_test, giris_hatirla_ve_parola_test | Senaryo "İlk açılış" |
-| LoginScreen | `screens/giris/login_screen.dart` `LoginScreen`, `girisHatalari` | VAR – yeniden giydir | Yok; sunucunun nötr hata metni korunur, tek hata kutusunda gösterilir | ui_dilim1_test, giris_hatirla_ve_parola_test, oturum_dusurme_test, ui_kabuk_test | Senaryo "İlk açılış" |
-| ForgotSheet (Parolamı unuttum) | `screens/giris/parola_kurtarma_sheet.dart` `parolaKurtarmaAc` | FARKLI – davranış değişir | İstekten sonra iki yol kartı (herkese aynı, hesap varlığı sızmaz); pasif düğme 3+3 karakter; "Girişe dön" | ui_parola_kurtarma_test | Giriş → Parolamı unuttum |
-| PermWizard (izin sihirbazı) | `sihirbaz/izin_sihirbazi.dart` `IzinSihirbazi`; `izin_adimlari.dart`; `sihirbaz_parcalari.dart`; `main.dart` | FARKLI – davranış değişir | Sihirbaz rolü alır: kurye 3 adım (Bildirim, Konum, Pil); konum adımı `konum/cihaz_konumu.dart`; zorunlu adım "Yine de devam et" ile geçilir; sahte sistem diyaloğu taşınmaz | ui_kabuk_test, ui_sihirbaz_pil_test, isletme_kurallari_test | Senaryo "İlk açılış" |
-| LockedScreen (Yalnızca görüntüleme) | `subscription/subscription_locked_screen.dart` `SubscriptionLockedScreen`; `subscription_state.dart`; `home_shell_govde.dart` | FARKLI – davranış değişir | "Kayıtları görüntüle" ile salt okunur uygulama + sabit "Abonelik sona erdi" kapsülü (`onKayitlar` kabukta bağlanır). "Aboneliği yenile" TAŞINMAZ | subscription_state_test + "Aboneliğiniz sona erdi" geçen 9 test | Senaryo "Abonelik bitti" |
+| ✅ BrandMark | `screens/giris/login_screen.dart` `_Marka`; `sihirbaz/sihirbaz_parcalari.dart` `SihirbazLogo` | VAR – yeniden giydir | Yok | ui_dilim1_test, giris_hatirla_ve_parola_test | Senaryo "İlk açılış" |
+| ✅ LoginScreen | `screens/giris/login_screen.dart` `LoginScreen`, `girisHatalari` | VAR – yeniden giydir | Yok; sunucunun nötr hata metni korunur, tek hata kutusunda gösterilir | ui_dilim1_test, giris_hatirla_ve_parola_test, oturum_dusurme_test, ui_kabuk_test | Senaryo "İlk açılış" |
+| ✅ ForgotSheet (Parolamı unuttum) | `screens/giris/parola_kurtarma_sheet.dart` `parolaKurtarmaAc` | FARKLI – davranış değişir | İstekten sonra iki yol kartı (herkese aynı, hesap varlığı sızmaz); pasif düğme 3+3 karakter; "Girişe dön" | ui_parola_kurtarma_test | Giriş → Parolamı unuttum |
+| ✅ PermWizard (izin sihirbazı) | `sihirbaz/izin_sihirbazi.dart` `IzinSihirbazi`; `izin_adimlari.dart`; `sihirbaz_parcalari.dart`; `main.dart` | FARKLI – davranış değişir | Sihirbaz rolü alır: kurye 3 adım (Bildirim, Konum, Pil); konum adımı `konum/cihaz_konumu.dart`; zorunlu adım "Yine de devam et" ile geçilir; sahte sistem diyaloğu taşınmaz | ui_kabuk_test, ui_sihirbaz_pil_test, isletme_kurallari_test | Senaryo "İlk açılış" |
+| ✅ LockedScreen (Yalnızca görüntüleme) | `subscription/subscription_locked_screen.dart` `SubscriptionLockedScreen`; `subscription_state.dart`; `home_shell_govde.dart` | FARKLI – davranış değişir | "Kayıtları görüntüle" ile salt okunur uygulama + sabit "Abonelik sona erdi" kapsülü (`onKayitlar` kabukta bağlanır). "Aboneliği yenile" TAŞINMAZ | subscription_state_test + "Aboneliğiniz sona erdi" geçen 9 test | Senaryo "Abonelik bitti" |
 | SubscribeFlow, SubscribeSheet | yok, bilinçli | YOK – **TAŞINMAZ** (mağaza kuralı, bkz. D) | — | mağaza kelime taraması testleri | `#sheet=subscribe` |
-| SyncingScreen (ilk indirme) | `sync/indirme_ilerlemesi.dart` `IndirmeIlerlemesi` (yalnız Ayarlar'da) | YOK – yeni özellik | Tür kırılımı (Müşteriler/Ürünler/Siparişler/Defter) için `sync/sync_cekme.dart` sayaçları | indirme_ilerlemesi_test, ilk_indirme_kaldigi_yerden_test | Giriş → sihirbaz → indirme |
-| Bands: güncelleme kapsülü | `guncelleme/guncelleme_banti.dart` `GuncellemeBanti` | VAR – yeniden giydir | "Sonra" (X) kapatma | guncelleme_banti_test, push_test | Senaryo "Güncelleme" |
-| Bands: uyarı kapsülü | `theme/components/states.dart` `SipCevrimdisiBant`; `home_shell_durum.dart`; `home_shell_govde.dart` `_GraceBandi`; `home_shell.dart` | FARKLI – davranış değişir | Tam genişlik bant yerine tek satır kapsül; dokununca AlertSheet | ui_temel_test, ui_bekleyen_bant_test, sync_karantina_test, sync_dayaniklilik_test | Senaryo "Uyarı" |
-| AlertSheet (offline / karantina / abonelik) | yok (metinlerin çoğu `bildirim/kurallar/durum_kurallari.dart`'ta) | YOK – yeni özellik | Karantina kayıt ayrıntısı outbox'tan okunur; "Şimdi dene" `SyncService.syncNow` | bildirim_durum_kurallari_test, karantina_yeniden_deneme_test | `#sheet=alert:offline` / `:karantina` / `:abonelik` |
-| PushBanner (uygulama içi bildirim kartı) | `bildirim/push/push_servisi.dart` `onPlandaMesaj` (bugün sistem bildirimi) | FARKLI – davranış değişir | Uygulama açıkken üstten kart, 6 sn, dokununca hedef; `BildirimKutusu` var | push_test, bildirim_kutusu_test | Senaryo "Bildirim" |
-| InboxPage (Bildirimler) | `screens/bildirim/bildirimler_ekrani.dart` `BildirimlerEkrani`; `repo/bildirim_kutusu.dart` | VAR – yeniden giydir | Bugün/Dün grupları, "Okundu say", "Bildirim ayarları" | bildirim_kutusu_test | `#page=inbox` |
-| NotesPage (Yenilikler) | `isletme/surum_notlari_ekrani.dart` `SurumNotlariEkrani`; `guncelleme/surum_notlari.dart` | VAR – yeniden giydir | Yok; veri uygulamanın `kSurumNotlari`'ndan | surum_notlari_test | `#page=notes` |
-| CallScreen (gelen arama ekranı) | `cagri/cagri_karti.dart` `CagriKarti`; `cagri_karti_baslik.dart`; `cagri_karti_govde.dart`; `cagri_model.dart` `CagriKisi`; `home_shell_cagri.dart`; native `android/.../CallerCard.kt`, `CallerCardViews.kt`, `CallerOverlay.kt` | FARKLI – davranış değişir | `CagriKisi` genişler: açık sipariş + kurye + telefonu, son ödeme, her zamanki kalemler + özel fiyat, son 3 hareket, bugünkü arama sayısı, kara liste. Yerli kart görsel uyarlanır, zengin bölümler süre ölçümüne bağlı (F.5) | ui_cagri_test, ui_cagri_eylem_test, ui_cagri_yon_test, ui_cagri_kart_bosluk_test, ui_isletme_ayarlar_test + `:app:compileSahaReleaseKotlin` | Senaryo "Kayıtlı müşteri arıyor" / "Siparişini soruyor" / "Yeni numara arıyor" |
+| ✅ SyncingScreen (ilk indirme) | `sync/indirme_ilerlemesi.dart` `IndirmeIlerlemesi` (yalnız Ayarlar'da) | YOK – yeni özellik | Tür kırılımı (Müşteriler/Ürünler/Siparişler/Defter) için `sync/sync_cekme.dart` sayaçları | indirme_ilerlemesi_test, ilk_indirme_kaldigi_yerden_test | Giriş → sihirbaz → indirme |
+| ✅ Bands: güncelleme kapsülü | `guncelleme/guncelleme_banti.dart` `GuncellemeBanti` | VAR – yeniden giydir | "Sonra" (X) kapatma | guncelleme_banti_test, push_test | Senaryo "Güncelleme" |
+| ✅ Bands: uyarı kapsülü | `theme/components/states.dart` `SipCevrimdisiBant`; `home_shell_durum.dart`; `home_shell_govde.dart` `_GraceBandi`; `home_shell.dart` | FARKLI – davranış değişir | Tam genişlik bant yerine tek satır kapsül; dokununca AlertSheet | ui_temel_test, ui_bekleyen_bant_test, sync_karantina_test, sync_dayaniklilik_test | Senaryo "Uyarı" |
+| ✅ AlertSheet (offline / karantina / abonelik) | yok (metinlerin çoğu `bildirim/kurallar/durum_kurallari.dart`'ta) | YOK – yeni özellik | Karantina kayıt ayrıntısı outbox'tan okunur; "Şimdi dene" `SyncService.syncNow` | bildirim_durum_kurallari_test, karantina_yeniden_deneme_test | `#sheet=alert:offline` / `:karantina` / `:abonelik` |
+| ✅ PushBanner (uygulama içi bildirim kartı) | `bildirim/push/push_servisi.dart` `onPlandaMesaj` (bugün sistem bildirimi) | FARKLI – davranış değişir | Uygulama açıkken üstten kart, 6 sn, dokununca hedef; `BildirimKutusu` var | push_test, bildirim_kutusu_test | Senaryo "Bildirim" |
+| ✅ InboxPage (Bildirimler) | `screens/bildirim/bildirimler_ekrani.dart` `BildirimlerEkrani`; `repo/bildirim_kutusu.dart` | VAR – yeniden giydir | Bugün/Dün grupları, "Okundu say", "Bildirim ayarları" | bildirim_kutusu_test | `#page=inbox` |
+| ✅ NotesPage (Yenilikler) | `isletme/surum_notlari_ekrani.dart` `SurumNotlariEkrani`; `guncelleme/surum_notlari.dart` | VAR – yeniden giydir | Yok; veri uygulamanın `kSurumNotlari`'ndan | surum_notlari_test | `#page=notes` |
+| ✅ CallScreen (gelen arama ekranı) | `cagri/cagri_karti.dart` `CagriKarti`; `cagri_karti_baslik.dart`; `cagri_karti_govde.dart`; `cagri_model.dart` `CagriKisi`; `home_shell_cagri.dart`; native `android/.../CallerCard.kt`, `CallerCardViews.kt`, `CallerOverlay.kt` | FARKLI – davranış değişir | `CagriKisi` genişler: açık sipariş + kurye + telefonu, son ödeme, her zamanki kalemler + özel fiyat, son 3 hareket, bugünkü arama sayısı, kara liste. Yerli kart görsel uyarlanır, zengin bölümler süre ölçümüne bağlı (F.5) | ui_cagri_test, ui_cagri_eylem_test, ui_cagri_yon_test, ui_cagri_kart_bosluk_test, ui_isletme_ayarlar_test + `:app:compileSahaReleaseKotlin` | Senaryo "Kayıtlı müşteri arıyor" / "Siparişini soruyor" / "Yeni numara arıyor" |
 
 ### B.10 Giriş, uyarılar, çağrı: yeni davranışlar
 
 | Özellik | Prototip bileşeni | Veri kaynağı | Çevrimdışı davranış | Rol ve yetki | Test planı |
 |---|---|---|---|---|---|
-| SyncSheet + bulut düğmesi (yeşil/sarı/kırmızı nokta) | SyncSheet, SyncButton | `watchBekleyenSayisi`, `SenkronTazeligi` | Asıl çevrimdışı yüzeyi | Hepsi | Üç durumda ikon, nokta, metin; bekleyen sayısı canlı |
-| AlertSheet + tek satır uyarı kapsülü | AlertSheet, Bands | Offline 2 gün eşiği `kSenkronUyariGunu`; karantina `watchKarantinaSayisi` + outbox ayrıntısı; abonelik `AccessLevel` | Offline sheet çevrimdışı açılır | Hepsi; abonelik metni nötr | Her tür için metin; "Şimdi dene" senkronu tetikler |
-| Güncelleme kapsülünde "Sonra" | Bands | `GuncellemeServisi` içinde kapatma damgası (yapım numarası başına) | — | Hepsi (saha kanalı) | Kapatılan sürüm aynı yapımda geri gelmez, yeni yapımda gelir |
-| Uygulama içi bildirim kartı | PushBanner | `BildirimKutusu` + ön plan mesajı | Yerel kurallar çevrimdışı da üretir | Türüne göre (`yalnizYonetici`) | 6 sn kapanır; dokununca hedef + okundu; tercih kapalıysa yalnız kutuya |
-| Çağrı ekranında açık sipariş + "Kuryeyi ara" | CallScreen | sipariş, atama, `users.phone` | Yerel | Hepsi | Kuryesiz / kuryede / sizde |
-| "Her zamanki siparişi" + "Aynısını gönder" (tek dokunuşla sipariş) | CallScreen | son siparişin kalemleri + özel fiyat (`customer_urun_tercihi.dart`) | Yerel yazım | `siparisAcma` | Özel fiyat taşınır; pasif/silinmiş ürün atlanır |
-| Çağrı ekranında son 3 hesap hareketi ve son ödeme | CallScreen | `ledger_entries` | Yerel | `musteriGecmisDefteri` | İşaret ve boş durum |
-| "Kişisel numara, bir daha gösterme" | CallScreen | `exempt_number_repository.dart` | Yerel | **Yalnız patron** (`muafTelefonYonetimi`) | Tezgâhta gizli; muaf numarada kart açılmaz |
-| "Bugün N. araması", "Kara listede" rozeti | CallScreen | `call_logs`, `customers.blacklistedAt` | Yerel | Hepsi | TR gün sınırı |
-| İlk indirme ekranı (tür kırılımlı) | SyncingScreen | `IndirmeIlerlemesi` + tür sayaçları | İnternet yoksa hata + yeniden dene | Hepsi | Toplam bilinmiyorsa belirsiz çubuk; yarıda kalınca kaldığı yerden |
-| Kurye izin seti (Bildirim zorunlu, Konum, Pil) | PermWizard | `cihaz_konumu.dart` | — | Kurye | Kuryede test adımı yok; konum reddi geçilebilir |
-| Kilitliyken "Kayıtları görüntüle" ile salt okunur gezinti | LockedScreen | `AccessLevel` | Yerel | Hepsi | Salt okunurda yazma düğmeleri kapalı, kapsül kapatılamaz |
+| ✅ SyncSheet + bulut düğmesi (yeşil/sarı/kırmızı nokta) | SyncSheet, SyncButton | `watchBekleyenSayisi`, `SenkronTazeligi` | Asıl çevrimdışı yüzeyi | Hepsi | Üç durumda ikon, nokta, metin; bekleyen sayısı canlı |
+| ✅ AlertSheet + tek satır uyarı kapsülü | AlertSheet, Bands | Offline 2 gün eşiği `kSenkronUyariGunu`; karantina `watchKarantinaSayisi` + outbox ayrıntısı; abonelik `AccessLevel` | Offline sheet çevrimdışı açılır | Hepsi; abonelik metni nötr | Her tür için metin; "Şimdi dene" senkronu tetikler |
+| ✅ Güncelleme kapsülünde "Sonra" | Bands | `GuncellemeServisi` içinde kapatma damgası (yapım numarası başına) | — | Hepsi (saha kanalı) | Kapatılan sürüm aynı yapımda geri gelmez, yeni yapımda gelir |
+| ✅ Uygulama içi bildirim kartı | PushBanner | `BildirimKutusu` + ön plan mesajı | Yerel kurallar çevrimdışı da üretir | Türüne göre (`yalnizYonetici`) | 6 sn kapanır; dokununca hedef + okundu; tercih kapalıysa yalnız kutuya |
+| ✅ Çağrı ekranında açık sipariş + "Kuryeyi ara" | CallScreen | sipariş, atama, `users.phone` | Yerel | Hepsi | Kuryesiz / kuryede / sizde |
+| ✅ "Her zamanki siparişi" + "Aynısını gönder" (tek dokunuşla sipariş) | CallScreen | son siparişin kalemleri + özel fiyat (`customer_urun_tercihi.dart`) | Yerel yazım | `siparisAcma` | Özel fiyat taşınır; pasif/silinmiş ürün atlanır |
+| ✅ Çağrı ekranında son 3 hesap hareketi ve son ödeme | CallScreen | `ledger_entries` | Yerel | `musteriGecmisDefteri` | İşaret ve boş durum |
+| ✅ "Kişisel numara, bir daha gösterme" | CallScreen | `exempt_number_repository.dart` | Yerel | **Yalnız patron** (`muafTelefonYonetimi`) | Tezgâhta gizli; muaf numarada kart açılmaz |
+| ✅ "Bugün N. araması", "Kara listede" rozeti | CallScreen | `call_logs`, `customers.blacklistedAt` | Yerel | Hepsi | TR gün sınırı |
+| ✅ İlk indirme ekranı (tür kırılımlı) | SyncingScreen | `IndirmeIlerlemesi` + tür sayaçları | İnternet yoksa hata + yeniden dene | Hepsi | Toplam bilinmiyorsa belirsiz çubuk; yarıda kalınca kaldığı yerden |
+| ✅ Kurye izin seti (Bildirim zorunlu, Konum, Pil) | PermWizard | `cihaz_konumu.dart` | — | Kurye | Kuryede test adımı yok; konum reddi geçilebilir |
+| ✅ Kilitliyken "Kayıtları görüntüle" ile salt okunur gezinti | LockedScreen | `AccessLevel` | Yerel | Hepsi | Salt okunurda yazma düğmeleri kapalı, kapsül kapatılamaz |
 
 ---
 

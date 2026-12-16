@@ -19,12 +19,17 @@ class IndirmeIlerlemesi extends ChangeNotifier {
   bool _suruyor = false;
   int _inen = 0;
   int? _toplam;
+  final Map<String, int> _turler = {};
 
   /// Bir snapshot turu şu an iniyor mu?
   bool get suruyor => _suruyor;
 
   /// Bu turda uygulanan satır sayısı.
   int get inen => _inen;
+
+  /// Bu turda inen satırların türe göre sayısı (`customer`, `product`, `order`, `ledger_entry`…).
+  /// İlk indirme ekranının kırılımı buradan okunur (ENVANTER A.10).
+  int turSayisi(String tur) => _turler[tur] ?? 0;
 
   /// Sunucunun bildirdiği toplam; eski sunucuda null.
   int? get toplam => _toplam;
@@ -41,13 +46,15 @@ class IndirmeIlerlemesi extends ChangeNotifier {
     _suruyor = true;
     _inen = 0;
     _toplam = toplam;
+    _turler.clear();
     notifyListeners();
   }
 
   /// Bir sayfa uygulandı.
-  void sayfaIslendi(int adet) {
+  void sayfaIslendi(int adet, {Map<String, int> turler = const {}}) {
     if (!_suruyor) return;
     _inen += adet;
+    turler.forEach((k, v) => _turler[k] = (_turler[k] ?? 0) + v);
     notifyListeners();
   }
 

@@ -260,13 +260,13 @@ void main() {
       await _kapat(tester);
     });
 
-    testWidgets('HATA hâlinde düğme "Tekrar Dene" der', (tester) async {
+    testWidgets('HATA hâlinde düğme "Tekrar dene" der', (tester) async {
       await bandiKur(tester);
       servis.bulunan.value = _bilgi;
       servis.durum.value = GuncellemeDurumu.hata;
       await tester.pump();
 
-      expect(find.text('Tekrar Dene'), findsOneWidget);
+      expect(find.text('Tekrar dene'), findsOneWidget);
       expect(find.text('Güncelle'), findsNothing,
           reason: 'yarım kalmış bir indirmeden sonra "Güncelle" demek ne olduğunu gizler');
 

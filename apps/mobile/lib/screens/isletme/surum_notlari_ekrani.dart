@@ -12,6 +12,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../guncelleme/surum_notlari.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/components/states.dart';
+import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 
@@ -65,94 +66,150 @@ class SurumNotlariEkrani extends StatelessWidget {
   }
 }
 
-class _Liste extends StatelessWidget {
+class _Liste extends StatefulWidget {
   const _Liste({required this.calisanSurum});
 
   final String? calisanSurum;
 
   @override
+  State<_Liste> createState() => _ListeState();
+}
+
+/// AKORDEON (dilim 10, prototip NotesPage): bir anda tek kart açıktır. Açılışta cihazda koşan
+/// sürümün kartı açılır; o bilinmiyorsa en yenisi. Kullanıcı bir kartı açınca seçim onundur,
+/// sürüm okuması sonradan gelse de değişmez.
+class _ListeState extends State<_Liste> {
+  int? _acik;
+  bool _secildi = false;
+
+  @override
   Widget build(BuildContext context) {
-    final simdiki = surumNotuBul(calisanSurum);
-    return SipGovde(
-      children: [
-        for (final not in kSurumNotlari)
-          Padding(
-            padding: const EdgeInsets.only(bottom: SipSpace.xl),
-            child: _NotKarti(not: not, simdiki: identical(not, simdiki)),
+    final simdiki = surumNotuBul(widget.calisanSurum);
+    final varsayilan = simdiki == null ? 0 : kSurumNotlari.indexOf(simdiki);
+    final acik = _secildi ? _acik : varsayilan;
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(SipSpace.govde, 4, SipSpace.govde, 40),
+      itemCount: kSurumNotlari.length + 1,
+      itemBuilder: (context, i) {
+        if (i == kSurumNotlari.length) {
+          return Padding(
+            padding: const EdgeInsets.only(top: SipSpace.md),
+            child: Text(
+              'Daha eski sürümlerin notları listede tutulmuyor',
+              textAlign: TextAlign.center,
+              style: SipText.yardimci.copyWith(color: context.sip.muted),
+            ),
+          );
+        }
+        final not = kSurumNotlari[i];
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: _NotKarti(
+            not: not,
+            simdiki: identical(not, simdiki),
+            acik: acik == i,
+            onTap: () => setState(() {
+              _secildi = true;
+              _acik = acik == i ? null : i;
+            }),
           ),
-        Padding(
-          padding: const EdgeInsets.only(top: SipSpace.md, bottom: SipSpace.x2),
-          child: Text(
-            'Daha eski sürümlerin notları listede tutulmuyor',
-            textAlign: TextAlign.center,
-            style: SipText.yardimci.copyWith(color: context.sip.muted),
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 }
 
 class _NotKarti extends StatelessWidget {
-  const _NotKarti({required this.not, required this.simdiki});
+  const _NotKarti({
+    required this.not,
+    required this.simdiki,
+    required this.acik,
+    required this.onTap,
+  });
 
   final SurumNotu not;
 
   /// Cihazda KOŞAN sürüm bu mu? Rozet yalnız burada çizilir.
   final bool simdiki;
+  final bool acik;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    return SipKart(
-      padding: const EdgeInsets.fromLTRB(SipSpace.x3, SipSpace.x2, SipSpace.x3, SipSpace.x3),
+    return Container(
+      decoration: BoxDecoration(
+        color: t.surface,
+        borderRadius: SipRadius.br26,
+        boxShadow: SipGolge.soft,
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // "Sürüm" sözcüğü BİLEREK yazılıyor: çıplak bir "0.14.0" bayiye bir
-                    // numara olduğunu söyler ama neyin numarası olduğunu söylemez.
-                    Text(
-                      'Sürüm ${not.surum}',
-                      style: SipText.bolumBaslik.copyWith(color: t.ink),
+          Semantics(
+            expanded: acik,
+            child: SipDokun(
+              onTap: onTap,
+              zemin: Colors.transparent,
+              basiliZemin: t.surface2,
+              radius: SipRadius.br26,
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            // "Sürüm" sözcüğü BİLEREK yazılıyor: çıplak bir "0.14.0" bayiye
+                            // bir numara olduğunu söyler ama neyin numarası olduğunu söylemez.
+                            Text(
+                              'Sürüm ${not.surum}',
+                              style: SipText.tutar(17, w: 800).copyWith(color: t.ink),
+                            ),
+                            // METİN "kullandığınız", "güncel" DEĞİL: ekran daha yeni bir sürümün
+                            // yayınlanıp yayınlanmadığını bilmez (bunu güncelleme kapsülü
+                            // bilir). Söylediği tek şey: bu telefonda şu an bu sürüm koşuyor.
+                            if (simdiki)
+                              SipPil(etiket: 'Kullandığınız sürüm', renk: t.ok, zemin: t.okSoft),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${not.tarih} · ${not.maddeler.length} değişiklik',
+                          style: SipText.metin(12.5).copyWith(color: t.muted),
+                        ),
+                      ],
                     ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        not.tarih,
-                        style: SipText.yardimci.copyWith(color: t.muted),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  AnimatedRotation(
+                    turns: acik ? .5 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: SipIcon('ChevronDown', boyut: 18, renk: t.faint),
+                  ),
+                ],
               ),
-              if (simdiki) ...[
-                const SizedBox(width: SipSpace.lg),
-                // METİN "kullandığınız", "güncel" DEĞİL: ekran bir İDDİADA bulunmaz —
-                // daha yeni bir sürümün yayınlanmış olup olmadığını bu ekran bilmez
-                // (bunu güncelleme bandı bilir). Söylediği tek şey ölçülebilir bir olgu:
-                // bu telefonda şu an bu sürüm koşuyor.
-                SipPil(
-                  etiket: 'Kullandığınız sürüm',
-                  renk: t.accent,
-                  zemin: t.accentSoft,
-                ),
-              ],
-            ],
+            ),
           ),
-          const SizedBox(height: SipSpace.xl),
-          for (final madde in not.maddeler)
+          if (acik)
             Padding(
-              padding: const EdgeInsets.only(bottom: SipSpace.lg),
-              child: _Madde(madde),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final madde in not.maddeler)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _Madde(madde),
+                    ),
+                ],
+              ),
             ),
         ],
       ),
@@ -160,7 +217,7 @@ class _NotKarti extends StatelessWidget {
   }
 }
 
-/// Tek bir yenilik satırı — accent noktalı madde.
+/// Tek bir yenilik satırı — noktalı madde.
 class _Madde extends StatelessWidget {
   const _Madde(this.metin);
 
@@ -175,18 +232,18 @@ class _Madde extends StatelessWidget {
         // Nokta metnin İLK SATIRIYLA hizalanır (üstle değil): madde sarmalandığında
         // ortalanmış bir nokta listeyi eğri gösterir.
         Padding(
-          padding: const EdgeInsets.only(top: 6),
+          padding: const EdgeInsets.only(top: 8),
           child: Container(
-            width: 5,
-            height: 5,
-            decoration: BoxDecoration(color: t.accent, shape: BoxShape.circle),
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: t.muted, shape: BoxShape.circle),
           ),
         ),
-        const SizedBox(width: SipSpace.lg),
+        const SizedBox(width: 12),
         Expanded(
           child: Text(
             metin,
-            style: SipText.metin(13, w: 500, h: 1.45).copyWith(color: t.ink2),
+            style: SipText.metin(14, h: 1.5).copyWith(color: t.ink),
           ),
         ),
       ],

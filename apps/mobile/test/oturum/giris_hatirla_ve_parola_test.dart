@@ -155,7 +155,7 @@ void main() {
       await _ekranaKoy(tester, Session(db, apiFactory: _OkAuthApi.new));
 
       await _formuDoldur(tester);
-      await tester.tap(find.text('Giriş Yap'));
+      await tester.tap(find.text('Giriş yap'));
       await tester.pumpAndSettle();
 
       final meta = await db.syncState();
@@ -172,7 +172,7 @@ void main() {
       await tester.tap(find.text('Beni hatırla'));
       await tester.pumpAndSettle();
       await _formuDoldur(tester);
-      await tester.tap(find.text('Giriş Yap'));
+      await tester.tap(find.text('Giriş yap'));
       await tester.pumpAndSettle();
 
       final meta = await db.syncState();
@@ -190,7 +190,7 @@ void main() {
       await tester.tap(find.text('Beni hatırla'));
       await tester.pumpAndSettle();
       await _formuDoldur(tester);
-      await tester.tap(find.text('Giriş Yap'));
+      await tester.tap(find.text('Giriş yap'));
       await tester.pumpAndSettle();
 
       // sync_meta'nın TÜM metin alanları taranır — tek tek alan saymak, yarın eklenecek bir
@@ -213,7 +213,7 @@ void main() {
       await tester.enterText(find.byType(TextField).at(0), 'MERKEZBAYI');
       await tester.enterText(find.byType(TextField).at(1), 'Mehmet.Usta');
       await tester.enterText(find.byType(TextField).at(2), 'sifre123');
-      await tester.tap(find.text('Giriş Yap'));
+      await tester.tap(find.text('Giriş yap'));
       await tester.pumpAndSettle();
 
       final meta = await db.syncState();
@@ -230,7 +230,7 @@ void main() {
       await tester.tap(find.text('Beni hatırla'));
       await tester.pumpAndSettle();
       await _formuDoldur(tester);
-      await tester.tap(find.text('Giriş Yap'));
+      await tester.tap(find.text('Giriş yap'));
       await tester.pumpAndSettle();
 
       await session.logout();
@@ -258,7 +258,7 @@ void main() {
       await tester.tap(find.text('Beni hatırla'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(2), 'sifre123');
-      await tester.tap(find.text('Giriş Yap'));
+      await tester.tap(find.text('Giriş yap'));
       await tester.pumpAndSettle();
 
       final meta = await db.syncState();
@@ -287,7 +287,7 @@ void main() {
 
       // Kutunun işaretli AÇILDIĞI: yalnız parolayı yazıp girmek, kimliği korumalı.
       await tester.enterText(find.byType(TextField).at(2), 'sifre123');
-      await tester.tap(find.text('Giriş Yap'));
+      await tester.tap(find.text('Giriş yap'));
       await tester.pumpAndSettle();
       expect((await db.syncState()).savedTenantCode, 'merkezbayi');
     });

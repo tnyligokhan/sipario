@@ -1,44 +1,50 @@
-// KURULUM SİHİRBAZI — s-sihirbaz.jsx + Sipario.html `.siz-*`, `.izb-*`.
+// KURULUM SİHİRBAZI — prototip `PermWizard` (docs/tasarim/sipario-v2.html).
 //
-// Akış: karşılama → her izin AYRI ADIM → deneme çağrısı. Üstte ilerleme çubuğu.
+// Akış: karşılama → her izin AYRI ADIM → (yalnız patron ve tezgâh) deneme çağrısı. Üstte
+// parçalı ilerleme çubuğu.
 //
-// İZİNLER GERÇEKTEN İSTENİR: mevcut `sipario/phase0` MethodChannel'ı kullanılır (yeni kanal
-// uydurulmadı) — `status`, `request*`, `openBatterySettings`, `simulateCall`. Eski
-// `phase0/setup_wizard.dart` yerinde bırakıldı (ölçüm ekranından hâlâ açılıyor); bu ekran onun
-// tasarıma taşınmış hâlidir.
+// ROLE GÖRE ADIM (ENVANTER D.45): kurye arama kartı kullanmaz; ona Bildirim (zorunlu), Konum ve
+// Pil adımları sorulur, deneme çağrısı adımı yoktur. Diğer roller sabit altı adımı görür.
 //
-// Adım listesi SABİTTİR (`izin_adimlari.dart`): cihaza göre uzayıp kısalmaz, yoksa karşılamadaki
-// "N izin isteyeceğiz" ve "Adım k/N" numaraları telefondan telefona kayıyor.
+// İZİNLER GERÇEKTEN İSTENİR: `sipario/phase0` MethodChannel'ı (`status`, `request*`,
+// `openBatterySettings`, `simulateCall`); konum izni Dart'tan (`konum/cihaz_konumu.dart`).
+// Prototipteki sahte sistem diyaloğu TAŞINMAZ: "İzin ver" gerçek sistem penceresini açar.
+//
+// ZORUNLU ADIM DA GEÇİLEBİLİR: "Bu adımı geç" önce adımın neden gerekli olduğunu söyler,
+// ikinci dokunuş "Yine de devam et" olur. Kullanıcı sihirbazda kilitli kalmaz.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../konum/cihaz_konumu.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
-import '../../theme/components/states.dart';
-import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
-import '../../theme/typography.dart';
 import 'izin_adimlari.dart';
 import 'sihirbaz_parcalari.dart';
 
 /// Faz 0'dan beri kullanılan platform kanalı (MainActivity.kt `channelName`).
 const MethodChannel kPhase0Kanali = MethodChannel('sipario/phase0');
+
 class IzinSihirbazi extends StatefulWidget {
   const IzinSihirbazi({
     super.key,
     this.channel = kPhase0Kanali,
+    this.kurye = false,
     this.onBitti,
     this.onKapat,
   });
 
   final MethodChannel channel;
 
+  /// Kurye mi? Kurye üç adım görür ve deneme çağrısı yapmaz.
+  final bool kurye;
+
   /// Sihirbaz tamamlandığında. Verilmezse rota kapatılır.
   final VoidCallback? onBitti;
 
-  /// Karşılama ekranındaki çarpı. Verilmezse rota kapatılır.
+  /// "Şimdilik atla". Verilmezse rota kapatılır.
   final VoidCallback? onKapat;
 
   @override
@@ -47,16 +53,32 @@ class IzinSihirbazi extends StatefulWidget {
 
 enum _Test { bekliyor, calisiyor, basari, hata }
 
+const String _kAyarAcilamadi =
+    "Ayar ekranı açılamadı. Telefonun Ayarlar bölümünden Sipario'yu bulup izni açın";
+
 class _IzinSihirbaziState extends State<IzinSihirbazi> with WidgetsBindingObserver {
-  /// 0 karşılama · 1..N izinler · N+1 deneme çağrısı
-  int _adim = 0;
+  /// -1 karşılama · 0..N-1 izinler · N deneme çağrısı (kuryede yok)
+  int _adim = -1;
   Map<String, dynamic> _status = const {};
 
-  /// Durumu koddan OKUNAMAYAN adımlar (pil muafiyeti): ayar ekranı açıldıktan sonra adım
-  /// "verildi" sayılır — tasarımın `ver()` davranışı.
-  final Map<String, String> _elle = {};
-  final Set<String> _atlanan = {};
+  /// Durumu koddan OKUNAMAYAN adımlar (pil): ayar ekranı açıldıktan sonra "verildi" sayılır.
+  final Set<String> _elle = {};
+
+  /// "Bu adımı geç"e bir kez basılmış adımlar: not gösterilir, düğme "Yine de devam et" olur.
+  final Set<String> _reddedilen = {};
+
+  /// Pil adımında açılan ayar kartları (`anahtar:birincil` / `anahtar:ikincil`).
+  final Set<String> _acilanAyar = {};
+
+  /// Cihaza özgü EKRAN VARLIĞI (ör. `hasAutostartSettings`): bu telefonda böyle bir ayar
+  /// ekranı var mı? Bir kez sorulur; yoksa ikinci kart hiç çizilmez.
+  final Map<String, bool> _ekranVar = {};
+
   _Test _test = _Test.bekliyor;
+
+  List<IzinAdimi> get _izinler => widget.kurye ? kuryeIzinAdimlari : izinAdimlari;
+
+  bool get _denemeVar => !widget.kurye;
 
   @override
   void initState() {
@@ -77,9 +99,22 @@ class _IzinSihirbaziState extends State<IzinSihirbazi> with WidgetsBindingObserv
     if (state == AppLifecycleState.resumed) _tazele();
   }
 
-  /// Cihaza özgü EKRAN VARLIĞI (ör. `hasAutostartSettings`). İzin durumu değil, "bu telefonda
-  /// böyle bir ayar ekranı var mı" sorusudur; bir kez sorulur ve düğme buna göre çizilir.
-  final Map<String, bool> _ekranVar = {};
+  Future<void> _tazele() async {
+    try {
+      final s = await widget.channel.invokeMapMethod<String, dynamic>('status') ?? {};
+      if (!mounted) return;
+      setState(() => _status = {..._status, ...s});
+      await _ekranlariSorgula();
+    } on PlatformException {
+      // Kanal yoksa (masaüstü/test) sihirbaz yine gezilebilir; izinler "verilmemiş" görünür.
+    } on MissingPluginException {
+      // aynı gerekçe
+    }
+    if (_izinler.any((i) => i.eylem == kKonumEylemi)) {
+      final konum = await konumIzni();
+      if (mounted) setState(() => _status = {..._status, 'konumIzni': konum});
+    }
+  }
 
   Future<void> _ekranlariSorgula() async {
     for (final anahtar in {
@@ -91,83 +126,57 @@ class _IzinSihirbaziState extends State<IzinSihirbazi> with WidgetsBindingObserv
         if (!mounted) return;
         setState(() => _ekranVar[anahtar] = v ?? false);
       } on PlatformException {
-        // Eski APK / bilinmeyen metot: düğme çizilmez (var saymaktansa yok saymak güvenli).
+        // Eski APK / bilinmeyen metot: kart çizilmez (var saymaktansa yok saymak güvenli).
       } on MissingPluginException {
         // Kanal yok (test/masaüstü) — aynı gerekçe.
       }
     }
   }
 
-  Future<void> _tazele() async {
-    try {
-      final s = await widget.channel.invokeMapMethod<String, dynamic>('status') ?? {};
-      if (!mounted) return;
-      setState(() => _status = s);
-      await _ekranlariSorgula();
-    } on PlatformException {
-      // Kanal yoksa (masaüstü/test) sihirbaz yine gezilebilir; izinler "verilmemiş" görünür.
-    } on MissingPluginException {
-      // aynı gerekçe
-    }
-  }
-
-  List<IzinAdimi> get _izinler => izinAdimlari;
-
   bool _verildi(IzinAdimi iz) => iz.durumAnahtari != null
       ? _status[iz.durumAnahtari] == true
-      : _elle[iz.anahtar] == 'verildi';
+      : _elle.contains(iz.anahtar);
 
-  bool _atlandi(IzinAdimi iz) => !_verildi(iz) && _atlanan.contains(iz.anahtar);
-
-  int get _testAdimi => _izinler.length + 1;
-
-  double get _oran => _adim / _testAdimi;
+  IzinDurumu _durum(IzinAdimi iz) => _verildi(iz)
+      ? IzinDurumu.verildi
+      : (_reddedilen.contains(iz.anahtar) ? IzinDurumu.reddedildi : IzinDurumu.bekliyor);
 
   void _ilerle() {
-    if (_adim < _testAdimi) setState(() => _adim++);
+    final n = _izinler.length;
+    if (_adim + 1 < n) {
+      setState(() => _adim++);
+    } else if (_denemeVar && _adim < n) {
+      setState(() => _adim = n);
+    } else {
+      _bitir();
+    }
   }
 
   void _geri() {
-    if (_adim > 0) setState(() => _adim--);
+    if (_adim >= 0) setState(() => _adim--);
   }
 
-  /// Adımın İKİNCİ ayar ekranını açar (ör. otomatik başlatma).
-  ///
-  /// Adımı "verildi" SAYMAZ: birincil eylem zaten o işi yapıyor ve iki düğmeden herhangi birine
-  /// dokunmayı "tamam" saymak, kullanıcının yalnız birini yaptığı durumu gizlerdi. Buradaki
-  /// dokunuş bir ayar ekranı açar, o kadar.
-  Future<void> _ikincilAyar(IzinAdimi iz) async {
-    final eylem = iz.ikincilEylem;
-    if (eylem == null) return;
+  Future<bool> _kanal(String eylem) async {
     try {
       await widget.channel.invokeMethod(eylem);
+      return true;
     } on PlatformException {
-      if (mounted) SipToast.goster(context, "Ayar ekranı açılamadı. Telefonun Ayarlar bölümünden Sipario'yu bulup izni açın.");
+      if (mounted) SipToast.goster(context, _kAyarAcilamadi, hata: true);
+      return false;
     } on MissingPluginException {
-      // Kanal yok (test/masaüstü) — akış durmasın.
+      return true; // Kanal yok (test/masaüstü) — akış durmasın.
     }
   }
 
-  /// Bu adımın ikinci düğmesi ÇİZİLECEK Mİ? Hem tanımlı olmalı hem de cihazda o ekran bulunmalı.
-  bool _ikincilGorunur(IzinAdimi iz) =>
-      iz.ikincilEylem != null &&
-      (iz.ikincilVarlikAnahtari == null || _ekranVar[iz.ikincilVarlikAnahtari!] == true);
-
   Future<void> _izinIste(IzinAdimi iz) async {
-    try {
-      await widget.channel.invokeMethod(iz.eylem);
-    } on PlatformException {
-      if (mounted) SipToast.goster(context, "Ayar ekranı açılamadı. Telefonun Ayarlar bölümünden Sipario'yu bulup izni açın.");
+    if (iz.eylem == kKonumEylemi) {
+      final v = await konumIzni(iste: true);
+      if (mounted) setState(() => _status = {..._status, 'konumIzni': v});
+    } else if (!await _kanal(iz.eylem)) {
       return;
-    } on MissingPluginException {
-      // Kanal yok (test/masaüstü) — akış durmasın.
+    } else {
+      await _tazele();
     }
-    // Durumu okunamayan adım (pil): sistem ayarı açıldı, sonucu koddan göremiyoruz — tasarımın
-    // `ver()` davranışı gibi verildi sayılır. Kullanıcı yapmadıysa "Atla" ile geri dönebilir.
-    if (iz.durumAnahtari == null) {
-      setState(() => _elle[iz.anahtar] = 'verildi');
-    }
-    await _tazele();
     if (!mounted) return;
     if (_verildi(iz)) {
       await Future<void>.delayed(const Duration(milliseconds: 260));
@@ -175,26 +184,37 @@ class _IzinSihirbaziState extends State<IzinSihirbazi> with WidgetsBindingObserv
     }
   }
 
-  void _atla(IzinAdimi iz) {
-    setState(() => _atlanan.add(iz.anahtar));
-    _ilerle();
+  /// Pil adımının ayar kartı. Birincil kart (pil kısıtlaması) adımı "verildi" sayar — durumu
+  /// koddan okunamaz. İkincil kart (otomatik başlatma) yalnız ekranı açar: iki karttan birine
+  /// dokunmayı "tamam" saymak, kullanıcının yalnız birini yaptığı durumu gizlerdi.
+  Future<void> _ayarAc(IzinAdimi iz, {required bool ikincil}) async {
+    final eylem = ikincil ? iz.ikincilEylem! : iz.eylem;
+    if (!await _kanal(eylem) || !mounted) return;
+    setState(() {
+      _acilanAyar.add('${iz.anahtar}:${ikincil ? 'ikincil' : 'birincil'}');
+      if (!ikincil && iz.durumAnahtari == null) _elle.add(iz.anahtar);
+    });
   }
 
-  void _bitir() {
-    if (widget.onBitti != null) {
-      widget.onBitti!();
+  bool _ikincilGorunur(IzinAdimi iz) =>
+      iz.ikincilEylem != null &&
+      (iz.ikincilVarlikAnahtari == null || _ekranVar[iz.ikincilVarlikAnahtari!] == true);
+
+  void _gec(IzinAdimi iz) {
+    if (_verildi(iz) || iz.ayarKartli || _reddedilen.contains(iz.anahtar)) {
+      _ilerle();
     } else {
-      Navigator.of(context).maybePop();
+      setState(() => _reddedilen.add(iz.anahtar));
     }
   }
 
-  void _kapat() {
-    if (widget.onKapat != null) {
-      widget.onKapat!();
-    } else {
-      Navigator.of(context).maybePop();
-    }
-  }
+  void _bitir() => widget.onBitti != null
+      ? widget.onBitti!()
+      : Navigator.of(context).maybePop();
+
+  void _kapat() => widget.onKapat != null
+      ? widget.onKapat!()
+      : Navigator.of(context).maybePop();
 
   Future<void> _denemeCagrisi() async {
     setState(() => _test = _Test.calisiyor);
@@ -207,267 +227,237 @@ class _IzinSihirbaziState extends State<IzinSihirbazi> with WidgetsBindingObserv
     }
     await Future<void>.delayed(const Duration(milliseconds: 1400));
     if (!mounted) return;
-    final cekirdekTamam = _izinler.where((i) => i.zorunlu).every(_verildi);
-    setState(() => _test = cekirdekTamam ? _Test.basari : _Test.hata);
+    final tamam = _izinler.where((i) => i.zorunlu).every(_verildi);
+    setState(() => _test = tamam ? _Test.basari : _Test.hata);
   }
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
+    final n = _izinler.length;
+    final (govde, alt) = switch (_adim) {
+      -1 => (_karsilama(), _karsilamaAlt()),
+      _ when _adim >= n => (_deneme(), _denemeAlt()),
+      _ => (_izinAdimi(_izinler[_adim]), _izinAlt(_izinler[_adim])),
+    };
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SipTheme.sistemCubuklari(t),
       child: Scaffold(
         backgroundColor: t.bg,
         body: SafeArea(
           bottom: false,
-          child: switch (_adim) {
-            0 => _karsilama(),
-            _ when _adim >= _testAdimi => _deneme(),
-            _ => _izinAdimi(_izinler[_adim - 1]),
-          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_adim >= 0)
+                SihirbazIlerleme(
+                  durumlar: [for (final iz in _izinler) _durum(iz)],
+                  aktif: _adim,
+                  onGeri: _geri,
+                )
+              else
+                const SizedBox(height: 48),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
+                  child: Column(
+                    key: ValueKey(_adim),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: govde,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                    24, 12, 24, 20 + MediaQuery.paddingOf(context).bottom),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: alt,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   // ── Karşılama ──────────────────────────────────────────────────────────────────────────────
-  Widget _karsilama() {
-    final t = context.sip;
-    final n = _izinler.length;
-    return Stack(
-      children: [
-        Column(
-          children: [
-            Expanded(
-              child: _Ortala(
-                children: [
-                  const SihirbazLogo(ikon: SipIcons.phoneCall),
-                  const SihirbazBaslik('Telefon çaldığında\nmüşteriniz ekranda'),
-                  SihirbazMetin(
-                    'Bunun için telefonunuzun $n iznine ihtiyaç var. Her adımda hangi iznin '
-                    'ne işe yaradığı tek tek anlatılır.',
-                  ),
-                  SihirbazRozet(
-                    etiket: 'İzinler yalnız arayanı tanımak için kullanılır',
-                    renk: t.ok,
-                    zemin: t.okSoft,
-                    ikon: SipIcons.lock,
-                    ustBosluk: 18,
-                  ),
-                ],
-              ),
-            ),
-            _Alt(children: [SipButon(etiket: 'Kuruluma Başla', onTap: _ilerle)]),
-          ],
+  List<Widget> _karsilama() => [
+        SihirbazKarsilamaPanosu(kurye: widget.kurye),
+        const SizedBox(height: 32),
+        SihirbazBaslik(
+          widget.kurye ? 'Teslimatların cebinde' : 'Telefon çaldığında müşteriniz ekranda',
+          boyut: 28,
         ),
-        Positioned(
-          top: SipSpace.md,
-          right: SipSpace.x2,
-          child: SipIkonButon(
-            ikon: SipIcons.x,
-            cap: 36,
-            ikonBoyut: 22,
-            kalinlik: 2.2,
-            renk: t.muted,
-            etiket: 'Kapat',
-            onTap: _kapat,
-          ),
+        const SizedBox(height: 12),
+        SihirbazMetin(
+          'Bunun için telefonunuzun ${_izinler.length} iznine ihtiyaç var. Her adımda hangi '
+          'iznin neden gerektiğini göreceksiniz',
         ),
-      ],
-    );
-  }
+      ];
+
+  List<Widget> _karsilamaAlt() => [
+        SipButon(
+          etiket: 'Kuruluma başla',
+          yukseklik: SipButonBoy.buyuk,
+          onTap: () => setState(() => _adim = 0),
+        ),
+        const SizedBox(height: 8),
+        SihirbazAtlaButonu(etiket: 'Şimdilik atla', onTap: _kapat),
+      ];
 
   // ── Tek izin adımı ─────────────────────────────────────────────────────────────────────────
-  Widget _izinAdimi(IzinAdimi iz) {
-    final t = context.sip;
-    final n = _izinler.length;
-    final verilen = _izinler.where(_verildi).length;
-    final verildi = _verildi(iz);
-
-    return Column(
-      children: [
-        SihirbazIlerleme(oran: _oran),
-        SipUst(baslik: 'Adım $_adim/$n', alt: '$verilen izin verildi', onGeri: _geri),
-        Expanded(
-          child: _Ortala(
-            children: [
-              IzinIkonu(ikon: iz.ikon, verildi: verildi),
-              Padding(
-                padding: const EdgeInsets.only(top: 18),
-                child: Text(
-                  iz.ad,
-                  style: SipText.izinAd.copyWith(color: t.ink),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              if (iz.zorunlu)
-                SihirbazRozet(
-                  etiket: 'Zorunlu',
-                  renk: t.accent,
-                  zemin: t.accentSoft,
-                  buyukHarf: true,
-                ),
-              SihirbazMetin(iz.neden),
-              if (verildi)
-                SihirbazRozet(
-                  etiket: 'İzin verildi',
-                  renk: t.ok,
-                  zemin: t.okSoft,
-                  ikon: SipIcons.check,
-                  ustBosluk: 18,
-                ),
-              if (_atlandi(iz))
-                Padding(
-                  padding: const EdgeInsets.only(top: 18),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 270),
-                    child: Text(
-                      'Bu izni atladınız. Sonra Menü\'den tekrar açabilirsiniz.',
-                      style: SipText.metin(12.5).copyWith(color: t.muted),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ),
-            ],
+  List<Widget> _izinAdimi(IzinAdimi iz) {
+    final durum = _durum(iz);
+    return [
+      SihirbazIkonKutusu(ikon: iz.ikon, verildi: durum == IzinDurumu.verildi),
+      const SizedBox(height: 24),
+      SihirbazZorunluluk(zorunlu: iz.zorunlu),
+      const SizedBox(height: 12),
+      SihirbazBaslik(iz.ad),
+      const SizedBox(height: 12),
+      SihirbazMetin(iz.neden),
+      if (iz.ayarKartli) ...[
+        const SizedBox(height: 24),
+        SihirbazAyarKarti(
+          baslik: iz.birincilEtiket ?? 'Ayarı aç',
+          aciklama: iz.birincilAciklama ?? '',
+          acildi: _acilanAyar.contains('${iz.anahtar}:birincil'),
+          onTap: () => _ayarAc(iz, ikincil: false),
+        ),
+        if (_ikincilGorunur(iz)) ...[
+          const SizedBox(height: 10),
+          SihirbazAyarKarti(
+            baslik: iz.ikincilEtiket ?? 'Diğer ayar',
+            aciklama: iz.ikincilAciklama ?? '',
+            acildi: _acilanAyar.contains('${iz.anahtar}:ikincil'),
+            onTap: () => _ayarAc(iz, ikincil: true),
           ),
-        ),
-        _Alt(
-          children: verildi
-              ? [SipButon(etiket: 'Devam', onTap: _ilerle)]
-              : [
-                  SipButon(
-                    etiket: iz.birincilEtiket ?? 'İzin Ver',
-                    onTap: () => _izinIste(iz),
-                  ),
-                  // İkinci ayar ekranı (ör. otomatik başlatma) — bir adımın iki ayarı olabilir.
-                  // İKİNCİL görünümde: birincil eylem adımın asıl işidir, bu onun tamamlayıcısı.
-                  if (_ikincilGorunur(iz))
-                    Padding(
-                      padding: const EdgeInsets.only(top: 9),
-                      child: SipButon(
-                        etiket: iz.ikincilEtiket ?? 'Diğer Ayar',
-                        tur: SipButonTuru.ikincil,
-                        onTap: () => _ikincilAyar(iz),
-                      ),
-                    ),
-                  if (iz.zorunlu)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 9),
-                      child: Text(
-                        'Bu izin kartın çalışması için zorunludur',
-                        style: SipText.metin(11.5).copyWith(color: t.muted),
-                        textAlign: TextAlign.center,
-                      ),
-                    )
-                  else
-                    SihirbazAtlaButonu(etiket: 'Atla', onTap: () => _atla(iz)),
-                ],
-        ),
+        ],
       ],
-    );
+      if (durum == IzinDurumu.verildi) ...[
+        const SizedBox(height: 20),
+        const SihirbazVerildi(),
+      ],
+      if (durum == IzinDurumu.reddedildi) ...[
+        const SizedBox(height: 20),
+        SihirbazReddedildi(zorunlu: iz.zorunlu),
+      ],
+    ];
   }
 
-  // ── Deneme çağrısı ─────────────────────────────────────────────────────────────────────────
-  Widget _deneme() {
-    return Column(
-      children: [
-        const SihirbazIlerleme(oran: 1),
-        SipUst(baslik: 'Kurulumu Test Et', onGeri: _geri),
-        Expanded(child: _Ortala(children: _denemeGovde())),
-        _Alt(children: _denemeAlt()),
-      ],
-    );
+  List<Widget> _izinAlt(IzinAdimi iz) {
+    final durum = _durum(iz);
+    if (iz.ayarKartli) {
+      return [
+        SihirbazAtlaButonu(
+          etiket: durum == IzinDurumu.verildi ? 'Devam et' : 'Bu adımı geç',
+          onTap: _ilerle,
+        ),
+      ];
+    }
+    if (durum == IzinDurumu.verildi) {
+      return [SipButon(etiket: 'Devam et', yukseklik: SipButonBoy.buyuk, onTap: _ilerle)];
+    }
+    return [
+      SipButon(
+        etiket: iz.birincilEtiket ?? 'İzin ver',
+        yukseklik: SipButonBoy.buyuk,
+        onTap: () => _izinIste(iz),
+      ),
+      const SizedBox(height: 8),
+      SihirbazAtlaButonu(
+        etiket: durum == IzinDurumu.reddedildi ? 'Yine de devam et' : 'Bu adımı geç',
+        onTap: () => _gec(iz),
+      ),
+    ];
   }
 
-  List<Widget> _denemeGovde() => switch (_test) {
-        _Test.basari => const [
-            SihirbazLogo(ikon: SipIcons.check, tur: SihirbazLogoTuru.basari),
-            SihirbazBaslik('Kart çıktı'),
-            SihirbazMetin(
-              'Arayan tanıma çalışıyor. Artık telefon çaldığında müşteriniz ekranda belirecek.',
-            ),
+  // ── Deneme çağrısı (patron ve tezgâh) ──────────────────────────────────────────────────────
+  List<Widget> _deneme() {
+    final t = context.sip;
+    final (ikon, zemin, renk, baslik, metin) = switch (_test) {
+      _Test.basari => (
+          'Check',
+          t.okSoft,
+          t.ok,
+          'Kart çıktı',
+          'Arayan tanıma çalışıyor. Artık telefon çaldığında müşteriniz ekranda belirecek',
+        ),
+      _Test.hata => (
+          'PhoneOff',
+          t.dangerSoft,
+          t.danger,
+          'Kart çıkmadı',
+          'Büyük ihtimalle "Diğer uygulamaların üzerinde göster" izni eksik. Adımlara dönüp '
+              'kontrol edin',
+        ),
+      _ => (
+          'PhoneCall',
+          t.butter,
+          t.butterInk,
+          'Kendinizi test arayın',
+          'Başka bir hattan kendi numaranızı arayın. Kart ekranda çıkarsa kurulum tamam',
+        ),
+    };
+    return [
+      SihirbazIkonKutusu(ikon: ikon, zemin: zemin, renk: renk),
+      const SizedBox(height: 24),
+      SihirbazBaslik(baslik),
+      const SizedBox(height: 12),
+      SihirbazMetin(metin),
+      const SizedBox(height: 24),
+      Container(
+        decoration: BoxDecoration(
+          color: t.surface,
+          borderRadius: SipRadius.br3,
+          boxShadow: SipGolge.soft,
+        ),
+        child: Column(
+          children: [
+            for (final (k, iz) in _izinler.indexed) ...[
+              if (k > 0) Divider(height: 1, thickness: 1, color: t.line),
+              SihirbazOzetSatiri(
+                ikon: iz.ikon,
+                ad: iz.ad,
+                verildi: _verildi(iz),
+                zorunlu: iz.zorunlu,
+              ),
+            ],
           ],
-        _Test.hata => const [
-            SihirbazLogo(ikon: SipIcons.alert, tur: SihirbazLogoTuru.hata),
-            SihirbazBaslik('Kart çıkmadı'),
-            SihirbazMetin(
-              'Büyük ihtimalle "Diğer uygulamaların üzerinde göster" izni eksik. '
-              'Adımlara dönüp kontrol edin.',
-            ),
-          ],
-        _ => [
-            SihirbazLogo(
-              ikon: SipIcons.phoneCall,
-              nabiz: _test == _Test.calisiyor,
-            ),
-            const SihirbazBaslik('Kendinizi test arayın'),
-            const SihirbazMetin(
-              'Başka bir hattan kendi numaranızı arayın. Kart ekranda çıkarsa kurulum tamam '
-              'demektir.',
-            ),
-          ],
-      };
+        ),
+      ),
+    ];
+  }
 
   List<Widget> _denemeAlt() => switch (_test) {
-        _Test.basari => [SipButon(etiket: 'Bitir', onTap: _bitir)],
+        _Test.basari => [
+            SipButon(etiket: 'Uygulamaya geç', yukseklik: SipButonBoy.buyuk, onTap: _bitir),
+          ],
         _Test.hata => [
-            SipButon(etiket: 'Adımlara Dön', onTap: () => setState(() {
-                  _adim = 1;
-                  _test = _Test.bekliyor;
-                })),
+            SipButon(
+              etiket: 'Adımlara dön',
+              yukseklik: SipButonBoy.buyuk,
+              onTap: () => setState(() {
+                final eksik = _izinler.indexWhere((i) => i.zorunlu && !_verildi(i));
+                _adim = eksik < 0 ? 0 : eksik;
+                _test = _Test.bekliyor;
+              }),
+            ),
+            const SizedBox(height: 8),
+            SihirbazAtlaButonu(etiket: 'Şimdilik atla', onTap: _bitir),
           ],
         _ => [
             SipButon(
-              etiket: 'Deneme Çağrısı Yap',
-              yukleniyor: _test == _Test.calisiyor,
+              etiket: _test == _Test.calisiyor ? 'Çalıyor' : 'Deneme çağrısı yap',
+              ikon: 'PhoneCall',
+              yukseklik: SipButonBoy.buyuk,
               onTap: _test == _Test.calisiyor ? null : _denemeCagrisi,
             ),
+            const SizedBox(height: 8),
             SihirbazAtlaButonu(etiket: 'Şimdilik atla', onTap: _bitir),
           ],
       };
-}
-
-/// CSS `.siz-govde.ortala` — dikey ortalı, kaydırılabilir gövde.
-class _Ortala extends StatelessWidget {
-  const _Ortala({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: SipSpace.x6, vertical: SipSpace.x4),
-      child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: children,
-        ),
-      ),
-    );
-  }
-}
-
-/// CSS `.siz-alt` — ekranın altındaki eylem bloğu.
-class _Alt extends StatelessWidget {
-  const _Alt({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        SipSpace.x5,
-        SipSpace.xl,
-        SipSpace.x5,
-        18 + MediaQuery.paddingOf(context).bottom,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: children,
-      ),
-    );
-  }
 }

@@ -99,6 +99,11 @@ typedef PushCozucu = PushMesaji? Function(Map<String, dynamic>? veri);
 /// Yeni sürüm dürtüsünde bandı hemen getiren kanca.
 typedef PushSurumKancasi = Future<void> Function();
 
+/// Ön plandaki dürtüyü uygulama içi karta çeviren kanca (`bildirim/uygulama_ici_kart.dart`).
+/// `true` dönerse kart açıldı ve kutuya yazıldı, sistem bildirimi çizilmez. `false` = kartı
+/// çizecek yüzey yok, sistem bildirimine düşülür.
+typedef PushKartKancasi = Future<bool> Function(BildirimTaslagi taslak);
+
 /// Ön plan dinleyicilerini ve jeton yaşam döngüsünü yöneten servis.
 ///
 /// Bağımlılıklar KANCA olarak alınır (senkron, ayrıntı okuma, jeton bildirimi): böylece bu
@@ -110,6 +115,7 @@ class PushServisi {
     required this.jetonBildir,
     this.ayrintiOku,
     this.surumDenetle,
+    this.onPlanKarti,
     this.coz = pushMesajiCoz,
     BildirimServisi? bildirim,
     FirebaseMessaging? mesajlasma,
@@ -120,6 +126,7 @@ class PushServisi {
   final PushJetonKancasi jetonBildir;
   final PushAyrintiKancasi? ayrintiOku;
   final PushSurumKancasi? surumDenetle;
+  final PushKartKancasi? onPlanKarti;
   final PushCozucu coz;
 
   final BildirimServisi? _bildirim;
@@ -219,7 +226,15 @@ class PushServisi {
       debugPrint('Push ayrıntısı okunamadı: $e');
     }
 
-    await _b.goster(pushTaslagi(mesaj, ayrinti: ek?.ad, detaySatiri: ek?.adres));
+    final taslak = pushTaslagi(mesaj, ayrinti: ek?.ad, detaySatiri: ek?.adres);
+    // UYGULAMA AÇIKKEN KART (dilim 10): bayi ekrana bakıyor, sistem rafı aynı haberi ikinci
+    // kez göstermesin. Kart çizilemezse (yüzey yok, hata) eski yol: sistem bildirimi.
+    try {
+      if (await onPlanKarti?.call(taslak) ?? false) return;
+    } on Object catch (e) {
+      debugPrint('Uygulama içi kart açılamadı: $e');
+    }
+    await _b.goster(taslak);
   }
 
   /// Oturum kapanınca dinleyiciler bırakılır.

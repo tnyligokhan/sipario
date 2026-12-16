@@ -107,7 +107,8 @@ void main() {
       );
 
       expect(find.textContaining('sırada bekliyor'), findsNothing);
-      expect(find.textContaining('Çıkış yapıp yeniden giriş yapın'), findsOneWidget,
+      // Kapsül tek satırdır; "Çıkış yapıp yeniden giriş yapın" penceresindedir (dilim 10).
+      expect(find.text('Oturumunuz kapandı'), findsOneWidget,
           reason: 'oturum ölmüşken kullanıcıya söylenecek şey "bekle" değil "giriş yap"tır; '
               'iki bandı üst üste çizmek yerleşimi de bozardı');
 

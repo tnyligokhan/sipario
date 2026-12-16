@@ -10,6 +10,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart' show getDatabasesPath;
 
 import '../bildirim/bildirim_servisi.dart' show bildirimServisi;
 import '../bildirim/bildirim_sozlesmesi.dart';
@@ -51,9 +53,13 @@ bool kontrolGerekli({
 final GuncellemeServisi guncellemeServisi = GuncellemeServisi();
 
 class GuncellemeServisi {
-  GuncellemeServisi({http.Client? istemci, BildirimServisi? bildirim})
-      : _istemci = istemci,
-        _bildirim = bildirim;
+  GuncellemeServisi({
+    http.Client? istemci,
+    BildirimServisi? bildirim,
+    Future<String> Function()? kapatmaDizini,
+  })  : _istemci = istemci,
+        _bildirim = bildirim,
+        _kapatmaDizini = kapatmaDizini;
 
   final http.Client? _istemci;
 
@@ -81,6 +87,52 @@ class GuncellemeServisi {
 
   /// 0..1 arası indirme ilerlemesi.
   final ValueNotifier<double> ilerleme = ValueNotifier<double>(0);
+
+  /// "Sonra" ile kapatılan YAPIM. Kapsül bu yapım için bir daha çıkmaz; daha yeni bir yapım
+  /// bulununca yeniden görünür (ENVANTER B.10). Cihaz-yerel: [kKapatmaDosyaAdi].
+  final ValueNotifier<int?> kapatilanYapim = ValueNotifier<int?>(null);
+
+  /// Damganın dosyası (veritabanının yanında, tema tercihi gibi). Test bellek kipinde çalışır.
+  static const String kKapatmaDosyaAdi = 'guncelleme_kapatma.txt';
+
+  final Future<String> Function()? _kapatmaDizini;
+  bool _kapatmaOkundu = false;
+
+  Future<File?> _kapatmaDosyasi() async {
+    try {
+      final dizin = await (_kapatmaDizini ?? getDatabasesPath)();
+      return File(p.join(dizin, kKapatmaDosyaAdi));
+    } on Object {
+      return null; // platform kanalı yok (test) ya da dizin çözülemedi
+    }
+  }
+
+  /// Kayıtlı damgayı bir kez okur. Okunamazsa kapsül görünür kalır (güvenli taraf).
+  Future<void> _kapatmayiOku() async {
+    if (_kapatmaOkundu) return;
+    _kapatmaOkundu = true;
+    try {
+      final f = await _kapatmaDosyasi();
+      if (f == null || !await f.exists()) return;
+      kapatilanYapim.value ??= int.tryParse((await f.readAsString()).trim());
+    } on Object catch (e) {
+      debugPrint('Güncelleme kapatma damgası okunamadı: $e');
+    }
+  }
+
+  /// Kapsülün "Sonra" düğmesi: bulunan yapımı damgalar. Yazılamazsa oturum içinde yine geçerli.
+  Future<void> sonra() async {
+    final yapim = bulunan.value?.yapim;
+    if (yapim == null) return;
+    kapatilanYapim.value = yapim;
+    _kapatmaOkundu = true;
+    try {
+      final f = await _kapatmaDosyasi();
+      await f?.writeAsString('$yapim', flush: true);
+    } on Object catch (e) {
+      debugPrint('Güncelleme kapatma damgası yazılamadı: $e');
+    }
+  }
 
   /// En sık bu aralıkla ağa çıkılır (bkz. [sessizKontrol]).
   static const Duration kontrolAraligi = Duration(minutes: 15);
@@ -140,6 +192,7 @@ class GuncellemeServisi {
       // ekranın "Sürüm güncel" diyebilmesinin tek dayanağıdır.
       sonBasariliKontrol.value = simdi;
       if (!guncellemeVarMi(yerelYapim: kYapim, uzakYapim: bilgi.yapim)) return;
+      await _kapatmayiOku();
       bulunan.value = bilgi;
       durum.value = GuncellemeDurumu.bulundu;
       await bildir(bilgi);

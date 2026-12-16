@@ -130,7 +130,9 @@ extension _GezinmeYuzeyi on _HomeShellState {
   void _girisAc(CekmeceGiris g) {
     switch (g) {
       case CekmeceGiris.bildirimler:
-        _git(BildirimlerEkrani(db: widget.db));
+        // Zil ile AYNI yol: satıra dokununca dönen hedef açılır (eskiden `_git` dönüşü
+        // yutuyordu ve çekmeceden açılan listede satıra dokunmak hiçbir yere gitmiyordu).
+        _bildirimleriAc();
       case CekmeceGiris.yenilikler:
         _git(const SurumNotlariEkrani());
       case CekmeceGiris.raporlar:
@@ -388,6 +390,7 @@ extension _GezinmeYuzeyi on _HomeShellState {
       durum: durum,
       bekleyen: o?.beklemede ?? 0,
       sonEsitleme: _sonSenkronAt,
+      bekleyenAkisi: widget.db.watchBekleyenSayisi(),
     );
   }
 

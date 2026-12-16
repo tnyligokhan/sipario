@@ -89,12 +89,16 @@ void main() {
     await kapat(tester);
   });
 
-  testWidgets('İKİ GERÇEK de istekten ÖNCE yazılır', (tester) async {
+  testWidgets('İKİ YOL KARTI istekten SONRA herkese aynı yazılır', (tester) async {
     // Patronun e-postası gerçektir → bağlantı gider. Kurye/operatörünki SENTETİKTİR
     // (`<kullanıcı>@<kod>.sipario.local`) → posta hiçbir yere ulaşmaz. Sunucu bu ayrımı
-    // cevabında söyleyemez; ekran söylemek zorunda.
-    await sheetiAc(tester);
+    // cevabında söyleyemez; ekran iki yolu herkese aynı biçimde söyler (ENVANTER D.47).
+    await sheetiAc(tester, firma: 'ozpinar', kullanici: 'patron');
+    expect(find.text('İşletme sahibiyseniz'), findsNothing, reason: 'kartlar istekten sonra');
+    await dokun(tester, find.text('Sıfırlama bağlantısı gönder'));
+    await akislariBekle(tester);
 
+    expect(find.text('Girişe dön'), findsOneWidget);
     expect(find.text('İşletme sahibiyseniz'), findsOneWidget);
     expect(find.textContaining('sıfırlama bağlantısı gönderilir'), findsOneWidget);
     expect(find.text('Kurye ya da tezgâhta çalışıyorsanız'), findsOneWidget);
@@ -114,7 +118,7 @@ void main() {
 
     await dokun(tester, find.text('Parolamı unuttum'));
     await sheetAnimasyonu(tester);
-    await dokun(tester, find.text('Sıfırlama Bağlantısı Gönder'));
+    await dokun(tester, find.text('Sıfırlama bağlantısı gönder'));
     await akislariBekle(tester);
 
     expect(_SahteApi.istekler, hasLength(1));
@@ -124,24 +128,23 @@ void main() {
     await kapat(tester);
   });
 
-  testWidgets('SUNUCUNUN NÖTR METNİ olduğu gibi gösterilir', (tester) async {
-    // Metin burada YENİDEN YAZILMAZ: iki yerde yaşayan iki cümle, biri değiştiğinde
-    // diğerinin sessizce yalan söylemesi demektir. Ayrıca cevap "gönderildi" DEĞİL
-    // "istek alındı" anlamına gelir ve ekran da öyle okunmalıdır.
+  testWidgets('cevap "gönderildi" değil "istek alındı" diye okunur', (tester) async {
+    // Sunucunun metni basılmaz; kartlar her koşulda aynıdır ki cevaptan hesabın varlığı
+    // öğrenilemesin.
     await sheetiAc(tester, firma: 'ozpinar', kullanici: 'patron');
-    await dokun(tester, find.text('Sıfırlama Bağlantısı Gönder'));
+    await dokun(tester, find.text('Sıfırlama bağlantısı gönder'));
     await akislariBekle(tester);
 
     expect(find.text('İsteğiniz alındı'), findsOneWidget);
-    expect(find.textContaining('kayıtlı bir e-posta adresi varsa'), findsOneWidget);
+    expect(find.textContaining('kayıtlı bir e-posta adresi varsa'), findsNothing);
 
     await kapat(tester);
   });
 
-  testWidgets('BOŞ alanla istek GÖNDERİLMEZ', (tester) async {
-    await sheetiAc(tester);
-    // Ön doldurma yok (giriş formu boş) → alanlar boş.
-    await dokun(tester, find.text('Sıfırlama Bağlantısı Gönder'));
+  testWidgets('BOŞ ya da kısa alanla düğme PASİFTİR, istek GÖNDERİLMEZ', (tester) async {
+    await sheetiAc(tester, firma: 'oz', kullanici: 'patron');
+    // Firma kodu 3 karakterden kısa: düğme pasif (prototip 3+3 kuralı).
+    await dokun(tester, find.text('Sıfırlama bağlantısı gönder'));
     await akislariBekle(tester);
 
     expect(_SahteApi.istekler, isEmpty);
@@ -155,7 +158,7 @@ void main() {
     // beklemeye mahkûm ederdi.
     _SahteApi.hata = AuthException('Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.');
     await sheetiAc(tester, firma: 'ozpinar', kullanici: 'patron');
-    await dokun(tester, find.text('Sıfırlama Bağlantısı Gönder'));
+    await dokun(tester, find.text('Sıfırlama bağlantısı gönder'));
     await akislariBekle(tester);
 
     expect(find.textContaining('Sunucuya ulaşılamadı'), findsOneWidget);

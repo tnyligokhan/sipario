@@ -1,12 +1,13 @@
-// KABUĞUN GÖVDESİ — aktif sekmenin ekranı + lütuf (grace) bandı.
+// KABUĞUN GÖVDESİ — aktif sekmenin ekranı.
 //
 // NEDEN AYRI DOSYA: `home_shell.dart` 1022 satıra çıkmıştı (500 satır kuralı). `_govde` bir
 // KARAR TABLOSUDUR: hangi sekmede hangi ekran, hangi yetkiyle, hangi kapsamla kurulur. Kabuğun
 // yaşam döngüsü kodunun arasında dururken okunması zordu; tek başına bakıldığında beş sekmenin
 // sözleşmesi tek ekrana sığıyor.
 //
-// ⚠️ SALT-OKUNUR KİP EN ÜSTTE: abonelik kilitliyse gövde sekmeye BAKMADAN kilit ekranına düşer,
-// ama çekmece ve navigasyon erişilebilir kalır (mevcut veri okunabilir olmalı).
+// SALT-OKUNUR KİP: abonelik kilitliyse kabuk önce tam ekran kilit sayfasını gösterir
+// (`home_shell_uyari.dart`). "Kayıtları görüntüle"den sonra gövde normal kurulur, yazma
+// düğmeleri `_yazilabilir` ile kapalıdır.
 //
 // NEDEN `part` ve `setState` yerine `_durumDegisti`: gerekçe `home_shell_cagri.dart` başlığında.
 
@@ -23,7 +24,6 @@ extension _GovdeYuzeyi on _HomeShellState {
   /// açılmamış sekme KURULMAZ — açılışta dört ekranın sorgusunu birden koşturmak, kazanılan
   /// hızı ilk açılışta geri verirdi.
   Widget _govdeYigini(SipSekme sekme, RolYetkileri yetki) {
-    if (_kilit) return _govde(sekme, yetki, gorunur: true);
     _acilanSekmeler.add(sekme);
     return Stack(
       fit: StackFit.expand,
@@ -43,14 +43,6 @@ extension _GovdeYuzeyi on _HomeShellState {
   }
 
   Widget _govde(SipSekme sekme, RolYetkileri yetki, {required bool gorunur}) {
-    if (_kilit) {
-      return Column(
-        children: [
-          SipUst(baslik: 'Sipario', onMenu: () => _durumDegisti(() => _cekmece = true)),
-          Expanded(child: SubscriptionLockedScreen(bitis: _validUntil)),
-        ],
-      );
-    }
     // KURYE KABUĞU (dilim 9): Teslimatlar ve Kasam kuryenin kendi ekranlarıdır; Siparişler ve
     // Müşteriler aşağıdaki ortak gövdeden gelir (kurye menüsünden açılır).
     final kuryeGovdesi = _kuryeGovdesi(sekme, yetki, gorunur: gorunur);
@@ -169,35 +161,5 @@ extension _GovdeYuzeyi on _HomeShellState {
         ),
       ),
     };
-  }
-}
-
-/// Abonelik süresi dolmuş ama lütuf penceresi sürüyor — NÖTR bilgi şeridi
-/// (mağaza kuralı: fiyat/abone-ol/link YOK).
-class _GraceBandi extends StatelessWidget {
-  const _GraceBandi();
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sip;
-    return Container(
-      width: double.infinity,
-      color: t.warnSoft,
-      padding: const EdgeInsets.symmetric(horizontal: SipSpace.x2, vertical: 7),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          SipIcon(SipIcons.info, boyut: 15, kalinlik: 2.2, renk: t.warn),
-          const SizedBox(width: 7),
-          Flexible(
-            child: Text(
-              'Abonelik süreniz doldu görünüyor; bağlantı kurulunca netleşecek',
-              style: SipText.metin(11.5, w: 600).copyWith(color: t.warn),
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

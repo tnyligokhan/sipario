@@ -15,3 +15,4 @@ export 'yerlesim.dart'; // SipKart · SipBolumBaslik · SipNotKutusu · SipCamKu
 export 'ekran.dart'; // SipSekmeBaslik · SipMeshZemin · SipBento · SipKapsul
 export 'form_grubu.dart'; // SipFormGrubu · SipFormSatiri · SipSecenekler · SipCip
 export 'kaydir_onay.dart'; // SipKaydirOnay · SipTutarAlani
+export 'marka.dart'; // SipMarka

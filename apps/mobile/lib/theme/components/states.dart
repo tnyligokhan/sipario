@@ -379,22 +379,10 @@ enum SipBantTuru {
   bekleyen,
 }
 
-class SipCevrimdisiBant extends StatelessWidget {
-  const SipCevrimdisiBant({super.key, this.tur = SipBantTuru.cevrimdisi});
-
-  final SipBantTuru tur;
-
-  // ⚠️ ADRES SATIRI KALDIRILDI (kullanıcı kararı 2026-09-29: "uygulamalarda sunucu bilgisi
-  // hiçbir koşulda geçmemeli"). Bant eskiden altına "sunucu: <adres>" yazıyordu; tünel
-  // adreslerinin değiştiği geliştirme günlerinin teşhis aracıydı. Sahada bayiye hiçbir şey
-  // anlatmıyor, altyapıyı ise herkese gösteriyordu.
-
-  /// Metin SÖZLEŞMEDİR (ui_temel_test.dart): `cevrimdisi` metni offline-first sözünü verir,
-  /// DİĞERLERİ VERMEZ — verilemeyecek bir söz vermek bayiyi boşuna bekletir.
-  ///
-  /// "Sunucu" sözcüğü GEÇMEZ: bayi için sunucu diye bir şey yoktur. `cevrimdisi` ile `sunucu`
-  /// yine AYRI anlatılır — internet varken "internet yok" demek bayiye modemini kurcalatır.
-  String get metin => switch (tur) {
+/// Bandın uzun metni — kabuk artık tek satırlık uyarı kapsülü çizer, bu metin kapsüle dokununca
+/// açılan uyarı penceresinin gövdesidir (ENVANTER A.10). Sözleşme aynıdır: yalnız `cevrimdisi`
+/// "bağlantı gelince gönderilecek" sözünü verir.
+String sipBantMetni(SipBantTuru tur) => switch (tur) {
         SipBantTuru.cevrimdisi => 'İnternet bağlantısı yok. Kayıtlarınız telefonda duruyor, '
             'bağlantı gelince gönderilecek.',
         SipBantTuru.oturum => 'Oturumunuz kapandı. Çıkış yapıp yeniden giriş yapın.',
@@ -412,6 +400,23 @@ class SipCevrimdisiBant extends StatelessWidget {
         SipBantTuru.bekleyen => 'Bazı kayıtlar sırada bekliyor. Telefonda duruyor; aboneliğiniz '
             'yenilenince ya da uygulama güncellenince gönderilecek.',
       };
+
+class SipCevrimdisiBant extends StatelessWidget {
+  const SipCevrimdisiBant({super.key, this.tur = SipBantTuru.cevrimdisi});
+
+  final SipBantTuru tur;
+
+  // ⚠️ ADRES SATIRI KALDIRILDI (kullanıcı kararı 2026-09-29: "uygulamalarda sunucu bilgisi
+  // hiçbir koşulda geçmemeli"). Bant eskiden altına "sunucu: <adres>" yazıyordu; tünel
+  // adreslerinin değiştiği geliştirme günlerinin teşhis aracıydı. Sahada bayiye hiçbir şey
+  // anlatmıyor, altyapıyı ise herkese gösteriyordu.
+
+  /// Metin SÖZLEŞMEDİR (ui_temel_test.dart): `cevrimdisi` metni offline-first sözünü verir,
+  /// DİĞERLERİ VERMEZ — verilemeyecek bir söz vermek bayiyi boşuna bekletir.
+  ///
+  /// "Sunucu" sözcüğü GEÇMEZ: bayi için sunucu diye bir şey yoktur. `cevrimdisi` ile `sunucu`
+  /// yine AYRI anlatılır — internet varken "internet yok" demek bayiye modemini kurcalatır.
+  String get metin => sipBantMetni(tur);
 
   @override
   Widget build(BuildContext context) {

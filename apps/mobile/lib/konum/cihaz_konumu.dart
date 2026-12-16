@@ -101,3 +101,21 @@ Future<CihazKonumu> gercekCihazKonumu() async {
     );
   }
 }
+
+/// Konum izni var mı? [iste] true ise ve izin henüz sorulmadıysa sistem diyaloğunu açar.
+///
+/// İzin sihirbazının kurye konum adımı kullanır (ENVANTER A.10). Değişken: testler eklentisiz
+/// ortamda sahte cevap verir. Eklenti yoksa ya da hata olursa `false` döner, akış durmaz.
+Future<bool> Function({bool iste}) konumIzni = gercekKonumIzni;
+
+Future<bool> gercekKonumIzni({bool iste = false}) async {
+  try {
+    var izin = await Geolocator.checkPermission();
+    if (iste && izin == LocationPermission.denied) {
+      izin = await Geolocator.requestPermission();
+    }
+    return izin == LocationPermission.whileInUse || izin == LocationPermission.always;
+  } on Object {
+    return false;
+  }
+}

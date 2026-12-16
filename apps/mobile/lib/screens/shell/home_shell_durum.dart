@@ -90,6 +90,9 @@ extension _DurumYuzeyi on _HomeShellState {
       _abonelikDurumu = meta.subscriptionStatus;
       _sunucuSimdi = now;
       _validUntil = gecerli;
+      _sonSunucuSaati = DateTime.tryParse(meta.lastServerTimeIso ?? '');
+      // Abonelik açıldıysa bir sonraki kilit yine tam ekran başlar.
+      if (level != AccessLevel.readOnly) _kayitlarAcik = false;
       // Çekmecedeki "Oto sıralama bakiyesi" kartı (tasarım `.lst-kart`). Kota 0 ise sunucu
       // henüz bildirmemiş demektir → kart çizilmez (oran hesaplanamaz, uydurma çubuk çizmeyiz).
       _otoHak = meta.routeCreditsMonthly > 0 ? meta.routeCredits : null;
@@ -117,7 +120,8 @@ extension _DurumYuzeyi on _HomeShellState {
 
   /// Güncelleme bandının ÜSTÜNDE çizilen bir bant var mı (senkron / grace)? Durum çubuğu
   /// boşluğunu yalnız EN ÜSTTEKİ bant ekler.
-  bool get _ustBantVar => _senkronBandi != null || _access == AccessLevel.grace;
+  bool get _ustBantVar =>
+      _senkronBandi != null || _access == AccessLevel.grace || _kilit;
 
   /// Güncelleme bandı göründüğünde/kaybolduğunda kabuk YENİDEN ÇİZİLMELİ: durum çubuğu ikon
   /// rengi bandın varlığına bakıyor. Bant kendi `ValueListenableBuilder`ıyla tazeleniyor ama

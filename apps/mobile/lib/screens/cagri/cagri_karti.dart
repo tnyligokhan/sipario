@@ -8,19 +8,25 @@
 // Kartın parçaları 500 satır sınırı için iki dosyaya ayrıldı:
 //   `cagri_karti_baslik.dart` → üst şerit + kim satırı
 //   `cagri_karti_govde.dart`  → bakiye şeridi + bilgi satırları + eylemler
+//   `cagri_karti_ayrinti.dart` → zengin bölümler (açık sipariş, her zamanki, hareketler; dilim 10)
 
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
+import 'cagri_ayrinti.dart';
+import 'cagri_karti_ayrinti.dart';
 import 'cagri_karti_baslik.dart';
 import 'cagri_karti_govde.dart';
 import 'cagri_model.dart';
 
 /// Kartın kapanma sebebi. Gezinme kararını çağıran verir — bu ekran `lib/screens/orders`
 /// ya da `lib/screens/customers` altındaki ekranları TANIMAZ.
-enum CagriEylemi { kapat, siparis, defter, kaydet }
+///
+/// Dilim 10: [tekrar] her zamanki siparişi formda açar, [kuryeAra] açık siparişin kuryesini
+/// arar, [muaf] numarayı muaf listesine ekler. Üçü yalnız Flutter kartından gelir.
+enum CagriEylemi { kapat, siparis, defter, kaydet, tekrar, kuryeAra, muaf }
 
 /// Çağrı kartını perde üstünde açar (CSS `.cagri-overlay`).
 ///
@@ -33,6 +39,8 @@ Future<CagriEylemi?> cagriKartiGoster(
   Iterable<String> muafNumaralar = const [],
   DateTime? baslangic,
   AramaTipi yon = AramaTipi.gelen,
+  CagriAyrinti ayrinti = CagriAyrinti.bos,
+  bool muafEklenebilir = false,
 }) {
   if (numaraMuafMi(kisi.numara, muafNumaralar)) {
     return Future<CagriEylemi?>.value();
@@ -43,7 +51,13 @@ Future<CagriEylemi?> cagriKartiGoster(
     barrierLabel: 'Çağrı kartını kapat',
     barrierColor: Colors.transparent, // perde aşağıdaki BackdropFilter ile çizilir
     transitionDuration: const Duration(milliseconds: 280),
-    pageBuilder: (ctx, _, _) => _CagriPerde(kisi: kisi, baslangic: baslangic, yon: yon),
+    pageBuilder: (ctx, _, _) => _CagriPerde(
+      kisi: kisi,
+      baslangic: baslangic,
+      yon: yon,
+      ayrinti: ayrinti,
+      muafEklenebilir: muafEklenebilir,
+    ),
     transitionBuilder: (ctx, anim, _, child) {
       // CSS `cUp`: translateY(22) scale(.96) opacity .4 → 0/1/1
       final e = CurvedAnimation(
@@ -71,11 +85,15 @@ class _CagriPerde extends StatelessWidget {
     required this.kisi,
     this.baslangic,
     this.yon = AramaTipi.gelen,
+    this.ayrinti = CagriAyrinti.bos,
+    this.muafEklenebilir = false,
   });
 
   final CagriKisi kisi;
   final DateTime? baslangic;
   final AramaTipi yon;
+  final CagriAyrinti ayrinti;
+  final bool muafEklenebilir;
 
   @override
   Widget build(BuildContext context) {
@@ -103,6 +121,10 @@ class _CagriPerde extends StatelessWidget {
                 onSiparis: () => kapat(CagriEylemi.siparis),
                 onDefter: () => kapat(CagriEylemi.defter),
                 onKaydet: () => kapat(CagriEylemi.kaydet),
+                ayrinti: ayrinti,
+                onTekrar: () => kapat(CagriEylemi.tekrar),
+                onKuryeAra: () => kapat(CagriEylemi.kuryeAra),
+                onMuaf: muafEklenebilir ? () => kapat(CagriEylemi.muaf) : null,
               ),
             ),
           ),
@@ -124,9 +146,21 @@ class CagriKarti extends StatelessWidget {
     this.onSiparis,
     this.onDefter,
     this.onKaydet,
+    this.ayrinti = CagriAyrinti.bos,
+    this.onTekrar,
+    this.onKuryeAra,
+    this.onMuaf,
   });
 
   final CagriKisi kisi;
+
+  /// Zengin bölümlerin verisi (dilim 10). Boşsa kart eskisi gibi çizilir.
+  final CagriAyrinti ayrinti;
+  final VoidCallback? onTekrar;
+  final VoidCallback? onKuryeAra;
+
+  /// Yalnız patrona ve kayıtsız numarada verilir: "Kişisel numara, bir daha gösterme".
+  final VoidCallback? onMuaf;
 
   /// Çağrının yönü — üst şeritteki etiket buradan gelir.
   final AramaTipi yon;
@@ -167,15 +201,25 @@ class CagriKarti extends StatelessWidget {
           children: [
             CagriUstSerit(yon: yon, baslangic: baslangic, onKapat: onKapat),
             CagriKimSatiri(kisi: kisi),
+            CagriRozetleri(ayrinti: ayrinti),
             if (kisi.kayitli) ...[
+              if (ayrinti.acikSiparis case final acik?)
+                CagriAcikSiparisKutusu(siparis: acik, onKuryeAra: onKuryeAra),
               if (kisi.bakiyeKurus != 0) CagriBakiyeSeridi(kurus: kisi.bakiyeKurus),
               CagriBilgiSatirlari(kisi: kisi),
+              if (ayrinti.herZamanki.isNotEmpty) CagriHerZamankiKutusu(ayrinti: ayrinti),
+              if (ayrinti.hareketler.isNotEmpty) CagriHareketlerKutusu(ayrinti: ayrinti),
             ],
             CagriEylemler(
               kisi: kisi,
               onSiparis: onSiparis,
               onDefter: onDefter,
               onKaydet: onKaydet,
+              tekrarToplamKurus: ayrinti.herZamanki.isEmpty || ayrinti.tekrarSiparisId == null
+                  ? null
+                  : ayrinti.herZamankiToplamKurus,
+              onTekrar: onTekrar,
+              onMuaf: onMuaf,
             ),
           ],
         ),

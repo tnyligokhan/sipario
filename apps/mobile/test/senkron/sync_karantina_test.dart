@@ -27,6 +27,7 @@ import 'package:sipario/auth/session.dart';
 import 'package:sipario/data/app_database.dart';
 import 'package:sipario/data/outbox.dart';
 import 'package:sipario/screens/shell/home_shell.dart';
+import 'package:sipario/screens/shell/uyari_kapsulu.dart';
 import 'package:sipario/sync/sync_api.dart';
 import 'package:sipario/sync/sync_engine.dart';
 import 'package:sipario/sync/sync_service.dart';
@@ -600,10 +601,16 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      expect(find.byType(SipCevrimdisiBant), findsOneWidget,
+      expect(find.byType(UyariKapsulu), findsOneWidget,
           reason: 'senkron turu hiç düşmese bile karantina uyarısı ekranda DURMALI — '
               'kayıt cihazda, sunucuda yok');
-      expect(find.textContaining('Telefonda duruyor'), findsOneWidget);
+      expect(find.descendant(of: find.byType(UyariKapsulu), matching: find.text('1 kayıt gönderilemedi')),
+          findsOneWidget);
+      // Ayrıntı kapsüle dokununca açılan uyarı penceresindedir (dilim 10).
+      await tester.tap(find.byType(UyariKapsulu));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('telefonda duruyor'), findsOneWidget);
+      expect(find.text('Müşteri'), findsWidgets, reason: 'karantinadaki kaydın türü yazar');
       expect(find.textContaining('tunel-3f2a'), findsNothing,
           reason: 'sunucu adresi hiçbir koşulda ekrana yazılmaz (kullanıcı kararı 2026-09-29)');
 

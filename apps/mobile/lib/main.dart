@@ -25,6 +25,7 @@ import 'screens/giris/oturum_penceresi.dart';
 import 'screens/customers/hatirlatma_izi.dart';
 import 'screens/orders/tutamac_deposu.dart';
 import 'screens/products/product_form_sheet.dart';
+import 'screens/giris/ilk_indirme_ekrani.dart';
 import 'screens/sihirbaz/izin_sihirbazi.dart';
 import 'sync/sync_api.dart';
 import 'sync/sync_service.dart';
@@ -114,6 +115,18 @@ class _SiparioAppState extends State<SiparioApp> {
   /// Kurulum sihirbazı kabuğun yerine gösteriliyor mu (ilk giriş).
   bool _sihirbaz = false;
 
+  /// Oturum sahibi kurye mi? Sihirbaz kuryeye üç adım sorar (ENVANTER D.45).
+  bool _kurye = false;
+
+  /// Bu telefona veri hiç inmedi mi (`snapshot_done` false)? Kabuktan önce ilk indirme
+  /// ekranı gösterilir (prototip SyncingScreen). İndirme bitince ya da "Şimdilik geç" ile kapanır.
+  bool _indiriliyor = false;
+
+  Future<bool> _indirmeGerekliMi() async => !(await widget.db.syncState()).snapshotDone;
+
+  Future<bool> _kuryeMi() async =>
+      (await widget.db.syncState()).userRole == 'kurye';
+
   @override
   void initState() {
     super.initState();
@@ -147,12 +160,16 @@ class _SiparioAppState extends State<SiparioApp> {
       // BEKLENMEZ: açılışı bloke etmemeli; taramanın kendisi hata yutar.
       if (v) unawaited(_bildirimKurallariniKos());
       final sihirbaz = v && await kurulumGerekliMi(widget.db);
+      final kurye = sihirbaz && await _kuryeMi();
+      final indir = v && await _indirmeGerekliMi();
       // Bu bekleme sırasında ilk senkron turu oturumu düşürmüş olabilir — düşürdüyse karar
       // ONUNDUR, burası üstüne yazmaz (gerekçe [_oturumDusuruldu]).
       if (mounted && !_oturumDusuruldu) {
         setState(() {
           _loggedIn = v;
           _sihirbaz = sihirbaz;
+          _kurye = kurye;
+          _indiriliyor = indir;
         });
       }
     }).catchError((Object e) {
@@ -363,18 +380,30 @@ class _SiparioAppState extends State<SiparioApp> {
                   _oturumDusuruldu = false;
                   await _startSync();
                   final sihirbaz = await kurulumGerekliMi(widget.db);
+                  final kurye = sihirbaz && await _kuryeMi();
+                  final indir = await _indirmeGerekliMi();
                   if (!mounted || _oturumDusuruldu) return;
                   setState(() {
                     _loggedIn = true;
                     _sihirbaz = sihirbaz;
+                    _kurye = kurye;
+                    _indiriliyor = indir;
                     // Açıklama tüketildi: bir sonraki giriş ekranı temiz açılmalı.
                     _cikisMesaji = null;
                   });
                 },
               ),
             true when _sihirbaz => IzinSihirbazi(
+                kurye: _kurye,
                 onBitti: () => _sihirbazKapandi(ctx, tamamlandi: true),
                 onKapat: () => _sihirbazKapandi(ctx, tamamlandi: false),
+              ),
+            true when _indiriliyor => IlkIndirmeEkrani(
+                db: widget.db,
+                sync: _sync,
+                onBitti: () {
+                  if (mounted) setState(() => _indiriliyor = false);
+                },
               ),
             true => HomeShell(
                 db: widget.db,

@@ -267,6 +267,23 @@ const List<String> kYayinlanmamis = [
       'kadar listede kalır',
   'Kasam ekranında üstünüzdeki nakdi, günün teslim dökümünü ve saha giderlerini görürsünüz',
   'Kuryenin menüsü alttan açılır, siparişler, müşteriler, bildirimler ve ayarlar orada',
+  // ── aşama 10, giriş, uyarılar ve çağrı ekranı (16 Aralık 2026) ──
+  'Giriş ekranı yenilendi, hatalar tek kutuda görünür, Parolamı unuttum isteğinden sonra kime '
+      'başvuracağınız yazar',
+  'Kurulum sihirbazı adım adım ilerler, kuryeye yalnız bildirim, konum ve pil adımları sorulur',
+  'İlk girişte verilerin inişi müşteri, ürün, sipariş ve defter sayılarıyla görünür',
+  'Bağlantı, gönderilemeyen kayıt ve oturum uyarıları üstte tek satırda durur, dokununca '
+      'ayrıntı ve Şimdi dene açılır',
+  'Yeni sürüm uyarısı Sonra ile kapatılır, daha yeni sürüm çıkana kadar geri gelmez',
+  'Uygulama açıkken gelen bildirim ekranın üstünde kart olarak görünür, dokununca ilgili yere '
+      'gider',
+  'Bildirimler Bugün, Dün ve Daha önce diye gruplanır, Okundu say ve Bildirim ayarları altta',
+  'Yenilikler sayfasında sürümler açılıp kapanan kartlarda',
+  'Çağrı kartında açık sipariş ve onu götüren kurye, her zamanki siparişi, son hesap hareketleri '
+      've bugün kaçıncı kez aradığı görünür',
+  'Çağrı kartından Aynısını tekrarla ile son sipariş dolu olarak açılır, Kuryeyi ara ile kurye '
+      'aranır',
+  'Kayıtsız numarada patron Kişisel numara, bir daha gösterme diyerek numarayı muaf yapabilir',
 ];
 
 /// Sürüm notları — EN YENİSİ EN ÜSTTE. Yalnız YAYINLANMIŞ sürümler; kayıt yayın günü eklenir.

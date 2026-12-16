@@ -147,13 +147,13 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(MaterialApp(
           home: LoginScreen(session: session, onLoggedIn: () => loggedIn = true)));
-      await tester.tap(find.text('Giriş Yap'));
+      await tester.tap(find.text('Giriş yap'));
       await tester.pump();
 
-      // Tasarım (s-giris.jsx) üç alanı da birlikte doğrular ve her birinin altına yazar.
+      // Prototip (LoginScreen) TEK hata kutusu gösterir: alan sırasıyla ilk hata (ENVANTER D.46).
       expect(find.text('Firma kodu boş bırakılamaz'), findsOneWidget);
-      expect(find.text('Kullanıcı adı boş bırakılamaz'), findsOneWidget);
-      expect(find.text('Parola boş bırakılamaz'), findsOneWidget);
+      expect(find.text('Kullanıcı adı boş bırakılamaz'), findsNothing);
+      expect(find.text('Parola boş bırakılamaz'), findsNothing);
       expect(loggedIn, isFalse);
     });
 
@@ -176,7 +176,7 @@ void main() {
       await tester.enterText(find.byType(TextField).at(0), 'merkezbayi');
       await tester.enterText(find.byType(TextField).at(1), 'mehmet.usta');
       await tester.enterText(find.byType(TextField).at(2), 'sifre123');
-      await tester.tap(find.text('Giriş Yap'));
+      await tester.tap(find.text('Giriş yap'));
       await tester.pumpAndSettle();
 
       expect(loggedIn, isTrue);

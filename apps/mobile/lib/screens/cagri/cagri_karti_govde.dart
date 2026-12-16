@@ -215,12 +215,22 @@ class CagriEylemler extends StatelessWidget {
     this.onSiparis,
     this.onDefter,
     this.onKaydet,
+    this.tekrarToplamKurus,
+    this.onTekrar,
+    this.onMuaf,
   });
 
   final CagriKisi kisi;
   final VoidCallback? onSiparis;
   final VoidCallback? onDefter;
   final VoidCallback? onKaydet;
+
+  /// Her zamanki siparişin tutarı; null ise "Aynısını tekrarla" çizilmez (dilim 10).
+  final int? tekrarToplamKurus;
+  final VoidCallback? onTekrar;
+
+  /// Kayıtsız numarada "Kişisel numara, bir daha gösterme" (yalnız patron).
+  final VoidCallback? onMuaf;
 
   @override
   Widget build(BuildContext context) {
@@ -231,6 +241,17 @@ class CagriEylemler extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: kisi.kayitli
             ? [
+                // Taslak SİPARİŞ FORMUNDA açılır, doğrudan yazılmaz (DECISIONS 2026-12-10):
+                // tutar o günden bugüne değişmiş olabilir, bayi kaydetmeden önce görür.
+                if (tekrarToplamKurus != null && onTekrar != null) ...[
+                  SipButon(
+                    etiket: 'Aynısını tekrarla · ${sipTutar(tekrarToplamKurus!)}',
+                    ikon: 'Repeat',
+                    yukseklik: 50,
+                    onTap: onTekrar,
+                  ),
+                  const SizedBox(height: SipSpace.md),
+                ],
                 SipButon(
                   etiket: 'Sipariş Oluştur',
                   ikon: SipIcons.plus,
@@ -253,6 +274,23 @@ class CagriEylemler extends StatelessWidget {
                   yukseklik: 50,
                   onTap: onKaydet,
                 ),
+                if (onMuaf != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: SipSpace.sm),
+                    // Düz metin bağlantı: dar kartta ya da büyük yazı tipinde iki satıra sarılır.
+                    child: SipDokun(
+                      onTap: onMuaf,
+                      zemin: Colors.transparent,
+                      basiliZemin: context.sip.surface2,
+                      radius: SipRadius.brHap,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                      child: Text(
+                        'Kişisel numara, bir daha gösterme',
+                        textAlign: TextAlign.center,
+                        style: SipText.metin(13.5, w: 600).copyWith(color: context.sip.muted),
+                      ),
+                    ),
+                  ),
               ],
       ),
     );
