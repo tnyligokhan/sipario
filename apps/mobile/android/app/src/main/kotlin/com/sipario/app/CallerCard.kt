@@ -55,12 +55,22 @@ object CallerCard {
      * VARYANT: kayıtsız numarada "Defteri Aç" anlamsızdır (açılacak defter yok), o yüzden
      * yalnız kaydetme eylemi çıkar — kartın bugünkü davranışının aynısı.
      *
-     * Liste EN FAZLA 2 eleman döner; Android bildirimde en çok 3 düğme gösterir (bazı
+     * Liste EN FAZLA 3 eleman döner; Android bildirimde en çok 3 düğme gösterir (bazı
      * kabuklarda daha az), yani hepsi sığar ve seçme/eleme kuralına gerek kalmaz.
+     *
+     * "AYNISINI TEKRARLA" (dilim 10, prototip CallScreen): müşterinin her zamanki siparişi
+     * okunabildiyse BİRİNCİL eylemdir — telefonda en sık söylenen cümle "her zamankinden".
+     * Uygulama taslağı formda açar, bayi onaylamadan sipariş yazılmaz (DECISIONS 2026-12-10).
      */
     fun eylemListesi(customer: CustomerLookup.Customer?): List<Eylem> =
         if (customer != null) {
-            listOf(
+            val herZamanki = customer.ayrinti.herZamanki
+            listOfNotNull(
+                if (herZamanki.isEmpty()) null else Eylem(
+                    "Aynısını tekrarla · ${CallerTema.para(customer.ayrinti.herZamankiToplamKurus)}",
+                    "tekrar",
+                    R.drawable.sip_ic_repeat,
+                ),
                 Eylem("Sipariş Oluştur", "siparis", R.drawable.sip_ic_plus),
                 Eylem("Defteri Aç", "defter", R.drawable.sip_ic_book),
             )
@@ -114,11 +124,26 @@ object CallerCard {
         kok.addView(CallerCardViews.ustSerit(context, p, kok, yon))
         kok.addView(CallerCardViews.kimSatiri(context, p, customer, phone))
 
+        // Kayıtsız numarada da "Bugün 2. araması" rozeti çıkar; kayıtlıda ayrıntı zaten
+        // müşteriyle aynı bağlantıda okundu ([CustomerLookup.find]).
+        val ayrinti = customer?.ayrinti ?: CallerAyrinti.kayitsiz(context, phone)
+        CallerAyrintiViews.rozetler(context, p, ayrinti)?.let { kok.addView(it) }
+
         if (customer != null) {
+            // Bilgi bölümleri SINIRLI kaydırma alanında: kart uzayıp telefonun Cevapla/Reddet
+            // düğmelerini örtmesin (gerekçe [CallerAyrintiViews.sinirliAlan]).
+            val (alan, icerik) = CallerAyrintiViews.sinirliAlan(context)
             if (customer.balanceKurus != 0L) {
-                kok.addView(CallerCardViews.bakiyeSeridi(context, p, customer.balanceKurus))
+                icerik.addView(CallerCardViews.bakiyeSeridi(context, p, customer.balanceKurus))
             }
-            CallerCardViews.bilgiSatirlari(context, p, customer)?.let { kok.addView(it) }
+            val acik = ayrinti.acikSiparis
+            if (acik != null) icerik.addView(CallerAyrintiViews.acikSiparisKutusu(context, p, acik))
+            // Açık sipariş kutusu varken "Son sipariş" satırı aynı siparişi ikinci kez anlatırdı.
+            CallerCardViews.bilgiSatirlari(context, p, customer, sonSiparisGoster = acik == null)
+                ?.let { icerik.addView(it) }
+            CallerAyrintiViews.herZamankiKutusu(context, p, ayrinti)?.let { icerik.addView(it) }
+            CallerAyrintiViews.hareketlerKutusu(context, p, ayrinti)?.let { icerik.addView(it) }
+            if (icerik.childCount > 0) kok.addView(alan)
         }
 
         kok.addView(CallerCardViews.eylemler(context, p, customer, phone))

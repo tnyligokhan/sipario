@@ -304,6 +304,7 @@ extension _GezinmeYuzeyi on _HomeShellState {
     var bitti = false;
     await Navigator.of(context).push(MaterialPageRoute(
       builder: (rotaCtx) => IzinSihirbazi(
+        denemeNumarasi: () => cagriDenemeNumarasi(widget.db),
         onBitti: () {
           bitti = true;
           Navigator.of(rotaCtx).pop();

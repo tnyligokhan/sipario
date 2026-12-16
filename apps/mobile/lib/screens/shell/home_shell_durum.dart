@@ -98,6 +98,13 @@ extension _DurumYuzeyi on _HomeShellState {
       _otoHak = meta.routeCreditsMonthly > 0 ? meta.routeCredits : null;
       _otoAylik = meta.routeCreditsMonthly > 0 ? meta.routeCreditsMonthly : null;
     });
+    // Yerli çağrı kartı rolü bilemez; görebileceği bölümleri bu dosyadan okur (dilim 10).
+    // Kural uygulama içi kartla AYNI (`_cagriAyrintisi`).
+    unawaited(kartYetkiDosyasi.yaz(KartYetkisi(
+      defter: _yetki.musteriGecmisDefteri,
+      siparis: _yazilabilir && _yetki.siparisAcma,
+      benimId: _userId,
+    )));
   }
 
   /// En üstteki senkron bandının türü — çizilecek bant yoksa null.

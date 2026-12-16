@@ -284,6 +284,13 @@ const List<String> kYayinlanmamis = [
   'Çağrı kartından Aynısını tekrarla ile son sipariş dolu olarak açılır, Kuryeyi ara ile kurye '
       'aranır',
   'Kayıtsız numarada patron Kişisel numara, bir daha gösterme diyerek numarayı muaf yapabilir',
+  'Telefon çalarken açılan kartta da açık sipariş ve kuryesi, her zamanki sipariş, son hesap '
+      'hareketleri, bugün kaçıncı araması olduğu ve kara liste işareti görünür',
+  'Telefon çalarken açılan kartta Aynısını tekrarla ile son sipariş dolu olarak açılır',
+  'Telefon çalarken açılan kart uygulamanın yeni renklerine ve yazı tipine geçti',
+  'Kurulumdaki kartı deneme adımı artık son siparişi veren gerçek müşterinizle gösterir',
+  'Yazı yazarken alt menü gizlenir, klavyenin üstündeki sonuçları örtmez',
+  'Bağlantı uyarısının açıklaması daha net, kayıtlarınızın telefonda durduğunu söyler',
 ];
 
 /// Sürüm notları — EN YENİSİ EN ÜSTTE. Yalnız YAYINLANMIŞ sürümler; kayıt yayın günü eklenir.

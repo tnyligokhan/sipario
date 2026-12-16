@@ -50,6 +50,9 @@ CagriEylemi? cagriEylemiCoz(String? ad) => switch (ad) {
       'siparis' => CagriEylemi.siparis,
       'defter' => CagriEylemi.defter,
       'kaydet' => CagriEylemi.kaydet,
+      // Yerli kartın "Aynısını tekrarla" düğmesi (dilim 10). Taslağın kurulacağı sipariş
+      // köprüden geçmez; kabuk onu anlık defterden yeniden çözer.
+      'tekrar' => CagriEylemi.tekrar,
       _ => null,
     };
 

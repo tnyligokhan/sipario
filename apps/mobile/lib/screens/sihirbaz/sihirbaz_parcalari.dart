@@ -354,6 +354,11 @@ class SihirbazKarsilamaPanosu extends StatelessWidget {
                           style: SipText.metin(11.5, w: 700).copyWith(color: t.muted)),
                       Text(kurye ? 'Sana sipariş verildi' : 'Müşteriniz ekranda',
                           style: SipText.metin(16, w: 800).copyWith(color: t.ink)),
+                      // Prototipin üçüncü satırı ("₺480 borç · 2 Damacana") örnek veri taşır;
+                      // burada kartın NE göstereceği yazar, koyu panoda boşluk da kalmaz.
+                      Text(kurye ? 'Adres ve tutar hazır' : 'Borcu ve her zamanki siparişi',
+                          style: SipText.metin(12.5, w: 700)
+                              .copyWith(color: kurye ? t.muted : t.danger)),
                     ],
                   ),
                 ),

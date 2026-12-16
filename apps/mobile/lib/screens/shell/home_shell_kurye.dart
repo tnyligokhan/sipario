@@ -19,7 +19,8 @@ extension _KuryeYuzeyi on _HomeShellState {
   /// Alt gezinme: kuryede iki sekme, diğer rollerde dört.
   Widget _altNav(SipSekme sekme, RolYetkileri yetki) {
     final kurye = _kuryeMi;
-    return SipAltNav(
+    return KlavyeyleGizlenir(
+      child: SipAltNav(
       aktif: sekme,
       onSec: _sekmeSec,
       kurye: kurye,
@@ -29,6 +30,7 @@ extension _KuryeYuzeyi on _HomeShellState {
       // çizer); silinseydi hap navigasyon yeniden yerleşip atlıyordu.
       onEkle: _yazilabilir ? _ekleMenusu : null,
       acikSiparis: kurye ? _cekmeceOzeti.kuryeAcik : _cekmeceOzeti.acikSiparis,
+      ),
     );
   }
 

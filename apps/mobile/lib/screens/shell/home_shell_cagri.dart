@@ -253,7 +253,13 @@ extension _CagriYuzeyi on _HomeShellState {
     // ya da silinmiş): karar ANLIK defterden verilir, native'in gördüğüne güvenilmez.
     final kisi = await cagriKisiCoz(widget.db, istek.numara);
     if (!mounted) return;
-    await _cagriEylemiUygula(istek.eylem, kisi);
+    // "Aynısını tekrarla" hangi siparişin kopyalanacağını bilmek ister; yerli kart onu köprüden
+    // geçirmez, ayrıntı burada aynı kuralla (son teslim edilen sipariş) yeniden okunur.
+    final ayrinti = istek.eylem == CagriEylemi.tekrar
+        ? await _cagriAyrintisi(kisi)
+        : CagriAyrinti.bos;
+    if (!mounted) return;
+    await _cagriEylemiUygula(istek.eylem, kisi, ayrinti: ayrinti);
   }
 
   /// "Son Arama" bento kutusuna dokunma (`s-uygulama.jsx:90` `onAramaAc`): numara KAYITLIYSA

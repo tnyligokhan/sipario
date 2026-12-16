@@ -18,6 +18,9 @@ import 'package:sipario/konum/cihaz_konumu.dart' as konum;
 import 'package:sipario/repo/bildirim_kutusu.dart';
 import 'package:sipario/screens/bildirim/bildirimler_ekrani.dart';
 import 'package:sipario/screens/cagri/cagri_ek_eylemleri.dart';
+import 'package:sipario/screens/cagri/kart_yetki_dosyasi.dart';
+import 'package:sipario/screens/shell/alt_nav.dart';
+import 'package:sipario/screens/shell/uyari_kapsulu.dart';
 import 'package:sipario/screens/sihirbaz/izin_sihirbazi.dart';
 import 'package:sipario/theme/app_theme.dart';
 
@@ -367,6 +370,66 @@ void main() {
       await tester.pumpAndSettle();
       expect(bitti, 1, reason: 'kuryede deneme çağrısı adımı yok');
       expect(find.text('Deneme çağrısı yap'), findsNothing);
+    });
+  });
+
+  // Telefonda sayfa sayfa denetimde bulunan açıklar (2026-12-16).
+  group('Telefon denetimi — yerli kart ve küçük açıklar', () {
+    test('kartı dene: son siparişin müşterisi, sipariş yoksa null', () async {
+      expect(await cagriDenemeNumarasi(o.db), isNull);
+      final cid = await o.musteri();
+      await o.siparis(cid, [(null, 'Su', 1000, 1)]);
+      expect(await cagriDenemeNumarasi(o.db), Dilim10Ortami.numara);
+    });
+
+    test('yerli kartın yetki dosyası okunur biçimde ve bir kez yazılır', () async {
+      final dosya = KartYetkiDosyasi.bellek();
+      await dosya.yaz(const KartYetkisi(defter: true, siparis: false, benimId: 'u1'));
+      expect(dosya.son, 'defter=1\nsiparis=0\nbenim=u1\n');
+      await dosya.yaz(const KartYetkisi(defter: false, siparis: false));
+      expect(dosya.son, 'defter=0\nsiparis=0\nbenim=\n');
+    });
+
+    test('uyarı penceresinin açıklaması başlığı tekrar etmez', () {
+      for (final tur in UyariTuru.values) {
+        final u = Uyari(tur, sayi: 2);
+        expect(u.govde.startsWith(u.baslik), isFalse, reason: '$tur başlığı tekrar ediyor');
+      }
+      expect(const Uyari(UyariTuru.cevrimdisi).govde, contains('bağlantı gelince gönderilecek'));
+    });
+
+    // Kabuktaki gibi Scaffold gövdesinde: Scaffold gövdenin viewInsets'ini sıfırlar, klavye
+    // pencereden okunmazsa menü klavyeyi hiç görmez (ilk düzeltme tam bu yüzden işlemiyordu).
+    testWidgets('klavye açıkken alt menü çizilmez', (tester) async {
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: SipTheme.acik(),
+        home: Scaffold(
+          body: Stack(children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: KlavyeyleGizlenir(
+                child: SipAltNav(aktif: SipSekme.ana, onSec: (_) {}, onEkle: () {}),
+              ),
+            ),
+          ]),
+        ),
+      ));
+      expect(find.text('Bugün'), findsOneWidget);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+      await tester.pump();
+      expect(find.text('Bugün'), findsNothing);
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pump();
+      expect(find.text('Bugün'), findsOneWidget);
+    });
+
+    test('yeni sürüm bildirimi artık olmayan şeridi anlatmaz', () {
+      final t = yeniSurumTaslagi(surum: '1.18.0', yapim: '900');
+      expect(t.detay, isNot(contains('şerit')));
+      expect(t.detay, contains('Yeni sürüm hazır'));
     });
   });
 }

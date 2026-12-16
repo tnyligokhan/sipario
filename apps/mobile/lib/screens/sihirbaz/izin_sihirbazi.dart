@@ -34,6 +34,7 @@ class IzinSihirbazi extends StatefulWidget {
     this.kurye = false,
     this.onBitti,
     this.onKapat,
+    this.denemeNumarasi,
   });
 
   final MethodChannel channel;
@@ -46,6 +47,10 @@ class IzinSihirbazi extends StatefulWidget {
 
   /// "Şimdilik atla". Verilmezse rota kapatılır.
   final VoidCallback? onKapat;
+
+  /// "Kartı dene" adımının numarası (işletmenin son siparişindeki müşteri). Verilmezse ya da
+  /// null dönerse deneme kayıtsız numarayla yapılır.
+  final Future<String?> Function()? denemeNumarasi;
 
   @override
   State<IzinSihirbazi> createState() => _IzinSihirbaziState();
@@ -219,7 +224,8 @@ class _IzinSihirbaziState extends State<IzinSihirbazi> with WidgetsBindingObserv
   Future<void> _denemeCagrisi() async {
     setState(() => _test = _Test.calisiyor);
     try {
-      await widget.channel.invokeMethod('simulateCall', {'phone': ''});
+      final numara = await _denemeNumarasi();
+      await widget.channel.invokeMethod('simulateCall', {'phone': numara});
     } on PlatformException {
       // yut — sonuç zorunlu izinlerin durumundan belirlenir
     } on MissingPluginException {
@@ -229,6 +235,15 @@ class _IzinSihirbaziState extends State<IzinSihirbazi> with WidgetsBindingObserv
     if (!mounted) return;
     final tamam = _izinler.where((i) => i.zorunlu).every(_verildi);
     setState(() => _test = tamam ? _Test.basari : _Test.hata);
+  }
+
+  /// Okuma patlarsa deneme yine yapılır, yalnız kayıtsız kartla.
+  Future<String> _denemeNumarasi() async {
+    try {
+      return await widget.denemeNumarasi?.call() ?? '';
+    } on Object {
+      return '';
+    }
   }
 
   @override

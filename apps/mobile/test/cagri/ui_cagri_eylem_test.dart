@@ -21,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sipario/auth/session.dart';
 import 'package:sipario/data/app_database.dart';
 import 'package:sipario/repo/customer_repository.dart';
+import 'package:sipario/repo/order_repository.dart';
 import 'package:sipario/screens/cagri/cagri_eylem_kanali.dart';
 import 'package:sipario/screens/cagri/cagri_karti.dart';
 import 'package:sipario/screens/customers/customer_detail_screen.dart';
@@ -30,10 +31,12 @@ import 'package:sipario/sync/sync_service.dart';
 
 void main() {
   group('cagriEylemiCoz — native adı enum\'a çevirir', () {
-    test('üç eylem adı tanınır', () {
+    test('dört eylem adı tanınır', () {
       expect(cagriEylemiCoz('siparis'), CagriEylemi.siparis);
       expect(cagriEylemiCoz('defter'), CagriEylemi.defter);
       expect(cagriEylemiCoz('kaydet'), CagriEylemi.kaydet);
+      // Yerli kartın "Aynısını tekrarla" düğmesi (dilim 10).
+      expect(cagriEylemiCoz('tekrar'), CagriEylemi.tekrar);
     });
 
     // Köprünün iki ucu ayrışırsa (native yeni bir eylem gönderirse) YANLIŞ ekrana gitmek
@@ -196,6 +199,31 @@ void main() {
       // Müşteri karttan geliyor: form müşteri SEÇİMİ adımını hiç göstermemeli.
       expect(tester.widget<OrderFormScreen>(form).initialCustomerId, isNotNull,
           reason: 'arayan müşteri forma önceden geçmeli — seçim adımı tekrar sorulmaz');
+
+      await kapat(tester);
+    });
+
+    // Yerli kart hangi siparişin tekrarlanacağını köprüden geçirmez; kabuk son TESLİM EDİLMİŞ
+    // siparişi kendisi bulur ve formu o siparişin taslağıyla açar.
+    testWidgets('yerli karttan "Aynısını tekrarla" formu taslakla açar', (tester) async {
+      await kabugaKoy(
+        tester,
+        eylem: {'eylem': 'tekrar', 'numara': '05321112233'},
+        hazirla: (db) async {
+          final cid = await musteriKur(db, 'Ayşe Yılmaz', '+905321112233');
+          final repo = OrderRepository(db);
+          final oid = await repo.create(customerId: cid, lines: [
+            LineInput(productId: null, productName: 'Damacana', unitPriceKurus: 5000, qty: 2),
+          ]);
+          await repo.deliver(oid, paymentType: 'nakit');
+        },
+      );
+
+      final form = find.byType(OrderFormScreen);
+      expect(form, findsOneWidget, reason: 'tekrar eylemi formu açmalı');
+      final satirlar = tester.widget<OrderFormScreen>(form).baslangicSatirlari;
+      expect(satirlar, isNotNull, reason: 'form boş değil, son siparişin taslağıyla açılmalı');
+      expect(satirlar!.single.qty, 2);
 
       await kapat(tester);
     });

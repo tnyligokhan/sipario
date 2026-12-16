@@ -168,7 +168,8 @@ BildirimTaslagi yeniSurumTaslagi({required String? surum, required String yapim}
     kategori: BildirimKategori.guncellemeVar,
     baslik: 'Yeni sürüm hazır',
     govde: ad.isEmpty ? 'Yeni sürüm indirilebilir' : '$ad sürümü indirilebilir',
-    detay: 'Uygulamayı açın; en üstteki şeritten "Güncelle" ile kurabilirsiniz.',
+    // Dilim 10 sonrası üstte şerit değil "Yeni sürüm hazır" uyarısı durur (telefonda görüldü).
+    detay: 'Uygulamayı açın, üstteki Yeni sürüm hazır uyarısından Güncelle ile kurabilirsiniz',
     kimlik: bildirimKimligi(BildirimKategori.guncellemeVar, yapim),
   );
 }

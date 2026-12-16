@@ -108,17 +108,22 @@ class Uyari {
         UyariTuru.abonelik => 'Aboneliğiniz sona erdi',
       };
 
+  /// Pencerenin açıklaması. BAŞLIĞI TEKRAR ETMEZ (telefonda görüldü, 2026-12-16): eskiden bant
+  /// metni ([sipBantMetni]) aynen basılıyordu ve o metin başlığın cümlesiyle açıldığı için
+  /// pencere "İnternet bağlantısı yok. İnternet bağlantısı yok…" diye okunuyordu. Sözler aynı:
+  /// kayıtlar telefonda durur, yalnız çevrimdışıda "bağlantı gelince gönderilecek" denir.
   String get govde => switch (tur) {
         UyariTuru.cevrimdisi when kopukGun != null =>
           'Kayıtlarınız telefonda duruyor, kaybolmaz. İnternet bağlantınızı kontrol edin; '
               'bağlantı gelince kayıtlar kendiliğinden gönderilir.',
-        UyariTuru.cevrimdisi => sipBantMetni(SipBantTuru.cevrimdisi),
-        UyariTuru.oturum => sipBantMetni(SipBantTuru.oturum),
-        UyariTuru.sunucu => sipBantMetni(SipBantTuru.sunucu),
-        UyariTuru.hata => sipBantMetni(SipBantTuru.hata),
+        UyariTuru.cevrimdisi => 'Kayıtlarınız telefonda duruyor, bağlantı gelince gönderilecek',
+        UyariTuru.oturum => 'Çıkış yapıp yeniden giriş yapın',
+        UyariTuru.sunucu => 'Kayıtlarınız telefonda duruyor, birazdan yeniden denenecek',
+        UyariTuru.hata => 'Kayıtlarınız telefonda duruyor, kaybolmaz. Destek ekibiyle görüşün.',
         UyariTuru.karantina => 'Kayıtlar telefonda duruyor, kaybolmaz. Diğer telefonlarda ve gün '
             'özetinde görünmezler; düzeltilmesi için destek ekibiyle görüşün.',
-        UyariTuru.bekleyen => sipBantMetni(SipBantTuru.bekleyen),
+        UyariTuru.bekleyen => 'Kayıtlarınız telefonda duruyor. Aboneliğiniz yenilenince ya da '
+            'uygulama güncellenince gönderilecek.',
         UyariTuru.lutuf =>
           'Bağlantı kurulunca netleşecek. Bu sürede kayıt yazmaya devam edebilirsiniz.',
         UyariTuru.abonelik => 'Kayıtlarınızı görebilirsiniz ama yeni sipariş, müşteri ve gider '

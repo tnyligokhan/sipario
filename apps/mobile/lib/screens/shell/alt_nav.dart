@@ -120,6 +120,56 @@ class SipAltNav extends StatelessWidget {
   }
 }
 
+/// Klavye açıkken çocuğunu çizmez (telefonda görüldü, 2026-12-16): alt menü içeriğin üstünde
+/// yüzdüğü için klavyenin hemen üstüne biniyor ve "Kim arıyor?" sonuçlarının yarısını örtüyordu.
+///
+/// NEDEN `MediaQuery` değil: kabuk menüyü `Scaffold` gövdesine koyar ve `Scaffold` gövdenin
+/// `viewInsets`ini sıfırlar; menü klavyeyi hiç göremez. Klavye doğrudan pencereden okunur.
+/// NEDEN kabukta değil: kabuk klavye açılırken her karede yeniden kurulmasın; yalnız açık/kapalı
+/// değiştiğinde bu küçük parça yeniden çizilir.
+class KlavyeyleGizlenir extends StatefulWidget {
+  const KlavyeyleGizlenir({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<KlavyeyleGizlenir> createState() => _KlavyeyleGizlenirState();
+}
+
+class _KlavyeyleGizlenirState extends State<KlavyeyleGizlenir> with WidgetsBindingObserver {
+  bool _acik = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _acik = _olc();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  bool _olc() => View.of(context).viewInsets.bottom > 0;
+
+  @override
+  void didChangeMetrics() {
+    if (!mounted) return;
+    final acik = _olc();
+    if (acik != _acik) setState(() => _acik = acik);
+  }
+
+  @override
+  Widget build(BuildContext context) => _acik ? const SizedBox.shrink() : widget.child;
+}
+
 /// Kurye kipinde etiket sığmazsa kısalır, sığarsa ortada durur.
 Widget _esnek(bool esnek, Widget w) => esnek ? Flexible(child: w) : w;
 

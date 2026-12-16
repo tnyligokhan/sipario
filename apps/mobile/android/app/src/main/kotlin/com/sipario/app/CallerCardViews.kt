@@ -268,10 +268,15 @@ internal object CallerCardViews {
      * uygulamayı açmak zorunda kalıyordu. Sıra tasarımın `.cagri-brow` sırasıdır: adres,
      * hareket, uyarı notu.
      */
-    fun bilgiSatirlari(context: Context, p: CallerTema.Palet, c: CustomerLookup.Customer): View? {
+    fun bilgiSatirlari(
+        context: Context,
+        p: CallerTema.Palet,
+        c: CustomerLookup.Customer,
+        sonSiparisGoster: Boolean = true,
+    ): View? {
         val adres = c.address?.takeIf { it.isNotBlank() }
         val not = c.note?.takeIf { it.isNotBlank() }
-        val sonSiparis = c.sonSiparis
+        val sonSiparis = c.sonSiparis?.takeIf { sonSiparisGoster }
         if (adres == null && not == null && sonSiparis == null) return null
 
         val kutu = LinearLayout(context).apply {
@@ -354,20 +359,38 @@ internal object CallerCardViews {
         // Liste [CallerCard.eylemListesi]'nden gelir — bildirim düğmeleri de AYNI kaynaktan
         // besleniyor, iki yüzey ayrışamaz. Buradaki tek fark görsel: ilk eylem birincil
         // (accent dolu), sonrakiler ikincil.
-        CallerCard.eylemListesi(customer).forEachIndexed { sira, e ->
+        //
+        // ÜÇ EYLEMDE (her zamanki sipariş varken) ikincil iki düğme YAN YANA durur: alt alta üç
+        // 50dp'lik düğme kartı uzatıp telefonun Cevapla/Reddet düğmelerine yaklaştırıyordu.
+        val liste = CallerCard.eylemListesi(customer)
+        val yanYana = liste.size >= 3
+        var ikincilSatir: LinearLayout? = null
+        liste.forEachIndexed { sira, e ->
             val birincil = sira == 0
-            kutu.addView(
-                dugme(
-                    context,
-                    e.etiket,
-                    e.ikonId,
-                    if (birincil) p.accent else p.surface2,
-                    if (birincil) p.accentInk else p.ink,
-                    e.kod,
-                    phone,
-                    if (birincil) 0 else 8,
-                )
+            val d = dugme(
+                context,
+                e.etiket,
+                e.ikonId,
+                if (birincil) p.accent else p.surface2,
+                if (birincil) p.accentInk else p.ink,
+                e.kod,
+                phone,
+                if (birincil) 0 else 8,
             )
+            if (birincil || !yanYana) {
+                kutu.addView(d)
+                return@forEachIndexed
+            }
+            val satir = ikincilSatir ?: LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = satirParams(context, ust = 8)
+                kutu.addView(this)
+                ikincilSatir = this
+            }
+            d.layoutParams = LinearLayout.LayoutParams(0, dp(context, 50), 1f).apply {
+                if (satir.childCount > 0) setMargins(dp(context, 8), 0, 0, 0)
+            }
+            satir.addView(d)
         }
         return kutu
     }

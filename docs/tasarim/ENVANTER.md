@@ -276,7 +276,8 @@ Yandex logosu (lisans gereği görünür) dikey 128 payla başlığın altına i
 - Golden `d3_harita.png` sahte zeminle (düz renk) üretilir; üst katman, kart rayı ve kapsül pinler gerçek çizimdir. Yandex zemini cihazda kontrol edilmeli.
 
 **Dilim 10 açıkları:**
-- Telefon çalarken çizilen yerli kart (Kotlin) değişmedi: zengin bölümler (açık sipariş, her zamanki, hareketler, bugünkü arama, kara liste) yalnız uygulama açıkken çıkan kartta. Yerli kartta süre ölçümü yapılınca eklenecek (F.5).
+- ✅ (telefon denetimi, 2026-12-16) Yerli kart (Kotlin) zengin bölümleri taşır (karar 5): açık sipariş + kurye + "Kuryeyi ara", her zamanki sipariş + özel fiyat, son 3 hareket + son tahsilat, "Bugün N. araması", kara liste, "Aynısını tekrarla" (Flutter'a `tekrar` eylemi). Veri `CallerAyrinti.kt` doğrudan SQLite'tan; yetki `sipario_kart_yetki.txt` (Dart `KartYetkiDosyasi`, dosya yoksa defter/sipariş bölümü çizilmez). Bölümler ekranın %34'üyle sınırlı kaydırılır, düğmeler hep görünür. Palet yeni tokenlara (mor kalktı), yazı tipi Plus Jakarta Sans'a (eski Sora/Hanken dosyası yoktu, kart sistem yazısına düşüyordu), para biçimi `sipPara`ya çekildi. ⚠️ Zil → kart süresi (1 sn bütçesi, 20 arama) hâlâ ölçülmedi; aşarsa zengin bölümler yerli karttan çıkar.
+- Kurulumdaki "Deneme çağrısı yap" en son sipariş veren müşterinin numarasıyla kartı çizer (`cagriDenemeNumarasi`); ilk kurulumda veri yokken kayıtsız kart.
 - Çağrı kartı prototipin tam ekran koyu düzenine geçmedi; mevcut kart yeni bölümlerle zenginleşti. Telefonda çağrı anı ölçülmedi.
 - "Aynısını tekrarla" siparişi doğrudan yazmaz, sipariş formunu dolu açar (DECISIONS 2026-12-10). Her zamanki sipariş son TESLİM EDİLMİŞ siparişten gelir.
 - "Bugün N kez aradı" kayda geçmiş gelen aramaları sayar; çalan arama kuyruktan inmeden sayılmaz, rozet 2 ve üstünde çıkar.

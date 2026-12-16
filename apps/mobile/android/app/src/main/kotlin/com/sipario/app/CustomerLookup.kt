@@ -26,6 +26,8 @@ object CustomerLookup {
         val note: String?,
         /** Müşterinin EN SON siparişi; hiç siparişi yoksa null (kartta satır çizilmez). */
         val sonSiparis: SonSiparis? = null,
+        /** Zengin bölümler (dilim 10); okunamazsa boş, kart eski hâliyle çizilir. */
+        val ayrinti: CallerAyrinti.Ayrinti = CallerAyrinti.Ayrinti(),
     )
 
     /**
@@ -87,12 +89,14 @@ object CustomerLookup {
                 arrayOf(key)
             ).use { cursor ->
                 if (!cursor.moveToFirst()) return null
+                val musteriId = cursor.getString(4)
                 return Customer(
                     name = cursor.getString(0),
                     address = if (cursor.isNull(1)) null else cursor.getString(1),
                     balanceKurus = cursor.getLong(2),
                     note = if (cursor.isNull(3)) null else cursor.getString(3),
-                    sonSiparis = sonSiparis(db, cursor.getString(4)),
+                    sonSiparis = sonSiparis(db, musteriId),
+                    ayrinti = CallerAyrinti.oku(db, key, musteriId, CallerAyrinti.yetkiOku(context)),
                 )
             }
         } catch (e: SQLiteException) {

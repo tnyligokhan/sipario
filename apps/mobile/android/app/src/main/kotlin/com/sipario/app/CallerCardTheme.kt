@@ -40,42 +40,55 @@ internal object CallerTema {
         val okSoft: Int,
         val warn: Int,
         val warnSoft: Int,
+        val butter: Int,
+        val butterInk: Int,
+        /** Dolu kırmızı rozetin üstündeki yazı (`SipTokens.durumInk`). */
+        val durumInk: Int,
     )
 
-    /** `SipTokens.acik` — tasarımın varsayılanı. */
+    /**
+     * `SipTokens.acik` — yeni arayüzün kâğıt/mürekkep/tereyağı kimliği (dilim 0). Mor vurgu
+     * kalktı: `accent` açık temada MÜREKKEPTİR (siyah düğme), koyu temada tereyağı.
+     */
     private val ACIK = Palet(
         surface = 0xFFFFFFFF.toInt(),
-        surface2 = 0xFFEAE8F0.toInt(),
-        ink = 0xFF17141F.toInt(),
-        ink2 = 0xFF47434F.toInt(),
-        muted = 0xFF8B8794.toInt(),
-        accent = 0xFF5A45F0.toInt(),
+        surface2 = 0xFFF0EDE7.toInt(),
+        ink = 0xFF181715.toInt(),
+        ink2 = 0xFF4A463F.toInt(),
+        muted = 0xFF767066.toInt(),
+        accent = 0xFF181715.toInt(),
         accentInk = 0xFFFFFFFF.toInt(),
-        accentSoft = 0xFFECE9FE.toInt(),
-        danger = 0xFFDF3F45.toInt(),
-        dangerSoft = 0xFFFCE9EA.toInt(),
-        ok = 0xFF1E9E6A.toInt(),
-        okSoft = 0xFFE3F4EC.toInt(),
-        warn = 0xFFC08415.toInt(),
-        warnSoft = 0xFFF9F0DC.toInt(),
+        accentSoft = 0xFFFBEFC6.toInt(),
+        danger = 0xFFE25246.toInt(),
+        dangerSoft = 0xFFFADED8.toInt(),
+        ok = 0xFF1C8C58.toInt(),
+        okSoft = 0xFFE2F1E8.toInt(),
+        warn = 0xFF9A6A08.toInt(),
+        warnSoft = 0xFFFBEFC6.toInt(),
+        butter = 0xFFF7D56E.toInt(),
+        butterInk = 0xFF181715.toInt(),
+        durumInk = 0xFFFFFFFF.toInt(),
     )
 
-    /** `SipTokens.koyu` — accent/danger/ok/warn ana tonları AYNI kalır (tasarım kararı). */
+    /** `SipTokens.koyuTema` — nötr-sıcak kömür zemin, vurgu tereyağı. */
     private val KOYU = Palet(
-        surface = 0xFF1E1B26.toInt(),
-        surface2 = 0xFF2A2634.toInt(),
-        ink = 0xFFF2F0F7.toInt(),
-        ink2 = 0xFFC9C5D4.toInt(),
-        muted = 0xFF8D8999.toInt(),
-        accent = 0xFF5A45F0.toInt(),
-        accentInk = 0xFFFFFFFF.toInt(),
-        accentSoft = 0xFF2C2650.toInt(),
-        danger = 0xFFDF3F45.toInt(),
-        dangerSoft = 0xFF3A1D22.toInt(),
-        ok = 0xFF1E9E6A.toInt(),
-        okSoft = 0xFF17332A.toInt(),
-        warn = 0xFFC08415.toInt(),
-        warnSoft = 0xFF332A16.toInt(),
+        surface = 0xFF22201D.toInt(),
+        surface2 = 0xFF2D2A26.toInt(),
+        ink = 0xFFE4E1DC.toInt(),
+        ink2 = 0xFFC2BFB9.toInt(),
+        muted = 0xFF96938D.toInt(),
+        accent = 0xFFF7D56E.toInt(),
+        accentInk = 0xFF181715.toInt(),
+        accentSoft = 0xFF3A3220.toInt(),
+        danger = 0xFFEE8A7F.toInt(),
+        dangerSoft = 0xFF4A2622.toInt(),
+        ok = 0xFF6CC496.toInt(),
+        okSoft = 0xFF1B3427.toInt(),
+        warn = 0xFFE9C35E.toInt(),
+        warnSoft = 0xFF3A3220.toInt(),
+        butter = 0xFFF7D56E.toInt(),
+        butterInk = 0xFF181715.toInt(),
+        durumInk = 0xFF16151E.toInt(),
     )
 
     fun palet(context: Context): Palet = if (koyuTemaMi(context)) KOYU else ACIK
@@ -118,30 +131,28 @@ internal object CallerTema {
             Configuration.UI_MODE_NIGHT_YES
 
     // ── Fontlar ─────────────────────────────────────────────────────────────────────────────
-    // Sora ve Hanken Grotesk DEĞİŞKEN font; ağırlık API 28+'ta `Typeface.create(tf, w, false)`
-    // ile verilir. Düşük API'de ya da asset okunamazsa sistem fontuna düşülür — kart HİÇBİR
-    // durumda çizimsiz kalmaz.
+    // Yeni arayüzün TEK ailesi Plus Jakarta Sans'tır (`sipFontAile`, pubspec). DEĞİŞKEN font;
+    // ağırlık API 28+'ta `Typeface.create(tf, w, false)` ile verilir. Eskiden Sora + Hanken
+    // Grotesk yükleniyordu; o dosyalar arayüz geçişinde kalktı ve kart SESSİZCE sistem fontuna
+    // düşüyordu. Asset okunamazsa yine sistem fontu — kart HİÇBİR durumda çizimsiz kalmaz.
     private var fontlarDenendi = false
-    private var soraTemel: Typeface? = null
-    private var hankenTemel: Typeface? = null
+    private var aileTemel: Typeface? = null
     private val agirlikCache = HashMap<String, Typeface>()
 
     fun fontlariYukle(context: Context) {
         if (fontlarDenendi) return
         fontlarDenendi = true
-        soraTemel = runCatching {
-            Typeface.createFromAsset(context.assets, "$FONT_KOK/Sora.ttf")
+        aileTemel = runCatching {
+            Typeface.createFromAsset(context.assets, "$FONT_KOK/PlusJakartaSans.ttf")
         }.getOrNull()
-        hankenTemel = runCatching {
-            Typeface.createFromAsset(context.assets, "$FONT_KOK/HankenGrotesk.ttf")
-        }.getOrNull()
-        if (soraTemel == null || hankenTemel == null) {
+        if (aileTemel == null) {
             Log.w(TAG, "font asset'i okunamadi, sistem fontuna dusuluyor")
         }
     }
 
+    /** [baslik] yalnız önbellek anahtarını ayırır; tek aile olduğu için ikisi aynı yüzü kullanır. */
     private fun font(baslik: Boolean, agirlik: Int): Typeface? {
-        val temel = (if (baslik) soraTemel else hankenTemel) ?: return null
+        val temel = aileTemel ?: return null
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.P) return temel
         val anahtar = "${if (baslik) "d" else "b"}$agirlik"
         agirlikCache[anahtar]?.let { return it }
@@ -200,16 +211,21 @@ internal object CallerTema {
 
     // ── Biçimleme ───────────────────────────────────────────────────────────────────────────
 
-    /** `sipTutar()` aynası: binlik ayracı nokta, kuruş virgül, sonda ₺. */
+    /**
+     * `sipPara()` aynası (yeni arayüz, prototip `fmt`): simge ÖNDE, binlik ayracı nokta, kuruş
+     * sıfırsa yazılmaz — "₺1.234", "₺1.234,50". Kuruş hiçbir zaman yuvarlanmaz.
+     */
     fun para(kurus: Long): String {
-        val tam = (kurus / 100).toString()
-        val kalan = (kurus % 100).toString().padStart(2, '0')
+        val mutlak = kotlin.math.abs(kurus)
+        val tam = (mutlak / 100).toString()
+        val kalan = mutlak % 100
         val binlikli = StringBuilder()
         for ((i, ch) in tam.withIndex()) {
             if (i > 0 && (tam.length - i) % 3 == 0) binlikli.append('.')
             binlikli.append(ch)
         }
-        return "$binlikli,$kalan ₺"
+        val kurusKismi = if (kalan == 0L) "" else "," + kalan.toString().padStart(2, '0')
+        return (if (kurus < 0) "−" else "") + "₺$binlikli$kurusKismi"
     }
 
     /** `SipAvatar.basHarfler()` aynası — ilk iki sözcüğün baş harfleri. */
