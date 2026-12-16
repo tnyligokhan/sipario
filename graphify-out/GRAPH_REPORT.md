@@ -1,17 +1,17 @@
 # Graph Report - sipario  (2026-12-16)
 
 ## Corpus Check
-- 1289 files · ~1,131,415 words
+- 1289 files · ~1,131,517 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 86 file(s) not represented in the graph (top: (none) 27, .xml 26, .woff2 6)
 
 ## Summary
-- 17328 nodes · 29817 edges · 801 communities (405 shown, 396 thin omitted)
+- 17328 nodes · 29819 edges · 800 communities (404 shown, 396 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 423 edges (avg confidence: 0.9)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `fb8e6ec3`
+- Built from commit: `c04efe5c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -130,7 +130,6 @@
 - Illuminate\Support\Facades\Schema
 - cash_handover_repository
 - cagri_gunlugu.dart
-- package:flutter/services.dart
 - .createTenantWithPatron
 - TenantIsolationTest
 - Illuminate\Foundation\Http\FormRequest
@@ -593,15 +592,15 @@
   docs/arsiv/DECISIONS-2026-07-10.md → apps/api/public/js/alpine.js
 - `Artırma kuralı (MAJOR.MINOR.PATCH)` --references--> `main()`  [INFERRED]
   CLAUDE.md → scripts/ci-kontrol.cjs
-- `Arayan tanıma (Faz 0)` --references--> `CallerCard`  [INFERRED]
-  DECISIONS.md → apps/mobile/android/app/src/main/kotlin/com/sipario/app/CallerCard.kt
-- `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` --references--> `CustomerLookup`  [INFERRED]
-  docs/arsiv/DECISIONS-2026-07-10.md → apps/mobile/android/app/src/main/kotlin/com/sipario/app/CustomerLookup.kt
+- `Faz 5c-1 — uygulama (coder + lead doğrulama, 2026-07-15)` --references--> `AdminUser`  [INFERRED]
+  docs/arsiv/DECISIONS-2026-07-10.md → apps/api/app/Models/AdminUser.php
+- `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` --references--> `AdminUser`  [INFERRED]
+  docs/arsiv/DECISIONS-2026-07-10.md → apps/api/app/Models/AdminUser.php
 
 ## Import Cycles
 - None detected.
 
-## Communities (801 total, 396 thin omitted)
+## Communities (800 total, 396 thin omitted)
 
 ### Community 0 - "Drift Veritabanı Şeması"
 Cohesion: 0.01
@@ -680,8 +679,8 @@ Cohesion: 0.02
 Nodes (92): adet24, anaCta, aramaInput, avatar, _b, bakiyeDeger, bakiyeDurum, bakiyeEtiket (+84 more)
 
 ### Community 19 - "oturum_dusurme_test.dart"
-Cohesion: 0.04
-Nodes (44): main, acilanSiparisler, bekle, borclular, _BugunOrtami, cagrilar, db, doluAcilis (+36 more)
+Cohesion: 0.02
+Nodes (72): SipSekme, main, cagrilar, kanal, main, otomatikBaslatmaVar, pilAdimina, acilanSiparisler (+64 more)
 
 ### Community 20 - "order_edit_sheet.dart"
 Cohesion: 0.06
@@ -985,7 +984,7 @@ Nodes (33): _acik, ayarlar, _bas, baslangic, BildirimAyarBolumu, _BildirimAyarBo
 
 ### Community 99 - "sync_karantina_test.dart"
 Cohesion: 0.01
-Nodes (138): SyncApi, SyncEngine, _locked, _log, _m, main, addUser, main (+130 more)
+Nodes (135): SyncApi, SyncEngine, _locked, _log, _m, main, _RedApi, db (+127 more)
 
 ### Community 100 - "siparis_liste_gruplari.dart"
 Cohesion: 0.06
@@ -1046,10 +1045,6 @@ Nodes (37): baslangic, bitis, CashHandoverRepository, db, devret, expectedKurus,
 ### Community 114 - "cagri_gunlugu.dart"
 Cohesion: 0.01
 Nodes (127): _akis, _akisKur, aramalar, ayrik, _Baslik, _bosaltma, _bosDurum, build (+119 more)
-
-### Community 115 - "package:flutter/services.dart"
-Cohesion: 0.03
-Nodes (51): DurakIsareti, SipSekme, ayar, build, d, _GoldenTuvali, _Kapsul, main (+43 more)
 
 ### Community 116 - ".createTenantWithPatron"
 Cohesion: 0.06
@@ -1301,7 +1296,7 @@ Nodes (23): anahtar, _baseUrl, _bellek, _bellekTavani, build, createState, db, d
 
 ### Community 185 - "package:drift/native.dart"
 Cohesion: 0.02
-Nodes (111): DayEndRepository, SipButon, db, main, repo, api, db, main (+103 more)
+Nodes (114): DayEndRepository, SipButon, db, main, repo, api, db, main (+106 more)
 
 ### Community 186 - "urun_karti.dart"
 Cohesion: 0.08
@@ -1936,8 +1931,8 @@ Cohesion: 0.20
 Nodes (8): baseUrl, _client, _decode, kimlikGuncelle, mesaj, TeamApi, token, toString
 
 ### Community 410 - "package:sipario/theme/app_theme.dart"
-Cohesion: 0.04
-Nodes (40): SipIcon, _gecis, _kisi, main, pump, _ahmet, _gecis, _kabuk (+32 more)
+Cohesion: 0.02
+Nodes (63): DurakIsareti, SipIcon, _gecis, _kisi, main, pump, _ahmet, _gecis (+55 more)
 
 ### Community 411 - "bildirimler.blade"
 Cohesion: 0.40
@@ -2224,24 +2219,24 @@ Cohesion: 0.20
 Nodes (5): IyzicoPaymentGateway, {closure#1}(), PaymentSecurityTest, Faz 5 — inceleme (reviewer + lead, 2026-07-15), Faz 5b — güvenlik sertleştirme (coder + lead doğrulama, 2026-07-15)
 
 ## Knowledge Gaps
-- **8169 isolated node(s):** `kKanal`, `kSurumJsonAdresi`, `kYapim`, `guncellemeKapaliMi`, `yapim` (+8164 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 11045 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **8169 isolated node(s):** `surum`, `tarih`, `maddeler`, `kYayinlanmamis`, `kSurumNotlari` (+8164 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 11044 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **396 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` connect `DECISIONS.md arşivi — 2026-07-11 → 2026-10` to `ApiTestCase`, `Eloquent Modelleri`, `AuthFlowTest`, `User`, `Illuminate\Support\Facades\DB`, `OdemeKayitServisi`, `CerezEnvanteri`, `RotaMotoru`, `PanelImportService`, `GoogleGeocoder`, `package:sipario/theme/app_theme.dart`, `LatencyLog`, `TenantDetail`, `SiteIcerikTest`, `ChangeApplier`, `SurumCarpikligiTest`, `DemoSeeder.php`, `Device`, `RouteCoverageGuardTest.php`, `ci-kontrol.cjs`, `CustomerImport`, `TenantList`, `CallerOverlay.kt`, `HTTP Ara Katmanı ve Token`, `SyncZamanNormalizasyonuTest`, `VarlikSurumuTest`, `SiteHesapTest`, `İptal Onay Akışı Testleri`, `SiparioPostasi`, `SiraKodu`, `.onScreenCall`, `RotaKontoru`, `LivewireKokOgesiTest`, `PanelOdemeEkraniTest`, `PlanDeposu`, `Geocoder`, `SubscriptionPayment`, `GoogleRoutesMotoru`, `CustomerLookup`, `.configureFlutterEngine`, `TenantIsolationTest.php`, `ProfileChangeApplier`, `PostaYapilandirmaTest`, `RLS Tasarım Testleri`, `.createTenantWithPatron`, `TenantIsolationTest`, `KartiAcActivity.kt`, `KaroAracisi`, `web.php`, `alpine`, `PanelTest`, `IyzicoPaymentGateway`?**
-  _High betweenness centrality (0.448) - this node is a cross-community bridge._
-- **What connects `kKanal`, `kSurumJsonAdresi`, `kYapim` to the rest of the system?**
+  _High betweenness centrality (0.404) - this node is a cross-community bridge._
+- **What connects `surum`, `tarih`, `maddeler` to the rest of the system?**
   _8169 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Drift Veritabanı Şeması` be split into smaller, more focused modules?**
   _Cohesion score 0.010947327987708264 - nodes in this community are weakly interconnected._
 - **Why does `ekranaKoy` connect `package:sipario/theme/app_theme.dart` to `DECISIONS.md arşivi — 2026-07-11 → 2026-10`?**
-  _High betweenness centrality (0.420) - this node is a cross-community bridge._
+  _High betweenness centrality (0.381) - this node is a cross-community bridge._
 - **Should `ApiTestCase` be split into smaller, more focused modules?**
   _Cohesion score 0.012521440823327616 - nodes in this community are weakly interconnected._
-- **Why does `AppDatabase` connect `AppDatabase` to `Drift Veritabanı Şeması`, `dart:convert`, `musteri_detay_ortami.dart`, `yuk_hacmi.dart`, `cihazlar_ekrani.dart`, `ayarlar_ekrani.dart`, `ara_tahsilat_yardimcilari.dart`, `oturum_dusurme_test.dart`, `order_edit_sheet.dart`, `musteri_secim_adimi.dart`, `home_shell.dart`, `kurye_ana_ekrani.dart`, `day_end_screen.dart`, `toplu_hatirlatma.dart`, `bayi_ortami.dart`, `kasa_mevcut_test.dart`, `package:flutter_test/flutter_test.dart`, `urun_secenek_alani.dart`, `package:flutter/material.dart`, `isletme_profili_ekrani.dart`, `order_list_screen.dart`, `Sipariş Formu`, `ana_ekran.dart`, `customer_detail_screen.dart`, `sync_engine.dart`, `phase0_screen.dart`, `pos_catalog.dart`, `gorev_karti.dart`, `Mesaj Şablonları`, `kasa_teslimatlari.dart`, `Müşteri Deposu`, `bilgilendirme_mesajlari_test.dart`, `customer_list_screen.dart`, `musteri_favorileri.dart`, `gun_takvimi.dart`, `urun_taslagi.dart`, `sync_karantina_test.dart`, `sorgu_plani_test.dart`, `Senkron Servisi`, `cash_handover_repository`, `cagri_gunlugu.dart`, `customer_sheets`, `musteri_menu_sheet.dart`, `day_end_repository`, `ui_rehber_test.dart`, `harita_kurye_katmani`, `main.dart`, `siparis_harita`, `day_closing_repository`, `ValueChanged`, `String?`, `package:flutter_test/flutter_test.dart`, `bildirim_kutusu`, `rapor_sayfasi.dart`, `musteri_liste_ortami.dart`, `muaf_ekrani.dart`, `order_repository`, `harita_yol_cizgisi`, `package:drift/native.dart`, `uyari_kapsulu.dart`, `../data/ids.dart`, `gun_veresiye_repository`, `gider_repository.dart`, `musteri_ozel_fiyatlari.dart`, `kapanmamis_gunler`, `bildirimler_ekrani.dart`, `musteri_form_taslagi.dart`, `../../theme/components/states.dart`, `musteri_konum_sheet.dart`, `ilk_indirme_ekrani.dart`, `session`, `raporlar_ekrani.dart`, `gider_kategorileri_ekrani.dart`, `order_detail_parts.dart`, `musteri_detay_sekmeleri.dart`, `tenant_settings_repository.dart`, `kuryeye_ver_test.dart`, `tablo_akisi.dart`, `giderler_sayfasi.dart`, `../../data/app_database.dart`, `tahsilat_ayarlari_ekrani.dart`, `siparis_detay_altbolum.dart`, `../../auth/session.dart`, `konum_bildirici.dart`, `call_log_repository.dart`, `dukkan_konumu_penceresi.dart`, `app_database_gocler`?**
-  _High betweenness centrality (0.051) - this node is a cross-community bridge._
+- **Why does `ApiTestCase` connect `ApiTestCase` to `Eloquent Modelleri`, `SyncTest`, `AuthFlowTest`, `User`, `PanelSyncVisibilityTest`, `SiteKimlikTest`, `Illuminate\Support\Facades\DB`, `TeamCredentialsTest`, `PanelUyeAcmaTest`, `PanelAdminTest`, `SyncDesignGapTest`, `HaritaKaroTest`, `RotaMotoruTest`, `IyzicoPaymentGateway`, `SiraKoduTest.php`, `SurumCarpikligiTest`, `HatirlatmaSablonuTest.php`, `SyncTest`, `Device`, `Tenant`, `PanelImportEdgeTest`, `PanelAccessControlTest`, `SnapshotSayfalamaTest`, `TenantList`, `PanelDashboardTest`, `PanelGuvenlikTest`, `PanelWriteGuardTest`, `SahaListesiSozlesmeTest`, `SyncZamanNormalizasyonuTest`, `SyncPoisonPillTest.php`, `PanelCsvTest`, `SiteHesapTest`, `AbonelikGuvenlikTest`, `CourierSyncTest`, `İptal Onay Akışı Testleri`, `KuryeIzinKisisellestirmeTest`, `PanelImportGenisSutunTest`, `PanelImportGenisSutunTest.php`, `PanelIsolationTest`, `IptalOnayAkisiTest`, `PanelWriteUiTest`, `RotaKontoru`, `LivewireKokOgesiTest`, `PanelOdemeEkraniTest`, `AutoRouteTest`, `KapanisYakinsamaTest.php`, `SiteEkipTest`, `TekCihazOturumuTest`, `YedekTest`, `PlanDeposu`, `LiveLocationTest`, `SubscriptionPayment`, `FavoriVeSatirNotuTest`, `PanelImportAdimliUiTest`, `AraTahsilatIptalTest.php`, `AraTahsilatSyncTest.php`, `RotaCizgisiTest`, `TestCase`, `PanelTenantTabsTest`, `PanelUyeDetayUiTest`, `ProfileChangeApplier`, `Illuminate\Support\Facades\Http`, `RLS Tasarım Testleri`, `.createTenantWithPatron`, `TenantIsolationTest`, `PushGonderimiTest`, `SurumDuyurusuTest`, `PanelPaketGelirEkraniTest`, `GeocodeTest`, `web.php`, `PanelCekirdekUiTest`, `PanelTest`, `PanelWriteTest`?**
+  _High betweenness centrality (0.057) - this node is a cross-community bridge._
 - **Should `dart:convert` be split into smaller, more focused modules?**
   _Cohesion score 0.025257400257400257 - nodes in this community are weakly interconnected._

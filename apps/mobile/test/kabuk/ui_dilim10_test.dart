@@ -21,7 +21,9 @@ import 'package:sipario/screens/cagri/cagri_ek_eylemleri.dart';
 import 'package:sipario/screens/cagri/kart_yetki_dosyasi.dart';
 import 'package:sipario/screens/shell/alt_nav.dart';
 import 'package:sipario/screens/shell/uyari_kapsulu.dart';
+import 'package:sipario/screens/sihirbaz/izin_adimlari.dart';
 import 'package:sipario/screens/sihirbaz/izin_sihirbazi.dart';
+import 'package:sipario/screens/sihirbaz/sihirbaz_parcalari.dart';
 import 'package:sipario/theme/app_theme.dart';
 
 import '../support/dilim10_ortami.dart';
@@ -424,6 +426,26 @@ void main() {
       tester.view.viewInsets = FakeViewPadding.zero;
       await tester.pump();
       expect(find.text('Bugün'), findsOneWidget);
+    });
+
+    testWidgets('Zorunlu etiketi yazısı kadar, satırı doldurmaz', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: SipTheme.acik(),
+        home: const Scaffold(
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [SihirbazZorunluluk(zorunlu: true)],
+          ),
+        ),
+      ));
+      final hap = tester.getSize(find.ancestor(of: find.text('Zorunlu'), matching: find.byType(Container)).first);
+      expect(hap.width, lessThan(200));
+    });
+
+    test('pil adımı ikinci ayar ekranı olmayan telefonda da doğru konuşur', () {
+      for (final iz in [...izinAdimlari, ...kuryeIzinAdimlari]) {
+        expect(iz.neden, isNot(contains('iki ayar')), reason: iz.anahtar);
+      }
     });
 
     test('yeni sürüm bildirimi artık olmayan şeridi anlatmaz', () {

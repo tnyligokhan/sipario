@@ -291,6 +291,8 @@ const List<String> kYayinlanmamis = [
   'Kurulumdaki kartı deneme adımı artık son siparişi veren gerçek müşterinizle gösterir',
   'Yazı yazarken alt menü gizlenir, klavyenin üstündeki sonuçları örtmez',
   'Bağlantı uyarısının açıklaması daha net, kayıtlarınızın telefonda durduğunu söyler',
+  'Kurulumda Zorunlu ve İsteğe bağlı etiketleri derli toplu, pil adımı yalnız telefonunuzda olan '
+      'ayarı anlatır',
 ];
 
 /// Sürüm notları — EN YENİSİ EN ÜSTTE. Yalnız YAYINLANMIŞ sürümler; kayıt yayın günü eklenir.

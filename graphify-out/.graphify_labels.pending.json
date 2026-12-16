@@ -80,7 +80,6 @@
   "111": "musteri_secim_adimi.dart",
   "112": "Illuminate\\Support\\Facades\\Schema",
   "114": "cagri_gunlugu.dart",
-  "115": "package:flutter/services.dart",
   "116": ".createTenantWithPatron",
   "117": "TenantIsolationTest",
   "118": "Illuminate\\Foundation\\Http\\FormRequest",

@@ -127,7 +127,7 @@ const List<IzinAdimi> izinAdimlari = [
   IzinAdimi(
     anahtar: 'pil',
     ad: 'Arka planda çalışma',
-    neden: 'Telefon uygulamayı arka planda kapatırsa çağrı kartı çıkmaz. Bu ekranda iki ayar var',
+    neden: 'Telefon uygulamayı arka planda kapatırsa çağrı kartı çıkmaz',
     ikon: 'BatteryCharging',
     eylem: 'openBatterySettings',
     birincilEtiket: 'Pil ayarını aç',
@@ -163,8 +163,7 @@ const List<IzinAdimi> kuryeIzinAdimlari = [
   IzinAdimi(
     anahtar: 'pil',
     ad: 'Arka planda çalışma',
-    neden: 'Telefon uygulamayı arka planda kapatırsa yeni sipariş bildirimi gecikir. Bu ekranda iki '
-        'ayar var',
+    neden: 'Telefon uygulamayı arka planda kapatırsa yeni sipariş bildirimi gecikir',
     ikon: 'BatteryCharging',
     eylem: 'openBatterySettings',
     birincilEtiket: 'Pil ayarını aç',

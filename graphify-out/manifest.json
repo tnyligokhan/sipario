@@ -4134,9 +4134,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/guncelleme/surum_notlari.dart": {
-    "mtime": 1797385496.7549129,
-    "seen": 1797385620.9271128,
-    "ast_hash": "84ee326fc398b830e3cd8a77bf30d9ee",
+    "mtime": 1797386514.0395484,
+    "seen": 1797386562.3222764,
+    "ast_hash": "4c08c0fc9e2e19f3ebb64a136e405169",
     "semantic_hash": ""
   },
   "apps/mobile/lib/konum/cihaz_konumu.dart": {
@@ -5130,9 +5130,9 @@
     "semantic_hash": "87bc27e3e715dc2d03b04bf1734ff40e"
   },
   "apps/mobile/lib/screens/sihirbaz/izin_adimlari.dart": {
-    "mtime": 1797379402.0526223,
-    "seen": 1797382795.5304887,
-    "ast_hash": "08ed79ffb6e7ce9ba3034e82d7a21e94",
+    "mtime": 1797386396.1399317,
+    "seen": 1797386562.3228452,
+    "ast_hash": "7509c63049e753c4039c523e77ba1484",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/sihirbaz/izin_sihirbazi.dart": {
@@ -5142,9 +5142,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/sihirbaz/sihirbaz_parcalari.dart": {
-    "mtime": 1797385050.697895,
-    "seen": 1797385620.9281654,
-    "ast_hash": "93adbea1461a3ba1250d06eabf5a6567",
+    "mtime": 1797386379.2501376,
+    "seen": 1797386562.3228493,
+    "ast_hash": "2e202e6a0dcd5b079f87dd80bad93f6f",
     "semantic_hash": ""
   },
   "apps/mobile/lib/subscription/subscription_locked_screen.dart": {
@@ -8166,9 +8166,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/test/kabuk/ui_dilim10_test.dart": {
-    "mtime": 1797385450.5838876,
-    "seen": 1797385620.9284918,
-    "ast_hash": "d31590cb0e0d23eebcff9a54d676f8a2",
+    "mtime": 1797386409.594503,
+    "seen": 1797386562.323033,
+    "ast_hash": "13d0adb8257c6b47ea3020b0050ed667",
     "semantic_hash": ""
   },
   "apps/mobile/test/support/dilim10_ortami.dart": {

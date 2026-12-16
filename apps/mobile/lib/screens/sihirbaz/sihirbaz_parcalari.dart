@@ -133,17 +133,24 @@ class SihirbazZorunluluk extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    return Container(
-      height: 24,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: zorunlu ? t.ink : t.line,
-        borderRadius: SipRadius.brHap,
-      ),
-      child: Text(
-        zorunlu ? 'Zorunlu' : 'İsteğe bağlı',
-        style: SipText.metin(11, w: 700).copyWith(color: zorunlu ? t.bg : t.muted),
+    // Hap yazısı kadar genişler (telefonda görüldü, 2026-12-16): `alignment` verilmiş Container
+    // sınırlı genişlikte satırı doldurur, etiket ekran boyu siyah bir şerit oluyordu.
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Container(
+        height: 24,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: zorunlu ? t.ink : t.line,
+          borderRadius: SipRadius.brHap,
+        ),
+        child: Center(
+          widthFactor: 1,
+          child: Text(
+            zorunlu ? 'Zorunlu' : 'İsteğe bağlı',
+            style: SipText.metin(11, w: 700).copyWith(color: zorunlu ? t.bg : t.muted),
+          ),
+        ),
       ),
     );
   }
