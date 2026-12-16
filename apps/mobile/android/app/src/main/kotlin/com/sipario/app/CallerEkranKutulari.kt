@@ -34,7 +34,6 @@ internal object CallerEkranKutulari {
 
     private const val TAG = "SiparioEkranKutu"
     private const val KALEM_SINIRI = 3
-    private const val AZAMI_ORAN = 0.36f
 
     private fun kutu(context: Context, zemin: Int = Ekran.KUTU, ust: Int = 12) = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
@@ -59,7 +58,7 @@ internal object CallerEkranKutulari {
         val soluk = (0x99 shl 24) or (ink and 0x00FFFFFF)
         val ust = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         ust.addView(etiket(context, "Açık siparişi var", soluk).apply { layoutParams = agirlikli() })
-        val yas = CallerCard.siparisZamanMetni(s.occurredAt, acik = true)
+        val yas = gecenSure(s.occurredAt)
         val sag = listOfNotNull(s.kod?.let { "#$it" }, yas.takeIf { it.isNotEmpty() }).joinToString(" · ")
         if (sag.isNotEmpty()) ust.addView(yazi(context, sag, 12.5f, ink, agirlik = 700, tabular = true, tekSatir = true))
         k.addView(ust)
@@ -195,7 +194,7 @@ internal object CallerEkranKutulari {
             hucre(
                 context, "Son ödeme",
                 o?.let { para(it.tutarKurus) } ?: "—",
-                o?.let { "${it.tarih} · ${it.etiket.lowercase(Locale.forLanguageTag("tr"))}" } ?: "Kayıtlı ödeme yok",
+                o?.let { "${it.tarih} · ${it.odemeEtiketi}" } ?: "Kayıtlı ödeme yok",
             )
         } else {
             val s = c.sonSiparis
@@ -208,6 +207,14 @@ internal object CallerEkranKutulari {
         }
         satir.addView(ikinci.apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(context, 12) })
         return satir
+    }
+
+    /** Prototip `elapsed`: "30 dk" · "1 sa 5 dk" (Dart `cagriGecenSure` aynası). */
+    private fun gecenSure(iso: String): String = try {
+        val dk = java.time.Duration.between(Instant.parse(iso), Instant.now()).toMinutes().coerceAtLeast(0)
+        if (dk < 60) "$dk dk" else "${dk / 60} sa ${dk % 60} dk"
+    } catch (e: DateTimeParseException) {
+        ""
     }
 
     /** Bugünse "Bugün 10:24", değilse [CallerCard.saatMetni] ("Dün" · "Per" · "02.07"). */
@@ -311,27 +318,19 @@ internal object CallerEkranKutulari {
     }
 
     /**
-     * Bilgi bölümlerini taşıyan KAYDIRILABİLİR alan; boyu ekranın en fazla [AZAMI_ORAN]'ı kadar.
+     * Üst şerit ile alt düğmeler arasındaki KAYDIRILABİLİR alan; kalan yüksekliğin tamamını
+     * alır (prototip `flex-1 min-h-0 overflow-y-auto`). Ekran tam ekrandır (prototip `inset-0`).
      *
-     * NEDEN SINIR: kart çağrı ekranının ORTASINA yerleşir; altta telefonun kendi Cevapla/Reddet
-     * düğmeleri, üstte sistemin çağrı bildirimi durur. Prototip ekranı tam doldurur, ama
-     * telefonda o düğmeleri örtmek aramayı açılamaz kılar. Başlık ve alt düğmeler sabit kalır,
-     * aradaki bilgi kaydırılır.
+     * Boş alana dokunmak kartı KAPATMAZ (`isClickable`): kök görünümün tıklaması kapatmadır ve
+     * yalnız kapat düğmesinden tetiklenir — tam ekranda yanlışlıkla kapanmasın.
      */
-    fun sinirliAlan(context: Context): Pair<ScrollView, LinearLayout> {
-        val azami = (context.resources.displayMetrics.heightPixels * AZAMI_ORAN).toInt()
-        val icerik = dikey(context).apply { setPadding(dp(context, 20), 0, dp(context, 20), dp(context, 14)) }
-        val kaydirma = object : ScrollView(context) {
-            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(azami, MeasureSpec.AT_MOST))
-            }
-        }.apply {
+    fun kaydirmaAlani(context: Context): Pair<ScrollView, LinearLayout> {
+        val icerik = dikey(context).apply { setPadding(dp(context, 20), 0, dp(context, 20), dp(context, 16)) }
+        val kaydirma = ScrollView(context).apply {
             isVerticalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            )
+            isClickable = true
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
             addView(icerik)
         }
         return kaydirma to icerik

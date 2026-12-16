@@ -67,6 +67,27 @@ void main() {
     });
   });
 
+  // Prototip yardımcıları: `day` ("Bugün" · "25 Kas") ve `elapsed` ("30 dk" · "1 sa 5 dk").
+  group('prototip gün ve süre biçimi', () {
+    final simdi = DateTime(2026, 12, 16, 15);
+    test('bugünkü hareket Bugün, eskisi gün ve kısa ay yazar', () {
+      expect(cagriGunMetni(DateTime(2026, 12, 16, 9), simdi: simdi), 'Bugün');
+      expect(cagriGunMetni(DateTime(2026, 11, 25, 11), simdi: simdi), '25 Kas');
+      expect(cagriGunMetni(DateTime(2026, 8, 3), simdi: simdi), '3 Ağu');
+      expect(cagriGunMetni(null), '');
+    });
+    test('açık siparişin süresi önce eki almaz', () {
+      expect(cagriGecenSure(DateTime(2026, 12, 16, 14, 30), simdi: simdi), '30 dk');
+      expect(cagriGecenSure(DateTime(2026, 12, 16, 13, 55), simdi: simdi), '1 sa 5 dk');
+      expect(cagriGecenSure(DateTime(2026, 12, 16, 16), simdi: simdi), '0 dk', reason: 'ileri tarih');
+    });
+    test('ödeme türünün etiketi, türü yoksa ödeme', () {
+      const h = CagriHareket(tarih: '23 Kas', etiket: 'Tahsilat', tutarKurus: 1, borc: false, odemeTuru: 'havale');
+      expect(h.odemeEtiketi, 'Havale');
+      expect(const CagriHareket(tarih: '', etiket: '', tutarKurus: 1, borc: false).odemeEtiketi, 'ödeme');
+    });
+  });
+
   group('siparisDurumEtiketi', () {
     test('açık sipariş kuryeye atanmışsa YOLDA, değilse hazırlanıyor', () {
       expect(siparisDurumEtiketi('open'), 'Hazırlanıyor');
@@ -221,12 +242,13 @@ void main() {
         kisi: CagriKisi(numara: '0532 415 22 90', musteriId: 'm1', ad: 'Ahmet'),
         ayrinti: CagriAyrinti(
           acikSiparis: CagriAcikSiparis(id: 'o1', kod: 1043, ozet: '2× Damacana', tutarKurus: 24000, yas: '12 dk önce'),
-          sonOdeme: CagriHareket(tarih: '14 Ara', etiket: 'Tahsilat', tutarKurus: 50000, borc: false),
+          sonOdeme: CagriHareket(tarih: '14 Ara', etiket: 'Tahsilat', tutarKurus: 50000, borc: false, odemeTuru: 'havale'),
         ),
       )));
       expect(find.text('SON ÖDEME'), findsOneWidget);
       expect(find.text('₺500'), findsOneWidget);
-      expect(find.text('14 Ara · tahsilat'), findsOneWidget);
+      // Prototip: "23 Kas · Havale" — ödeme türünün etiketi.
+      expect(find.text('14 Ara · Havale'), findsOneWidget);
       expect(find.text('SON SİPARİŞ'), findsNothing);
     });
   });

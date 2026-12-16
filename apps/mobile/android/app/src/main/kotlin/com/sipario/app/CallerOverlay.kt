@@ -250,17 +250,17 @@ object CallerOverlay {
             // MATCH_PARENT DEĞİL: kart ekran kenarına dayanıyordu (saha bildirimi 2026-07-27).
             // Pencere iki yandan 16dp dar; yan şeritlerde hiç görünüm olmadığı için oradaki
             // dokunuşlar alttaki çağrı ekranına düşmeye devam eder.
-            CallerCard.kartGenisligi(context),
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            // NOT_FOCUSABLE: altındaki çağrı ekranı kullanılabilir kalır, tuşları biz yutmayız.
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            // NOT_FOCUSABLE: ses/geri tuşlarını biz yutmayız. LAYOUT_IN_SCREEN: zemin durum
+            // çubuğunun arkasına uzanır, içerik kökün iç boşluğuyla aşağı iner.
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             android.graphics.PixelFormat.TRANSLUCENT,
         ).apply {
-            // Ekranın ORTASI. Üstte sistemin heads-up çağrı bildirimi, altta tam ekran
-            // çağrı arayüzünün Cevapla/Reddet düğmeleri var; ikisi de bizim değil.
-            // DİKEY konum değişmedi; istenen yalnız yan boşluktu.
-            gravity = Gravity.CENTER
+            // TAM EKRAN (prototip CallScreen `inset-0`, kullanıcı kararı 2026-12-16).
+            gravity = Gravity.TOP or Gravity.START
         }
 
         return try {

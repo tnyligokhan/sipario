@@ -58,7 +58,7 @@ void main() {
       final acik = a.acikSiparis!;
       expect(acik.kuryeAdi, 'Ali Demir');
       expect(acik.kuryeAranabilir, isTrue);
-      expect(acik.ozet, '1× Damacana');
+      expect(acik.ozet, '1 × Damacana', reason: 'prototip itemsText: "6 × Damacana"');
       expect(acik.tutarKurus, 4500);
 
       expect(a.herZamanki, hasLength(1), reason: 'satıştan kalkan ürün atlanır');

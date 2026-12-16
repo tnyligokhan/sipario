@@ -79,15 +79,47 @@ class CagriHareket {
     required this.etiket,
     required this.tutarKurus,
     required this.borc,
+    this.odemeTuru,
   });
 
-  /// "16.12" biçiminde gün.
+  /// Prototip `day`: bugünse "Bugün", değilse "25 Kas".
   final String tarih;
   final String etiket;
   final int tutarKurus;
 
   /// Borç yazan hareket mi (tahsilat, alacak ve düzeltmenin tersi)?
   final bool borc;
+
+  /// `ledger_entries.payment_type` (nakit · kart · havale · veresiye); yoksa null.
+  final String? odemeTuru;
+
+  /// Prototip `PAY[..].label`; türü yoksa "ödeme" ("23 Kas · Havale").
+  String get odemeEtiketi => switch (odemeTuru) {
+        'nakit' => 'Nakit',
+        'kart' => 'Kart',
+        'havale' => 'Havale',
+        'veresiye' => 'Veresiye',
+        _ => 'ödeme',
+      };
+}
+
+const _aylar = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+
+/// Prototip `day` biçimi: bugünse "Bugün", değilse "25 Kas". Okunamayan zaman boş.
+String cagriGunMetni(DateTime? an, {DateTime? simdi}) {
+  if (an == null) return '';
+  final y = an.toLocal();
+  final r = (simdi ?? DateTime.now()).toLocal();
+  if (y.year == r.year && y.month == r.month && y.day == r.day) return 'Bugün';
+  return '${y.day} ${_aylar[y.month - 1]}';
+}
+
+/// Prototip `elapsed`: "30 dk" · "1 sa 5 dk". İleri tarih 0 sayılır.
+String cagriGecenSure(DateTime? an, {DateTime? simdi}) {
+  if (an == null) return '';
+  final dk = (simdi ?? DateTime.now()).difference(an).inMinutes;
+  final d = dk < 0 ? 0 : dk;
+  return d < 60 ? '$d dk' : '${d ~/ 60} sa ${d % 60} dk';
 }
 
 /// Kartın zengin bölümlerinin tamamı. Boş ayrıntı hiçbir bölüm çizdirmez.
@@ -125,13 +157,12 @@ class CagriAyrinti {
 }
 
 
-CagriHareket _hareket(LedgerEntry e) {
+CagriHareket _hareket(LedgerEntry e, {DateTime? simdi}) {
   final an = DateTime.tryParse(e.occurredAt)?.toLocal();
   final not = e.note?.trim();
   return CagriHareket(
-    tarih: an == null
-        ? ''
-        : '${an.day.toString().padLeft(2, '0')}.${an.month.toString().padLeft(2, '0')}',
+    tarih: cagriGunMetni(an, simdi: simdi),
+    odemeTuru: e.paymentType,
     etiket: not != null && not.isNotEmpty ? not : cagriHareketEtiketi(e.entryType),
     tutarKurus: e.amountKurus.abs(),
     // Defter işaretlidir: artı borç yazar, eksi (tahsilat, alacak) borcu düşer.
@@ -169,13 +200,13 @@ Future<CagriAyrinti> cagriAyrintiCoz(
           ..orderBy([(t) => OrderingTerm.desc(t.occurredAt), (t) => OrderingTerm.desc(t.id)])
           ..limit(3))
         .get();
-    hareketler = [for (final e in son) _hareket(e)];
+    hareketler = [for (final e in son) _hareket(e, simdi: simdi)];
     final odeme = await (db.select(db.ledgerEntries)
           ..where((t) => t.customerId.equals(musteriId) & t.entryType.equals('payment'))
           ..orderBy([(t) => OrderingTerm.desc(t.occurredAt), (t) => OrderingTerm.desc(t.id)])
           ..limit(1))
         .getSingleOrNull();
-    if (odeme != null) sonOdeme = _hareket(odeme);
+    if (odeme != null) sonOdeme = _hareket(odeme, simdi: simdi);
   }
 
   return CagriAyrinti(
@@ -235,10 +266,10 @@ Future<CagriAcikSiparis?> _acikSiparis(
     kod: s.code,
     ozet: [
       for (final l in satirlar)
-        (l.isCustom || l.productId == null) ? l.productName : '${l.qty}× ${l.productName}',
+        (l.isCustom || l.productId == null) ? l.productName : '${l.qty} × ${l.productName}',
     ].join(', '),
     tutarKurus: s.totalKurus,
-    yas: cagriSiparisZamanMetni(DateTime.tryParse(s.occurredAt), acik: true, simdi: simdi),
+    yas: cagriGecenSure(DateTime.tryParse(s.occurredAt), simdi: simdi),
     // Kurye aynada yoksa (henüz inmemiş) yine "kuryede" sayılır; ad uydurulmaz.
     kuryeAdi: kurye == null || sizde ? null : (kisi?.name ?? 'Kurye'),
     kuryeTelefonu: kisi?.phone,

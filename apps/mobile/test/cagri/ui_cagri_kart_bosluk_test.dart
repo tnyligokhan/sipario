@@ -1,9 +1,8 @@
 // Çağrı ekranının YERLEŞİMİ.
 //
 // Uygulama içindeki çağrı ekranı prototip `CallScreen` gibi TAM EKRANDIR (`absolute inset-0`).
-// 2026-07-27'deki "kart ekran kenarına dayanıyor" bildirimi o günkü kutu karta aitti; yerli kart
-// (Kotlin) hâlâ çağrı ekranının ortasında kutu olarak durur ve 16 dp yan boşluğu pencereden
-// alır (`CallerCard.YAN_BOSLUK_DP`), çünkü altında telefonun Cevapla/Reddet düğmeleri vardır.
+// 2026-07-27'deki "kart ekran kenarına dayanıyor" bildirimi o günkü kutu karta aitti. Yerli kart
+// (Kotlin) da 2026-12-16'dan beri tam ekrandır (kullanıcı kararı, prototip birebir).
 // Bu dosya Flutter yüzeyini sınar: ekranı doldurur, dar telefonda taşmaz.
 
 import 'package:flutter/material.dart';

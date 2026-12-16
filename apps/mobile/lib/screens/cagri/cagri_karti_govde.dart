@@ -155,7 +155,7 @@ class CagriBakiyeIkilisi extends StatelessWidget {
     return _Hucre(
       etiket: 'Son ödeme',
       deger: o == null ? '—' : sipPara(o.tutarKurus),
-      alt: o == null ? 'Kayıtlı ödeme yok' : '${o.tarih} · ${trKucuk(o.etiket)}',
+      alt: o == null ? 'Kayıtlı ödeme yok' : '${o.tarih} · ${o.odemeEtiketi}',
     );
   }
 
@@ -348,7 +348,8 @@ class CagriEylemler extends StatelessWidget {
       ];
 }
 
-/// Prototip `Pill`: tereyağı (birincil) ya da cam (ikincil), 52 px; [buyuk] 64 px.
+/// Prototip `Pill`: tereyağı (birincil) ya da cam (ikincil), `md` 48 px; [buyuk] 64 px (`h-16`).
+/// Yazı prototipte `font-semibold` (600).
 class CagriHapDugme extends StatelessWidget {
   const CagriHapDugme({
     super.key,
@@ -376,7 +377,7 @@ class CagriHapDugme extends StatelessWidget {
       radius: SipRadius.brHap,
       olcekle: true,
       child: SizedBox(
-        height: buyuk ? 64 : 52,
+        height: buyuk ? 64 : 48,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
@@ -389,7 +390,7 @@ class CagriHapDugme extends StatelessWidget {
                   metin,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: SipText.metin(buyuk ? 16 : 14.5, w: buyuk ? 800 : 700)
+                  style: SipText.metin(buyuk ? 16 : 14.5, w: 600)
                       .copyWith(color: renk),
                 ),
               ),

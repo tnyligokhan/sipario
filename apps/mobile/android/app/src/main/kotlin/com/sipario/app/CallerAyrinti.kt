@@ -48,7 +48,23 @@ object CallerAyrinti {
         val toplamKurus: Long get() = birimKurus * adet
     }
 
-    data class Hareket(val tarih: String, val etiket: String, val tutarKurus: Long, val borc: Boolean)
+    data class Hareket(
+        val tarih: String,
+        val etiket: String,
+        val tutarKurus: Long,
+        val borc: Boolean,
+        /** `payment_type` (nakit · kart · havale · veresiye); yoksa null. */
+        val odemeTuru: String? = null,
+    ) {
+        /** Prototip `PAY[..].label`; türü yoksa "ödeme" ("23 Kas · Havale"). Dart aynası. */
+        val odemeEtiketi: String get() = when (odemeTuru) {
+            "nakit" -> "Nakit"
+            "kart" -> "Kart"
+            "havale" -> "Havale"
+            "veresiye" -> "Veresiye"
+            else -> "ödeme"
+        }
+    }
 
     data class Ayrinti(
         val acikSiparis: AcikSiparis? = null,
@@ -185,7 +201,7 @@ object CallerAyrinti {
             while (c.moveToNext()) {
                 val ad = c.getString(0) ?: continue
                 val ozel = c.isNull(2) || c.getInt(3) != 0
-                ozet.add(if (ozel) ad else "${c.getLong(1)}× $ad")
+                ozet.add(if (ozel) ad else "${c.getLong(1)} × $ad")
             }
         }
         return AcikSiparis(
@@ -264,7 +280,7 @@ object CallerAyrinti {
         val sart = if (odeme) "AND entry_type = 'payment'" else ""
         return db.rawQuery(
             """
-            SELECT occurred_at, entry_type, amount_kurus, note FROM ledger_entries
+            SELECT occurred_at, entry_type, amount_kurus, note, payment_type FROM ledger_entries
             WHERE customer_id = ? $sart
             ORDER BY occurred_at DESC, id DESC
             LIMIT $adet
@@ -282,6 +298,7 @@ object CallerAyrinti {
                         tutarKurus = kotlin.math.abs(tutar),
                         // Defter işaretlidir: artı borç yazar, eksi (tahsilat, alacak) borcu düşer.
                         borc = tutar > 0,
+                        odemeTuru = if (c.isNull(4)) null else c.getString(4),
                     )
                 )
             }
@@ -297,9 +314,12 @@ object CallerAyrinti {
         else -> "Borç"
     }
 
+    private val aylar = listOf("Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara")
+
+    /** Prototip `day`: bugünse "Bugün", değilse "25 Kas" (Dart `cagriGunMetni` aynası). */
     private fun gunAy(iso: String): String = runCatching {
-        val an = Instant.parse(iso).atZone(java.time.ZoneId.systemDefault())
-        String.format(java.util.Locale.US, "%02d.%02d", an.dayOfMonth, an.monthValue)
+        val an = Instant.parse(iso).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        if (an == java.time.LocalDate.now()) "Bugün" else "${an.dayOfMonth} ${aylar[an.monthValue - 1]}"
     }.getOrDefault("")
 
     /**

@@ -47,7 +47,11 @@ internal object CallerCardViews {
         val satir = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(context, 20), dp(context, 14), dp(context, 14), dp(context, 6))
+            setPadding(dp(context, 20), dp(context, 8), dp(context, 20), dp(context, 8))
+            // Nabız halkası satırın dışına taşar; boş alana dokunmak kartı kapatmaz.
+            clipChildren = false
+            clipToPadding = false
+            isClickable = true
         }
         val cevapsiz = yon == CagriYonu.CEVAPSIZ
         satir.addView(nokta(context, if (cevapsiz) p.danger else p.butter, nabiz = !cevapsiz))
@@ -71,25 +75,45 @@ internal object CallerCardViews {
     }
 
     /**
-     * Prototip `a-pulse` nokta (8 dp). Nabız işlevseldir: çağrının sürdüğünü söyler. Animatör
-     * görünümden ayrılınca durur — kaldırılmış pencereyi canlı tutmasın.
+     * Prototip `a-pulse` nokta (8 dp): halka `0 → 22px` genişler, tereyağı %55 → %0, 1.6 sn
+     * ease-out, sonsuz. Nabız işlevseldir: çağrının sürdüğünü söyler. Animatör görünümden
+     * ayrılınca durur — kaldırılmış pencereyi canlı tutmasın.
      */
     private fun nokta(context: Context, renk: Int, nabiz: Boolean): View {
-        val v = View(context).apply {
-            background = daire(renk)
-            layoutParams = LinearLayout.LayoutParams(dp(context, 8), dp(context, 8))
+        val boy = dp(context, 8)
+        val kutu = android.widget.FrameLayout(context).apply {
+            layoutParams = LinearLayout.LayoutParams(boy, boy)
+            clipChildren = false
+            clipToPadding = false
         }
-        if (!nabiz) return v
-        val animator = ObjectAnimator.ofFloat(v, View.ALPHA, 1f, 0.45f).apply {
-            duration = 700
-            repeatMode = ValueAnimator.REVERSE
+        val hale = View(context).apply {
+            background = daire(renk)
+            alpha = 0f
+            layoutParams = android.widget.FrameLayout.LayoutParams(boy, boy)
+        }
+        kutu.addView(hale)
+        kutu.addView(View(context).apply {
+            background = daire(renk)
+            layoutParams = android.widget.FrameLayout.LayoutParams(boy, boy)
+        })
+        if (!nabiz) return kutu
+        // 8 dp nokta + iki yanda 22 dp halka = 52 dp çap → ölçek 6.5.
+        val olcek = (8f + 2 * 22f) / 8f
+        val animator = ObjectAnimator.ofPropertyValuesHolder(
+            hale,
+            android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, olcek),
+            android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, olcek),
+            android.animation.PropertyValuesHolder.ofFloat(View.ALPHA, 0.55f, 0f),
+        ).apply {
+            duration = 1600
+            interpolator = android.view.animation.DecelerateInterpolator()
             repeatCount = ValueAnimator.INFINITE
         }
-        v.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+        kutu.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(x: View) = animator.start()
             override fun onViewDetachedFromWindow(x: View) = animator.cancel()
         })
-        return v
+        return kutu
     }
 
     /** Kayıtlı müşteri: 30 sp ad, "#no telefon", kara liste ve bugünkü arama hapları. */
@@ -101,7 +125,7 @@ internal object CallerCardViews {
     ): View {
         val kutu = dikey(context)
         kutu.addView(
-            yazi(context, customer.name, 30f, Ekran.YAZI, agirlik = 800, baslik = true, harfAralik = -0.035f, satirlar = 2)
+            yazi(context, customer.name, 32f, Ekran.YAZI, agirlik = 800, baslik = true, harfAralik = -0.035f, satirlar = 2)
         )
         val satir = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -188,10 +212,10 @@ internal object CallerCardViews {
         yetki: CallerAyrinti.Yetki,
     ): View {
         val kutu = dikey(context).apply {
-            setPadding(dp(context, 20), dp(context, 12), dp(context, 20), dp(context, 20))
+            setPadding(dp(context, 20), dp(context, 12), dp(context, 20), dp(context, 32))
         }
         // Üst ayraç çizgisi (prototip `border-t border-white/[.06]`).
-        val sarmal = dikey(context)
+        val sarmal = dikey(context).apply { isClickable = true }
         sarmal.addView(View(context).apply {
             setBackgroundColor(Ekran.AYRAC)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(context, 1))
@@ -199,8 +223,8 @@ internal object CallerCardViews {
         sarmal.addView(kutu)
 
         if (customer == null) {
-            kutu.addView(dugme(context, p, "Sipariş aç ve kaydet", R.drawable.sip_ic_clipboard_plus, sari = true, yukseklik = 60, eylem = "yeni_siparis", phone = phone))
-            kutu.addView(dugme(context, p, "Yalnız müşteri olarak kaydet", R.drawable.sip_ic_user_plus, sari = false, yukseklik = 52, eylem = "kaydet", phone = phone, ust = 10))
+            kutu.addView(dugme(context, p, "Sipariş aç ve kaydet", R.drawable.sip_ic_clipboard_plus, sari = true, yukseklik = 64, eylem = "yeni_siparis", phone = phone))
+            kutu.addView(dugme(context, p, "Yalnız müşteri olarak kaydet", R.drawable.sip_ic_user_plus, sari = false, yukseklik = 48, eylem = "kaydet", phone = phone, ust = 10))
             if (yetki.muaf) {
                 kutu.addView(
                     yazi(context, "Kişisel numara, bir daha gösterme", 13.5f, Ekran.YAZI55, agirlik = 600, tekSatir = true).apply {
@@ -221,13 +245,13 @@ internal object CallerCardViews {
             layoutParams = satirParams(context, ust = if (herZamanki) 10 else 0)
         }
         satir.addView(
-            dugme(context, p, if (herZamanki) "Farklı sipariş" else "Sipariş aç", R.drawable.sip_ic_clipboard_plus, sari = !herZamanki, yukseklik = 52, eylem = "siparis", phone = phone).apply {
-                layoutParams = LinearLayout.LayoutParams(0, dp(context, 52), 1f)
+            dugme(context, p, if (herZamanki) "Farklı sipariş" else "Sipariş aç", R.drawable.sip_ic_clipboard_plus, sari = !herZamanki, yukseklik = 48, eylem = "siparis", phone = phone).apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(context, 48), 1f)
             }
         )
         satir.addView(
-            dugme(context, p, "Müşteri kartı", R.drawable.sip_ic_id_card, sari = false, yukseklik = 52, eylem = "defter", phone = phone).apply {
-                layoutParams = LinearLayout.LayoutParams(0, dp(context, 52), 1f).apply { marginStart = dp(context, 10) }
+            dugme(context, p, "Müşteri kartı", R.drawable.sip_ic_id_card, sari = false, yukseklik = 48, eylem = "defter", phone = phone).apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(context, 48), 1f).apply { marginStart = dp(context, 10) }
             }
         )
         kutu.addView(satir)
@@ -260,7 +284,7 @@ internal object CallerCardViews {
             )
         }
 
-    /** Prototip `Pill`: tereyağı (birincil) ya da cam (ikincil). */
+    /** Prototip `Pill`: tereyağı (birincil) ya da cam (ikincil); `md` 48 dp, `lg h-16` 64 dp, yazı 600. */
     private fun dugme(
         context: Context,
         p: CallerTema.Palet,
@@ -286,7 +310,7 @@ internal object CallerCardViews {
             addView(ikon(context, ikonId, 17, renk))
             // tekSatir: düğme yüksekliği sabit; büyük yazı tipinde ikinci satıra taşıp kırpılmasın.
             addView(
-                yazi(context, etiket, if (yukseklik >= 60) 16f else 14.5f, renk, agirlik = if (yukseklik >= 60) 800 else 700, tekSatir = true)
+                yazi(context, etiket, if (yukseklik >= 60) 16f else 14.5f, renk, agirlik = 600, tekSatir = true)
                     .apply { setPadding(dp(context, 8), 0, 0, 0) }
             )
         }

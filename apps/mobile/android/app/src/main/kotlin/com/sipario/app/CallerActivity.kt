@@ -49,11 +49,11 @@ class CallerActivity : Activity() {
             // `ViewGroup.LayoutParams` dayatır, yani kartın kendi kenar payı hiçbir zaman
             // uygulanmıyordu ve kart ekran kenarına dayanıyordu (saha bildirimi 2026-07-27).
             // Boşluğu pencere veriyor — overlay yoluyla AYNI ölçü, iki yüzey ayrışmasın.
-            setLayout(
-                CallerCard.kartGenisligi(this@CallerActivity),
-                WindowManager.LayoutParams.WRAP_CONTENT,
-            )
-            setGravity(Gravity.CENTER)
+            // TAM EKRAN (prototip CallScreen `inset-0`, kullanıcı kararı 2026-12-16).
+            setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+            setGravity(Gravity.TOP or Gravity.START)
+            statusBarColor = CallerCardViews.Ekran.ZEMIN
+            navigationBarColor = CallerCardViews.Ekran.ZEMIN
             // Kart dışındaki dokunmalar bize gelmez, alttaki çağrı ekranına düşer.
             addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
             // Arkadaki çağrı ekranı kararmasın; bayi düğmeleri net görsün.

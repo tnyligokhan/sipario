@@ -49,7 +49,7 @@ class CagriUstSerit extends StatelessWidget {
       child: Row(
         children: [
           CagriCanliNokta(renk: cevapsiz ? t.danger : t.butter, nabiz: !cevapsiz),
-          const SizedBox(width: 4),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               cagriYonEtiketi(yon),
@@ -79,7 +79,8 @@ class CagriUstSerit extends StatelessWidget {
   }
 }
 
-/// Prototip `a-pulse` nokta (8 px). Nabız yalnız işlevseldir: çağrının sürdüğünü söyler.
+/// Prototip `a-pulse` nokta (8 px): `box-shadow 0 0 0 0 → 0 0 0 22px`, tereyağı %55 → %0,
+/// 1.6 sn ease-out, sonsuz. Nabız yalnız işlevseldir: çağrının sürdüğünü söyler.
 class CagriCanliNokta extends StatefulWidget {
   const CagriCanliNokta({super.key, required this.renk, this.nabiz = true});
 
@@ -93,7 +94,7 @@ class CagriCanliNokta extends StatefulWidget {
 class _CagriCanliNoktaState extends State<CagriCanliNokta> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1400),
+    duration: const Duration(milliseconds: 1600),
   );
 
   @override
@@ -103,7 +104,7 @@ class _CagriCanliNoktaState extends State<CagriCanliNokta> with SingleTickerProv
     // Hareketi azalt açıksa da durur (F.3: yalnız işlevsel hareket).
     final calissin = widget.nabiz && !SipHareket.azaltilmis(context);
     if (calissin && !_c.isAnimating) {
-      _c.repeat(reverse: true);
+      _c.repeat();
     } else if (!calissin && _c.isAnimating) {
       _c.stop();
     }
@@ -118,20 +119,27 @@ class _CagriCanliNoktaState extends State<CagriCanliNokta> with SingleTickerProv
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 16,
-      height: 16,
-      child: Center(
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (context, _) => Opacity(
-            opacity: 1 - 0.55 * _c.value,
-            child: Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(color: widget.renk, shape: BoxShape.circle),
+      width: 8,
+      height: 8,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final v = Curves.easeOut.transform(_c.value);
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              color: widget.renk,
+              shape: BoxShape.circle,
+              boxShadow: widget.nabiz
+                  ? [
+                      BoxShadow(
+                        color: widget.renk.withValues(alpha: .55 * (1 - v)),
+                        spreadRadius: 22 * v,
+                      ),
+                    ]
+                  : null,
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

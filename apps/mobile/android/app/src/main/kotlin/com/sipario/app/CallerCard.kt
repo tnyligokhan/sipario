@@ -28,8 +28,9 @@ import java.util.Locale
  * büyük numara, "Sipariş aç ve kaydet", "Yalnız müşteri olarak kaydet", "Kişisel numara…".
  * Flutter karşılığı `lib/screens/cagri/cagri_karti.dart`; ikisi aynı sırayı taşır.
  *
- * Prototipten TEK sapma boyuttur: prototip ekranı doldurur, telefonda kart çağrı ekranının
- * ortasında durur ve bilgi kısmı kaydırılır — telefonun Cevapla/Reddet düğmeleri örtülmesin.
+ * TAM EKRANDIR (prototip `absolute inset-0`, kullanıcı kararı 2026-12-16): telefonun kendi
+ * çağrı ekranının üstünü kaplar; aramayı yanıtlamak için önce kapat düğmesiyle kart kapatılır.
+ * Kilitsiz telefonda sistemin üstten düşen çağrı bildirimi kartın üstünde kalır.
  *
  * Dosyalar (500 satır sınırı):
  *  - [CallerTema]          renk aynası + tema tercihi + font + biçimleme
@@ -108,23 +109,23 @@ object CallerCard {
         val p = CallerTema.palet(context)
         val yetki = CallerAyrinti.yetkiOku(context)
 
-        // YAN BOŞLUK BURADA DEĞİL, PENCEREDEDİR (2026-07-27 saha bulgusu): `WindowManager.addView`
-        // görünümün layoutParams'ını kendi params'ıyla değiştirir, kenar payı sessizce düşer.
-        // Boşluk pencere genişliğinden gelir — bkz. [kartGenisligi].
+        // Pencere tam ekran; durum ve gezinme çubuklarının altına girmemek için kök, sistemin
+        // verdiği boşluk kadar iç boşluk alır (zemin yine de çubukların arkasına uzanır).
         val kok = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            background = GradientDrawable().apply {
-                cornerRadius = dp(context, 28).toFloat()
-                setColor(CallerCardViews.Ekran.ZEMIN)
+            setBackgroundColor(CallerCardViews.Ekran.ZEMIN)
+            clipChildren = false
+            setOnApplyWindowInsetsListener { v, insets ->
+                @Suppress("DEPRECATION")
+                v.setPadding(0, insets.systemWindowInsetTop, 0, insets.systemWindowInsetBottom)
+                insets
             }
-            elevation = dp(context, 14).toFloat()
         }
 
         kok.addView(CallerCardViews.ustSerit(context, p, kok, yon))
 
-        // Bilgi SINIRLI kaydırma alanında: kart uzayıp telefonun Cevapla/Reddet düğmelerini
-        // örtmesin (gerekçe [CallerEkranKutulari.sinirliAlan]).
-        val (alan, icerik) = CallerEkranKutulari.sinirliAlan(context)
+        // Bilgi üst şeritle alt düğmeler arasındaki alanı doldurur ve kaydırılır.
+        val (alan, icerik) = CallerEkranKutulari.kaydirmaAlani(context)
         if (customer != null) {
             val a = customer.ayrinti
             icerik.addView(CallerCardViews.kimBlok(context, p, customer, phone))
@@ -139,33 +140,6 @@ object CallerCard {
         kok.addView(alan)
         kok.addView(CallerCardViews.eylemler(context, p, customer, phone, yetki))
         return kok
-    }
-
-    // ═══════════════════════════════════════════════════════════════════════════════════════
-    // Kartın penceresi
-    // ═══════════════════════════════════════════════════════════════════════════════════════
-
-    /**
-     * Kartın iki yanındaki boşluk. Tasarımın kendi ölçüsü: `.cagri-overlay { padding: 0 16px }`
-     * (`design_handoff_sipario/_cozulmus/_sayfa.html:774`); kartın kendisi o kabın içinde
-     * `width: 100%`tür. Flutter kartı da aynı değeri `SipSpace.x3` ile uyguluyor.
-     */
-    const val YAN_BOSLUK_DP = 16
-
-    /**
-     * Kart penceresinin genişliği — ekran eksi iki yandan [YAN_BOSLUK_DP].
-     *
-     * Boşluğu KART yerine PENCERE veriyor olmamızın sebebi: yan şeritlerde hiç görünüm olmuyor,
-     * dolayısıyla oradaki dokunuşlar alttaki çağrı ekranına düşmeye devam ediyor (kilitli yolda
-     * `FLAG_NOT_TOUCH_MODAL` + `setFinishOnTouchOutside(false)` sözleşmesi bozulmasın). Şeffaf
-     * dolgulu bir sarmalayıcı görünüm koysaydık o şeritler dokunuşu yutardı.
-     *
-     * Alt sınır yalnız EMNİYETTİR (tasarım ölçüsü değil): `widthPixels` beklenmedik bir bağlamda
-     * 0 dönerse kart negatif genişlikle hiç çizilmesin.
-     */
-    fun kartGenisligi(context: Context): Int {
-        val ekran = context.resources.displayMetrics.widthPixels
-        return (ekran - 2 * dp(context, YAN_BOSLUK_DP)).coerceAtLeast(dp(context, 240))
     }
 
     // ═══════════════════════════════════════════════════════════════════════════════════════
