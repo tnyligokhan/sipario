@@ -55,8 +55,13 @@ Future<CagriKisi> cagriKisiCoz(
         ..limit(1))
       .getSingleOrNull();
 
+  final siparis = await (db.select(db.orders)
+        ..where((t) => t.customerId.equals(musteri.id) & t.deletedAt.isNull())
+        ..orderBy([(t) => OrderingTerm.desc(t.occurredAt), (t) => OrderingTerm.desc(t.id)])
+        ..limit(1))
+      .getSingleOrNull();
   final (sonHareket, sonHareketTuru, sonSiparisDurumu) =
-      await _sonHareket(db, musteri.id, simdi: simdi);
+      await _sonHareket(db, musteri.id, siparis, simdi: simdi);
 
   return CagriKisi(
     numara: numara,
@@ -69,6 +74,15 @@ Future<CagriKisi> cagriKisiCoz(
     sonHareket: sonHareket,
     sonHareketTuru: sonHareketTuru,
     sonSiparisDurumu: sonSiparisDurumu,
+    musteriNo: musteri.code,
+    ilce: adres?.region,
+    sonSiparis: siparis == null
+        ? null
+        : CagriSonSiparis(
+            kod: siparis.code,
+            zaman: DateTime.tryParse(siparis.occurredAt)?.toLocal(),
+            durum: siparis.status,
+          ),
   );
 }
 
@@ -79,14 +93,10 @@ Future<CagriKisi> cagriKisiCoz(
 /// dolar — defter hareketinin durumu yoktur.
 Future<(String?, SonHareketTuru, String?)> _sonHareket(
   AppDatabase db,
-  String customerId, {
+  String customerId,
+  Order? siparis, {
   DateTime? simdi,
 }) async {
-  final siparis = await (db.select(db.orders)
-        ..where((t) => t.customerId.equals(customerId) & t.deletedAt.isNull())
-        ..orderBy([(t) => OrderingTerm.desc(t.occurredAt), (t) => OrderingTerm.desc(t.id)])
-        ..limit(1))
-      .getSingleOrNull();
 
   if (siparis != null) {
     // id (uuid7) ile sıralı: döküm satırların EKLENME sırasında yazılır, iki cihazda aynı

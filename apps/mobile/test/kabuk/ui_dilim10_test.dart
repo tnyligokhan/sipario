@@ -101,7 +101,7 @@ void main() {
       expect(a.herZamanki, isEmpty);
     });
 
-    testWidgets('kart bölümleri çizer, "Aynısını tekrarla" ve "Kuryeyi ara" eylem döndürür',
+    testWidgets('kart bölümleri çizer, "Aynısını gönder" ve "Kuryeyi ara" eylem döndürür',
         (tester) async {
       late CagriAyrinti a;
       late dynamic k;
@@ -118,10 +118,10 @@ void main() {
       expect(find.text('Özel fiyat'), findsOneWidget);
       expect(find.text('HESAP HAREKETLERİ'), findsOneWidget);
       expect(find.text('Kara listede'), findsOneWidget);
-      expect(find.text('Bugün 2 kez aradı'), findsOneWidget);
+      expect(find.text('Bugün 2. araması'), findsOneWidget);
 
       await tester.tap(find.text('Kuryeyi ara'));
-      await tester.tap(find.textContaining('Aynısını tekrarla'));
+      await tester.tap(find.text('Aynısını gönder'));
       expect(o.kuryeAraSayisi, 1);
       expect(o.tekrarSayisi, 1);
     });
@@ -387,9 +387,9 @@ void main() {
     test('yerli kartın yetki dosyası okunur biçimde ve bir kez yazılır', () async {
       final dosya = KartYetkiDosyasi.bellek();
       await dosya.yaz(const KartYetkisi(defter: true, siparis: false, benimId: 'u1'));
-      expect(dosya.son, 'defter=1\nsiparis=0\nbenim=u1\n');
+      expect(dosya.son, 'defter=1\nsiparis=0\nbenim=u1\nmuaf=0\n');
       await dosya.yaz(const KartYetkisi(defter: false, siparis: false));
-      expect(dosya.son, 'defter=0\nsiparis=0\nbenim=\n');
+      expect(dosya.son, 'defter=0\nsiparis=0\nbenim=\nmuaf=0\n');
     });
 
     test('uyarı penceresinin açıklaması başlığı tekrar etmez', () {

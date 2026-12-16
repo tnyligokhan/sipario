@@ -21,14 +21,14 @@ enum class CagriYonu(
      * düşmemelidir — bayi telefonu açamadıysa bile kartın çıkmış olması gerekir.
      */
     val olcumKodu: String,
-    /** Kartın üst şeridindeki etiket (CSS `.cagri-live b`). */
+    /** Çağrı ekranının üst şeridindeki etiket (prototip CallScreen "Gelen arama"). */
     val etiket: String,
     /** Bildirimin alt satırı — kart çağrı ekranının altında kalırsa görünen tek yüzey. */
     val kisaEtiket: String,
 ) {
-    GELEN("incoming", "in", "GELEN ÇAĞRI", "Gelen çağrı"),
-    GIDEN("outgoing", "out", "GİDEN ÇAĞRI", "Giden çağrı"),
-    CEVAPSIZ("missed", "in", "CEVAPSIZ ÇAĞRI", "Cevapsız çağrı");
+    GELEN("incoming", "in", "Gelen arama", "Gelen çağrı"),
+    GIDEN("outgoing", "out", "Giden arama", "Giden çağrı"),
+    CEVAPSIZ("missed", "in", "Cevapsız arama", "Cevapsız çağrı");
 
     companion object {
         /** Kuyruk/niyet kodundan geri çevirir; tanınmayan değer GELEN sayılır (Dart ile aynı kural). */

@@ -9,6 +9,7 @@
 //   defter=1   hesap hareketleri çizilebilir (`musteriGecmisDefteri`)
 //   siparis=1  her zamanki sipariş ve "Aynısını tekrarla" çizilebilir (`siparisAcma` + yazılabilir)
 //   benim=<id> oturumdaki kullanıcı (açık sipariş "Sizde" mi)
+//   muaf=1     kayıtsız numarada "Kişisel numara, bir daha gösterme" çizilebilir (patron)
 //
 // DOSYA YOKSA yerli kart yetkiye bağlı bölümleri ÇİZMEZ: kişinin göremeyeceği veriyi göstermektense
 // eksik göstermek yeğdir. Dosya kabuk her açıldığında ve rol/abonelik değiştiğinde yazılır.
@@ -26,15 +27,22 @@ const String kKartYetkiDosyaAdi = 'sipario_kart_yetki.txt';
 
 /// Kartın görebileceği veri — değer nesnesi. İçeriği yerli okuyucunun beklediği metindir.
 class KartYetkisi {
-  const KartYetkisi({required this.defter, required this.siparis, this.benimId});
+  const KartYetkisi({
+    required this.defter,
+    required this.siparis,
+    this.benimId,
+    this.muaf = false,
+  });
 
   final bool defter;
   final bool siparis;
   final String? benimId;
+  final bool muaf;
 
   String get icerik => 'defter=${defter ? 1 : 0}\n'
       'siparis=${siparis ? 1 : 0}\n'
-      'benim=${benimId ?? ''}\n';
+      'benim=${benimId ?? ''}\n'
+      'muaf=${muaf ? 1 : 0}\n';
 }
 
 /// Yetkiyi diske yazar; aynı içeriği ikinci kez yazmaz (kabuk bunu her `sync_meta` turunda

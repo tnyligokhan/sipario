@@ -255,7 +255,7 @@ void main() {
       expect(find.byType(CustomerDetailScreen), findsNothing);
       expect(find.byType(CagriKarti), findsOneWidget,
           reason: 'ölü uç yerine kart: bayi oradan kaydetmeye geçebilir');
-      expect(find.text('Müşteri Olarak Kaydet'), findsOneWidget);
+      expect(find.text('Yalnız müşteri olarak kaydet'), findsOneWidget);
 
       await kapat(tester);
     });

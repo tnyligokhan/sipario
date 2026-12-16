@@ -279,15 +279,16 @@ const List<String> kYayinlanmamis = [
       'gider',
   'Bildirimler Bugün, Dün ve Daha önce diye gruplanır, Okundu say ve Bildirim ayarları altta',
   'Yenilikler sayfasında sürümler açılıp kapanan kartlarda',
-  'Çağrı kartında açık sipariş ve onu götüren kurye, her zamanki siparişi, son hesap hareketleri '
-      've bugün kaçıncı kez aradığı görünür',
-  'Çağrı kartından Aynısını tekrarla ile son sipariş dolu olarak açılır, Kuryeyi ara ile kurye '
+  'Arama ekranı baştan yenilendi, koyu zeminde müşterinin adı büyük yazar, adresi, bakiyesi, son '
+      'siparişi, her zamanki siparişi ve hesap hareketleri kutular hâlinde görünür',
+  'Siparişini soran müşteride açık sipariş ve onu götüren kurye en üstte, Kuryeyi ara ile kurye '
       'aranır',
+  'Arama ekranından Aynısını gönder ile her zamanki sipariş dolu olarak açılır, Farklı sipariş ve '
+      'Müşteri kartı da altta',
+  'Bugün kaçıncı kez aradığı ve kara liste işareti adın altında görünür',
+  'Yeni numara aradığında Sipariş aç ve kaydet ile sipariş açarken numara müşteri olarak kaydedilir',
   'Kayıtsız numarada patron Kişisel numara, bir daha gösterme diyerek numarayı muaf yapabilir',
-  'Telefon çalarken açılan kartta da açık sipariş ve kuryesi, her zamanki sipariş, son hesap '
-      'hareketleri, bugün kaçıncı araması olduğu ve kara liste işareti görünür',
-  'Telefon çalarken açılan kartta Aynısını tekrarla ile son sipariş dolu olarak açılır',
-  'Telefon çalarken açılan kart uygulamanın yeni renklerine ve yazı tipine geçti',
+  'Telefon çalarken açılan kart da aynı yeni düzende',
   'Kurulumdaki kartı deneme adımı artık son siparişi veren gerçek müşterinizle gösterir',
   'Yazı yazarken alt menü gizlenir, klavyenin üstündeki sonuçları örtmez',
   'Bağlantı uyarısının açıklaması daha net, kayıtlarınızın telefonda durduğunu söyler',

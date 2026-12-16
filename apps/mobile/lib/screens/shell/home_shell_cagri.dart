@@ -97,7 +97,9 @@ extension _CagriYuzeyi on _HomeShellState {
     if (!mounted) return;
     final eylem = await cagriKartiGoster(context,
         kisi: kisi, yon: arama.tip, ayrinti: ayrinti, muafEklenebilir: _muafEklenebilir);
-    if (eylem == CagriEylemi.muaf && mounted) return _cagriEylemiUygula(eylem!, kisi);
+    if ((eylem == CagriEylemi.muaf || eylem == CagriEylemi.yeniSiparis) && mounted) {
+      return _cagriEylemiUygula(eylem!, kisi);
+    }
     if (eylem != CagriEylemi.kaydet || !mounted) return;
 
     if (!_yazilabilir) {
@@ -188,6 +190,20 @@ extension _CagriYuzeyi on _HomeShellState {
         if (!_muafEklenebilir) return;
         await cagriNumarasiniMuafYap(widget.db, kisi.numara);
         if (mounted) SipToast.goster(context, 'Numara muaf, bir daha kart çıkmaz');
+
+      // Kayıtsız numara "Sipariş aç ve kaydet": form numarayı yeni müşteri olarak taşır,
+      // müşteri siparişle birlikte kaydedilir (prototip `openComposer({ newCust })`).
+      case CagriEylemi.yeniSiparis:
+        if (kisi.kayitli) return _cagriEylemiUygula(CagriEylemi.siparis, kisi);
+        if (!_yazilabilir || !_yetki.siparisAcma) {
+          return _cagriEylemiUygula(CagriEylemi.siparis, kisi);
+        }
+        _durumDegisti(() => _sekme = SipSekme.siparis);
+        await _git(OrderFormScreen(
+          db: widget.db,
+          writable: _yazilabilir,
+          yeniMusteriTelefonu: kisi.numara,
+        ));
 
       case CagriEylemi.siparis:
         if (!_yazilabilir) {

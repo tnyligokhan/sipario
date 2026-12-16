@@ -32,9 +32,9 @@ String aramaTipiSozcugu(AramaTipi tip) => switch (tip) {
 /// Buraya kadar gelmesi ZORUNLU: şerit "GELEN ÇAĞRI"yı sabit yazdığı sürece bayi kendi
 /// aradığı müşteride de gelen çağrı görüyordu (2026-07-27 saha bulgusu).
 String cagriYonEtiketi(AramaTipi tip) => switch (tip) {
-      AramaTipi.gelen => 'GELEN ÇAĞRI',
-      AramaTipi.giden => 'GİDEN ÇAĞRI',
-      AramaTipi.cevapsiz => 'CEVAPSIZ ÇAĞRI',
+      AramaTipi.gelen => 'Gelen arama',
+      AramaTipi.giden => 'Giden arama',
+      AramaTipi.cevapsiz => 'Cevapsız arama',
     };
 
 /// Siparişin kartta okunan durumu. `orders.status` (`open|delivered|cancelled`) + kurye
@@ -163,6 +163,9 @@ class CagriKisi {
     this.sonHareket,
     this.sonHareketTuru = SonHareketTuru.siparis,
     this.sonSiparisDurumu,
+    this.musteriNo,
+    this.ilce,
+    this.sonSiparis,
   });
 
   /// Kayıtsız numara için kısayol.
@@ -175,7 +178,10 @@ class CagriKisi {
         not = null,
         sonHareket = null,
         sonHareketTuru = SonHareketTuru.siparis,
-        sonSiparisDurumu = null;
+        sonSiparisDurumu = null,
+        musteriNo = null,
+        ilce = null,
+        sonSiparis = null;
 
   /// Ham numara (gösterim için `sipTelefon` ile biçimlenir).
   final String numara;
@@ -209,15 +215,39 @@ class CagriKisi {
   /// defter hareketinde (sipariş yoksa) null'dır, orada durum diye bir şey yoktur.
   final String? sonSiparisDurumu;
 
+  /// Müşteri numarası (`customers.code`); prototipte adın altında `#1297`.
+  final int? musteriNo;
+
+  /// Birincil adresin ilçesi (`customer_addresses.region`); prototipte adresin sonunda.
+  final String? ilce;
+
+  /// Müşterinin EN SON siparişi; prototipin "Son sipariş" kutusu bunu yazar.
+  final CagriSonSiparis? sonSiparis;
+
   bool get kayitli => musteriId != null;
 
-  /// Tasarımdaki müşteri kodu rozeti (s-cagri.jsx: `'M-' + id.padStart(3,'0')`).
-  String? get musteriKodu {
-    final id = musteriId;
-    if (id == null) return null;
-    final haneler = id.replaceAll(RegExp(r'\D'), '');
-    return 'M-${(haneler.isEmpty ? id : haneler).padLeft(3, '0')}';
-  }
+  /// Prototip `#${c.no}`; numarası olmayan müşteride null (satır yalnız telefonu yazar).
+  String? get noMetni => musteriNo == null ? null : '#$musteriNo';
+}
+
+/// Çağrı ekranının "Son sipariş" kutusu (prototip CallScreen `lastO`).
+class CagriSonSiparis {
+  const CagriSonSiparis({this.kod, this.zaman, required this.durum});
+
+  final int? kod;
+
+  /// Yerel saat; okunamazsa null.
+  final DateTime? zaman;
+
+  /// `orders.status`: `open` | `delivered` | `cancelled`.
+  final String durum;
+
+  /// Prototip `st()`: teslim edildi · iptal edildi · açık.
+  String get durumSozcugu => switch (durum) {
+        'delivered' => 'teslim edildi',
+        'cancelled' => 'iptal edildi',
+        _ => 'açık',
+      };
 }
 
 /// Çağrı günlüğü satırı — s-veri.jsx `ARAMALAR` dizisinin birebir karşılığı.

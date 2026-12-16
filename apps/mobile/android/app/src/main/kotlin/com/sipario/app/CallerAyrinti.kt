@@ -70,7 +70,13 @@ object CallerAyrinti {
      * Dosya yoksa yetkiye bağlı bölümler ÇİZİLMEZ: kişinin göremeyeceği veriyi göstermektense
      * eksik göstermek yeğdir (dosya ilk girişte yazılır).
      */
-    data class Yetki(val defter: Boolean, val siparis: Boolean, val benimId: String?)
+    data class Yetki(
+        val defter: Boolean,
+        val siparis: Boolean,
+        val benimId: String?,
+        /** Kayıtsız numarada "Kişisel numara, bir daha gösterme" (patron). */
+        val muaf: Boolean = false,
+    )
 
     /** `kKartYetkiDosyaAdi` aynası (lib/screens/cagri/kart_yetki_dosyasi.dart). */
     const val YETKI_DOSYA = "sipario_kart_yetki.txt"
@@ -93,6 +99,7 @@ object CallerAyrinti {
             defter = alan["defter"] == "1",
             siparis = alan["siparis"] == "1",
             benimId = alan["benim"]?.takeIf { it.isNotEmpty() },
+            muaf = alan["muaf"] == "1",
         )
     }
 

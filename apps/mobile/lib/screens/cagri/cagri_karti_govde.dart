@@ -1,5 +1,9 @@
-// Çağrı kartının ALT YARISI — CSS `.cagri-bal` + `.cagri-bilgi`/`.cagri-brow` + `.cagri-acts`.
-// İskelet `cagri_karti.dart`'tadır; bu dosya 500 satır sınırı için ayrıldı.
+// Çağrı ekranının GÖVDE KUTULARI ve ALT DÜĞMELERİ — prototip `CallScreen`.
+//
+// Kutu: `rounded-[22px] bg-white/[.07] p-4`, etiket `11.5px bold beyaz %45 büyük harf`.
+// Sıra: Adres → Bakiye + (Son ödeme | Son sipariş) ikilisi. Alt şerit: "Aynısını gönder"
+// (her zamanki sipariş varsa), "Farklı sipariş"/"Sipariş aç" ve "Müşteri kartı". Kayıtsız
+// numarada "Sipariş aç ve kaydet", "Yalnız müşteri olarak kaydet", "Kişisel numara…".
 
 import 'package:flutter/material.dart';
 
@@ -7,291 +11,391 @@ import '../../theme/components/atoms.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
+import 'cagri_ayrinti.dart';
+import 'cagri_karti_baslik.dart';
 import 'cagri_model.dart';
 
-/// CSS `.cagri-bal` — yalnız bakiye 0 değilken çizilir.
-class CagriBakiyeSeridi extends StatelessWidget {
-  const CagriBakiyeSeridi({super.key, required this.kurus});
+/// Prototip `box`: %7 beyaz zemin, 22 köşe, 16 iç boşluk.
+class CagriKutu extends StatelessWidget {
+  const CagriKutu({super.key, required this.child, this.zemin = CagriRenk.kutu});
 
-  final int kurus;
+  final Widget child;
+  final Color zemin;
 
   @override
   Widget build(BuildContext context) {
-    final t = context.sip;
-    final renk = t.bakiyeRenk(kurus);
     return Container(
-      margin: const EdgeInsets.only(top: SipSpace.x2),
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: SipSpace.xl),
-      decoration: BoxDecoration(
-        color: t.bakiyeSoft(kurus),
-        borderRadius: SipRadius.br2,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          // ÖNCELİK SIRASI (2026-07-27): dar kartta ya da büyük yazı tipinde şerit taşıyordu.
-          // Kırpılacak olan ETİKETTİR, TUTAR DEĞİL: "AÇIK BO…" hâlâ anlaşılır, yarım okunan bir
-          // borç rakamı esnafın defteriyle tutmayan bir sayı demektir (kırmızı çizgi #2'nin ruhu).
-          // `Expanded` (eski `Spacer`ın yerine): etiket kalan alanın tamamını alır, yani tutar
-          // eskisi gibi SAĞA yaslı kalır — görünüm değişmez, yalnız sıkışma yönü tanımlanmış olur.
-          Expanded(
-            // Etiketle tutar arasındaki boşluk BURADA, etiketin içinde: sabit bir `SizedBox`
-            // olsaydı etiket tamamen sıkışsa bile o 8px yerini korur ve tutarı taşırırdı.
-            child: Padding(
-              padding: const EdgeInsets.only(right: SipSpace.md),
-              child: Text(
-                kurus > 0 ? 'AÇIK BORÇ' : 'ALACAĞI VAR',
-                style: SipText.cagriBakiyeEtiket.copyWith(color: renk),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ),
-          Text(
-            sipTutar(kurus.abs()),
-            style: SipText.cagriBakiyeDeger.copyWith(color: renk),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: zemin, borderRadius: BorderRadius.circular(22)),
+      child: child,
     );
   }
 }
 
-/// CSS `.cagri-bilgi` — adres, son hareket ve müşteri notu. Hiçbiri yoksa hiç çizilmez.
-class CagriBilgiSatirlari extends StatelessWidget {
-  const CagriBilgiSatirlari({super.key, required this.kisi});
+/// Prototip `lbl`: 11.5 punto, kalın, beyaz %45, büyük harf, geniş aralık.
+class CagriEtiket extends StatelessWidget {
+  const CagriEtiket(this.metin, {super.key, this.renk = CagriRenk.yazi45});
+
+  final String metin;
+  final Color renk;
+
+  @override
+  Widget build(BuildContext context) => Text(
+        trBuyuk(metin),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: SipText.metin(11.5, w: 700).copyWith(color: renk, letterSpacing: .92),
+      );
+}
+
+/// Adres kutusu: adres + ilçe, müşteri notu (tereyağı), konum durumu.
+class CagriAdresKutusu extends StatelessWidget {
+  const CagriAdresKutusu({super.key, required this.kisi});
 
   final CagriKisi kisi;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    final satirlar = <Widget>[];
-
-    final adres = kisi.adres;
-    if (adres != null && adres.isNotEmpty) {
-      // Bölge kaldırıldı (2026-07-28): adres metni tek başına gösterilir.
-      satirlar.add(
-        _BilgiSatiri(
-          ikon: SipIcons.pin,
-          ikonRenk: kisi.konumVar ? t.ok : t.muted,
-          metin: adres,
-          // Kayıtlı konum varsa satır sonunda yeşil onay (tasarımdaki `check`).
-          sag: kisi.konumVar
-              ? SipIcon(SipIcons.check, boyut: 12, kalinlik: 3, renk: t.ok)
-              : null,
-        ),
-      );
-    }
-
-    final son = kisi.sonHareket;
-    if (son != null && son.isNotEmpty) {
-      // Siparişin DURUMU satırın sonunda rozet olarak durur (2026-07-27 saha bulgusu: kart
-      // son siparişi yazıyor ama "yolda mı, teslim mi" demiyordu). Rozet metnin İÇİNE
-      // katılmaz: uzun sipariş dökümü kısaldığında ilk kaybolacak şey durum olurdu.
-      final durum = kisi.sonSiparisDurumu;
-      satirlar.add(
-        _BilgiSatiri(
-          ikon: kisi.sonHareketTuru == SonHareketTuru.defter
-              ? SipIcons.book
-              : SipIcons.box,
-          ikonRenk: t.muted,
-          metin: son,
-          sag: durum == null || durum.isEmpty
-              ? null
-              : SipPil(
-                  etiket: durum,
-                  renk: _durumRenk(t, durum),
-                  zemin: _durumZemin(t, durum),
-                ),
-        ),
-      );
-    }
-
-    final not = kisi.not;
-    if (not != null && not.isNotEmpty) {
-      satirlar.add(
-        _BilgiSatiri(
-          ikon: SipIcons.info,
-          ikonRenk: t.warn,
-          metin: not,
-          uyari: true,
-        ),
-      );
-    }
-
-    if (satirlar.isEmpty) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 13),
+    final adres = kisi.adres?.trim();
+    final ilce = kisi.ilce?.trim();
+    final not = kisi.not?.trim();
+    return CagriKutu(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (var i = 0; i < satirlar.length; i++) ...[
-            if (i > 0) const SizedBox(height: SipSpace.md),
-            satirlar[i],
+          const CagriEtiket('Adres'),
+          const SizedBox(height: 6),
+          Text.rich(
+            TextSpan(
+              text: adres == null || adres.isEmpty ? 'Adres girilmemiş' : adres,
+              children: [
+                if (ilce != null && ilce.isNotEmpty)
+                  TextSpan(
+                    text: ', $ilce',
+                    style: SipText.metin(15.5, w: 600).copyWith(color: CagriRenk.yazi55),
+                  ),
+              ],
+            ),
+            style: SipText.metin(15.5, w: 700, h: 1.35).copyWith(color: CagriRenk.yazi),
+          ),
+          if (not != null && not.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: SipIcon('StickyNote', boyut: 15, renk: t.butter),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(not,
+                      style: SipText.metin(13.5, w: 600, h: 1.35).copyWith(color: t.butter)),
+                ),
+              ],
+            ),
           ],
+          const SizedBox(height: 10),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SipIcon(kisi.konumVar ? 'MapPinCheck' : 'MapPinOff',
+                  boyut: 13, renk: CagriRenk.yazi50),
+              const SizedBox(width: 6),
+              Text(
+                kisi.konumVar ? 'Konum kayıtlı' : 'Konum alınmamış',
+                style: SipText.metin(12.5, w: 600).copyWith(color: CagriRenk.yazi50),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
 }
 
-/// Durum rozetinin rengi — `SipDurumPili` ile aynı dil: teslim `ok`, iptal sönük, açık/yolda
-/// `accent`. Eşleme metin üzerinden yapılır çünkü kart ham `status` değil, okunabilir sözcük
-/// taşır (native kart da aynı sözcüğü yazar).
-Color _durumRenk(SipTokens t, String durum) => switch (durum) {
-      'Teslim edildi' => t.ok,
-      'İptal edildi' => t.muted,
-      _ => t.accent,
-    };
+/// Bakiye + ikinci kutu. Açık sipariş varken ikinci kutu "Son ödeme"dir (açık siparişi zaten
+/// sarı kutu anlatıyor), yoksa "Son sipariş" (prototip).
+class CagriBakiyeIkilisi extends StatelessWidget {
+  const CagriBakiyeIkilisi({super.key, required this.kisi, required this.ayrinti, this.simdi});
 
-Color _durumZemin(SipTokens t, String durum) => switch (durum) {
-      'Teslim edildi' => t.okSoft,
-      'İptal edildi' => t.line,
-      _ => t.accentSoft,
-    };
+  final CagriKisi kisi;
+  final CagriAyrinti ayrinti;
 
-class _BilgiSatiri extends StatelessWidget {
-  const _BilgiSatiri({
-    required this.ikon,
-    required this.ikonRenk,
-    required this.metin,
-    this.sag,
-    this.uyari = false,
-  });
-
-  final String ikon;
-  final Color ikonRenk;
-  final String metin;
-  final Widget? sag;
-
-  /// CSS `.cagri-brow.warn` — sarı zeminli not satırı.
-  final bool uyari;
+  /// Yalnız test içindir ("Bugün 10:24" sabitlensin).
+  final DateTime? simdi;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    final satir = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 1),
-          child: SipIcon(ikon, boyut: 14, kalinlik: 2.1, renk: ikonRenk),
-        ),
-        const SizedBox(width: SipSpace.md),
-        Expanded(
-          child: Text(
-            metin,
-            style: SipText.cagriBilgi.copyWith(color: uyari ? t.warn : t.ink2),
-          ),
-        ),
-        if (sag != null) ...[
-          const SizedBox(width: SipSpace.sm),
-          Padding(padding: const EdgeInsets.only(top: 2), child: sag!),
-        ],
-      ],
+    final bal = kisi.bakiyeKurus;
+    final bakiye = _Hucre(
+      etiket: 'Bakiye',
+      deger: bal > 0 ? sipPara(bal) : bal < 0 ? sipPara(-bal) : 'Temiz',
+      degerRengi: bal > 0 ? t.danger : CagriRenk.yazi,
+      alt: bal > 0 ? 'borcu var' : bal < 0 ? 'alacağı var' : 'borcu yok',
     );
-
-    if (!uyari) return satir;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-      decoration: BoxDecoration(
-        color: t.warnSoft,
-        borderRadius: SipRadius.br1,
+    final ikinci = ayrinti.acikSiparis != null ? _sonOdeme() : _sonSiparis();
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: bakiye),
+          const SizedBox(width: 12),
+          Expanded(child: ikinci),
+        ],
       ),
-      child: satir,
+    );
+  }
+
+  Widget _sonOdeme() {
+    final o = ayrinti.sonOdeme;
+    return _Hucre(
+      etiket: 'Son ödeme',
+      deger: o == null ? '—' : sipPara(o.tutarKurus),
+      alt: o == null ? 'Kayıtlı ödeme yok' : '${o.tarih} · ${trKucuk(o.etiket)}',
+    );
+  }
+
+  Widget _sonSiparis() {
+    final s = kisi.sonSiparis;
+    if (s == null) return const _Hucre(etiket: 'Son sipariş', deger: '—', alt: 'Siparişi yok');
+    final z = s.zaman;
+    final ref = (simdi ?? DateTime.now()).toLocal();
+    final bugun = z != null && z.year == ref.year && z.month == ref.month && z.day == ref.day;
+    final deger = z == null
+        ? '—'
+        : bugun
+            ? 'Bugün ${cagriSaatMetni(z, simdi: ref)}'
+            : cagriSaatMetni(z, simdi: ref);
+    return _Hucre(
+      etiket: 'Son sipariş',
+      deger: deger,
+      alt: [if (s.kod != null) '#${s.kod}', s.durumSozcugu].join(' · '),
     );
   }
 }
 
-/// CSS `.cagri-acts` — düğme yüksekliği 50.
+class _Hucre extends StatelessWidget {
+  const _Hucre({required this.etiket, required this.deger, required this.alt, this.degerRengi});
+
+  final String etiket;
+  final String deger;
+  final String alt;
+  final Color? degerRengi;
+
+  @override
+  Widget build(BuildContext context) {
+    return CagriKutu(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CagriEtiket(etiket),
+          const SizedBox(height: 6),
+          Text(
+            deger,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: SipText.tutar(20, w: 800)
+                .copyWith(color: degerRengi ?? CagriRenk.yazi, height: 1.2),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            alt,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: SipText.metin(12, w: 600).copyWith(color: CagriRenk.yazi50),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Alt düğme şeridi. Bir eylemin geri çağrısı null ise o düğme çizilmez (yetki kabukta).
 class CagriEylemler extends StatelessWidget {
   const CagriEylemler({
     super.key,
     required this.kisi,
-    this.onSiparis,
-    this.onDefter,
-    this.onKaydet,
     this.tekrarToplamKurus,
     this.onTekrar,
+    this.onSiparis,
+    this.onDefter,
+    this.onYeniSiparis,
+    this.onKaydet,
     this.onMuaf,
   });
 
   final CagriKisi kisi;
-  final VoidCallback? onSiparis;
-  final VoidCallback? onDefter;
-  final VoidCallback? onKaydet;
 
-  /// Her zamanki siparişin tutarı; null ise "Aynısını tekrarla" çizilmez (dilim 10).
+  /// Her zamanki siparişin tutarı; null ise "Aynısını gönder" çizilmez.
   final int? tekrarToplamKurus;
   final VoidCallback? onTekrar;
+  final VoidCallback? onSiparis;
 
-  /// Kayıtsız numarada "Kişisel numara, bir daha gösterme" (yalnız patron).
+  /// "Müşteri kartı": müşterinin sayfası (eylem adı geçmişten `defter` kaldı).
+  final VoidCallback? onDefter;
+
+  /// Kayıtsız numara: "Sipariş aç ve kaydet".
+  final VoidCallback? onYeniSiparis;
+  final VoidCallback? onKaydet;
   final VoidCallback? onMuaf;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: SipSpace.x3),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: CagriRenk.ayrac)),
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
-        children: kisi.kayitli
-            ? [
-                // Taslak SİPARİŞ FORMUNDA açılır, doğrudan yazılmaz (DECISIONS 2026-12-10):
-                // tutar o günden bugüne değişmiş olabilir, bayi kaydetmeden önce görür.
-                if (tekrarToplamKurus != null && onTekrar != null) ...[
-                  SipButon(
-                    etiket: 'Aynısını tekrarla · ${sipTutar(tekrarToplamKurus!)}',
-                    ikon: 'Repeat',
-                    yukseklik: 50,
-                    onTap: onTekrar,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: kisi.kayitli ? _kayitli(context) : _kayitsiz(context),
+      ),
+    );
+  }
+
+  List<Widget> _kayitli(BuildContext context) {
+    final t = context.sip;
+    final tekrar = tekrarToplamKurus != null && onTekrar != null;
+    return [
+      if (tekrar) ...[
+        SipDokun(
+          onTap: onTekrar,
+          zemin: t.butter,
+          radius: SipRadius.brHap,
+          olcekle: true,
+          child: SizedBox(
+            height: 64,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 24, right: 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text('Aynısını gönder',
+                        style: SipText.metin(16, w: 800).copyWith(color: t.butterInk)),
                   ),
-                  const SizedBox(height: SipSpace.md),
-                ],
-                SipButon(
-                  etiket: 'Sipariş Oluştur',
-                  ikon: SipIcons.plus,
-                  yukseklik: 50,
-                  onTap: onSiparis,
-                ),
-                const SizedBox(height: SipSpace.md),
-                SipButon(
-                  etiket: 'Defteri Aç',
-                  ikon: SipIcons.book,
-                  tur: SipButonTuru.ikincil,
-                  yukseklik: 50,
-                  onTap: onDefter,
-                ),
-              ]
-            : [
-                SipButon(
-                  etiket: 'Müşteri Olarak Kaydet',
-                  ikon: SipIcons.userPlus,
-                  yukseklik: 50,
-                  onTap: onKaydet,
-                ),
-                if (onMuaf != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: SipSpace.sm),
-                    // Düz metin bağlantı: dar kartta ya da büyük yazı tipinde iki satıra sarılır.
-                    child: SipDokun(
-                      onTap: onMuaf,
-                      zemin: Colors.transparent,
-                      basiliZemin: context.sip.surface2,
-                      radius: SipRadius.brHap,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                      child: Text(
-                        'Kişisel numara, bir daha gösterme',
-                        textAlign: TextAlign.center,
-                        style: SipText.metin(13.5, w: 600).copyWith(color: context.sip.muted),
-                      ),
+                  Text(sipPara(tekrarToplamKurus!),
+                      style: SipText.tutar(15, w: 800).copyWith(color: t.butterInk)),
+                  const SizedBox(width: 12),
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(color: t.hero, shape: BoxShape.circle),
+                    child: Center(
+                      child: SipIcon('Repeat', boyut: 19, kalinlik: 2.4, renk: t.butter),
                     ),
                   ),
-              ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+      ],
+      Row(
+        children: [
+          if (onSiparis != null)
+            Expanded(
+              child: CagriHapDugme(
+                ikon: 'ClipboardPlus',
+                metin: tekrar ? 'Farklı sipariş' : 'Sipariş aç',
+                sari: !tekrar,
+                onTap: onSiparis,
+              ),
+            ),
+          if (onSiparis != null && onDefter != null) const SizedBox(width: 10),
+          if (onDefter != null)
+            Expanded(
+              child: CagriHapDugme(ikon: 'IdCard', metin: 'Müşteri kartı', onTap: onDefter),
+            ),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _kayitsiz(BuildContext context) => [
+        if (onYeniSiparis != null) ...[
+          CagriHapDugme(
+            ikon: 'ClipboardPlus',
+            metin: 'Sipariş aç ve kaydet',
+            sari: true,
+            buyuk: true,
+            onTap: onYeniSiparis,
+          ),
+          const SizedBox(height: 10),
+        ],
+        if (onKaydet != null)
+          CagriHapDugme(ikon: 'UserPlus', metin: 'Yalnız müşteri olarak kaydet', onTap: onKaydet),
+        if (onMuaf != null)
+          SipDokun(
+            onTap: onMuaf,
+            radius: SipRadius.brHap,
+            child: SizedBox(
+              height: 44,
+              child: Center(
+                child: Text(
+                  'Kişisel numara, bir daha gösterme',
+                  style: SipText.metin(13.5, w: 600).copyWith(color: CagriRenk.yazi55),
+                ),
+              ),
+            ),
+          ),
+      ];
+}
+
+/// Prototip `Pill`: tereyağı (birincil) ya da cam (ikincil), 52 px; [buyuk] 64 px.
+class CagriHapDugme extends StatelessWidget {
+  const CagriHapDugme({
+    super.key,
+    required this.ikon,
+    required this.metin,
+    this.onTap,
+    this.sari = false,
+    this.buyuk = false,
+  });
+
+  final String ikon;
+  final String metin;
+  final VoidCallback? onTap;
+  final bool sari;
+  final bool buyuk;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    final renk = sari ? t.butterInk : CagriRenk.yazi;
+    return SipDokun(
+      onTap: onTap,
+      zemin: sari ? t.butter : CagriRenk.cam,
+      basiliZemin: sari ? null : CagriRenk.camBasili,
+      radius: SipRadius.brHap,
+      olcekle: true,
+      child: SizedBox(
+        height: buyuk ? 64 : 52,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SipIcon(ikon, boyut: buyuk ? 20 : 17, kalinlik: buyuk ? 2.3 : 2, renk: renk),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  metin,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: SipText.metin(buyuk ? 16 : 14.5, w: buyuk ? 800 : 700)
+                      .copyWith(color: renk),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -104,6 +104,7 @@ extension _DurumYuzeyi on _HomeShellState {
       defter: _yetki.musteriGecmisDefteri,
       siparis: _yazilabilir && _yetki.siparisAcma,
       benimId: _userId,
+      muaf: _muafEklenebilir,
     )));
   }
 

@@ -24,6 +24,12 @@ object CustomerLookup {
         val address: String?,
         val balanceKurus: Long,
         val note: String?,
+        /** `customers.code`; prototipte adın altında `#1297`. */
+        val kod: Long? = null,
+        /** Birincil adresin ilçesi (`customer_addresses.region`). */
+        val ilce: String? = null,
+        /** Birincil adresin konumu kayıtlı mı. */
+        val konumVar: Boolean = false,
         /** Müşterinin EN SON siparişi; hiç siparişi yoksa null (kartta satır çizilmez). */
         val sonSiparis: SonSiparis? = null,
         /** Zengin bölümler (dilim 10); okunamazsa boş, kart eski hâliyle çizilir. */
@@ -46,6 +52,8 @@ object CustomerLookup {
         val kuryede: Boolean,
         /** ISO8601; gösterime [CallerCard.sonSiparisSatiri] çevirir. */
         val occurredAt: String,
+        /** `orders.code`; prototipin "#1043 · teslim edildi" satırı. */
+        val kod: Long? = null,
     )
 
     /**
@@ -76,13 +84,14 @@ object CustomerLookup {
             // Alt sorgu birincil (yoksa ilk) arşivsiz adresi seçer; arşivli müşteri/telefon eşleşmez.
             db.rawQuery(
                 """
-                SELECT c.name,
-                       (SELECT a.address_text FROM customer_addresses a
-                         WHERE a.customer_id = c.id AND a.deleted_at IS NULL
-                         ORDER BY a.is_primary DESC LIMIT 1) AS address,
-                       c.balance_kurus, c.note, c.id
+                SELECT c.name, a.address_text, c.balance_kurus, c.note, c.id, c.code,
+                       a.region, a.lat, a.lng
                 FROM customer_phones p
                 JOIN customers c ON c.id = p.customer_id
+                LEFT JOIN customer_addresses a ON a.id = (
+                    SELECT a2.id FROM customer_addresses a2
+                    WHERE a2.customer_id = c.id AND a2.deleted_at IS NULL
+                    ORDER BY a2.is_primary DESC LIMIT 1)
                 WHERE p.phone_last10 = ? AND p.deleted_at IS NULL AND c.deleted_at IS NULL
                 LIMIT 1
                 """.trimIndent(),
@@ -95,6 +104,9 @@ object CustomerLookup {
                     address = if (cursor.isNull(1)) null else cursor.getString(1),
                     balanceKurus = cursor.getLong(2),
                     note = if (cursor.isNull(3)) null else cursor.getString(3),
+                    kod = if (cursor.isNull(5)) null else cursor.getLong(5),
+                    ilce = if (cursor.isNull(6)) null else cursor.getString(6),
+                    konumVar = !cursor.isNull(7) && !cursor.isNull(8),
                     sonSiparis = sonSiparis(db, musteriId),
                     ayrinti = CallerAyrinti.oku(db, key, musteriId, CallerAyrinti.yetkiOku(context)),
                 )
@@ -118,7 +130,7 @@ object CustomerLookup {
     private fun sonSiparis(db: SQLiteDatabase, customerId: String): SonSiparis? = try {
         db.rawQuery(
             """
-            SELECT status, assigned_user_id, occurred_at
+            SELECT status, assigned_user_id, occurred_at, code
             FROM orders
             WHERE customer_id = ? AND deleted_at IS NULL
             ORDER BY occurred_at DESC, id DESC
@@ -131,6 +143,7 @@ object CustomerLookup {
                 durum = imlec.getString(0) ?: "open",
                 kuryede = !imlec.isNull(1),
                 occurredAt = imlec.getString(2) ?: "",
+                kod = if (imlec.isNull(3)) null else imlec.getLong(3),
             )
         }
     } catch (e: SQLiteException) {

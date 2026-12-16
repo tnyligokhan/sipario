@@ -23,6 +23,7 @@ import 'package:sipario/repo/order_repository.dart';
 import 'package:sipario/repo/product_repository.dart';
 import 'package:sipario/screens/cagri/cagri_cozumleyici.dart';
 import 'package:sipario/screens/cagri/cagri_gunlugu.dart';
+import 'package:sipario/screens/cagri/cagri_ayrinti.dart';
 import 'package:sipario/screens/cagri/cagri_karti.dart';
 import 'package:sipario/screens/cagri/cagri_kuyrugu.dart';
 import 'package:sipario/screens/cagri/cagri_model.dart';
@@ -46,9 +47,10 @@ const _ahmet = CagriKisi(
 void main() {
   group('saf yön eşlemeleri', () {
     test('kart başlığı üç yönü de ayrı yazar', () {
-      expect(cagriYonEtiketi(AramaTipi.gelen), 'GELEN ÇAĞRI');
-      expect(cagriYonEtiketi(AramaTipi.giden), 'GİDEN ÇAĞRI');
-      expect(cagriYonEtiketi(AramaTipi.cevapsiz), 'CEVAPSIZ ÇAĞRI');
+      // Prototip CallScreen "Gelen arama"; native `CagriYonu.etiket` aynı sözcükler.
+      expect(cagriYonEtiketi(AramaTipi.gelen), 'Gelen arama');
+      expect(cagriYonEtiketi(AramaTipi.giden), 'Giden arama');
+      expect(cagriYonEtiketi(AramaTipi.cevapsiz), 'Cevapsız arama');
     });
 
     test('günlük satırının yön sözcüğü', () {
@@ -83,10 +85,10 @@ void main() {
   });
 
   group('CagriKarti — üst şerit yönü', () {
-    testWidgets('gelen çağrıda GELEN ÇAĞRI yazar', (tester) async {
+    testWidgets('gelen çağrıda "Gelen arama" yazar', (tester) async {
       await tester.pumpWidget(_kabuk(const CagriKarti(kisi: _ahmet)));
-      expect(find.text('GELEN ÇAĞRI'), findsOneWidget);
-      expect(find.text('GİDEN ÇAĞRI'), findsNothing);
+      expect(find.text('Gelen arama'), findsOneWidget);
+      expect(find.text('Giden arama'), findsNothing);
     });
 
     testWidgets('GİDEN çağrıda kart gelen çağrı DEMEZ', (tester) async {
@@ -94,21 +96,21 @@ void main() {
         _kabuk(const CagriKarti(kisi: _ahmet, yon: AramaTipi.giden)),
       );
       // Saha hatasının ta kendisi: bayi kendi aradığında "GELEN ÇAĞRI" görüyordu.
-      expect(find.text('GELEN ÇAĞRI'), findsNothing);
-      expect(find.text('GİDEN ÇAĞRI'), findsOneWidget);
+      expect(find.text('Gelen arama'), findsNothing);
+      expect(find.text('Giden arama'), findsOneWidget);
       // Kartın geri kalanı yönden etkilenmez.
       expect(find.text('Ahmet Yılmaz'), findsOneWidget);
-      expect(find.text('AÇIK BORÇ'), findsOneWidget);
+      expect(find.text('₺340'), findsOneWidget);
     });
 
     testWidgets('cevapsız çağrıda başlık değişir ve nabız DURUR', (tester) async {
       await tester.pumpWidget(
         _kabuk(const CagriKarti(kisi: _ahmet, yon: AramaTipi.cevapsiz)),
       );
-      expect(find.text('CEVAPSIZ ÇAĞRI'), findsOneWidget);
+      expect(find.text('Cevapsız arama'), findsOneWidget);
       // Nabız kapalı olduğu için ağaç OTURUR; sonsuz animasyonda bu çağrı zaman aşımına düşer.
       await tester.pumpAndSettle();
-      expect(find.text('CEVAPSIZ ÇAĞRI'), findsOneWidget);
+      expect(find.text('Cevapsız arama'), findsOneWidget);
     });
   });
 
@@ -131,10 +133,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.text('GELEN ÇAĞRI'), findsNothing);
-      expect(find.text('GİDEN ÇAĞRI'), findsOneWidget);
+      expect(find.text('Gelen arama'), findsNothing);
+      expect(find.text('Giden arama'), findsOneWidget);
 
-      await tester.tap(find.text('Müşteri Olarak Kaydet'));
+      await tester.tap(find.text('Yalnız müşteri olarak kaydet'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(await bekleyen, CagriEylemi.kaydet);
@@ -151,7 +153,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.text('GELEN ÇAĞRI'), findsOneWidget);
+      expect(find.text('Gelen arama'), findsOneWidget);
     });
 
     // YAPISAL KİLİT: yukarıdaki test kartın yönü ONURLANDIRDIĞINI kanıtlar, çağrı geçmişi
@@ -187,28 +189,45 @@ void main() {
     });
   });
 
-  group('CagriKarti — son siparişin durumu', () {
-    testWidgets('durum rozeti son hareket satırının yanında görünür', (tester) async {
-      await tester.pumpWidget(_kabuk(const CagriKarti(kisi: _ahmet)));
+  // Prototip: açık sipariş yokken ikinci kutu "Son sipariş" (Bugün 10:24 · #1043 · teslim
+  // edildi), açık sipariş varken "Son ödeme" (siparişi zaten sarı kutu anlatıyor).
+  group('CagriKarti — Son sipariş / Son ödeme kutusu', () {
+    final simdi = DateTime(2026, 12, 16, 15);
 
-      expect(find.text('Son sipariş: Damacana 19 L ×2 (10:24)'), findsOneWidget);
-      expect(find.text('Yolda'), findsOneWidget);
-    });
-
-    testWidgets('durum yoksa (defter hareketi) rozet hiç çizilmez', (tester) async {
-      await tester.pumpWidget(_kabuk(const CagriKarti(
+    testWidgets('bugünkü teslim "Bugün 10:24" ve "#1043 · teslim edildi" yazar', (tester) async {
+      await tester.pumpWidget(_kabuk(CagriKarti(
+        simdi: simdi,
         kisi: CagriKisi(
           numara: '0532 415 22 90',
           musteriId: 'm1',
-          ad: 'Defterli',
-          sonHareket: 'Son hareket: Elden borç (10:24)',
-          sonHareketTuru: SonHareketTuru.defter,
+          ad: 'Ahmet',
+          sonSiparis: CagriSonSiparis(kod: 1043, zaman: DateTime(2026, 12, 16, 10, 24), durum: 'delivered'),
         ),
       )));
+      expect(find.text('SON SİPARİŞ'), findsOneWidget);
+      expect(find.text('Bugün 10:24'), findsOneWidget);
+      expect(find.text('#1043 · teslim edildi'), findsOneWidget);
+    });
 
-      expect(find.text('Son hareket: Elden borç (10:24)'), findsOneWidget);
-      expect(find.text('Yolda'), findsNothing);
-      expect(find.text('Teslim edildi'), findsNothing);
+    testWidgets('siparişi olmayan müşteride kutu boş durmaz', (tester) async {
+      await tester.pumpWidget(_kabuk(const CagriKarti(
+        kisi: CagriKisi(numara: '0532 415 22 90', musteriId: 'm1', ad: 'Yeni'),
+      )));
+      expect(find.text('Siparişi yok'), findsOneWidget);
+    });
+
+    testWidgets('açık sipariş varken ikinci kutu "Son ödeme"dir', (tester) async {
+      await tester.pumpWidget(_kabuk(const CagriKarti(
+        kisi: CagriKisi(numara: '0532 415 22 90', musteriId: 'm1', ad: 'Ahmet'),
+        ayrinti: CagriAyrinti(
+          acikSiparis: CagriAcikSiparis(id: 'o1', kod: 1043, ozet: '2× Damacana', tutarKurus: 24000, yas: '12 dk önce'),
+          sonOdeme: CagriHareket(tarih: '14 Ara', etiket: 'Tahsilat', tutarKurus: 50000, borc: false),
+        ),
+      )));
+      expect(find.text('SON ÖDEME'), findsOneWidget);
+      expect(find.text('₺500'), findsOneWidget);
+      expect(find.text('14 Ara · tahsilat'), findsOneWidget);
+      expect(find.text('SON SİPARİŞ'), findsNothing);
     });
   });
 

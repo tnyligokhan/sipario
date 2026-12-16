@@ -53,6 +53,10 @@ CagriEylemi? cagriEylemiCoz(String? ad) => switch (ad) {
       // Yerli kartın "Aynısını tekrarla" düğmesi (dilim 10). Taslağın kurulacağı sipariş
       // köprüden geçmez; kabuk onu anlık defterden yeniden çözer.
       'tekrar' => CagriEylemi.tekrar,
+      // Kayıtsız numaranın düğmeleri (prototip CallScreen): "Sipariş aç ve kaydet" ve
+      // "Kişisel numara, bir daha gösterme". Muafın yetki kapısı kabuktadır.
+      'yeni_siparis' => CagriEylemi.yeniSiparis,
+      'muaf' => CagriEylemi.muaf,
       _ => null,
     };
 

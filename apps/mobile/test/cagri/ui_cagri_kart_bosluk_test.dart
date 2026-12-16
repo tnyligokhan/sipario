@@ -1,21 +1,16 @@
-// Çağrı kartının YAN BOŞLUĞU — 2026-07-27 saha bildiriminin regresyon kilidi.
+// Çağrı ekranının YERLEŞİMİ.
 //
-// Bayi: "CallerId açıldığında sağ ve sol kenarlarda boşluk olmalı, ekran sınırına dayanıyor."
-//
-// Ölçü tasarımın kendisinden: `.cagri-overlay { padding: 0 16px }`
-// (`design_handoff_sipario/_cozulmus/_sayfa.html:774`), kart o kabın içinde `width: 100%`.
-// Kod tarafında `SipSpace.x3` (=16) ve native `CallerCard.YAN_BOSLUK_DP` (=16) aynı ölçüdür.
-//
-// KAPSAM: burada YALNIZ Flutter yüzeyi (uygulama içinden açılan kart) sınanabiliyor. Asıl hata
-// iki NATIVE yüzeydeydi (overlay penceresi + kilit ekranı Activity'si) ve orada Kotlin birim
-// testi altyapısı yok; bu dosya üçüncü yüzeyin sessizce ayrışmamasını garanti eder.
+// Uygulama içindeki çağrı ekranı prototip `CallScreen` gibi TAM EKRANDIR (`absolute inset-0`).
+// 2026-07-27'deki "kart ekran kenarına dayanıyor" bildirimi o günkü kutu karta aitti; yerli kart
+// (Kotlin) hâlâ çağrı ekranının ortasında kutu olarak durur ve 16 dp yan boşluğu pencereden
+// alır (`CallerCard.YAN_BOSLUK_DP`), çünkü altında telefonun Cevapla/Reddet düğmeleri vardır.
+// Bu dosya Flutter yüzeyini sınar: ekranı doldurur, dar telefonda taşmaz.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sipario/screens/cagri/cagri_karti.dart';
 import 'package:sipario/screens/cagri/cagri_model.dart';
 import 'package:sipario/theme/app_theme.dart';
-import 'package:sipario/theme/tokens.dart';
 
 const _kisi = CagriKisi(
   numara: '0532 415 22 90',
@@ -25,14 +20,14 @@ const _kisi = CagriKisi(
   adres: 'Cumhuriyet Mah. 5. Sk. No:12/4',
 );
 
-/// Kartın canlı noktası sonsuz nabız atar — `pumpAndSettle` asılır, geçişi elle ilerletiyoruz.
+/// Ekranın canlı noktası sonsuz nabız atar — `pumpAndSettle` asılır, geçişi elle ilerletiyoruz.
 Future<void> _gecis(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
 }
 
 void main() {
-  testWidgets('kart ekran kenarına DAYANMAZ, iki yanda 16 boşluk kalır', (tester) async {
+  testWidgets('uygulama içindeki çağrı ekranı ekranı doldurur (prototip inset-0)', (tester) async {
     late BuildContext ctx;
     await tester.pumpWidget(MaterialApp(
       theme: SipTheme.acik(),
@@ -49,12 +44,11 @@ void main() {
     final sol = tester.getTopLeft(find.byType(CagriKarti)).dx;
     final sag = tester.getBottomRight(find.byType(CagriKarti)).dx;
 
-    expect(sol, SipSpace.x3, reason: 'sol kenarda tasarımın 16\'lık boşluğu olmalı');
-    expect(sag, ekranGenisligi - SipSpace.x3, reason: 'sağ kenarda da aynı boşluk');
-    expect(sol, greaterThan(0), reason: 'kart ekran sınırına dayanmamalı');
+    expect(sol, 0);
+    expect(sag, ekranGenisligi);
   });
 
-  testWidgets('dar kartta uzun ad, uzun adres ve son sipariş satırı TAŞMAZ', (tester) async {
+  testWidgets('dar telefonda uzun ad, uzun adres ve not TAŞMAZ', (tester) async {
     // Taşma testi dar bir ekranda yapılır: 320dp, desteklenen en dar telefon sınıfı.
     tester.view.physicalSize = const Size(320 * 3, 640 * 3);
     tester.view.devicePixelRatio = 3.0;
@@ -90,6 +84,6 @@ void main() {
     expect(find.byType(CagriKarti), findsOneWidget);
     // Uzun içerik kartı ekran dışına da taşırmamalı.
     final sag = tester.getBottomRight(find.byType(CagriKarti)).dx;
-    expect(sag, lessThanOrEqualTo(320 - SipSpace.x3));
+    expect(sag, lessThanOrEqualTo(320));
   });
 }

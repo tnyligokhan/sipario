@@ -21,15 +21,21 @@ import java.util.Locale
  * Tamamen programatik: XML şişirme ve Flutter engine YOK — çağrı anında soğuk başlangıç
  * bütçesi 1 saniyedir (DECISIONS Faz 0). Görsel yükleme, ağ çağrısı, bakiye toplama yapılmaz.
  *
- * SİPARİO 3.0 kimliği (tasarım s-cagri.jsx + Sipario.html `.cagri-*`):
- * açık yüzey · r3 (22dp) köşe · elektrik moru vurgu · Sora (başlık/rakam) + Hanken Grotesk
- * (gövde). Üstte nabızlı nokta + "GELEN ÇAĞRI" + süre + kapat; altında avatar/ad/numara,
- * bakiye şeridi, bilgi satırları ve eylem düğmeleri.
+ * GÖRÜNÜM prototip `CallScreen`tir (docs/tasarim/sipario-v2.html): koyu mürekkep zemin, beyaz
+ * yazı; üstte nabızlı tereyağı nokta + "Gelen arama" + kapat, ad (30 sp) ve "#no telefon",
+ * açık sipariş (tereyağı kutu), adres, bakiye ikilisi, her zamanki sipariş, hesap hareketleri;
+ * altta "Aynısını gönder", "Farklı sipariş"/"Sipariş aç", "Müşteri kartı". Kayıtsız numarada
+ * büyük numara, "Sipariş aç ve kaydet", "Yalnız müşteri olarak kaydet", "Kişisel numara…".
+ * Flutter karşılığı `lib/screens/cagri/cagri_karti.dart`; ikisi aynı sırayı taşır.
  *
- * Dosya üçe bölündü (500 satır sınırı):
- *  - [CallerTema]      renk aynası + tema tercihi + font + biçimleme
- *  - [CallerCardViews] kartın parçaları (üst şerit, kim satırı, bakiye, bilgi, eylemler)
- *  - burası           iskelet, muaf kontrolü ve dışarıya açık API
+ * Prototipten TEK sapma boyuttur: prototip ekranı doldurur, telefonda kart çağrı ekranının
+ * ortasında durur ve bilgi kısmı kaydırılır — telefonun Cevapla/Reddet düğmeleri örtülmesin.
+ *
+ * Dosyalar (500 satır sınırı):
+ *  - [CallerTema]          renk aynası + tema tercihi + font + biçimleme
+ *  - [CallerCardViews]     üst şerit, ad/numara, haplar, alt düğmeler
+ *  - [CallerEkranKutulari] açık sipariş, adres, bakiye ikilisi, her zamanki, hareketler
+ *  - burası               iskelet, muaf kontrolü ve dışarıya açık API
  *
  * Kapatma DAVRANIŞI çağıran taraftadır (overlay/Activity kök görünüme listener koyar);
  * kapat düğmesi o listener'a delege eder — API değişmedi.
@@ -52,8 +58,9 @@ object CallerCard {
      * beslenseydi, bir eylem eklendiğinde ya da etiketi değiştiğinde biri sessizce geride
      * kalırdı. Bayi kartta gördüğü düğmeyi bildirimde bulamazsa bu bir hata olarak döner.
      *
-     * VARYANT: kayıtsız numarada "Defteri Aç" anlamsızdır (açılacak defter yok), o yüzden
-     * yalnız kaydetme eylemi çıkar — kartın bugünkü davranışının aynısı.
+     * VARYANT (prototip CallScreen): kayıtlıda "Aynısını gönder" (her zamanki varsa),
+     * "Farklı sipariş"/"Sipariş aç", "Müşteri kartı"; kayıtsızda "Sipariş aç ve kaydet" ve
+     * "Yalnız müşteri olarak kaydet". "Kişisel numara…" yalnız kartta (patron yetkisiyle).
      *
      * Liste EN FAZLA 3 eleman döner; Android bildirimde en çok 3 düğme gösterir (bazı
      * kabuklarda daha az), yani hepsi sığar ve seçme/eleme kuralına gerek kalmaz.
@@ -64,18 +71,17 @@ object CallerCard {
      */
     fun eylemListesi(customer: CustomerLookup.Customer?): List<Eylem> =
         if (customer != null) {
-            val herZamanki = customer.ayrinti.herZamanki
+            val herZamanki = customer.ayrinti.herZamanki.isNotEmpty()
             listOfNotNull(
-                if (herZamanki.isEmpty()) null else Eylem(
-                    "Aynısını tekrarla · ${CallerTema.para(customer.ayrinti.herZamankiToplamKurus)}",
-                    "tekrar",
-                    R.drawable.sip_ic_repeat,
-                ),
-                Eylem("Sipariş Oluştur", "siparis", R.drawable.sip_ic_plus),
-                Eylem("Defteri Aç", "defter", R.drawable.sip_ic_book),
+                if (!herZamanki) null else Eylem("Aynısını gönder", "tekrar", R.drawable.sip_ic_repeat),
+                Eylem(if (herZamanki) "Farklı sipariş" else "Sipariş aç", "siparis", R.drawable.sip_ic_clipboard_plus),
+                Eylem("Müşteri kartı", "defter", R.drawable.sip_ic_id_card),
             )
         } else {
-            listOf(Eylem("Müşteri Olarak Kaydet", "kaydet", R.drawable.sip_ic_user_plus))
+            listOf(
+                Eylem("Sipariş aç ve kaydet", "yeni_siparis", R.drawable.sip_ic_clipboard_plus),
+                Eylem("Yalnız müşteri olarak kaydet", "kaydet", R.drawable.sip_ic_user_plus),
+            )
         }
 
     /**
@@ -100,53 +106,38 @@ object CallerCard {
     ): View {
         CallerTema.fontlariYukle(context)
         val p = CallerTema.palet(context)
+        val yetki = CallerAyrinti.yetkiOku(context)
 
-        // CSS `.cagri-kart`: surface zemin, r3 köşe, 18/18/18/20 iç boşluk, genişlik %100.
-        //
-        // YAN BOŞLUK BURADA DEĞİL, PENCEREDEDİR (2026-07-27 saha bulgusu). Burada bir zamanlar
-        // `LinearLayout.LayoutParams` ile 16dp kenar payı veriliyordu ama ikisi de SESSİZCE
-        // düşüyordu: `WindowManager.addView` görünümün layoutParams'ını kendi params'ıyla
-        // DEĞİŞTİRİR (ve `WindowManager.LayoutParams` bir MarginLayoutParams değildir, kenar
-        // payı diye bir alanı yoktur), `Activity.setContentView(View)` de MATCH_PARENT'lık düz
-        // bir `ViewGroup.LayoutParams` dayatır. Sonuç: kart iki uçta da ekran kenarına
-        // dayanıyordu. Boşluk artık pencere genişliğinden geliyor — bkz. [kartGenisligi].
+        // YAN BOŞLUK BURADA DEĞİL, PENCEREDEDİR (2026-07-27 saha bulgusu): `WindowManager.addView`
+        // görünümün layoutParams'ını kendi params'ıyla değiştirir, kenar payı sessizce düşer.
+        // Boşluk pencere genişliğinden gelir — bkz. [kartGenisligi].
         val kok = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
-                cornerRadius = dp(context, 22).toFloat()
-                setColor(p.surface)
+                cornerRadius = dp(context, 28).toFloat()
+                setColor(CallerCardViews.Ekran.ZEMIN)
             }
-            setPadding(dp(context, 18), dp(context, 18), dp(context, 18), dp(context, 20))
-            // Tasarımda kart, düz yüzey kuralının tek istisnası: perde üstünde yüzer.
             elevation = dp(context, 14).toFloat()
         }
 
         kok.addView(CallerCardViews.ustSerit(context, p, kok, yon))
-        kok.addView(CallerCardViews.kimSatiri(context, p, customer, phone))
 
-        // Kayıtsız numarada da "Bugün 2. araması" rozeti çıkar; kayıtlıda ayrıntı zaten
-        // müşteriyle aynı bağlantıda okundu ([CustomerLookup.find]).
-        val ayrinti = customer?.ayrinti ?: CallerAyrinti.kayitsiz(context, phone)
-        CallerAyrintiViews.rozetler(context, p, ayrinti)?.let { kok.addView(it) }
-
+        // Bilgi SINIRLI kaydırma alanında: kart uzayıp telefonun Cevapla/Reddet düğmelerini
+        // örtmesin (gerekçe [CallerEkranKutulari.sinirliAlan]).
+        val (alan, icerik) = CallerEkranKutulari.sinirliAlan(context)
         if (customer != null) {
-            // Bilgi bölümleri SINIRLI kaydırma alanında: kart uzayıp telefonun Cevapla/Reddet
-            // düğmelerini örtmesin (gerekçe [CallerAyrintiViews.sinirliAlan]).
-            val (alan, icerik) = CallerAyrintiViews.sinirliAlan(context)
-            if (customer.balanceKurus != 0L) {
-                icerik.addView(CallerCardViews.bakiyeSeridi(context, p, customer.balanceKurus))
-            }
-            val acik = ayrinti.acikSiparis
-            if (acik != null) icerik.addView(CallerAyrintiViews.acikSiparisKutusu(context, p, acik))
-            // Açık sipariş kutusu varken "Son sipariş" satırı aynı siparişi ikinci kez anlatırdı.
-            CallerCardViews.bilgiSatirlari(context, p, customer, sonSiparisGoster = acik == null)
-                ?.let { icerik.addView(it) }
-            CallerAyrintiViews.herZamankiKutusu(context, p, ayrinti)?.let { icerik.addView(it) }
-            CallerAyrintiViews.hareketlerKutusu(context, p, ayrinti)?.let { icerik.addView(it) }
-            if (icerik.childCount > 0) kok.addView(alan)
+            val a = customer.ayrinti
+            icerik.addView(CallerCardViews.kimBlok(context, p, customer, phone))
+            a.acikSiparis?.let { icerik.addView(CallerEkranKutulari.acikSiparis(context, p, it)) }
+            icerik.addView(CallerEkranKutulari.adres(context, p, customer))
+            icerik.addView(CallerEkranKutulari.bakiyeIkilisi(context, p, customer))
+            CallerEkranKutulari.herZamanki(context, p, a)?.let { icerik.addView(it) }
+            CallerEkranKutulari.hareketler(context, p, a)?.let { icerik.addView(it) }
+        } else {
+            icerik.addView(CallerCardViews.kayitsizBlok(context, p, phone, CallerAyrinti.kayitsiz(context, phone)))
         }
-
-        kok.addView(CallerCardViews.eylemler(context, p, customer, phone))
+        kok.addView(alan)
+        kok.addView(CallerCardViews.eylemler(context, p, customer, phone, yetki))
         return kok
     }
 

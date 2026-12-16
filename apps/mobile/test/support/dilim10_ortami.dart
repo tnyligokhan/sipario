@@ -149,15 +149,14 @@ class Dilim10Ortami {
   }
 
   /// Çağrı kartı; eylemler sayılır. [muaf] ise "Kişisel numara" bağlantısı verilir.
+  /// Ekran tam ekrandır ve kendi içinde kaydırır (prototip CallScreen).
   Widget kart(CagriKisi k, CagriAyrinti a, {bool muaf = false}) => Scaffold(
-        body: SingleChildScrollView(
-          child: CagriKarti(
-            kisi: k,
-            ayrinti: a,
-            onTekrar: () => tekrarSayisi++,
-            onKuryeAra: () => kuryeAraSayisi++,
-            onMuaf: muaf ? () => muafSayisi++ : null,
-          ),
+        body: CagriKarti(
+          kisi: k,
+          ayrinti: a,
+          onTekrar: () => tekrarSayisi++,
+          onKuryeAra: () => kuryeAraSayisi++,
+          onMuaf: muaf ? () => muafSayisi++ : null,
         ),
       );
 
