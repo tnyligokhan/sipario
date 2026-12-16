@@ -13,6 +13,7 @@
 // hesap hareketleri).
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import '../../theme/tokens.dart';
 import 'cagri_ayrinti.dart';
@@ -114,7 +115,10 @@ class CagriKarti extends StatelessWidget {
     final tekrarTutari = ayrinti.herZamanki.isEmpty || ayrinti.tekrarSiparisId == null
         ? null
         : ayrinti.herZamankiToplamKurus;
-    return Material(
+    // Koyu zeminde durum çubuğu simgeleri açık olur (telefonda saat ve pil görünmüyordu).
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Material(
       color: t.hero,
       child: SafeArea(
         child: Column(
@@ -141,6 +145,7 @@ class CagriKarti extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }
