@@ -188,7 +188,7 @@ class _LogCard extends StatelessWidget {
                       size: 16,
                       color: !m.shown
                           ? context.sip.danger
-                          : (late ? context.sip.warn : context.sip.ok),
+                          : (late ? context.sip.danger : context.sip.ok),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -199,7 +199,7 @@ class _LogCard extends StatelessWidget {
                     ),
                     if (m.simulated)
                       Text('simüle',
-                          style: TextStyle(fontSize: 11, color: context.sip.warn)),
+                          style: TextStyle(fontSize: 11, color: context.sip.muted)),
                     if (m.direction == 'out')
                       Text('giden',
                           style: TextStyle(fontSize: 11, color: context.sip.accent)),

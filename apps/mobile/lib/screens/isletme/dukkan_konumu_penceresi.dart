@@ -308,8 +308,9 @@ class _DukkanKonumuSatiriState extends State<DukkanKonumuSatiri> {
                 : 'Kayıtlı, siparişler haritasında görünür',
             sag: SipMetinButon(
               etiket: k == null ? 'Seç' : 'Güncelle',
-              zemin: t.accentSoft,
-              renk: t.accent,
+              // Prototip: "Güncelle" nötr hap (`bg-line/.06`, mürekkep).
+              zemin: t.surface2,
+              renk: t.ink,
               onTap: () => _ac(k),
             ),
             onTap: () => _ac(k),

@@ -44,7 +44,7 @@ const String satirNotuSilEtiketi = 'Notu Sil';
 const String satirNotuSilindi = '';
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════
-// Rozet — CSS `.srow-not` dili (warn-soft zemin + kalem ikonu)
+// Rozet — prototip ürün notu düğmesi (`bg-butter/60`, mürekkep ikon ve metin)
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 
 /// Notu olan satırın GÖRÜNÜR işareti. Yeni görsel dil icat EDİLMEDİ: sipariş notunun kutusu
@@ -60,14 +60,14 @@ class SatirNotuRozeti extends StatelessWidget {
     final t = context.sip;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(color: t.warnSoft, borderRadius: SipRadius.br1),
+      decoration: BoxDecoration(color: t.butter.withValues(alpha: .6), borderRadius: SipRadius.br1),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 1),
-            child: SipIcon(SipIcons.edit, boyut: punto, kalinlik: 2.1, renk: t.warn),
+            child: SipIcon(SipIcons.edit, boyut: punto, kalinlik: 2.1, renk: t.butterInk),
           ),
           const SizedBox(width: 5),
           // Test fontu ~1,8x geniştir; sabit genişlik yerine esneme — dar satırda taşma değil
@@ -75,7 +75,7 @@ class SatirNotuRozeti extends StatelessWidget {
           Flexible(
             child: Text(
               metin,
-              style: SipText.metin(punto, w: 700).copyWith(color: t.ink2),
+              style: SipText.metin(punto, w: 700).copyWith(color: t.butterInk),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),

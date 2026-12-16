@@ -96,7 +96,7 @@ class _PosKarosu extends StatelessWidget {
                 Flexible(
                   child: Text(
                     sipTutar(fiyatKurus),
-                    style: SipText.tutar(12.5).copyWith(color: ozelFiyat ? t.accent : t.ink),
+                    style: SipText.tutar(12.5).copyWith(color: t.ink),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -160,23 +160,25 @@ class _EylemSeridi extends StatelessWidget {
     if (secenekli) {
       return _Sekme(
         yukseklik: _yukseklik,
-        zemin: adet > 0 ? t.okSoft : t.accentSoft,
+        zemin: adet > 0 ? t.okSoft : t.surface,
         onTap: onArtir,
         etiketi: adet > 0 ? '$adet eklendi' : 'Ekle',
         ikon: adet > 0 ? SipIcons.check : SipIcons.plus,
-        renk: adet > 0 ? t.ok : t.accent,
+        renk: adet > 0 ? t.ok : t.ink,
         semantik: '$urunAdi seçeneklerini aç',
       );
     }
 
+    // Prototip: eklenmemiş ürünün düğmesi nötr (gri karo üstünde beyaz), eklenmişin adet
+    // şeridi `Stepper`dır: mürekkep zemin, beyaz rakam, artı tereyağı dairede.
     if (adet == 0) {
       return _Sekme(
         yukseklik: _yukseklik,
-        zemin: t.accentSoft,
+        zemin: t.surface,
         onTap: onArtir,
         etiketi: 'Ekle',
         ikon: SipIcons.plus,
-        renk: t.accent,
+        renk: t.ink,
         semantik: '$urunAdi sepete ekle',
       );
     }
@@ -184,12 +186,12 @@ class _EylemSeridi extends StatelessWidget {
     return SizedBox(
       height: _yukseklik,
       child: DecoratedBox(
-        decoration: BoxDecoration(color: t.accentSoft, borderRadius: SipRadius.br1),
+        decoration: BoxDecoration(color: t.hero, borderRadius: SipRadius.br1),
         child: Row(
           children: [
             _KaroDugmesi(
               ikon: SipIcons.down,
-              renk: t.accent,
+              renk: SipTokens.onHero,
               onTap: onAzalt,
               etiket: '$urunAdi adedini azalt',
             ),
@@ -197,14 +199,15 @@ class _EylemSeridi extends StatelessWidget {
               child: Center(
                 child: Text(
                   '$adet',
-                  style: SipText.tutar(13.5, w: 800).copyWith(color: t.accent),
+                  style: SipText.tutar(13.5, w: 800).copyWith(color: SipTokens.onHero),
                   maxLines: 1,
                 ),
               ),
             ),
             _KaroDugmesi(
               ikon: SipIcons.plus,
-              renk: t.accent,
+              renk: t.butterInk,
+              zemin: t.butter,
               onTap: onArtir,
               etiket: '$urunAdi adedini artır',
             ),
@@ -276,12 +279,16 @@ class _KaroDugmesi extends StatelessWidget {
     required this.renk,
     required this.onTap,
     required this.etiket,
+    this.zemin,
   });
 
   final String ikon;
   final Color renk;
   final VoidCallback? onTap;
   final String etiket;
+
+  /// Dairesel dolgu (prototip `Stepper` artısı tereyağı dairededir); yoksa düğme saydamdır.
+  final Color? zemin;
 
   @override
   Widget build(BuildContext context) {
@@ -294,7 +301,17 @@ class _KaroDugmesi extends StatelessWidget {
         child: SizedBox(
           width: 30,
           height: 30,
-          child: Center(child: SipIcon(ikon, boyut: 15, kalinlik: 2.8, renk: renk)),
+          child: Center(
+            child: zemin == null
+                ? SipIcon(ikon, boyut: 15, kalinlik: 2.8, renk: renk)
+                : Container(
+                    width: 24,
+                    height: 24,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: zemin, shape: BoxShape.circle),
+                    child: SipIcon(ikon, boyut: 14, kalinlik: 2.8, renk: renk),
+                  ),
+          ),
         ),
       ),
     );

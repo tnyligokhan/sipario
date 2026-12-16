@@ -126,7 +126,9 @@ class SipNotKutusu extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.sip;
     final (zemin, renk) = switch (tur) {
-      SipNotTuru.uyari => (t.warnSoft, t.warn),
+      // Prototip not kutusu `bg-butter/40` + mürekkep ikon; `warnSoft` açık temada tam o
+      // değerdir, kahverengi `warn` prototip paletinde yoktur.
+      SipNotTuru.uyari => (t.warnSoft, t.ink),
       SipNotTuru.bilgi => (t.surface2, t.ink),
       SipNotTuru.hata => (t.dangerSoft, t.danger),
       SipNotTuru.basari => (t.okSoft, t.ok),

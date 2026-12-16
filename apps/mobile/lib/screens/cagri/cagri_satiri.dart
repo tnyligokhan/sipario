@@ -80,13 +80,13 @@ class AramaSatiri extends StatelessWidget {
             kalinlik: 2.2,
             zemin: switch (arama.tip) {
               AramaTipi.cevapsiz => bekliyor ? t.danger : t.dangerSoft,
-              AramaTipi.giden => t.accentSoft,
-              AramaTipi.gelen => t.surface2,
+              // Prototip (CallLog Row): yalnız bekleyen cevapsız renklenir, giden ve gelen aynı
+              // nötr dairededir (`bg-line/.06`, mürekkep ikon); yönü ok ikonu söyler.
+              AramaTipi.giden || AramaTipi.gelen => t.surface2,
             },
             renk: switch (arama.tip) {
               AramaTipi.cevapsiz => bekliyor ? SipTokens.onHero : t.danger,
-              AramaTipi.giden => t.accent,
-              AramaTipi.gelen => t.ink2,
+              AramaTipi.giden || AramaTipi.gelen => t.ink,
             },
           ),
           const SizedBox(width: 12),

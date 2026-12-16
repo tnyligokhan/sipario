@@ -18,6 +18,7 @@ import '../../screens/customers/borc_hatirlatma.dart'
         hatirlatmaYerTutuculari,
         varsayilanHatirlatmaSablonu;
 import '../../theme/components/atoms.dart';
+import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 import 'isletme_atomlari.dart';
@@ -172,10 +173,13 @@ class _CipSeridi extends StatelessWidget {
         runSpacing: SipSpace.sm,
         children: [
           for (final y in yerTutucular)
+            // Prototip (TPL_VARS): beyaz, gölgeli, artı ikonlu hap.
             _Cip(
               etiket: y.aciklama,
-              renk: t.accent,
-              zemin: t.accentSoft,
+              renk: t.ink,
+              zemin: t.surface,
+              golge: SipGolge.soft,
+              arti: true,
               onTap: () => onSec(y.jeton),
             ),
           // Ayrı renkte: yer tutucu EKLEMEZ, alanın tamamını doldurur — aynı görünseydi
@@ -199,12 +203,18 @@ class _Cip extends StatelessWidget {
     required this.renk,
     required this.zemin,
     required this.onTap,
+    this.golge,
+    this.arti = false,
   });
 
   final String etiket;
   final Color renk;
   final Color zemin;
   final VoidCallback onTap;
+  final List<BoxShadow>? golge;
+
+  /// Yer tutucu hapı "ekler": başında artı ikonu taşır.
+  final bool arti;
 
   @override
   Widget build(BuildContext context) {
@@ -213,10 +223,22 @@ class _Cip extends StatelessWidget {
       child: SipDokun(
         onTap: onTap,
         zemin: zemin,
+        golge: golge,
         radius: SipRadius.brHap,
         olcekle: true,
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-        child: Text(etiket, style: SipText.metin(12, w: 700).copyWith(color: renk)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (arti) ...[
+              SipIcon(SipIcons.plus, boyut: 12, kalinlik: 2.4, renk: renk),
+              const SizedBox(width: 4),
+            ],
+            Flexible(
+              child: Text(etiket, style: SipText.metin(12, w: 700).copyWith(color: renk)),
+            ),
+          ],
+        ),
       ),
     );
   }

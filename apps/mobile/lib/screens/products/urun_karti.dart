@@ -96,16 +96,9 @@ class UrunSuzgeci {
   }
 }
 
-/// Kategorinin ikon dairesi rengi.
-Color urunKategoriTonu(SipTokens t, UrunKategorisi? k) => switch (k) {
-      UrunKategorisi.su => t.ton,
-      UrunKategorisi.tup => t.warnSoft,
-      UrunKategorisi.icecek => t.ton2,
-      UrunKategorisi.gida => t.butter.withValues(alpha: .6),
-      UrunKategorisi.temizlik => t.okSoft,
-      UrunKategorisi.ekipman => t.accentSoft,
-      null => t.line,
-    };
+/// Kategorinin ikon dairesi rengi. Prototipte bütün kategoriler aynı tondadır (`CATS` hepsi
+/// `sky`); kategoriyi renk değil ikon ayırır.
+Color urunKategoriTonu(SipTokens t, UrunKategorisi? k) => k == null ? t.line : t.ton;
 
 /// Izgara hücresi: ikon dairesi, rozet ("Satışta değil" / "N satıldı"), ad, fiyat, barkod işareti.
 class UrunKarti extends StatelessWidget {

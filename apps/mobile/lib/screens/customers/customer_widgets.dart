@@ -152,10 +152,10 @@ class SipSecimKutusu extends StatelessWidget {
     final t = context.sip;
     return SipDokun(
       onTap: onTap,
-      zemin: secili ? t.accentSoft : t.surface2,
-      basiliZemin: t.surface2,
+      // Prototip Chip: seçili `bg-ink text-white`, seçili değil nötr zemin.
+      zemin: secili ? t.hero : t.surface2,
+      basiliZemin: secili ? t.hero2 : t.surface2,
       radius: SipRadius.br2,
-      kenarlik: Border.all(color: secili ? t.accent : Colors.transparent, width: 1.5),
       child: SizedBox(
         height: 44,
         child: Center(
@@ -164,7 +164,7 @@ class SipSecimKutusu extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: SipText.metin(13, w: secili ? 700 : 600)
-                .copyWith(color: secili ? t.accent : t.ink2),
+                .copyWith(color: secili ? SipTokens.onHero : t.ink2),
           ),
         ),
       ),

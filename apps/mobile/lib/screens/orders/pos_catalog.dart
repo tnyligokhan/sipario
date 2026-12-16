@@ -214,14 +214,16 @@ class _KatalogGovdeState extends State<_KatalogGovde> {
                 const SizedBox(width: SipSpace.md),
                 SipDokun(
                   onTap: _barkodAc,
-                  zemin: t.accentSoft,
-                  basiliZemin: t.accentSoft,
-                  radius: const BorderRadius.all(Radius.circular(13)),
+                  // Prototip: arama kutusunun yanında `Round kind="ink"` barkod düğmesi.
+                  zemin: t.hero,
+                  basiliZemin: t.hero2,
+                  radius: const BorderRadius.all(Radius.circular(22)),
                   olcekle: true,
                   child: SizedBox.square(
                     dimension: 44,
                     child: Center(
-                      child: SipIcon(SipIcons.barkod, boyut: 21, kalinlik: 2, renk: t.accent),
+                      child: SipIcon(SipIcons.barkod,
+                          boyut: 19, kalinlik: 2, renk: SipTokens.onHero),
                     ),
                   ),
                 ),
@@ -328,7 +330,8 @@ class UrunGorseli extends StatelessWidget {
     Widget kutu = Container(
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: t.accentSoft,
+        // Prototip: görselsiz ürünün kutusu kategori tonudur (`BG[p.tone]`, hepsi `sky`).
+        color: t.ton,
         borderRadius: BorderRadius.circular(radius),
         image: yol == null
             ? null
@@ -336,7 +339,7 @@ class UrunGorseli extends StatelessWidget {
       ),
       child: yol != null
           ? null
-          : Text(harf, style: SipText.tutar(puntoBoyut, w: 800).copyWith(color: t.accent)),
+          : Text(harf, style: SipText.tutar(puntoBoyut, w: 800).copyWith(color: t.ink)),
     );
 
     if (oran != null) kutu = AspectRatio(aspectRatio: oran!, child: kutu);

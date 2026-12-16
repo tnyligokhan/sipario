@@ -296,6 +296,10 @@ const List<String> kYayinlanmamis = [
       'ayarı anlatır',
   'Uygulama rehberinin balonları koyu zeminde, ilerleme düğmesi sarı',
   'Barkod okuturken açık fener sarı görünür, ürün seçeneklerinde ve favorilerde seçilenler sarıyla işaretlenir',
+  'Sipariş düzenlerken ürün kutularında eklenen adet koyu şeritte, artı düğmesi sarı, barkod düğmesi koyu',
+  'Kurye seçiminde ve müşteri formundaki seçimlerde seçilen satır koyu zeminde görünür',
+  'İptal isteği kutusu kırmızı tonda, kapatılmamış günler takvimde kırmızı noktayla işaretlenir',
+  'Ürünler ekranında bütün kategoriler aynı açık tonda, ürün notları sarı zeminde',
 ];
 
 /// Sürüm notları — EN YENİSİ EN ÜSTTE. Yalnız YAYINLANMIŞ sürümler; kayıt yayın günü eklenir.

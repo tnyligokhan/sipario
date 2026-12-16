@@ -79,7 +79,7 @@ class _VerdictCard extends StatelessWidget {
                 style: Theme.of(context)
                     .textTheme
                     .bodySmall
-                    ?.copyWith(color: context.sip.warn),
+                    ?.copyWith(color: context.sip.muted),
               ),
             ],
           ],
@@ -247,7 +247,7 @@ class _Step extends StatelessWidget {
               size: 20,
             )
           else
-            Icon(Icons.info_outline, color: context.sip.warn, size: 20),
+            Icon(Icons.info_outline, color: context.sip.muted, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

@@ -203,7 +203,8 @@ class _TakvimGovdesiState extends State<_TakvimGovdesi> {
           children: [
             _Anahtar(renk: t.ok, metin: 'Kapatıldı'),
             const SizedBox(width: SipSpace.x2),
-            _Anahtar(renk: t.warn, metin: 'Kapatılmadı'),
+            // Prototip gün şeridi kapatılmamış günü mercanla işaretler (`ring-coral`, "Açık").
+            _Anahtar(renk: t.danger, metin: 'Kapatılmadı'),
           ],
         ),
         const SizedBox(height: SipSpace.x2),
@@ -243,7 +244,7 @@ class _GunHucresi extends StatelessWidget {
     final t = context.sip;
     final nokta = switch (hal) {
       GunHali.kapali => t.ok,
-      GunHali.acik => t.warn,
+      GunHali.acik => t.danger,
       _ => null,
     };
 

@@ -40,23 +40,32 @@ class SecimSatiri extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: SipSpace.sm),
       child: SipDokun(
         onTap: onTap,
-        zemin: secili ? t.accentSoft : (zemin ?? t.bg),
+        // Prototip seçenek satırı (sepet "Kim götürecek"): seçili `bg-ink text-white`, onay
+        // işareti tereyağı dairede.
+        zemin: secili ? t.hero : (zemin ?? t.bg),
         radius: SipRadius.br2,
         padding: const EdgeInsets.symmetric(horizontal: SipSpace.x2, vertical: 13),
         child: Row(
           children: [
             if (ikon != null) ...[
-              SipIcon(ikon!, boyut: 16, kalinlik: 2, renk: secili ? t.accent : t.muted),
+              SipIcon(ikon!, boyut: 16, kalinlik: 2, renk: secili ? SipTokens.onHero : t.muted),
               const SizedBox(width: 9),
             ],
             Expanded(
               child: Text(
                 etiket,
                 style: SipText.metin(13.5, w: secili ? 700 : 600)
-                    .copyWith(color: secili ? t.accent : t.ink2),
+                    .copyWith(color: secili ? SipTokens.onHero : t.ink2),
               ),
             ),
-            if (secili) SipIcon(SipIcons.check, boyut: 17, kalinlik: 2.4, renk: t.accent),
+            if (secili)
+              Container(
+                width: 20,
+                height: 20,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: t.butter, shape: BoxShape.circle),
+                child: SipIcon(SipIcons.check, boyut: 12, kalinlik: 3, renk: t.butterInk),
+              ),
           ],
         ),
       ),

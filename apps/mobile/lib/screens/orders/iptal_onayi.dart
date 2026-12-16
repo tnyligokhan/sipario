@@ -125,7 +125,8 @@ class _BantState extends State<_Bant> {
               padding: const EdgeInsets.only(top: SipSpace.xl),
               child: Container(
                 padding: const EdgeInsets.all(SipSpace.x2),
-                decoration: BoxDecoration(color: t.warnSoft, borderRadius: SipRadius.br2),
+                // Prototip (kurye iptal istiyor kutusu): `bg-coral/10`, mercan ikon, metin mürekkep.
+                decoration: BoxDecoration(color: t.dangerSoft, borderRadius: SipRadius.br2),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -134,7 +135,7 @@ class _BantState extends State<_Bant> {
                       children: [
                         Padding(
                           padding: const EdgeInsets.only(top: 1),
-                          child: SipIcon(SipIcons.alert, boyut: 16, kalinlik: 2, renk: t.warn),
+                          child: SipIcon(SipIcons.alert, boyut: 16, kalinlik: 2, renk: t.danger),
                         ),
                         const SizedBox(width: 9),
                         Expanded(
@@ -142,16 +143,16 @@ class _BantState extends State<_Bant> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(baslik,
-                                  style: SipText.metin(13, w: 800).copyWith(color: t.warn)),
+                                  style: SipText.metin(13, w: 800).copyWith(color: t.ink)),
                               if (talep.gerekce != null) ...[
                                 const SizedBox(height: 3),
                                 Text(talep.gerekce!,
-                                    style: SipText.metin(12.5).copyWith(color: t.warn)),
+                                    style: SipText.metin(12.5).copyWith(color: t.ink2)),
                               ],
                               if (bekliyorYazilir) ...[
                                 const SizedBox(height: 3),
                                 Text('Onay bekliyor',
-                                    style: SipText.metin(12).copyWith(color: t.warn)),
+                                    style: SipText.metin(12).copyWith(color: t.muted)),
                               ],
                             ],
                           ),

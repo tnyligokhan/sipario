@@ -77,14 +77,15 @@ class GecenSurePili extends StatelessWidget {
       valueListenable: SureTikleyici.ornek,
       builder: (context, simdi, _) => Container(
         padding: const EdgeInsets.symmetric(horizontal: SipSpace.lg, vertical: 3),
-        decoration: BoxDecoration(color: t.accentSoft, borderRadius: SipRadius.brHap),
+        // Prototip süre hapı nötrdür (`Timer` ikonu, mürekkep yazı); vurgu rengi taşımaz.
+        decoration: BoxDecoration(color: t.surface2, borderRadius: SipRadius.brHap),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SipIcon(SipIcons.clock, boyut: 12, kalinlik: 2.2, renk: t.accent),
+            SipIcon(SipIcons.clock, boyut: 12, kalinlik: 2.2, renk: t.ink),
             const SizedBox(width: 4),
             Text(gecenSure(occurredAt, simdi: simdi),
-                style: SipText.pil.copyWith(color: t.accent)),
+                style: SipText.pil.copyWith(color: t.ink)),
           ],
         ),
       ),

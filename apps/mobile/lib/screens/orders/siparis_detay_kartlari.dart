@@ -394,11 +394,13 @@ class _KonumHapi extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    final renk = konumVar ? t.ok : t.warn;
+    // Prototip konumu uyarı rengiyle değil nötr yazar (`MapPinCheck`/`MapPinOff`, `text-sub`);
+    // kayıtlı konum yeşil kalır, eksik konum gri haptır.
+    final renk = konumVar ? t.ok : t.ink2;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: konumVar ? t.okSoft : t.warnSoft,
+        color: konumVar ? t.okSoft : t.surface2,
         borderRadius: SipRadius.brHap,
       ),
       child: Row(
