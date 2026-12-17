@@ -3574,116 +3574,90 @@ function SyncSheet({ app }) {
 
 /* ---------- Gelen arama ---------- */
 /* Gelen arama: işletmenin müşteri hakkında bilmesi gereken her şey tek ekranda */
+/* Gelen arama kartı: tam ekran değil, üstten inen tek kart. Telefonun kendi arama
+   düğmeleri altta kaldığı için kart üstte durur; altını örtmez */
 function CallScreen({ app, call }) {
   const c = call.cid ? app.cust(call.cid) : null;
-  const box = 'rounded-[22px] bg-white/[.07] p-4';
-  const lbl = 'text-[11.5px] font-bold text-white/45 uppercase tracking-[.08em]';
-  const top = html`<div className="flex items-center gap-2 px-5 pt-[52px] pb-2">
-    <span className="w-2 h-2 rounded-full bg-butter a-pulse"></span>
-    <span className="flex-1 text-[13px] font-semibold text-white/60">Gelen arama</span>
-    <button type="button" onClick=${app.dismissCall} aria-label="Kapat" className="press w-10 h-10 rounded-full bg-white/10 grid place-items-center"><${Icon} n="X" size=${18} /></button>
+  const close = useRef(app.dismissCall); close.current = app.dismissCall;
+  useEffect(() => { const k = e => { if (e.key === 'Escape') close.current(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
+  const go = f => () => { app.dismissCall(); f(); };
+
+  const head = html`<div className="flex items-center gap-2">
+    <span className="w-2 h-2 rounded-full bg-butter a-pulse shrink-0"></span>
+    <span className="flex-1 min-w-0 text-[12.5px] font-semibold text-sub tnum truncate">Gelen arama${c ? ` · ${call.phone}` : ''}</span>
+    <${Round} n="X" label="Kapat" onClick=${app.dismissCall} kind="ghost" size=${36} />
+  </div>`;
+  const wrap = body => html`<div className="absolute inset-0 z-[60]">
+    <div className="absolute inset-0 bg-ink/30 a-fade" onClick=${app.dismissCall}></div>
+    <div role="dialog" aria-modal="true" aria-label="Gelen arama" className="absolute left-3 right-3 top-[52px] bg-card rounded-[30px] lift a-drop p-5 pt-3.5 flex flex-col gap-4">
+      ${head}${body}
+    </div>
   </div>`;
 
   if (!c) {
     const times = app.calls.filter(x => x.phone === call.phone).length;
-    return html`<div className="absolute inset-0 z-[60] bg-ink text-white flex flex-col a-fade">
-      ${top}
-      <div className="flex-1 px-5 pt-6 flex flex-col gap-2">
-        <div className="text-[34px] font-extrabold tracking-[-.035em] tnum leading-tight">${call.phone}</div>
-        <div className="text-[15px] font-semibold text-white/60">Bu numara defterinizde yok</div>
-        ${times > 1 ? html`<div className="mt-3 self-start h-8 px-3 rounded-full bg-white/10 text-[12.5px] font-bold inline-flex items-center gap-1.5 tnum"><${Icon} n="PhoneIncoming" size=${13} />Bugün ${times}. araması</div>` : null}
+    return wrap(html`
+      <div className="-mt-1">
+        <div className="text-[26px] font-extrabold tracking-[-.03em] tnum leading-tight">${call.phone}</div>
+        <div className="mt-1 text-[13.5px] font-semibold text-sub">Bu numara defterinizde yok${times > 1 ? html` · <span className="text-ink tnum">bugün ${times}. araması</span>` : null}</div>
       </div>
-      <div className="px-5 pb-8 flex flex-col gap-2.5">
-        <${Pill} kind="butter" size="lg" className="w-full h-16 text-[16px]" onClick=${() => { app.dismissCall(); app.openComposer({ newCust: { phone: call.phone, name: '', address: '' } }); }}><${Icon} n="ClipboardPlus" size=${20} sw=${2.3} />Sipariş aç ve kaydet<//>
-        <${Pill} kind="glass" onClick=${() => { app.dismissCall(); app.openSheet({ type: 'custForm', phone: call.phone }); }}><${Icon} n="UserPlus" size=${17} />Yalnız müşteri olarak kaydet<//>
+      <div className="flex flex-col gap-2">
+        <${Pill} kind="ink" size="lg" className="w-full" onClick=${go(() => app.openComposer({ newCust: { phone: call.phone, name: '', address: '' } }))}><${Icon} n="ClipboardPlus" size=${19} />Sipariş aç ve kaydet<//>
+        <${Pill} kind="ghost" className="w-full" onClick=${go(() => app.openSheet({ type: 'custForm', phone: call.phone }))}><${Icon} n="UserPlus" size=${17} />Yalnız müşteri olarak kaydet<//>
         <button type="button" onClick=${() => { app.setExempt(a => [...a, { id: uid('m'), phone: call.phone, label: 'Arama ekranından' }]); app.dismissCall(); app.flash('Numara muaf, bir daha kart çıkmaz', 'PhoneOff'); }}
-          className="press h-11 text-[13.5px] font-semibold text-white/55 hover:text-white">Kişisel numara, bir daha gösterme</button>
-      </div>
-    </div>`;
+          className="press h-10 text-[13px] font-semibold text-sub hover:text-ink">Kişisel numara, bir daha gösterme</button>
+      </div>`);
   }
 
   const bal = app.balance(c.id);
-  const mine = app.orders.filter(o => o.cid === c.id).sort((a, b) => b.at - a.at);
-  const open = mine.find(o => o.status === 'bekliyor');
-  const lastO = mine[0];
+  const open = app.orders.filter(o => o.cid === c.id && o.status === 'bekliyor').sort((a, b) => b.at - a.at)[0];
   const k = open && person(open.courier);
-  const usual = (c.last || []).map(i => { const p = app.prod(i.pid); const u = app.unit(c.id, i.pid); return { ...i, p, u, special: u !== p.price }; });
-  const usualTotal = usual.reduce((s, i) => s + i.u * i.qty, 0);
-  const entries = app.ledger.filter(e => e.cid === c.id);
-  const lastPay = [...entries].reverse().find(e => e.kind === 'tahsilat');
-  const moves = [...entries].reverse().slice(0, 3);
-  const st = o => o.status === 'teslim' ? 'teslim edildi' : o.status === 'iptal' ? 'iptal edildi' : 'açık';
-  return html`<div className="absolute inset-0 z-[60] bg-ink text-white flex flex-col a-fade">
-    ${top}
-    <div className="flex-1 min-h-0 overflow-y-auto noscroll px-5 pb-4 flex flex-col gap-3 [&>*]:shrink-0">
-      <div className="pt-2 pb-1">
-        <h2 className="text-[32px] font-extrabold tracking-[-.035em] leading-tight">${c.name}</h2>
-        <div className="flex items-center gap-2 mt-1 text-[14.5px] font-semibold text-white/60 tnum"><span className="text-white/40">#${c.no}</span>${call.phone}</div>
-        ${c.blocked ? html`<div className="mt-3 inline-flex h-8 px-3 rounded-full bg-coral text-white text-[12.5px] font-bold items-center gap-1.5"><${Icon} n="UserX" size=${14} />Kara listede</div>` : null}
+  const usual = c.last || [];
+  const usualTotal = usual.reduce((s, i) => s + app.unit(c.id, i.pid) * i.qty, 0);
+  const tag = 'inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-[12px] font-bold whitespace-nowrap tnum';
+
+  return wrap(html`
+    <div className="-mt-1 flex flex-col gap-2.5">
+      <div>
+        <h2 className="text-[24px] font-extrabold tracking-[-.03em] leading-tight truncate">${c.name}</h2>
+        <div className="mt-0.5 text-[13.5px] font-semibold text-sub truncate"><span className="text-faint tnum">#${c.no}</span> ${c.address || 'Adres girilmemiş'}${c.district ? `, ${c.district}` : ''}</div>
       </div>
-
-      ${open ? html`<div className="rounded-[22px] bg-butter text-ink p-4 flex flex-col gap-2.5">
-        <div className="flex items-center gap-2"><span className="text-[11.5px] font-extrabold uppercase tracking-[.08em] text-ink/60 flex-1">Açık siparişi var</span><span className="text-[12.5px] font-bold tnum">#${open.code} · ${elapsed(open.at)}</span></div>
-        <div className="flex items-baseline gap-3"><span className="flex-1 min-w-0 text-[16px] font-extrabold truncate">${app.itemsText(open.items)}</span><span className="text-[16px] font-extrabold tnum">${fmt(app.total(open))}</span></div>
-        <div className="flex items-center gap-2">
-          <span className="flex-1 inline-flex items-center gap-1.5 text-[13.5px] font-bold"><${Icon} n=${k ? 'Moped' : 'Hourglass'} size=${15} />${k ? (k.id === 'me' ? 'Sizde' : `${k.short} götürüyor`) : 'Henüz kuryeye verilmedi'}</span>
-          ${k && k.id !== 'me' ? html`<button type="button" onClick=${() => app.flash(`${k.short} aranıyor`, 'Phone')} className="press h-9 px-3.5 rounded-full bg-ink text-white text-[12.5px] font-bold inline-flex items-center gap-1.5"><${Icon} n="Phone" size=${14} />Kuryeyi ara</button>` : null}
-        </div>
-      </div>` : null}
-
-      <div className=${box}>
-        <div className=${lbl}>Adres</div>
-        <div className="mt-1.5 text-[15.5px] font-bold leading-snug">${c.address || 'Adres girilmemiş'}${c.district ? html`<span className="text-white/55 font-semibold">, ${c.district}</span>` : null}</div>
-        ${c.note ? html`<div className="mt-2 text-[13.5px] font-semibold text-butter flex gap-1.5"><${Icon} n="StickyNote" size=${15} className="mt-0.5 shrink-0" />${c.note}</div>` : null}
-        <div className="mt-2.5 text-[12.5px] font-semibold text-white/50 inline-flex items-center gap-1.5"><${Icon} n=${c.loc ? 'MapPinCheck' : 'MapPinOff'} size=${13} />${c.loc ? 'Konum kayıtlı' : 'Konum alınmamış'}</div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <div className=${box}>
-          <div className=${lbl}>Bakiye</div>
-          <div className=${cx('mt-1.5 text-[20px] font-extrabold tnum leading-tight', bal > 0 ? 'text-coral' : '')}>${bal > 0 ? fmt(bal) : bal < 0 ? fmt(-bal) : 'Temiz'}</div>
-          <div className="text-[12px] font-semibold text-white/50">${bal > 0 ? 'borcu var' : bal < 0 ? 'alacağı var' : 'borcu yok'}</div>
-        </div>
-        <div className=${box}>
-          ${open ? html`<div className=${lbl}>Son ödeme</div>
-          <div className="mt-1.5 text-[20px] font-extrabold tnum leading-tight">${lastPay ? fmt(lastPay.amount) : '—'}</div>
-          <div className="text-[12px] font-semibold text-white/50">${lastPay ? `${lastPay.day} · ${lastPay.pay ? PAY[lastPay.pay].label : 'ödeme'}` : 'Kayıtlı ödeme yok'}</div>`
-          : html`<div className=${lbl}>Son sipariş</div>
-          <div className="mt-1.5 text-[20px] font-extrabold tnum leading-tight">${lastO ? `Bugün ${hm(lastO.at)}` : '—'}</div>
-          <div className="text-[12px] font-semibold text-white/50">${lastO ? `#${lastO.code} · ${st(lastO)}` : 'Bugün siparişi yok'}</div>`}
-        </div>
-      </div>
-
-      ${usual.length ? html`<div className=${box}>
-        <div className="flex items-baseline"><span className=${cx(lbl, 'flex-1')}>Her zamanki siparişi</span><span className="text-[15px] font-extrabold tnum">${fmt(usualTotal)}</span></div>
-        <div className="mt-2 flex flex-col gap-1.5">
-          ${usual.map(i => html`<div key=${i.pid} className="flex items-center gap-2.5 text-[14.5px]">
-            <span className="w-8 text-white/55 font-bold tnum">${i.qty}×</span><span className="flex-1 font-semibold truncate">${i.p.name}</span>
-            ${i.special ? html`<span className="h-6 px-2 rounded-full bg-butter/20 text-butter text-[11px] font-bold inline-flex items-center">Özel fiyat</span>` : null}
-            <span className="font-bold tnum text-white/80">${fmt(i.u)}</span></div>`)}
-        </div>
-      </div>` : null}
-
-      ${moves.length ? html`<div className=${box}>
-        <div className=${lbl}>Hesap hareketleri</div>
-        <div className="mt-2 flex flex-col divide-y divide-white/[.07]">
-          ${moves.map(e => html`<div key=${e.id} className="flex items-center gap-3 py-2 text-[13.5px]">
-            <span className="w-14 text-white/50 font-semibold tnum">${e.day}</span><span className="flex-1 font-semibold truncate">${e.note || (e.kind === 'borc' ? 'Borç' : 'Tahsilat')}</span>
-            <span className=${cx('font-bold tnum', e.kind === 'borc' ? 'text-coral' : 'text-white')}>${e.kind === 'borc' ? '+' : '−'}${fmt(e.amount)}</span></div>`)}
-        </div>
-      </div>` : null}
-    </div>
-
-    <div className="px-5 pt-3 pb-8 flex flex-col gap-2.5 border-t border-white/[.06]">
-      ${usual.length ? html`<button type="button" onClick=${() => app.repeatLast(c.id, true)} className="press w-full h-16 rounded-full bg-butter text-ink flex items-center pl-6 pr-2.5 gap-3">
-          <span className="flex-1 text-left text-[16px] font-extrabold">Aynısını gönder</span><span className="text-[15px] font-extrabold tnum">${fmt(usualTotal)}</span>
-          <span className="w-11 h-11 rounded-full bg-ink text-butter grid place-items-center"><${Icon} n="Repeat" size=${19} sw=${2.4} /></span></button>` : null}
-      <div className="grid grid-cols-2 gap-2.5">
-        <${Pill} kind=${usual.length ? 'glass' : 'butter'} onClick=${() => { app.dismissCall(); app.openComposer({ cid: c.id }); }}><${Icon} n="ClipboardPlus" size=${17} />${usual.length ? 'Farklı sipariş' : 'Sipariş aç'}<//>
-        <${Pill} kind="glass" onClick=${() => { app.dismissCall(); app.push({ name: 'customer', id: c.id }); }}><${Icon} n=${['IdCard', 'Contact']} size=${17} />Müşteri kartı<//>
+      <div className="flex flex-wrap gap-1.5">
+        ${c.blocked ? html`<span className=${cx(tag, 'bg-coral text-white')}><${Icon} n="UserX" size=${13} />Kara listede</span>` : null}
+        <span className=${cx(tag, bal > 0 ? 'bg-coral/10 text-coral' : 'bg-line/[.06] text-sub')}>${bal > 0 ? `${fmt(bal)} borcu var` : bal < 0 ? `${fmt(-bal)} alacağı var` : 'Borcu yok'}</span>
+        ${c.note ? html`<span className=${cx(tag, 'bg-butter/45 text-ink font-semibold max-w-full')}><${Icon} n="StickyNote" size=${13} className="shrink-0" /><span className="truncate">${c.note}</span></span>` : null}
       </div>
     </div>
-  </div>`;
+
+    ${open ? html`<div className="rounded-[22px] bg-butter p-3.5 flex flex-col gap-2">
+      <div className="flex items-baseline gap-2 text-[12.5px] font-bold"><span className="flex-1">Açık siparişi var</span><span className="tnum text-ink/60">#${open.code} · ${elapsed(open.at)}</span></div>
+      <div className="flex items-baseline gap-3"><span className="flex-1 min-w-0 text-[15px] font-extrabold truncate">${app.itemsText(open.items)}</span><span className="text-[15px] font-extrabold tnum whitespace-nowrap">${fmt(app.total(open))}</span></div>
+      <div className="flex items-center gap-2 min-h-9">
+        <span className="flex-1 inline-flex items-center gap-1.5 text-[13px] font-semibold"><${Icon} n=${k ? 'Moped' : 'Hourglass'} size=${15} />${k ? (k.id === 'me' ? 'Sizde' : `${k.short} götürüyor`) : 'Henüz kuryeye verilmedi'}</span>
+        ${k && k.id !== 'me' ? html`<button type="button" onClick=${() => app.flash(`${k.short} aranıyor`, 'Phone')} className="press h-9 px-3.5 rounded-full bg-ink text-white text-[12.5px] font-bold inline-flex items-center gap-1.5"><${Icon} n="Phone" size=${14} />Kuryeyi ara</button>` : null}
+      </div>
+    </div>` : usual.length ? html`<div className="rounded-[22px] bg-paper px-3.5 py-3">
+      <div className="text-[12px] font-semibold text-sub">Her zamanki siparişi</div>
+      <div className="mt-0.5 flex items-baseline gap-3"><span className="flex-1 min-w-0 text-[14.5px] font-bold truncate">${app.itemsText(usual)}</span><span className="text-[14.5px] font-extrabold tnum whitespace-nowrap">${fmt(usualTotal)}</span></div>
+    </div>` : null}
+
+    <div className="flex flex-col gap-2">
+      ${open ? html`<div className="grid grid-cols-2 gap-2">
+          <${Pill} kind="ink" onClick=${go(() => app.openSheet({ type: 'order', id: open.id }))}><${Icon} n="ReceiptText" size=${17} />Siparişi gör<//>
+          <${Pill} kind="ghost" onClick=${go(() => app.push({ name: 'customer', id: c.id }))}><${Icon} n=${['IdCard', 'Contact']} size=${17} />Müşteri kartı<//>
+        </div>`
+      : usual.length ? html`<button type="button" onClick=${() => app.repeatLast(c.id, true)} className="press w-full h-14 rounded-full bg-ink text-white flex items-center pl-5 pr-2 gap-3 hover:bg-ink2">
+          <span className="flex-1 text-left text-[15.5px] font-bold">Aynısını gönder</span><span className="text-[14.5px] font-extrabold tnum">${fmt(usualTotal)}</span>
+          <span className="w-10 h-10 rounded-full bg-butter text-ink grid place-items-center"><${Icon} n="Repeat" size=${18} sw=${2.4} /></span></button>
+        <div className="grid grid-cols-2 gap-2">
+          <${Pill} kind="ghost" onClick=${go(() => app.openComposer({ cid: c.id }))}><${Icon} n="ClipboardPlus" size=${17} />Farklı sipariş<//>
+          <${Pill} kind="ghost" onClick=${go(() => app.push({ name: 'customer', id: c.id }))}><${Icon} n=${['IdCard', 'Contact']} size=${17} />Müşteri kartı<//>
+        </div>`
+      : html`<div className="grid grid-cols-2 gap-2">
+          <${Pill} kind="ink" onClick=${go(() => app.openComposer({ cid: c.id }))}><${Icon} n="ClipboardPlus" size=${17} />Sipariş aç<//>
+          <${Pill} kind="ghost" onClick=${go(() => app.push({ name: 'customer', id: c.id }))}><${Icon} n=${['IdCard', 'Contact']} size=${17} />Müşteri kartı<//>
+        </div>`}
+    </div>`);
 }
 
 /* ---------- çekmece ve alt sayfalar ---------- */
@@ -5067,6 +5041,7 @@ function App() {
     if (h.get('role')) setRole(h.get('role'));
     if (h.get('sheet')) { const [type, id] = h.get('sheet').split(':'); setSheet({ type, id }); }
     if (h.get('composer')) { const v = h.get('composer'); setComposer(v === '1' ? {} : { cid: v }); }
+    if (h.get('call')) { const v = h.get('call'); simulateCall(v === 'yeni' ? false : v); }
     if (h.get('scroll')) setTimeout(() => { document.querySelectorAll('main, .overflow-y-auto').forEach(el => { el.scrollTop = +h.get('scroll'); }); }, 400);
   }, []);
 
@@ -5301,7 +5276,7 @@ function App() {
   const phone = html`<div className="relative w-full max-w-[408px] rounded-[62px] bg-[#1b1a18] p-[10px] shadow-[0_0_0_1.5px_#3a3732,0_50px_100px_-30px_rgb(60_40_10/.55),inset_0_0_0_1px_#55504a]">
     <div className="relative h-[min(852px,calc(100dvh-60px))] min-h-[700px] rounded-[52px] mesh-bg overflow-hidden flex flex-col">
       <span className="absolute top-3 left-1/2 -translate-x-1/2 w-[118px] h-[34px] rounded-full bg-black z-[80]"></span>
-      <${StatusBar} dark=${!!call} />
+      <${StatusBar} />
       ${banner ? html`<${PushBanner} key=${banner.k} app=${app} n=${banner} />` : null}
       <div className="relative flex-1 min-h-0 flex flex-col">
         <main ref=${scrollRef} className="flex-1 overflow-y-auto noscroll pt-2">
@@ -5380,7 +5355,7 @@ function App() {
       ${stage === 'wizard' ? html`<${PermWizard} key=${role} app=${app} />` : null}
       ${stage === 'locked' ? html`<${LockedScreen} app=${app} />` : null}
       ${stage === 'sync' ? html`<${SyncingScreen} app=${app} />` : null}
-      <span className=${cx('absolute bottom-2 left-1/2 -translate-x-1/2 w-[134px] h-[5px] rounded-full z-[80]', call ? 'bg-white/70' : 'bg-ink/80')}></span>
+      <span className=${cx('absolute bottom-2 left-1/2 -translate-x-1/2 w-[134px] h-[5px] rounded-full z-[80]', 'bg-ink/80')}></span>
     </div>
   </div>`;
 
@@ -5411,7 +5386,7 @@ function App() {
           ${scen('LogIn', 'İlk açılış', 'Giriş, izinler ve boş işletme', freshStart, stage !== 'app', 'butter')}
           ${fresh ? scen('RotateCcw', 'Örnek veriye dön', 'Prototip dolu veriyle yeniden açılır', () => location.reload(), false, 'lilac') : null}
           ${scen('PhoneIncoming', 'Kayıtlı müşteri arıyor', 'Borcu ve her zamanki siparişiyle açılır', () => simulateCall(true), call && call.cid === 'k1', 'butter')}
-          ${scen('PackageSearch', 'Siparişini soruyor', 'Açık siparişi ve kuryesi en üstte görünür', () => simulateCall('k4'), call && call.cid === 'k4', 'mint')}
+          ${scen('PackageSearch', 'Siparişini soruyor', 'Açık siparişi ve kuryesi kartta görünür', () => simulateCall('k4'), call && call.cid === 'k4', 'mint')}
           ${scen('UserPlus', 'Yeni numara arıyor', 'Sipariş açarken müşteri de kaydedilir', () => simulateCall(false), call && !call.cid, 'sky')}
           ${scen(online ? 'WifiOff' : 'Wifi', online ? 'İnterneti kes' : 'İnterneti geri ver', online ? 'Kayıtlar cihazda bekler, iş durmaz' : 'Bekleyen kayıtlar gönderilir', () => setOnline(!online), !online, 'peach')}
           ${role !== 'kurye' ? scen('Store', role === 'tezgah' ? 'Patron görünümüne dön' : 'Tezgâh görevlisi', 'Sipariş ve tahsilat yapar, gün kapatma ve ayarlar patronda', () => { reset(); setStack([]); setRole(role === 'tezgah' ? 'patron' : 'tezgah'); flash(role === 'tezgah' ? 'Patron görünümü' : 'Tezgâh görevlisi olarak açıldı', 'Store'); }, role === 'tezgah', 'sky') : null}
