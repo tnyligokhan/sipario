@@ -828,9 +828,9 @@
     "semantic_hash": "30c6d010e42e4311d5df832f0435bea2"
   },
   "apps/api/app/Models/TenantSetting.php": {
-    "mtime": 1797369310.457475,
-    "seen": 1797372189.0171487,
-    "ast_hash": "1d4f00060a3ee8182478f60bc36408dd",
+    "mtime": 1797471412.849718,
+    "seen": 1797472362.1686618,
+    "ast_hash": "7ed00705c84651a8beac03785d8bd529",
     "semantic_hash": ""
   },
   "apps/api/app/Models/User.php": {
@@ -1194,9 +1194,9 @@
     "semantic_hash": ""
   },
   "apps/api/app/Support/Sync/ProfileChangeApplier.php": {
-    "mtime": 1797369310.4601557,
-    "seen": 1797372189.0173786,
-    "ast_hash": "3f999f1ddad2eab855ed2ebe8e2cf91d",
+    "mtime": 1797471403.13408,
+    "seen": 1797472362.1687763,
+    "ast_hash": "65e8b2165ad27f12ac17389e9a7496bf",
     "semantic_hash": ""
   },
   "apps/api/app/Support/Sync/SnapshotSayfalayici.php": {
@@ -1278,9 +1278,9 @@
     "semantic_hash": "1316bd4e31a4ed13babce505086ac2c4"
   },
   "apps/api/config/app.php": {
-    "mtime": 1797469167.5088367,
-    "seen": 1797470059.312003,
-    "ast_hash": "c1bd832b285b13e61e64dff927e57f32",
+    "mtime": 1797471437.7542477,
+    "seen": 1797472362.1688106,
+    "ast_hash": "87828584997a825bc5478448a6ec1b61",
     "semantic_hash": ""
   },
   "apps/api/config/auth.php": {
@@ -4020,21 +4020,21 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/data/app_database.dart": {
-    "mtime": 1797467970.8675842,
-    "seen": 1797469072.480565,
-    "ast_hash": "4289f09509d213945631a4c2bcd5cf6a",
+    "mtime": 1797471526.0488622,
+    "seen": 1797472362.1696897,
+    "ast_hash": "9054a3a7ad592a72893ef86af7f610fb",
     "semantic_hash": ""
   },
   "apps/mobile/lib/data/app_database.g.dart": {
-    "mtime": 1797469392.6463878,
-    "seen": 1797470059.312896,
-    "ast_hash": "527cefa0ab0694cde686830aa7358a8a",
+    "mtime": 1797471611.821971,
+    "seen": 1797472362.1696913,
+    "ast_hash": "876d82a5d53d7e5d0f4ceaa92c1f2c41",
     "semantic_hash": ""
   },
   "apps/mobile/lib/data/app_database_gocler.dart": {
-    "mtime": 1797467965.593495,
-    "seen": 1797469072.4805696,
-    "ast_hash": "d3369c76d6d62012fc94afcd1ee23890",
+    "mtime": 1797471526.0488622,
+    "seen": 1797472362.1696932,
+    "ast_hash": "4577294f6365b4f6fd12a2a82ae50b5a",
     "semantic_hash": ""
   },
   "apps/mobile/lib/data/gider_kategorileri.dart": {
@@ -4086,9 +4086,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/data/tables_isletme.dart": {
-    "mtime": 1797369522.1201627,
-    "seen": 1797372189.0185163,
-    "ast_hash": "ffdec1184ce1c200f791ba5a5046fb43",
+    "mtime": 1797471526.0453458,
+    "seen": 1797472362.1697156,
+    "ast_hash": "5e859955b2235844e9c5c9c94c157288",
     "semantic_hash": ""
   },
   "apps/mobile/lib/data/telefon_numarasi.dart": {
@@ -4134,9 +4134,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/guncelleme/surum_notlari.dart": {
-    "mtime": 1797470009.7033224,
-    "seen": 1797470059.3129482,
-    "ast_hash": "6ccc650d81cbafe7ca3a7af6881616e9",
+    "mtime": 1797472061.3076253,
+    "seen": 1797472362.1697354,
+    "ast_hash": "3f7c31ac15f534f3a61ee37a5839320a",
     "semantic_hash": ""
   },
   "apps/mobile/lib/konum/cihaz_konumu.dart": {
@@ -4362,9 +4362,9 @@
     "semantic_hash": "d3abe7f4963bc673ad350392d3081c61"
   },
   "apps/mobile/lib/repo/tenant_settings_repository.dart": {
-    "mtime": 1797369522.1254537,
-    "seen": 1797372189.0186167,
-    "ast_hash": "b68effb978abbbf17607d7c61e96973c",
+    "mtime": 1797471531.7462413,
+    "seen": 1797472362.1698098,
+    "ast_hash": "4c259dafce8e03ca5827a9a206b3503b",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/barkod/barkod_kamera.dart": {
@@ -4470,9 +4470,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/customers/customer_form_screen.dart": {
-    "mtime": 1796914561.2565894,
-    "seen": 1796933338.2232018,
-    "ast_hash": "8db2b79223950bf8891b24f24d86827d",
+    "mtime": 1797471653.8891408,
+    "seen": 1797472362.1698706,
+    "ast_hash": "02cd0698350bb9f70af5d4ef6788b42b",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/customers/customer_ledger.dart": {
@@ -4608,9 +4608,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/isletme/ayarlar_ekrani.dart": {
-    "mtime": 1797347558.4036043,
-    "seen": 1797366087.8383589,
-    "ast_hash": "f1162c8fc387220625400442db6bc59f",
+    "mtime": 1797471238.3360784,
+    "seen": 1797472362.1699402,
+    "ast_hash": "b7f2f7d5a163ab765cc0bb7dcd4f2583",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/isletme/gider_akisi.dart": {
@@ -4696,12 +4696,6 @@
     "seen": 1797454217.4743094,
     "ast_hash": "ff517399a4538a5fe36d2aaf24454eae",
     "semantic_hash": ""
-  },
-  "apps/mobile/lib/screens/isletme/hazirlanan_urun_ayari.dart": {
-    "mtime": 1793985995.2791069,
-    "seen": 1794073070.871139,
-    "ast_hash": "43ff76923ec19d473f511995514fe695",
-    "semantic_hash": "43ff76923ec19d473f511995514fe695"
   },
   "apps/mobile/lib/screens/isletme/iban.dart": {
     "mtime": 1793985995.2816226,
@@ -5022,9 +5016,9 @@
     "semantic_hash": "b59a58e8657f26ee7c1afb48a6941d77"
   },
   "apps/mobile/lib/screens/orders/pos_catalog.dart": {
-    "mtime": 1797453727.1798098,
-    "seen": 1797454217.474496,
-    "ast_hash": "17e7d82b27384432121f6fde093186d6",
+    "mtime": 1797471759.4904895,
+    "seen": 1797472362.1701353,
+    "ast_hash": "6bd7c0c9259591df1a34ed7f82c5af37",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/orders/pos_karosu.dart": {
@@ -5088,21 +5082,21 @@
     "semantic_hash": "572aba947be6d7aca3d47df547fb268f"
   },
   "apps/mobile/lib/screens/products/product_form_sheet.dart": {
-    "mtime": 1797345838.7132587,
-    "seen": 1797366087.8390136,
-    "ast_hash": "de6318d8e0c459dcad274d6fd4de58e2",
+    "mtime": 1797471724.760947,
+    "seen": 1797472362.170186,
+    "ast_hash": "852226a9c0c95c4b0a0490c7920bd1ab",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/products/product_list_screen.dart": {
-    "mtime": 1797345561.0512624,
-    "seen": 1797366087.839017,
-    "ast_hash": "afdb166330e9a4f6f105ec7d4aa7c05c",
+    "mtime": 1797471698.585141,
+    "seen": 1797472362.1701875,
+    "ast_hash": "67d1e91bcc2ede5e12b129854c10f363",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/products/urun_secenek_alani.dart": {
-    "mtime": 1797439167.168342,
-    "seen": 1797439917.2478895,
-    "ast_hash": "fe78e5a85a19d9d258f0e4e643dffd81",
+    "mtime": 1797471227.7251928,
+    "seen": 1797472362.1701941,
+    "ast_hash": "deeab86c63ff89e087e3a4c86266bcfa",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/shell/alt_nav.dart": {
@@ -5118,9 +5112,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/shell/cekmece.dart": {
-    "mtime": 1797274569.3816674,
-    "seen": 1797275481.7704563,
-    "ast_hash": "1f14909c90af636f63ec76b7e7f0440a",
+    "mtime": 1797471862.4622312,
+    "seen": 1797472362.1702168,
+    "ast_hash": "a10458ea6a354ce759490070bea87931",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/shell/sekme_yonlendirme.dart": {
@@ -5208,9 +5202,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/sync/sync_cekme.dart": {
-    "mtime": 1797468008.108763,
-    "seen": 1797469072.4811568,
-    "ast_hash": "c3065885a71faaa97370bcd83c30bf78",
+    "mtime": 1797471526.0519876,
+    "seen": 1797472362.170269,
+    "ast_hash": "28a6f806ff25b7623d6dff5ce5f106ad",
     "semantic_hash": ""
   },
   "apps/mobile/lib/sync/sync_engine.dart": {
@@ -5280,9 +5274,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/theme/components/overlays.dart": {
-    "mtime": 1796254340.2377107,
-    "seen": 1796255428.4889112,
-    "ast_hash": "e17a8e5cbcc2d0bcd1fc8ce56d52024f",
+    "mtime": 1797471073.8226902,
+    "seen": 1797472362.1702993,
+    "ast_hash": "b4c36c337f949ef130fae37b905dadd1",
     "semantic_hash": ""
   },
   "apps/mobile/lib/theme/components/rozetler.dart": {
@@ -5616,9 +5610,9 @@
     "semantic_hash": ""
   },
   "DECISIONS.md": {
-    "mtime": 1797470009.7053335,
-    "seen": 1797470059.3140752,
-    "ast_hash": "3a6bac3af712b0b8dc739fd91a4f2e5a",
+    "mtime": 1797472061.3106904,
+    "seen": 1797472362.1707795,
+    "ast_hash": "c8df80c7a0cdcf00ba587a06e382a446",
     "semantic_hash": ""
   },
   "README.md": {
@@ -5922,15 +5916,15 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/theme/components/ekran.dart": {
-    "mtime": 1796295847.1049485,
-    "seen": 1796297103.757782,
-    "ast_hash": "0175bbcd7f0b277e8cd48cbe15d63036",
+    "mtime": 1797471862.4612315,
+    "seen": 1797472362.170289,
+    "ast_hash": "329cae5a045cdc8e5cb445dc162d3669",
     "semantic_hash": ""
   },
   "apps/mobile/lib/theme/components/form_grubu.dart": {
-    "mtime": 1797349324.2206383,
-    "seen": 1797366087.8391955,
-    "ast_hash": "67ac9c74b986af3c04ef145df61aebc2",
+    "mtime": 1797470912.1255586,
+    "seen": 1797472362.1702924,
+    "ast_hash": "8204d9f5e6da194f06234b97e22b0a82",
     "semantic_hash": ""
   },
   "apps/mobile/lib/theme/components/kaydir_onay.dart": {
@@ -6012,9 +6006,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/shell/cekmece_ozeti.dart": {
-    "mtime": 1797375826.5069716,
-    "seen": 1797376535.5412433,
-    "ast_hash": "21c0021b8f7609c50fa7e5bf3e1404fa",
+    "mtime": 1797471831.6096714,
+    "seen": 1797472362.1702182,
+    "ast_hash": "86a78e29e1f619b56f28e53733b1b25c",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/shell/senkron_penceresi.dart": {
@@ -6024,9 +6018,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/shell/yeni_kayit_menusu.dart": {
-    "mtime": 1796256253.003461,
-    "seen": 1796293416.9310849,
-    "ast_hash": "a9607f103eef7717e8d1f64b0947413e",
+    "mtime": 1797470973.5071912,
+    "seen": 1797472362.1702433,
+    "ast_hash": "6fad0b6ff322c62de825ced483756ad4",
     "semantic_hash": ""
   },
   "apps/mobile/test_golden/bugun_golden_test.dart": {
@@ -6216,9 +6210,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/orders/pos_katalog_adimi.dart": {
-    "mtime": 1797345746.6642654,
-    "seen": 1797366087.8389263,
-    "ast_hash": "3a080684c015213880f6b73bbdbabcdb",
+    "mtime": 1797471746.696198,
+    "seen": 1797472362.1701388,
+    "ast_hash": "165495d304bb355ca09ae6df309a1eba",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/orders/pos_katalog_satirlari.dart": {
@@ -6312,9 +6306,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/customers/musteri_form_taslagi.dart": {
-    "mtime": 1796914482.309408,
-    "seen": 1796933338.2232213,
-    "ast_hash": "68fcdf6f38db19d97ca173ed38ca6419",
+    "mtime": 1797471653.8891408,
+    "seen": 1797472362.1698918,
+    "ast_hash": "381f5771b99a4c5bc9832b295f0a8768",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/customers/musteri_iletisim_sheetleri.dart": {
@@ -6678,9 +6672,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/ana_ekran/ana_ekran_parcalari.dart": {
-    "mtime": 1797469518.5289283,
-    "seen": 1797470059.313031,
-    "ast_hash": "729bb767f3efc0f56e9573d54ac2d67f",
+    "mtime": 1797471862.4572344,
+    "seen": 1797472362.1698158,
+    "ast_hash": "b280dcbb1367afc0a1573d1ac74ab06c",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/ana_ekran/ana_ekran_teslim.dart": {
@@ -6720,9 +6714,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/shell/home_shell.dart": {
-    "mtime": 1797381022.5249467,
-    "seen": 1797382795.5304618,
-    "ast_hash": "ab631b49ee99c98b06925d950c521c8d",
+    "mtime": 1797471831.5696383,
+    "seen": 1797472362.1702201,
+    "ast_hash": "a5a689fa252363e88ea1ca2fc71e5c95",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/shell/home_shell_cagri.dart": {
@@ -6738,9 +6732,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/shell/home_shell_gezinme.dart": {
-    "mtime": 1797385084.9279144,
-    "seen": 1797385620.9281232,
-    "ast_hash": "e349c1236f37d80c94383fecf7432b32",
+    "mtime": 1797471825.7622235,
+    "seen": 1797472362.1702273,
+    "ast_hash": "fd5d617af80abaa0527546c368a0d773",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/shell/home_shell_govde.dart": {
@@ -6780,9 +6774,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/test/bildirim/bilgilendirme_mesajlari_test.dart": {
-    "mtime": 1797348588.3129401,
-    "seen": 1797366087.8392773,
-    "ast_hash": "dfbfb247ac13a6b41ec96ee994e283b1",
+    "mtime": 1797472283.2090745,
+    "seen": 1797472362.1703367,
+    "ast_hash": "675767032d28f93e8d3712a0418a394d",
     "semantic_hash": ""
   },
   "apps/mobile/test/bildirim/heads_up_olcumu_test.dart": {
@@ -7302,9 +7296,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/test/musteri/ui_musteri_form_test.dart": {
-    "mtime": 1797128361.5148191,
-    "seen": 1797128531.2668138,
-    "ast_hash": "31b6aa9f7b60541507bfd21615c28f0a",
+    "mtime": 1797471191.9790397,
+    "seen": 1797472362.170511,
+    "ast_hash": "456b8a8b575f3bc2a9f64b2abf73154d",
     "semantic_hash": ""
   },
   "apps/mobile/test/musteri/ui_musteri_sesli_test.dart": {
@@ -7494,9 +7488,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/test/siparis/ui_saha_listesi_test.dart": {
-    "mtime": 1797348588.3160386,
-    "seen": 1797366087.839933,
-    "ast_hash": "4fcebd4a01a77d5851361d146ce0fb8d",
+    "mtime": 1797472283.2125802,
+    "seen": 1797472362.1705737,
+    "ast_hash": "dca7c371c3e85f82845e6453f548467d",
     "semantic_hash": ""
   },
   "apps/mobile/test/siparis/ui_siparis_form_test.dart": {
@@ -7854,9 +7848,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/data/urun_kategorileri.dart": {
-    "mtime": 1797345057.28102,
-    "seen": 1797366087.837388,
-    "ast_hash": "0291e876eac08239382949500c91094e",
+    "mtime": 1797471500.9357555,
+    "seen": 1797472362.1697247,
+    "ast_hash": "0962acbb46f851fad2a2d1e72df2a2b4",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/cagri/cagri_satiri.dart": {
@@ -7908,9 +7902,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/products/urun_karti.dart": {
-    "mtime": 1797453764.9453776,
-    "seen": 1797454217.4745529,
-    "ast_hash": "542dd5c8481dbd2bdc49234fc1f48b88",
+    "mtime": 1797471681.044186,
+    "seen": 1797472362.1701894,
+    "ast_hash": "f448dbf18b60d42a05583e3ce0a348e0",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/products/urun_sayilari.dart": {
@@ -7920,9 +7914,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/products/urun_taslagi.dart": {
-    "mtime": 1797345222.263794,
-    "seen": 1797366087.839029,
-    "ast_hash": "34ec3bea353dab28ca207a9df981c9c4",
+    "mtime": 1797471724.7579405,
+    "seen": 1797472362.170196,
+    "ast_hash": "20b06b7b64538c7abe771dbff4923efb",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/shell/home_shell_acma.dart": {
@@ -8235,6 +8229,36 @@
     "mtime": 1797469562.0760863,
     "seen": 1797470059.314216,
     "ast_hash": "5906ebf93c05acd9b04f20a8f1c35256",
+    "semantic_hash": ""
+  },
+  "apps/api/app/Support/Sync/UrunKategorileri.php": {
+    "mtime": 1797471403.0559993,
+    "seen": 1797472362.1687875,
+    "ast_hash": "0f59bd86209a66377dd3c27ba32cbfb4",
+    "semantic_hash": ""
+  },
+  "apps/api/database/migrations/2026_12_17_000201_add_tenant_product_categories.php": {
+    "mtime": 1797471403.0208092,
+    "seen": 1797472362.1690352,
+    "ast_hash": "b6acf8b4adf6623de231da29cd009166",
+    "semantic_hash": ""
+  },
+  "apps/api/tests/Feature/Api/UrunKategorileriTest.php": {
+    "mtime": 1797471437.6714773,
+    "seen": 1797472362.1695626,
+    "ast_hash": "16e30aa29b38469784b33d7e212ef95a",
+    "semantic_hash": ""
+  },
+  "apps/mobile/lib/screens/products/urun_kategorileri_ekrani.dart": {
+    "mtime": 1797471790.19703,
+    "seen": 1797472362.1701906,
+    "ast_hash": "5f2820d7913cfc9473ed1c6f7769ffd3",
+    "semantic_hash": ""
+  },
+  "apps/mobile/test/urun/urun_kategori_listesi_test.dart": {
+    "mtime": 1797471890.0635228,
+    "seen": 1797472362.1706636,
+    "ast_hash": "b6f53591ed44140f0b42532250063206",
     "semantic_hash": ""
   },
   "apps/api/package-lock.json": {
