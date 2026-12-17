@@ -184,6 +184,9 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel('Menü').first);
       await o.bekle();
+      // Mesaj şablonları Tanımlamalar'ın altında (2026-12-17).
+      await tester.tap(find.text('Tanımlamalar'));
+      await o.bekle();
       await tester.tap(find.text('Mesaj şablonları'));
       await o.bekle();
       expect(find.text('Yeni mesaj ekle'), findsOneWidget);

@@ -15,6 +15,7 @@ import '../../data/musteri_fiyatlari.dart';
 import '../../data/urun_kategorileri.dart';
 import '../../data/urun_secenekleri.dart';
 import '../../repo/customer_repository.dart';
+import '../../repo/tenant_settings_repository.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
 import '../../theme/components/states.dart';

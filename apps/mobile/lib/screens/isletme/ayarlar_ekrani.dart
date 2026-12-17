@@ -39,7 +39,6 @@ import 'ayarlar/bildirim_ayarlari_ekrani.dart';
 import 'ayarlar/hakkinda_ekrani.dart';
 import 'ayarlar/tahsilat_ayarlari_ekrani.dart';
 import 'ayarlar/uygulama_ayarlari_ekrani.dart';
-import 'hazirlanan_urun_ayari.dart';
 import 'iban.dart';
 import 'isletme_atomlari.dart';
 import 'siparis_kodu_ayari.dart';
@@ -194,13 +193,6 @@ class _AyarlarEkraniState extends State<AyarlarEkrani> {
             onTap: () => _tekKisilik(!tek),
             sag: SipKnob(acik: tek),
           ),
-        ),
-        AyarOgesi(
-          grup: 'İşletme',
-          baslik: 'Ürün içerikleri',
-          alt: 'Hazırlanan ürünlerde malzeme seçimi',
-          anahtar: 'malzeme reçete hazırlanan dönerci',
-          kur: (_) => HazirlananUrunSatiri(db: widget.db, writable: widget.writable),
         ),
       ],
       if (y.urunYonetimi)

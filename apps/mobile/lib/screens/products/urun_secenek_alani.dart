@@ -19,7 +19,6 @@ import 'package:flutter/services.dart';
 
 import '../../data/app_database.dart';
 import '../../data/urun_secenekleri.dart';
-import '../../repo/tenant_settings_repository.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
 import '../../theme/icons.dart';
@@ -27,13 +26,12 @@ import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 import '../isletme/isletme_atomlari.dart';
 
-/// Ürün formunun "İçindekiler" BÖLÜMÜ — kiracı kapısı + düzenleyici.
+/// Ürün formunun "İçindekiler" BÖLÜMÜ.
 ///
-/// KAPI BURADA, FORMDA DEĞİL: ürün formu bir ürünü düzenler; "bu işletmede hazırlanan ürün var
-/// mı?" sorusu onun konusu değildir. Kapıyı forma koymak, `tenant_settings`i bilen üçüncü bir
-/// ekran daha demekti — ve o bilgiyi her yeni ürün yüzeyinde tekrar sormak gerekirdi.
-///
-/// AKIŞLA okunur, tek atış değil: ayar başka bir cihazdan açılabilir ve senkronla iner.
+/// HER ZAMAN ÇİZİLİR (kullanıcı kararı 2026-12-17): "Ürün içerikleri" artık açılıp kapanan bir
+/// ayar değildir, isteyen doğrudan kullanır. Gürültüyü ikinci katman önler: içindekileri olmayan
+/// üründe bölüm tek satırlık "İçindekiler ekle" bağlantısıdır. `tenant_settings.prepared_products`
+/// kolonu senkron sözleşmesi için yerinde durur, ekran ona bakmaz.
 class UrunSecenekBolumu extends StatelessWidget {
   const UrunSecenekBolumu({
     super.key,
@@ -47,15 +45,8 @@ class UrunSecenekBolumu extends StatelessWidget {
   final ValueChanged<List<UrunSecenegi>> onDegis;
 
   @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<bool>(
-      stream: watchHazirlananUrun(db),
-      initialData: false,
-      builder: (context, snap) => (snap.data ?? false)
-          ? UrunSecenekAlani(secenekler: secenekler, onDegis: onDegis)
-          : const SizedBox.shrink(),
-    );
-  }
+  Widget build(BuildContext context) =>
+      UrunSecenekAlani(secenekler: secenekler, onDegis: onDegis);
 }
 
 /// Ürünün seçenek listesini düzenleyen alan. Değişiklikleri [onDegis] ile dışarı bildirir;

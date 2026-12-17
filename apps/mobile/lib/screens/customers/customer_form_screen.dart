@@ -15,6 +15,8 @@ import '../../theme/components/overlays.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
+import '../../sync/geocode_api.dart' show GeocodeException;
+import 'customer_location_picker.dart' show konumSecSheet;
 import 'musteri_form_taslagi.dart';
 
 export 'musteri_form_taslagi.dart' show MusteriFormSonucu;
@@ -34,6 +36,7 @@ Future<MusteriFormSonucu?> musteriEkleSheet(BuildContext context,
       taslak: taslak,
       onKartiAc: (c) => Navigator.of(ctx).pop((id: c.id, yeni: false)),
     ),
+    klavyedeGizle: true,
     altBolum: (ctx) => _KaydetDugmesi(
       taslak: taslak,
       onKaydet: () async {
@@ -59,6 +62,7 @@ Future<bool?> musteriDuzenleSheet(
     baslik: 'Bilgileri düzenle',
     alt: musteri.name,
     govde: (ctx) => _MusteriFormGovdesi(taslak: taslak),
+    klavyedeGizle: true,
     altBolum: (ctx) => _KaydetDugmesi(
       taslak: taslak,
       onKaydet: () async {
@@ -117,6 +121,15 @@ class _MusteriFormGovdesi extends StatelessWidget {
                   controller: taslak.adresMetni,
                   ipucu: 'Mahalle, sokak, kapı no',
                   onChanged: (_) => taslak.degisiklik(),
+                  // Adresten konum al (2026-12-17): adaylardan biri seçilir, kayıtla yazılır.
+                  sondaki: SipIkonButon(
+                    ikon: taslak.konumSecili ? 'MapPinCheck' : 'MapPinPlus',
+                    cap: 36,
+                    ikonBoyut: 16,
+                    tur: SipYuvarlakTur.hayalet,
+                    etiket: 'Adresten konum al',
+                    onTap: () => _konumAl(context),
+                  ),
                 ),
                 SipFormSatiri(
                   etiket: 'İlçe',
@@ -128,6 +141,14 @@ class _MusteriFormGovdesi extends StatelessWidget {
                 ),
               ],
             ),
+            if (taslak.konumSecili)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                child: Text(
+                  taslak.konumNotu,
+                  style: SipText.metin(12, w: 500).copyWith(color: context.sip.muted),
+                ),
+              ),
             if (taslak.ilceler.isNotEmpty) ...[
               const SizedBox(height: 10),
               SipSecenekler(
@@ -142,7 +163,7 @@ class _MusteriFormGovdesi extends StatelessWidget {
               baslik: 'Kurye notu',
               not: taslak.duzenleme
                   ? 'Kurye bu notu siparişin üstünde görür'
-                  : 'Konumu kayıttan sonra müşteri kartından ekleyebilirsiniz',
+                  : 'Konumu adres satırındaki işaretten ya da sonra müşteri kartından ekleyebilirsiniz',
               children: [
                 SipFormSatiri(
                   etiket: 'Not',
@@ -156,6 +177,17 @@ class _MusteriFormGovdesi extends StatelessWidget {
           ],
         ),
       );
+
+  Future<void> _konumAl(BuildContext context) async {
+    try {
+      final adaylar = await taslak.konumAdaylari();
+      if (!context.mounted) return;
+      final aday = await konumSecSheet(context, adaylar);
+      if (aday != null) taslak.konumSec(aday);
+    } on GeocodeException catch (e) {
+      if (context.mounted) SipToast.goster(context, e.message);
+    }
+  }
 
   Widget _kisi(BuildContext context) {
     final t = context.sip;

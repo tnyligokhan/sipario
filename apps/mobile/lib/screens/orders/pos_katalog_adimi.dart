@@ -98,6 +98,9 @@ class _UrunKatalogAdimiState extends State<UrunKatalogAdimi> {
 
   late final Stream<List<Product>> _urunler = watchKatalogUrunleri(widget.db);
   late final Stream<List<String>> _cokSatanlar = watchCokSatanlar(widget.db);
+  // Bayinin kategori listesi (2026-12-17): çipler ve bölüm bu listeden.
+  late final Stream<UrunKategorileri> _kategoriListesi =
+      TenantSettingsRepository(widget.db).watchUrunKategorileri();
   late final Stream<List<Product>> _favoriler = widget.musteriId == null
       ? Stream.value(const [])
       : watchFavoriUrunler(widget.db, widget.musteriId!);
@@ -156,11 +159,16 @@ class _UrunKatalogAdimiState extends State<UrunKatalogAdimi> {
         stream: _favoriler,
         builder: (context, fSnap) => FutureBuilder<List<OrderLine>>(
           future: _sonSiparis,
-          builder: (context, sSnap) => _govde(
-            uSnap.data ?? const [],
-            cSnap.data ?? const [],
-            fSnap.data ?? const [],
-            sSnap.data ?? const [],
+          builder: (context, sSnap) => StreamBuilder<UrunKategorileri>(
+            stream: _kategoriListesi,
+            initialData: UrunKategorileri.varsayilan,
+            builder: (context, kSnap) => _govde(
+              uSnap.data ?? const [],
+              cSnap.data ?? const [],
+              fSnap.data ?? const [],
+              sSnap.data ?? const [],
+              kSnap.data ?? UrunKategorileri.varsayilan,
+            ),
           ),
         ),
       ),
@@ -172,6 +180,7 @@ class _UrunKatalogAdimiState extends State<UrunKatalogAdimi> {
     List<String> cokIdler,
     List<Product> favoriler,
     List<OrderLine> son,
+    UrunKategorileri kategoriListesi,
   ) {
     final t = context.sip;
     final idden = {for (final u in tumu) u.id: u};
@@ -183,7 +192,7 @@ class _UrunKatalogAdimiState extends State<UrunKatalogAdimi> {
         if (idden.containsKey(u.id)) u,
     ].take(8).toList();
     final ad = widget.musteriAdi;
-    UrunKategorisi? katOf(Product p) => UrunKategorisi.coz(p.category);
+    UrunKategorisi? katOf(Product p) => kategoriListesi.bul(p.category);
     final sayilar = <UrunKategorisi?, int>{};
     for (final p in tumu) {
       sayilar[katOf(p)] = (sayilar[katOf(p)] ?? 0) + 1;
@@ -191,7 +200,7 @@ class _UrunKatalogAdimiState extends State<UrunKatalogAdimi> {
     // Hiçbir ürünün kategorisi yoksa çip de bölüm de yok (güncellemeden sonraki ilk durum).
     final kategorili = sayilar.keys.any((k) => k != null);
     final gorunenKategoriler = [
-      for (final k in [...UrunKategorisi.values, null])
+      for (final k in [...kategoriListesi.liste, null])
         if ((sayilar[k] ?? 0) > 0) k,
     ];
     // Seçili kategorinin son ürünü gittiyse Tümü'ne dönülür.

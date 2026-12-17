@@ -86,7 +86,7 @@ extension _GezinmeYuzeyi on _HomeShellState {
       SipBantTuru.bekleyen => CekmeceUyarisi(
           ikon: 'CloudUpload', metin: '$bekleyen kayıt gönderilmeyi bekliyor', onTap: kapat),
       SipBantTuru.karantina => CekmeceUyarisi(
-          ikon: 'CloudAlert', metin: '$_karantina kayıt gönderilemedi', onTap: kapat),
+          ikon: 'CloudOff', metin: '$_karantina kayıt gönderilemedi', onTap: kapat),
       SipBantTuru.oturum =>
         CekmeceUyarisi(ikon: 'LogIn', metin: 'Oturumunuz kapandı, yeniden giriş yapın', onTap: hesap),
       SipBantTuru.sunucu || SipBantTuru.hata =>
@@ -198,6 +198,12 @@ extension _GezinmeYuzeyi on _HomeShellState {
         }
         // `rol` zorunlu — gerekçe yukarıda (kuryeler dalı). Bu satır da aynı açığı taşıyordu.
         _git(MuafEkrani(db: widget.db, writable: _yazilabilir, rol: _userRole));
+      case CekmeceGiris.urunKategorileri:
+        if (!_yetki.urunYonetimi) {
+          SipToast.goster(context, 'Ürünleri yalnız patron düzenler');
+          return;
+        }
+        _git(UrunKategorileriEkrani(db: widget.db, writable: _yazilabilir, rol: _userRole));
       case CekmeceGiris.giderKategorileri:
         _git(GiderKategorileriEkrani(db: widget.db, writable: _yazilabilir, rol: _userRole));
       case CekmeceGiris.ayarlar:

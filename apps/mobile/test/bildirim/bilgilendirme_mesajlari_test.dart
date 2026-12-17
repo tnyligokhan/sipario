@@ -594,12 +594,17 @@ void main() {
       return gidilen;
     }
 
-    testWidgets('patronda İşletme ve Mesajlar Yönetim altındadır ve hedefe gider', (tester) async {
+    // Mesaj şablonları 2026-12-17'den beri Tanımlamalar'ın altında (kullanıcı kararı).
+    testWidgets('patronda İşletme Yönetim altında, Mesajlar Tanımlamalar altında ve hedefe gider', (tester) async {
       final gidilen = await kur(tester, isletmeGorunur: true);
 
       final yonetimY = tester.getTopLeft(find.text('YÖNETİM')).dy;
       expect(tester.getTopLeft(find.text('İşletme kimliği')).dy, greaterThan(yonetimY));
-      expect(tester.getTopLeft(find.text('Mesaj şablonları')).dy, greaterThan(yonetimY));
+      expect(find.text('Mesaj şablonları'), findsNothing, reason: 'Tanımlamalar kapalıyken görünmez');
+      await tester.tap(find.text('Tanımlamalar'));
+      await tester.pump();
+      expect(tester.getTopLeft(find.text('Mesaj şablonları')).dy,
+          greaterThan(tester.getTopLeft(find.text('Tanımlamalar')).dy));
 
       await tester.tap(find.text('İşletme kimliği'));
       await tester.tap(find.text('Mesaj şablonları'));

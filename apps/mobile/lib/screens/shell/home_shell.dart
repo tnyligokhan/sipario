@@ -67,6 +67,7 @@ import '../isletme/ayarlar/mesaj_sablonlari_ekrani.dart';
 import '../isletme/ayarlar_ekrani.dart';
 import '../isletme/gider_akisi.dart';
 import '../isletme/gider_kategorileri_ekrani.dart';
+import '../products/urun_kategorileri_ekrani.dart';
 import '../isletme/kuryeler_ekrani.dart';
 import '../isletme/muaf_ekrani.dart';
 import '../isletme/surum_notlari_ekrani.dart';

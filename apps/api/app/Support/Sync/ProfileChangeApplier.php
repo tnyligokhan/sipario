@@ -154,6 +154,9 @@ class ProfileChangeApplier
             // BİLGİLENDİRME MESAJLARI (kullanıcı isteği 2026-11-06). null = bayi hiçbirine dokunmadı,
             // istemci varsayılan metinleri kullanır. (Anahtar HİÇ gelmediğinde KORUNUR.)
             'message_templates' => MesajSablonlari::dogrula($p['message_templates'] ?? null),
+            // ÜRÜN KATEGORİLERİ (kullanıcı isteği 2026-12-17). null = yerleşik altı kategori.
+            // (Anahtar HİÇ gelmediğinde KORUNUR.)
+            'product_categories' => UrunKategorileri::dogrula($p['product_categories'] ?? null),
         ];
     }
 

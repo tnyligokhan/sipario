@@ -8311,6 +8311,17 @@ class $TenantSettingsTable extends TenantSettings
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _productCategoriesJsonMeta =
+      const VerificationMeta('productCategoriesJson');
+  @override
+  late final GeneratedColumn<String> productCategoriesJson =
+      GeneratedColumn<String>(
+        'product_categories_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _orderCodeDisplayMeta = const VerificationMeta(
     'orderCodeDisplay',
   );
@@ -8383,6 +8394,7 @@ class $TenantSettingsTable extends TenantSettings
     shopLng,
     expenseCategoriesJson,
     messageTemplatesJson,
+    productCategoriesJson,
     orderCodeDisplay,
     updatedOccurredAt,
     updatedDeviceId,
@@ -8678,6 +8690,15 @@ class $TenantSettingsTable extends TenantSettings
         ),
       );
     }
+    if (data.containsKey('product_categories_json')) {
+      context.handle(
+        _productCategoriesJsonMeta,
+        productCategoriesJson.isAcceptableOrUnknown(
+          data['product_categories_json']!,
+          _productCategoriesJsonMeta,
+        ),
+      );
+    }
     if (data.containsKey('order_code_display')) {
       context.handle(
         _orderCodeDisplayMeta,
@@ -8854,6 +8875,10 @@ class $TenantSettingsTable extends TenantSettings
         DriftSqlType.string,
         data['${effectivePrefix}message_templates_json'],
       ),
+      productCategoriesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}product_categories_json'],
+      ),
       orderCodeDisplay: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}order_code_display'],
@@ -8983,6 +9008,10 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
   /// TEK yerdedir (`data/mesaj_sablonlari.dart`). Borç hatırlatma burada DEĞİL, [reminderTemplate].
   final String? messageTemplatesJson;
 
+  /// Bayinin ürün kategorileri `[{id, ad}]` (v42, 2026-12-17). null = yerleşik altı kategori
+  /// (`data/urun_kategorileri.dart`).
+  final String? productCategoriesJson;
+
   /// Sipariş SATIRINDA hangi kod görünsün: `musteri` (varsayılan) | `siparis`.
   /// Bayi tercihidir ve KİRACI düzeyindedir — cihaz-yerel olsaydı iki telefonlu bayi aynı
   /// listede iki farklı numara görürdü. Sipariş kodu her hâlükârda DETAYDA görünür.
@@ -9025,6 +9054,7 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
     this.shopLng,
     this.expenseCategoriesJson,
     this.messageTemplatesJson,
+    this.productCategoriesJson,
     required this.orderCodeDisplay,
     this.updatedOccurredAt,
     this.updatedDeviceId,
@@ -9107,6 +9137,9 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
     if (!nullToAbsent || messageTemplatesJson != null) {
       map['message_templates_json'] = Variable<String>(messageTemplatesJson);
     }
+    if (!nullToAbsent || productCategoriesJson != null) {
+      map['product_categories_json'] = Variable<String>(productCategoriesJson);
+    }
     map['order_code_display'] = Variable<String>(orderCodeDisplay);
     if (!nullToAbsent || updatedOccurredAt != null) {
       map['updated_occurred_at'] = Variable<String>(updatedOccurredAt);
@@ -9188,6 +9221,9 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
       messageTemplatesJson: messageTemplatesJson == null && nullToAbsent
           ? const Value.absent()
           : Value(messageTemplatesJson),
+      productCategoriesJson: productCategoriesJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(productCategoriesJson),
       orderCodeDisplay: Value(orderCodeDisplay),
       updatedOccurredAt: updatedOccurredAt == null && nullToAbsent
           ? const Value.absent()
@@ -9257,6 +9293,9 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
       messageTemplatesJson: serializer.fromJson<String?>(
         json['messageTemplatesJson'],
       ),
+      productCategoriesJson: serializer.fromJson<String?>(
+        json['productCategoriesJson'],
+      ),
       orderCodeDisplay: serializer.fromJson<String>(json['orderCodeDisplay']),
       updatedOccurredAt: serializer.fromJson<String?>(
         json['updatedOccurredAt'],
@@ -9309,6 +9348,9 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
         expenseCategoriesJson,
       ),
       'messageTemplatesJson': serializer.toJson<String?>(messageTemplatesJson),
+      'productCategoriesJson': serializer.toJson<String?>(
+        productCategoriesJson,
+      ),
       'orderCodeDisplay': serializer.toJson<String>(orderCodeDisplay),
       'updatedOccurredAt': serializer.toJson<String?>(updatedOccurredAt),
       'updatedDeviceId': serializer.toJson<String?>(updatedDeviceId),
@@ -9351,6 +9393,7 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
     Value<double?> shopLng = const Value.absent(),
     Value<String?> expenseCategoriesJson = const Value.absent(),
     Value<String?> messageTemplatesJson = const Value.absent(),
+    Value<String?> productCategoriesJson = const Value.absent(),
     String? orderCodeDisplay,
     Value<String?> updatedOccurredAt = const Value.absent(),
     Value<String?> updatedDeviceId = const Value.absent(),
@@ -9402,6 +9445,9 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
     messageTemplatesJson: messageTemplatesJson.present
         ? messageTemplatesJson.value
         : this.messageTemplatesJson,
+    productCategoriesJson: productCategoriesJson.present
+        ? productCategoriesJson.value
+        : this.productCategoriesJson,
     orderCodeDisplay: orderCodeDisplay ?? this.orderCodeDisplay,
     updatedOccurredAt: updatedOccurredAt.present
         ? updatedOccurredAt.value
@@ -9495,6 +9541,9 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
       messageTemplatesJson: data.messageTemplatesJson.present
           ? data.messageTemplatesJson.value
           : this.messageTemplatesJson,
+      productCategoriesJson: data.productCategoriesJson.present
+          ? data.productCategoriesJson.value
+          : this.productCategoriesJson,
       orderCodeDisplay: data.orderCodeDisplay.present
           ? data.orderCodeDisplay.value
           : this.orderCodeDisplay,
@@ -9545,6 +9594,7 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
           ..write('shopLng: $shopLng, ')
           ..write('expenseCategoriesJson: $expenseCategoriesJson, ')
           ..write('messageTemplatesJson: $messageTemplatesJson, ')
+          ..write('productCategoriesJson: $productCategoriesJson, ')
           ..write('orderCodeDisplay: $orderCodeDisplay, ')
           ..write('updatedOccurredAt: $updatedOccurredAt, ')
           ..write('updatedDeviceId: $updatedDeviceId')
@@ -9589,6 +9639,7 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
     shopLng,
     expenseCategoriesJson,
     messageTemplatesJson,
+    productCategoriesJson,
     orderCodeDisplay,
     updatedOccurredAt,
     updatedDeviceId,
@@ -9632,6 +9683,7 @@ class TenantSetting extends DataClass implements Insertable<TenantSetting> {
           other.shopLng == this.shopLng &&
           other.expenseCategoriesJson == this.expenseCategoriesJson &&
           other.messageTemplatesJson == this.messageTemplatesJson &&
+          other.productCategoriesJson == this.productCategoriesJson &&
           other.orderCodeDisplay == this.orderCodeDisplay &&
           other.updatedOccurredAt == this.updatedOccurredAt &&
           other.updatedDeviceId == this.updatedDeviceId);
@@ -9673,6 +9725,7 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
   final Value<double?> shopLng;
   final Value<String?> expenseCategoriesJson;
   final Value<String?> messageTemplatesJson;
+  final Value<String?> productCategoriesJson;
   final Value<String> orderCodeDisplay;
   final Value<String?> updatedOccurredAt;
   final Value<String?> updatedDeviceId;
@@ -9712,6 +9765,7 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
     this.shopLng = const Value.absent(),
     this.expenseCategoriesJson = const Value.absent(),
     this.messageTemplatesJson = const Value.absent(),
+    this.productCategoriesJson = const Value.absent(),
     this.orderCodeDisplay = const Value.absent(),
     this.updatedOccurredAt = const Value.absent(),
     this.updatedDeviceId = const Value.absent(),
@@ -9752,6 +9806,7 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
     this.shopLng = const Value.absent(),
     this.expenseCategoriesJson = const Value.absent(),
     this.messageTemplatesJson = const Value.absent(),
+    this.productCategoriesJson = const Value.absent(),
     this.orderCodeDisplay = const Value.absent(),
     this.updatedOccurredAt = const Value.absent(),
     this.updatedDeviceId = const Value.absent(),
@@ -9792,6 +9847,7 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
     Expression<double>? shopLng,
     Expression<String>? expenseCategoriesJson,
     Expression<String>? messageTemplatesJson,
+    Expression<String>? productCategoriesJson,
     Expression<String>? orderCodeDisplay,
     Expression<String>? updatedOccurredAt,
     Expression<String>? updatedDeviceId,
@@ -9842,6 +9898,8 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
         'expense_categories_json': expenseCategoriesJson,
       if (messageTemplatesJson != null)
         'message_templates_json': messageTemplatesJson,
+      if (productCategoriesJson != null)
+        'product_categories_json': productCategoriesJson,
       if (orderCodeDisplay != null) 'order_code_display': orderCodeDisplay,
       if (updatedOccurredAt != null) 'updated_occurred_at': updatedOccurredAt,
       if (updatedDeviceId != null) 'updated_device_id': updatedDeviceId,
@@ -9884,6 +9942,7 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
     Value<double?>? shopLng,
     Value<String?>? expenseCategoriesJson,
     Value<String?>? messageTemplatesJson,
+    Value<String?>? productCategoriesJson,
     Value<String>? orderCodeDisplay,
     Value<String?>? updatedOccurredAt,
     Value<String?>? updatedDeviceId,
@@ -9931,6 +9990,8 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
       expenseCategoriesJson:
           expenseCategoriesJson ?? this.expenseCategoriesJson,
       messageTemplatesJson: messageTemplatesJson ?? this.messageTemplatesJson,
+      productCategoriesJson:
+          productCategoriesJson ?? this.productCategoriesJson,
       orderCodeDisplay: orderCodeDisplay ?? this.orderCodeDisplay,
       updatedOccurredAt: updatedOccurredAt ?? this.updatedOccurredAt,
       updatedDeviceId: updatedDeviceId ?? this.updatedDeviceId,
@@ -10061,6 +10122,11 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
         messageTemplatesJson.value,
       );
     }
+    if (productCategoriesJson.present) {
+      map['product_categories_json'] = Variable<String>(
+        productCategoriesJson.value,
+      );
+    }
     if (orderCodeDisplay.present) {
       map['order_code_display'] = Variable<String>(orderCodeDisplay.value);
     }
@@ -10111,6 +10177,7 @@ class TenantSettingsCompanion extends UpdateCompanion<TenantSetting> {
           ..write('shopLng: $shopLng, ')
           ..write('expenseCategoriesJson: $expenseCategoriesJson, ')
           ..write('messageTemplatesJson: $messageTemplatesJson, ')
+          ..write('productCategoriesJson: $productCategoriesJson, ')
           ..write('orderCodeDisplay: $orderCodeDisplay, ')
           ..write('updatedOccurredAt: $updatedOccurredAt, ')
           ..write('updatedDeviceId: $updatedDeviceId')
@@ -19193,6 +19260,7 @@ typedef $$TenantSettingsTableCreateCompanionBuilder =
       Value<double?> shopLng,
       Value<String?> expenseCategoriesJson,
       Value<String?> messageTemplatesJson,
+      Value<String?> productCategoriesJson,
       Value<String> orderCodeDisplay,
       Value<String?> updatedOccurredAt,
       Value<String?> updatedDeviceId,
@@ -19234,6 +19302,7 @@ typedef $$TenantSettingsTableUpdateCompanionBuilder =
       Value<double?> shopLng,
       Value<String?> expenseCategoriesJson,
       Value<String?> messageTemplatesJson,
+      Value<String?> productCategoriesJson,
       Value<String> orderCodeDisplay,
       Value<String?> updatedOccurredAt,
       Value<String?> updatedDeviceId,
@@ -19420,6 +19489,11 @@ class $$TenantSettingsTableFilterComposer
 
   ColumnFilters<String> get messageTemplatesJson => $composableBuilder(
     column: $table.messageTemplatesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get productCategoriesJson => $composableBuilder(
+    column: $table.productCategoriesJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -19623,6 +19697,11 @@ class $$TenantSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get productCategoriesJson => $composableBuilder(
+    column: $table.productCategoriesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get orderCodeDisplay => $composableBuilder(
     column: $table.orderCodeDisplay,
     builder: (column) => ColumnOrderings(column),
@@ -19801,6 +19880,11 @@ class $$TenantSettingsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get productCategoriesJson => $composableBuilder(
+    column: $table.productCategoriesJson,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get orderCodeDisplay => $composableBuilder(
     column: $table.orderCodeDisplay,
     builder: (column) => column,
@@ -19885,6 +19969,7 @@ class $$TenantSettingsTableTableManager
                 Value<double?> shopLng = const Value.absent(),
                 Value<String?> expenseCategoriesJson = const Value.absent(),
                 Value<String?> messageTemplatesJson = const Value.absent(),
+                Value<String?> productCategoriesJson = const Value.absent(),
                 Value<String> orderCodeDisplay = const Value.absent(),
                 Value<String?> updatedOccurredAt = const Value.absent(),
                 Value<String?> updatedDeviceId = const Value.absent(),
@@ -19924,6 +20009,7 @@ class $$TenantSettingsTableTableManager
                 shopLng: shopLng,
                 expenseCategoriesJson: expenseCategoriesJson,
                 messageTemplatesJson: messageTemplatesJson,
+                productCategoriesJson: productCategoriesJson,
                 orderCodeDisplay: orderCodeDisplay,
                 updatedOccurredAt: updatedOccurredAt,
                 updatedDeviceId: updatedDeviceId,
@@ -19965,6 +20051,7 @@ class $$TenantSettingsTableTableManager
                 Value<double?> shopLng = const Value.absent(),
                 Value<String?> expenseCategoriesJson = const Value.absent(),
                 Value<String?> messageTemplatesJson = const Value.absent(),
+                Value<String?> productCategoriesJson = const Value.absent(),
                 Value<String> orderCodeDisplay = const Value.absent(),
                 Value<String?> updatedOccurredAt = const Value.absent(),
                 Value<String?> updatedDeviceId = const Value.absent(),
@@ -20004,6 +20091,7 @@ class $$TenantSettingsTableTableManager
                 shopLng: shopLng,
                 expenseCategoriesJson: expenseCategoriesJson,
                 messageTemplatesJson: messageTemplatesJson,
+                productCategoriesJson: productCategoriesJson,
                 orderCodeDisplay: orderCodeDisplay,
                 updatedOccurredAt: updatedOccurredAt,
                 updatedDeviceId: updatedDeviceId,

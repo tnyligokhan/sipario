@@ -18,6 +18,8 @@ import '../../data/app_database.dart';
 import '../../data/telefon_numarasi.dart';
 import '../orders/yeni_musteri_formu.dart' show numaraSahibi;
 import 'customer_form_ops.dart';
+import 'customer_location_picker.dart' show AdresAdayi, adresAdaylariGetir, konumBulunamadiMesaji;
+import '../../sync/geocode_api.dart' show GeocodeException;
 import '../../theme/components/bicim.dart' show sipTelefon;
 
 /// Yeni müşteri formunun sonucu: açılacak kartın kimliği; [yeni] false ise kayıt yapılmadı,
@@ -168,6 +170,39 @@ class MusteriFormTaslagi extends ChangeNotifier {
     _bildir();
   }
 
+  /// ADRESTEN KONUM (kullanıcı isteği 2026-12-17): formda seçilen aday. Konum OTOMATİK atanmaz,
+  /// adayı kullanıcı seçer (konum penceresiyle aynı kural). Seçimden sonra adres metni
+  /// değişirse koordinat düşer — başka bir adrese aittir.
+  AdresAdayi? secilenKonum;
+  String? _konumAdresi;
+
+  /// Seçilen konum hâlâ yazılı adrese mi ait?
+  bool get konumSecili =>
+      secilenKonum != null && _konumAdresi == adresMetni.text.trim();
+
+  /// Yazılı adresin adayları; bulunamazsa ya da servis yanıt vermezse gerekçe fırlatır.
+  Future<List<AdresAdayi>> konumAdaylari() async {
+    final metin = adresMetni.text.trim();
+    if (metin.length < 3) throw GeocodeException('Önce adresi yazın');
+    final liste = await adresAdaylariGetir(db, metin);
+    if (liste.isEmpty) throw GeocodeException(konumBulunamadiMesaji);
+    return liste;
+  }
+
+  /// Formdaki konum satırının metni; kesinlik sokak ya da semtse onu da söyler.
+  String get konumNotu {
+    final not = secilenKonum?.kesinlikNotu;
+    return not == null
+        ? 'Konum seçildi, kayıtla birlikte yazılır'
+        : 'Konum seçildi, kayıtla birlikte yazılır · $not';
+  }
+
+  void konumSec(AdresAdayi aday) {
+    secilenKonum = aday;
+    _konumAdresi = adresMetni.text.trim();
+    _bildir();
+  }
+
   /// Kaydeder; kaydedilen müşterinin kimliğini döner. Geçersizse null.
   Future<String?> kaydet() async {
     if (!kaydedilebilir) return null;
@@ -185,8 +220,8 @@ class MusteriFormTaslagi extends ChangeNotifier {
       adres: metin.isEmpty ? null : metin,
       ilce: ilce.text.trim().isEmpty ? null : ilce.text.trim(),
       not: not.text.trim().isEmpty ? null : not.text.trim(),
-      lat: ayniAdres ? adres!.lat : null,
-      lng: ayniAdres ? adres!.lng : null,
+      lat: konumSecili ? secilenKonum!.lat : (ayniAdres ? adres!.lat : null),
+      lng: konumSecili ? secilenKonum!.lng : (ayniAdres ? adres!.lng : null),
     );
     try {
       if (duzenleme) {

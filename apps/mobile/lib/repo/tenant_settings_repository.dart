@@ -7,6 +7,7 @@ import '../data/gider_kategorileri.dart';
 import '../data/ids.dart';
 import '../data/mesaj_sablonlari.dart';
 import '../data/outbox.dart';
+import '../data/urun_kategorileri.dart';
 import 'team.dart' show KuryeIzinleri, kuryeIzinleriOku;
 
 /// İşletme profili (tasarım: "İşletme Profili"). Cihazda TEK SATIR (id=1); sunucuda anahtar
@@ -68,6 +69,7 @@ class TenantSettingsRepository {
     Value<double?> shopLng = const Value.absent(),
     Value<String?> expenseCategoriesJson = const Value.absent(),
     Value<String?> messageTemplatesJson = const Value.absent(),
+    Value<String?> productCategoriesJson = const Value.absent(),
     KuryeIzinleri? kuryeIzin,
   }) async {
     final meta = await db.syncState();
@@ -95,6 +97,7 @@ class TenantSettingsRepository {
     // Yalnız kendi ekranı bilir; başka bir ayar yazımı listeyi varsayılana çekmemeli.
     final giderKategorileri = al(expenseCategoriesJson, mevcut?.expenseCategoriesJson);
     final mesajlar = al(messageTemplatesJson, mevcut?.messageTemplatesJson);
+    final urunKategorileri = al(productCategoriesJson, mevcut?.productCategoriesJson);
     final kodTercihi = orderCodeDisplay.present
         ? orderCodeDisplay.value
         : (mevcut?.orderCodeDisplay ?? 'musteri');
@@ -153,6 +156,7 @@ class TenantSettingsRepository {
       'shop_lng': dLng,
       'expense_categories': giderKategorileri == null ? null : jsonDecode(giderKategorileri),
       'message_templates': mesajlar == null ? null : jsonDecode(mesajlar),
+      'product_categories': urunKategorileri == null ? null : jsonDecode(urunKategorileri),
     };
 
     await db.transaction(() async {
@@ -193,6 +197,7 @@ class TenantSettingsRepository {
             shopLng: Value(dLng),
             expenseCategoriesJson: Value(giderKategorileri),
             messageTemplatesJson: Value(mesajlar),
+            productCategoriesJson: Value(urunKategorileri),
             updatedOccurredAt: Value(at),
             updatedDeviceId: Value(device),
           ));
@@ -233,6 +238,16 @@ class TenantSettingsRepository {
       (db.select(db.tenantSettings)..where((t) => t.id.equals(1)))
           .watchSingleOrNull()
           .map((s) => GiderKategorileri.coz(s?.expenseCategoriesJson));
+
+  /// Yalnız ürün kategorilerini değiştirir; profilin geri kalanına DOKUNMAZ (2026-12-17).
+  Future<void> urunKategorileriKaydet(UrunKategorileri k) =>
+      save(productCategoriesJson: Value(k.yaz()));
+
+  /// Ürün ekranları akışla okur: başka cihazın eklediği kategori senkronla düşünce görünsün.
+  Stream<UrunKategorileri> watchUrunKategorileri() =>
+      (db.select(db.tenantSettings)..where((t) => t.id.equals(1)))
+          .watchSingleOrNull()
+          .map((s) => UrunKategorileri.coz(s?.productCategoriesJson));
 
   /// Bilgilendirme mesajlarını değiştirir; profilin geri kalanına DOKUNMAZ (2026-11-06).
   ///

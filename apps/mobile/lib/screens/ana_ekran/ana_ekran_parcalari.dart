@@ -116,13 +116,9 @@ class AnaUst extends StatelessWidget {
                       height: 44,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(color: t.hero, shape: BoxShape.circle),
-                      // Baş harfler okunmaz: düğmenin adı "Menü"dür.
-                      child: ExcludeSemantics(
-                        child: Text(
-                          basHarf,
-                          style: SipText.metin(13, w: 800).copyWith(color: t.butter),
-                        ),
-                      ),
+                      // Menü İKONU (kullanıcı kararı 2026-12-17): baş harfler profil fotoğrafı gibi
+                      // okunuyor, menü düğmesi olduğu anlaşılmıyordu.
+                      child: SipIcon(SipIcons.menu, boyut: 20, kalinlik: 2.4, renk: t.butter),
                     ),
                   ),
                 ),

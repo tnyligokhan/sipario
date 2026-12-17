@@ -51,14 +51,20 @@ class SipFormGrubu extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
             child: Text(baslik!, style: SipText.metin(12.5, w: 700).copyWith(color: t.muted)),
           ),
+        // HALKA İÇERİĞİN ÜSTÜNDE ÇİZİLİR (saha hatası 2026-12-17: "inputa tıklayınca kenarlık
+        // kayboluyor"). Odaklanan satır beyaza döner; halka arka plan süsü olarak çizildiğinde
+        // satırın zemini yuvarlak köşelerde halkanın üstüne biniyordu. `foregroundDecoration`
+        // halkayı her satırın üstüne koyar, odak ne olursa olsun kutunun sınırı görünür kalır.
         Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: kart ? t.surface : t.bg,
             borderRadius: SipRadius.br3,
-            border: kart ? null : Border.all(color: t.line),
             boxShadow: kart && !t.koyu ? SipGolge.soft : null,
           ),
+          foregroundDecoration: kart
+              ? null
+              : BoxDecoration(borderRadius: SipRadius.br3, border: Border.all(color: t.line)),
           child: Column(mainAxisSize: MainAxisSize.min, children: satirlar),
         ),
         if (not != null)

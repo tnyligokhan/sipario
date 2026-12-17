@@ -36,6 +36,7 @@ enum CekmeceGiris {
   kuryeler,
   muaf,
   giderKategorileri,
+  urunKategorileri,
   hesap,
   ayarlar,
   yardim,
@@ -251,14 +252,8 @@ class _Panel extends StatelessWidget {
                   aktif: c.aktif == CekmeceGiris.harita,
                   onTap: () => c.onGiris(CekmeceGiris.harita),
                 ),
-                _Satir(
-                  ikon: 'Bell',
-                  etiket: 'Bildirimler',
-                  alt: o.okunmamis > 0 ? 'Okunmamış bildirim var' : 'Hepsi okundu',
-                  rozet: o.okunmamis,
-                  aktif: c.aktif == CekmeceGiris.bildirimler,
-                  onTap: () => c.onGiris(CekmeceGiris.bildirimler),
-                ),
+                // BİLDİRİMLER MENÜDEN KALKTI (kullanıcı kararı 2026-12-17): Bugün ekranının üstündeki
+                // zil aynı sayfayı açıyor, menüde ikinci bir giriş gereksizdi.
                 if (c.raporlarGorunur) ...[
                   const _Grup('Raporlar'),
                   _Satir(
@@ -298,13 +293,6 @@ class _Panel extends StatelessWidget {
                     ),
                   if (c.isletmeGorunur) ...[
                     _Satir(
-                      ikon: 'MessageSquareText',
-                      etiket: 'Mesaj şablonları',
-                      alt: 'WhatsApp hazır metinleri',
-                      aktif: c.aktif == CekmeceGiris.mesajlar,
-                      onTap: () => c.onGiris(CekmeceGiris.mesajlar),
-                    ),
-                    _Satir(
                       ikon: 'Store',
                       etiket: 'İşletme kimliği',
                       alt: 'Ad, iletişim, çalışma saatleri',
@@ -315,7 +303,7 @@ class _Panel extends StatelessWidget {
                   _Satir(
                     ikon: 'LayoutList',
                     etiket: 'Tanımlamalar',
-                    alt: 'Gider kategorileri, muaf numaralar',
+                    alt: 'Kategoriler, mesaj şablonları, muaf numaralar',
                     acilir: true,
                     acik: tanimlar,
                     onTap: onTanimlar,
@@ -329,6 +317,20 @@ class _Panel extends StatelessWidget {
                       ),
                       child: Column(
                         children: [
+                          // Ürün kategorileri ve mesaj şablonları Tanımlamalar altında (2026-12-17).
+                          if (c.urunlerGorunur)
+                            _AltSatir(
+                              etiket: 'Ürün kategorileri',
+                              sayi: o.urunKategoriSayisi,
+                              aktif: c.aktif == CekmeceGiris.urunKategorileri,
+                              onTap: () => c.onGiris(CekmeceGiris.urunKategorileri),
+                            ),
+                          if (c.isletmeGorunur)
+                            _AltSatir(
+                              etiket: 'Mesaj şablonları',
+                              aktif: c.aktif == CekmeceGiris.mesajlar,
+                              onTap: () => c.onGiris(CekmeceGiris.mesajlar),
+                            ),
                           _AltSatir(
                             etiket: 'Gider kategorileri',
                             sayi: o.giderKategoriSayisi,
@@ -392,16 +394,7 @@ class _Baslik extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: t.hero, shape: BoxShape.circle),
-                // Prototip `BUSINESS.initials` kişinin baş harfleridir (Hasan Yıldız → HY).
-                child: Text(SipCekmece.basHarfler((c.kullaniciAdi ?? '').trim().isEmpty ? c.isletmeAdi : c.kullaniciAdi!),
-                    style: SipText.metin(15, w: 800).copyWith(color: t.butter)),
-              ),
-              const SizedBox(width: 12),
+              // PROFİL DAİRESİ KALKTI (kullanıcı kararı 2026-12-17): başlık işletme adı ve rolle başlar.
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -642,10 +635,12 @@ class _Satir extends StatelessWidget {
 }
 
 class _AltSatir extends StatelessWidget {
-  const _AltSatir({required this.etiket, required this.sayi, required this.aktif, required this.onTap});
+  const _AltSatir({required this.etiket, this.sayi, required this.aktif, required this.onTap});
 
   final String etiket;
-  final int sayi;
+
+  /// Sağdaki sayı; null ise yazılmaz (mesaj şablonları gibi sayılmayan girişler).
+  final int? sayi;
   final bool aktif;
   final VoidCallback onTap;
 
@@ -670,7 +665,8 @@ class _AltSatir extends StatelessWidget {
               Expanded(
                 child: Text(etiket, style: SipText.metin(14, w: 600).copyWith(color: t.ink)),
               ),
-              Text('$sayi', style: SipText.tutar(12, w: 700).copyWith(color: t.faint)),
+              if (sayi != null)
+                Text('$sayi', style: SipText.tutar(12, w: 700).copyWith(color: t.faint)),
             ],
           ),
         ),

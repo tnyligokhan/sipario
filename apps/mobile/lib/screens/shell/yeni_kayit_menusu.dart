@@ -44,7 +44,11 @@ class _Menu extends StatelessWidget {
       if (musteri) ('UserPlus', 'Müşteri ekle', t.ton, 'musteri'),
       if (siparis) ('ClipboardPlus', 'Sipariş oluştur', t.butter, 'siparis'),
     ];
-    return Stack(
+    // MATERIAL ZEMİNİ ŞART: `showGeneralDialog` sayfası Material taşımaz ve altındaki Text
+    // varsayılan stilin hata işaretini (sarı çift alt çizgi) çizer (saha hatası 2026-12-17).
+    return Material(
+      type: MaterialType.transparency,
+      child: Stack(
       children: [
         Positioned(
           right: 16,
@@ -108,12 +112,15 @@ class _Menu extends StatelessWidget {
                   shape: BoxShape.circle,
                   boxShadow: t.koyu ? null : SipGolge.lift,
                 ),
-                child: SipIcon('X', boyut: 26, kalinlik: 2.6, renk: SipTokens.onHero),
+                // `SipIcons.x` — ikon setinde 'X' adında anahtar YOK; adla çağrı boş kutu çiziyordu ve
+                // düğme içi boş siyah bir daire olarak kalıyordu (saha hatası 2026-12-17).
+                child: SipIcon(SipIcons.x, boyut: 26, kalinlik: 2.6, renk: SipTokens.onHero),
               ),
             ),
           ),
         ),
       ],
+      ),
     );
   }
 }

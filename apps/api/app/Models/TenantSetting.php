@@ -37,6 +37,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $working_days açık günler, Pazartesiden yedi karakter ('1111110')
  * @property float|null $shop_lat dükkân konumu, enlem (shop_lng ile birlikte dolu ya da boş)
  * @property float|null $shop_lng dükkân konumu, boylam
+ * @property list<array{id: string, ad: string}>|null $product_categories bayinin ürün kategorileri (null = yerleşik altı kategori)
  * @property string $order_code_display 'musteri' | 'siparis' — sipariş satırında hangi kod görünür
  * @property Carbon $updated_occurred_at
  * @property string|null $updated_device_id
@@ -90,6 +91,7 @@ class TenantSetting extends Model
         'shop_lng',
         'expense_categories',
         'message_templates',
+        'product_categories',
         'updated_occurred_at',
         'updated_device_id',
     ];
@@ -127,6 +129,7 @@ class TenantSetting extends Model
             'shop_lng' => 'float',
             'expense_categories' => 'array',
             'message_templates' => 'array',
+            'product_categories' => 'array',
             'courier_can_customers' => 'boolean',
             'courier_can_orders' => 'boolean',
             'courier_can_collect' => 'boolean',

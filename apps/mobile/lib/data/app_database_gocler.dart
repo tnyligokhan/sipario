@@ -405,6 +405,8 @@ extension _GocMerdiveni on AppDatabase {
             // v41 — TESLİM ANI (2026-12-17). Gün hesapları bu kolonu okur; değerleri açılışta
             // `teslimZamanlariniTazele` olay günlüğünden doldurur.
             ('orders', 'ALTER TABLE orders ADD COLUMN delivered_at TEXT'),
+            // v42 — ÜRÜN KATEGORİLERİ LİSTESİ (2026-12-17). Ayar yazımı ve ürün ekranları okur.
+            ('tenant_settings', 'ALTER TABLE tenant_settings ADD COLUMN product_categories_json TEXT'),
           ]) {
             if (await AppDatabase._tabloVar(m, tablo)) {
               await AppDatabase._addColumnIfMissing(m, sql);

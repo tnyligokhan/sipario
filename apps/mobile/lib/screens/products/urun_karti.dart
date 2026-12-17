@@ -47,11 +47,14 @@ typedef UrunBolumu = ({UrunKategorisi? kategori, bool baslikli, List<Product> ur
 
 /// Ürün listesini çip ve aramaya göre süzer, bölümlere ayırır.
 class UrunSuzgeci {
-  UrunSuzgeci(this.hepsi);
+  UrunSuzgeci(this.hepsi, {this.kategoriler = UrunKategorileri.varsayilan});
 
   final List<Product> hepsi;
 
-  UrunKategorisi? _kat(Product p) => UrunKategorisi.coz(p.category);
+  /// Bayinin kategori listesi (2026-12-17); bölümler bu sırayla dizilir.
+  final UrunKategorileri kategoriler;
+
+  UrunKategorisi? _kat(Product p) => kategoriler.bul(p.category);
 
   /// Kategori → ürün sayısı (kategorisizler null anahtarında).
   Map<UrunKategorisi?, int> get kategoriSayilari {
@@ -83,7 +86,7 @@ class UrunSuzgeci {
       return [(kategori: null, baslikli: false, urunler: liste)];
     }
     final bolumler = <UrunBolumu>[
-      for (final k in UrunKategorisi.values)
+      for (final k in kategoriler.liste)
         if (liste.where((p) => _kat(p) == k).toList() case final ps when ps.isNotEmpty)
           (kategori: k, baslikli: true, urunler: ps),
     ];
@@ -102,9 +105,16 @@ Color urunKategoriTonu(SipTokens t, UrunKategorisi? k) => k == null ? t.line : t
 
 /// Izgara hücresi: ikon dairesi, rozet ("Satışta değil" / "N satıldı"), ad, fiyat, barkod işareti.
 class UrunKarti extends StatelessWidget {
-  const UrunKarti({super.key, required this.urun, required this.satilan, required this.onTap});
+  const UrunKarti({
+    super.key,
+    required this.urun,
+    required this.satilan,
+    required this.onTap,
+    this.kategoriler = UrunKategorileri.varsayilan,
+  });
 
   final Product urun;
+  final UrunKategorileri kategoriler;
   final int satilan;
   final VoidCallback onTap;
 
@@ -112,7 +122,7 @@ class UrunKarti extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.sip;
     final aktif = urun.isActive;
-    final kat = UrunKategorisi.coz(urun.category);
+    final kat = kategoriler.bul(urun.category);
     return Semantics(
       button: true,
       label: '${urun.name}, ${sipPara(urun.unitPriceKurus)}, düzenle',

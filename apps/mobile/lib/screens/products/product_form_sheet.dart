@@ -85,6 +85,7 @@ Future<bool> urunFormuAc(
     baslik: urun?.name ?? 'Yeni ürün',
     alt: taslak.altBaslik,
     govde: (ctx) => _UrunGovde(taslak: taslak),
+    klavyedeGizle: true,
     altBolum: (ctx) => _UrunAltBolum(taslak: taslak),
   );
   return sonuc ?? false;
@@ -200,9 +201,14 @@ class _UrunGovdeState extends State<_UrunGovde> {
               ),
             const SizedBox(height: 20),
             _Baslik('Kategori'),
-            _KategoriSecimi(
-              secili: taslak.kategori,
-              onSec: (k) => taslak.degistir(() => taslak.kategori = k),
+            StreamBuilder<UrunKategorileri>(
+              stream: taslak.kategoriAkisi,
+              initialData: UrunKategorileri.varsayilan,
+              builder: (context, s) => _KategoriSecimi(
+                kategoriler: (s.data ?? UrunKategorileri.varsayilan).liste,
+                secili: taslak.kategori,
+                onSec: (k) => taslak.degistir(() => taslak.kategori = k),
+              ),
             ),
             const SizedBox(height: 20),
             _Baslik('Birim'),
@@ -346,15 +352,15 @@ class _Baslik extends StatelessWidget {
 
 /// Prototip kategori ızgarası — 3×2, seçili mürekkep dolgu.
 class _KategoriSecimi extends StatelessWidget {
-  const _KategoriSecimi({required this.secili, required this.onSec});
+  const _KategoriSecimi({required this.kategoriler, required this.secili, required this.onSec});
 
+  final List<UrunKategorisi> kategoriler;
   final UrunKategorisi? secili;
   final ValueChanged<UrunKategorisi> onSec;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    const kategoriler = UrunKategorisi.values;
     Widget hucre(UrunKategorisi k) {
       final on = k == secili;
       return Expanded(
@@ -398,7 +404,8 @@ class _KategoriSecimi extends StatelessWidget {
             children: [
               for (var i = r; i < r + 3; i++) ...[
                 if (i > r) const SizedBox(width: 8),
-                hucre(kategoriler[i]),
+                // Bayinin listesi üçün katı olmayabilir: boş hücre satırı hizalı tutar.
+                if (i < kategoriler.length) hucre(kategoriler[i]) else const Expanded(child: SizedBox()),
               ],
             ],
           ),

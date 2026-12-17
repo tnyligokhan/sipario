@@ -25,6 +25,9 @@ const double kSheetKapatmaEsigi = 110;
 ///   belirir.
 /// * [tam] true ise ekranı (durum çubuğu altı 10 px hariç) doldurur; değilse içeriğe göre büyür.
 ///   Pencere hiçbir zaman durum çubuğunun altına taşmaz.
+/// * [klavyedeGizle] true ise klavye açıkken [altBolum] (formun Kaydet düğmesi) çizilmez
+///   (kullanıcı isteği 2026-12-17): yazarken düğme klavyenin üstünde alanların yerini kapatıyordu.
+///   Giriş gibi yazıp hemen gönderilen pencerelerde KAPALI kalır.
 ///
 /// Dönüş değeri [Navigator.pop] ile verilen değerdir — `await sipSheet<int>(...)`.
 Future<T?> sipSheet<T>(
@@ -35,6 +38,7 @@ Future<T?> sipSheet<T>(
   WidgetBuilder? altBolum,
   bool tam = false,
   bool disariTiklaKapat = true,
+  bool klavyedeGizle = false,
   Color perde = SipTokens.scrim,
 }) {
   return showModalBottomSheet<T>(
@@ -55,6 +59,7 @@ Future<T?> sipSheet<T>(
         altBolum: altBolum,
         tam: tam,
         surukle: disariTiklaKapat,
+        klavyedeGizle: klavyedeGizle,
       ),
     ),
   );
@@ -68,6 +73,7 @@ class _SheetCercevesi extends StatefulWidget {
     required this.altBolum,
     required this.tam,
     required this.surukle,
+    this.klavyedeGizle = false,
   });
 
   final String? baslik;
@@ -76,6 +82,7 @@ class _SheetCercevesi extends StatefulWidget {
   final WidgetBuilder? altBolum;
   final bool tam;
   final bool surukle;
+  final bool klavyedeGizle;
 
   @override
   State<_SheetCercevesi> createState() => _SheetCercevesiState();
@@ -139,6 +146,9 @@ class _SheetCercevesiState extends State<_SheetCercevesi> {
     // useSafeArea üst boşluğu zaten düşüyor; prototip durum çubuğunun altında 10 px daha bırakır.
     final enCok = mq.size.height - mq.padding.top - 10 - mq.viewInsets.bottom;
     final altBosluk = mq.padding.bottom;
+    // Klavye açıkken formun alt bölümü gizlenir ([sipSheet] `klavyedeGizle`).
+    final altYok = widget.altBolum == null ||
+        (widget.klavyedeGizle && MediaQuery.viewInsetsOf(context).bottom > 0);
 
     final ust = GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -186,14 +196,14 @@ class _SheetCercevesiState extends State<_SheetCercevesi> {
             SipSpace.sheet,
             4,
             SipSpace.sheet,
-            widget.altBolum == null ? SipSpace.sheet + altBosluk : SipSpace.sheet,
+            altYok ? SipSpace.sheet + altBosluk : SipSpace.sheet,
           ),
           child: Builder(builder: widget.govde),
         ),
       ),
     );
 
-    final alt = widget.altBolum == null
+    final alt = altYok
         ? null
         : AnimatedContainer(
             duration: SipHareket.sure(context, const Duration(milliseconds: 200)),

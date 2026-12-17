@@ -233,7 +233,7 @@ void main() {
       }
       expect(find.text('İlçe'), findsOneWidget, reason: 'ilçe geri geldi (ENVANTER karar 28)');
       expect(find.text('Konum Al'), findsNothing);
-      expect(find.text('Konumu kayıttan sonra müşteri kartından ekleyebilirsiniz'), findsOneWidget);
+      expect(find.text('Konumu adres satırındaki işaretten ya da sonra müşteri kartından ekleyebilirsiniz'), findsOneWidget);
 
       await kapat(tester);
     });

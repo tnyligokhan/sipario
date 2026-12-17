@@ -176,6 +176,10 @@ class TenantSettings extends Table {
   /// TEK yerdedir (`data/mesaj_sablonlari.dart`). Borç hatırlatma burada DEĞİL, [reminderTemplate].
   TextColumn get messageTemplatesJson => text().nullable()();
 
+  /// Bayinin ürün kategorileri `[{id, ad}]` (v42, 2026-12-17). null = yerleşik altı kategori
+  /// (`data/urun_kategorileri.dart`).
+  TextColumn get productCategoriesJson => text().nullable()();
+
   /// Sipariş SATIRINDA hangi kod görünsün: `musteri` (varsayılan) | `siparis`.
   /// Bayi tercihidir ve KİRACI düzeyindedir — cihaz-yerel olsaydı iki telefonlu bayi aynı
   /// listede iki farklı numara görürdü. Sipariş kodu her hâlükârda DETAYDA görünür.

@@ -16,6 +16,7 @@ import '../../data/app_database.dart';
 import '../../data/urun_kategorileri.dart';
 import '../../data/urun_secenekleri.dart';
 import '../../repo/product_repository.dart';
+import '../../repo/tenant_settings_repository.dart';
 import 'birimler.dart';
 
 /// Türkçe duyarlı küçültme (aynı ad denetimi için).
@@ -36,7 +37,7 @@ class UrunTaslagi extends ChangeNotifier {
         fiyat = TextEditingController(text: urun == null ? '' : fiyatMetni(urun.unitPriceKurus)),
         barkod = TextEditingController(text: urun?.barcode ?? ''),
         birim = urun?.unit ?? kVarsayilanBirim,
-        kategori = urun == null ? (kategori ?? UrunKategorisi.su) : UrunKategorisi.coz(urun.category),
+        kategori = urun == null ? (kategori ?? UrunKategorisi.su) : _kayittaki(urun.category),
         aktif = urun?.isActive ?? true,
         secenekler = secenekleriCoz(urun?.optionsJson),
         gorsel = urun?.imageLocalPath ?? urun?.imageUrl {
@@ -62,6 +63,18 @@ class UrunTaslagi extends ChangeNotifier {
   final TextEditingController barkod;
   String birim;
   UrunKategorisi? kategori;
+
+  /// Bayinin kategori listesi (2026-12-17) — formun kategori ızgarası bunu çizer. Akış taslakta
+  /// tutulur, formun build'inde yeniden kurulmaz.
+  late final Stream<UrunKategorileri> kategoriAkisi =
+      TenantSettingsRepository(db).watchUrunKategorileri();
+
+  /// Kayıttaki kimliği KAYBETMEZ: bayinin kendi kategorisi yerleşik listede yoktur ve ona null
+  /// demek, ürünü açıp kaydeden herkesin kategoriyi sessizce silmesi olurdu. Ad ekranda listeden
+  /// çözülür; eşitlik kimliktedir.
+  static UrunKategorisi? _kayittaki(String? kimlik) => kimlik == null || kimlik.isEmpty
+      ? null
+      : (UrunKategorisi.coz(kimlik) ?? UrunKategorisi(kimlik, kimlik));
   bool aktif;
   List<UrunSecenegi> secenekler;
   String? gorsel;

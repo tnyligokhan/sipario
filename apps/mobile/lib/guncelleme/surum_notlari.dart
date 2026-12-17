@@ -305,6 +305,16 @@ const List<String> kYayinlanmamis = [
   'Önceki günlerden kalan açık siparişler Devreden olarak işaretlenir',
   'Kuryenin girdiği gider işletme sahibinin onayını bekler, onay ve ret kuryeye bildirim olarak gider',
   'Bugün ekranında onay bekleyen kurye giderleri görünür, Giderler sayfasında onaylanır ya da reddedilir',
+  'Ürünlere verilen kategoriler Ürünler sayfasında kendi bölümlerinde görünür',
+  'Menüde Tanımlamalar altından yeni ürün kategorisi eklenir',
+  'Mesaj şablonları menüde Tanımlamalar altına taşındı',
+  'Bildirimler menüden kaldırıldı, Bugün ekranındaki zilden açılır',
+  'Menüdeki profil dairesi kaldırıldı, menü düğmesi menü simgesiyle görünür',
+  'Ürün içerikleri her üründe kullanılabilir, ayardan açmaya gerek yok',
+  'Formlarda yazı alanına dokununca kenarlık kaybolmaz',
+  'Müşteri formunda adres satırındaki işaretle adresten konum alınır',
+  'Alt menüdeki artı düğmesine basınca kapatma işareti görünür, açılan düğmelerin yazıları düzgün',
+  'Müşteri ve ürün formlarında klavye açıkken Kaydet düğmesi gizlenir',
 ];
 
 /// Sürüm notları — EN YENİSİ EN ÜSTTE. Yalnız YAYINLANMIŞ sürümler; kayıt yayın günü eklenir.

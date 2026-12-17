@@ -17,6 +17,7 @@ import '../../rehber/rehber_hedef.dart';
 import '../../rehber/rehber_modeli.dart';
 import '../../rehber/rehber_sahne.dart';
 import '../../repo/product_repository.dart';
+import '../../repo/tenant_settings_repository.dart';
 import '../../sync/yenileme.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
@@ -64,6 +65,9 @@ class _ProductListScreenState extends State<ProductListScreen> {
   late final Stream<List<Product>> _urunler = watchProducts(widget.db, activeOnly: false);
   late final Stream<Map<String, int>> _satilan =
       watchBugunSatilanlar(widget.db, trGunu(DateTime.now()));
+  // Bayinin kategori listesi (2026-12-17): çipler ve bölümler bu sırayla.
+  late final Stream<UrunKategorileri> _kategoriler =
+      TenantSettingsRepository(widget.db).watchUrunKategorileri();
   final TextEditingController _arama = TextEditingController();
   UrunCipi _cip = const TumUrunler();
 
@@ -125,7 +129,12 @@ class _ProductListScreenState extends State<ProductListScreen> {
                     return StreamBuilder<Map<String, int>>(
                       stream: _satilan,
                       initialData: const {},
-                      builder: (context, s) => _izgara(urunler, s.data ?? const {}),
+                      builder: (context, s) => StreamBuilder<UrunKategorileri>(
+                        stream: _kategoriler,
+                        initialData: UrunKategorileri.varsayilan,
+                        builder: (context, k) => _izgara(urunler, s.data ?? const {},
+                            k.data ?? UrunKategorileri.varsayilan),
+                      ),
                     );
                   },
                 ),
@@ -137,9 +146,9 @@ class _ProductListScreenState extends State<ProductListScreen> {
     );
   }
 
-  Widget _izgara(List<Product> urunler, Map<String, int> satilan) {
+  Widget _izgara(List<Product> urunler, Map<String, int> satilan, UrunKategorileri kategoriler) {
     final t = context.sip;
-    final suzgec = UrunSuzgeci(urunler);
+    final suzgec = UrunSuzgeci(urunler, kategoriler: kategoriler);
     final sayilar = suzgec.kategoriSayilari;
     final pasif = suzgec.satistaOlmayan;
     // Seçili çip artık boşaldıysa (son ürünü başka kategoriye taşındı) "Tümü"ne dön.
@@ -185,7 +194,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                     secili: cip is TumUrunler,
                     onTap: () => setState(() => _cip = const TumUrunler()),
                   ),
-                  for (final k in [...UrunKategorisi.values, null])
+                  for (final k in [...kategoriler.liste, null])
                     if ((sayilar[k] ?? 0) > 0 && (k != null || sayilar.length > 1))
                       SipCip(
                         etiket: k?.etiket ?? 'Diğer',
@@ -260,6 +269,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                   final kart = UrunKarti(
                     urun: p,
                     satilan: satilan[p.id] ?? 0,
+                    kategoriler: kategoriler,
                     onTap: () => _ac(urun: p),
                   );
                   return rehberSar(p.id == ilkId ? 'urun.satir' : null, kart);

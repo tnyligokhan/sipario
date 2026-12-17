@@ -75,9 +75,9 @@ class SipMenuDugmesi extends StatelessWidget {
           height: 44,
           alignment: Alignment.center,
           decoration: BoxDecoration(color: t.hero, shape: BoxShape.circle),
-          child: ExcludeSemantics(
-            child: Text(basHarf, style: SipText.metin(13, w: 800).copyWith(color: t.butter)),
-          ),
+          // Menü İKONU (kullanıcı kararı 2026-12-17): baş harfler profil fotoğrafı gibi okunuyordu.
+          // [basHarf] çağıranların imzası bozulmasın diye duruyor, çizilmez.
+          child: SipIcon(SipIcons.menu, boyut: 20, kalinlik: 2.4, renk: t.butter),
         ),
       ),
     );

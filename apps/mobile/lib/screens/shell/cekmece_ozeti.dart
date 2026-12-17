@@ -8,6 +8,7 @@ import 'package:drift/drift.dart';
 
 import '../../data/app_database.dart';
 import '../../data/gider_kategorileri.dart';
+import '../../data/urun_kategorileri.dart';
 import '../../data/tr_gun.dart';
 import 'ana_ozet.dart' show trGunSiniri;
 
@@ -25,6 +26,7 @@ class CekmeceOzeti {
     this.aktifKurye = 0,
     this.sahadakiKurye = 0,
     this.giderKategoriSayisi = 0,
+    this.urunKategoriSayisi = 0,
     this.muafSayisi = 0,
   });
 
@@ -47,6 +49,7 @@ class CekmeceOzeti {
   /// Üzerinde açık sipariş olan aktif kurye sayısı.
   final int sahadakiKurye;
   final int giderKategoriSayisi;
+  final int urunKategoriSayisi;
   final int muafSayisi;
 }
 
@@ -94,7 +97,8 @@ Stream<CekmeceOzeti> watchCekmeceOzeti(AppDatabase db, {DateTime? gun}) {
              WHERE o.deleted_at IS NULL AND o.status = 'open'
                AND u.role = 'kurye' AND u.status = 'active')                    AS sahada,
           (SELECT COUNT(*) FROM exempt_numbers WHERE deleted_at IS NULL)        AS muaf,
-          (SELECT expense_categories_json FROM tenant_settings LIMIT 1)         AS kategoriler
+          (SELECT expense_categories_json FROM tenant_settings LIMIT 1)         AS kategoriler,
+          (SELECT product_categories_json FROM tenant_settings LIMIT 1)         AS urunKategorileri
         ''',
         variables: [...v, ...v, ...v],
         readsFrom: {
@@ -126,5 +130,7 @@ Stream<CekmeceOzeti> watchCekmeceOzeti(AppDatabase db, {DateTime? gun}) {
             muafSayisi: r.read<int>('muaf'),
             giderKategoriSayisi:
                 GiderKategorileri.coz(r.readNullable<String>('kategoriler')).adlar.length,
+            urunKategoriSayisi:
+                UrunKategorileri.coz(r.readNullable<String>('urunKategorileri')).liste.length,
           ));
 }

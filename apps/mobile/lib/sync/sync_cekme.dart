@@ -249,7 +249,10 @@ extension SyncCekme on SyncEngine {
               // SEÇENEK LİSTESİ (2026-08-18) — favori listesiyle AYNI hoşgörü: sunucu metin de
               // gerçek JSON dizi de gönderebilir, ikisi de kabul edilir.
               optionsJson: Value(_jsonMetin(m['options'])),
-              category: Value(_sN(m['category'])),
+              // ANAHTAR HİÇ YOKSA DOKUNULMAZ (saha hatası 2026-12-17): alanı bilmeyen sunucu
+              // (kategori göçü koşmamış test sunucusu) her çekişte kategoriyi null yazıyor ve
+              // ürünler sayfasındaki kategori bölümleri boşalıyordu.
+              category: m.containsKey('category') ? Value(_sN(m['category'])) : const Value.absent(),
               // imageLocalPath BİLEREK yazılmaz: cihaz-yerel alandır, sunucu payload'ında yoktur;
               // buraya null yazmak kullanıcının bu cihazdaki görselini silerdi.
               isActive: Value(_b(m['is_active'])),
@@ -409,6 +412,10 @@ extension SyncCekme on SyncEngine {
               expenseCategoriesJson: Value(_jsonMetin(m['expense_categories'])),
               // Sunucu alanı HİÇ göndermiyorsa (henüz güncellenmemiş API) dokunulmaz: null yazmak
               // bayinin telefondaki mesajlarını ilk senkronda silerdi.
+              // Ürün kategorileri (2026-12-17): alanı bilmeyen sunucu listeyi silmesin.
+              productCategoriesJson: m.containsKey('product_categories')
+                  ? Value(_jsonMetin(m['product_categories']))
+                  : const Value.absent(),
               messageTemplatesJson: m.containsKey('message_templates')
                   ? Value(_jsonMetin(m['message_templates']))
                   : const Value.absent(),
