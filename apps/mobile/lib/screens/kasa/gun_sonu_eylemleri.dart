@@ -115,11 +115,26 @@ extension _GunSonuEylemleri on _DayEndScreenState {
     final an = DateTime.parse(s.occurredAt).toUtc().add(kTrOffset);
     final gun = DateTime(an.year, an.month, an.day);
     final saat = '${an.hour.toString().padLeft(2, '0')}:${an.minute.toString().padLeft(2, '0')}';
+    final onaylar = GiderOnayi(widget.db);
+    final yonetici = await onaylar.yoneticiMi();
+    if (!mounted) return;
     final onay = await giderDetaySheet(
       context,
       satir: s,
       zaman: '${gun == _bugun ? 'Bugün' : kasaGunBasligi(gun)} $saat',
       iptalEdilebilir: _giderIptalEdebilir,
+      // Kuryenin gideri onay bekliyorsa yönetici burada da onaylar (2026-12-17).
+      onOnayla: yonetici && s.onayBekliyor
+          ? () async {
+              try {
+                await onaylar.onayla(s.id);
+                if (mounted) SipToast.goster(context, '${sipPara(s.kurus)} gider onaylandı');
+              } on StateError catch (e) {
+                if (mounted) SipToast.goster(context, e.message);
+              }
+              if (mounted) _giderTazele();
+            }
+          : null,
     );
     if (!onay || !mounted || !_giderIptalEdebilir) return;
 

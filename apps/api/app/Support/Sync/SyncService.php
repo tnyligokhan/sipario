@@ -107,7 +107,7 @@ class SyncService
         $applier = new ChangeApplier($user);
         $now = now();
 
-        return DB::transaction(function () use ($tenantId, $events, $applier, $now) {
+        return DB::transaction(function () use ($user, $tenantId, $events, $applier, $now) {
             // Abonelik kilidi (FAZ 5a): TEK yazma yüzeyinde uygulanır (okuma/pull ASLA kilitlenmez).
             // Kilitliyse locked_at çıpasını lazy kur; kilit kararı server saatine göre kesin (grace YALNIZ
             // istemcide). RLS altında oturumdaki tenant okunur/güncellenir.
@@ -197,7 +197,7 @@ class SyncService
                     $results[] = $result;
                     // Push bildirimi (yalnız 'applied' olaylar; kuyruğa afterCommit ile girer).
                     // Bildirim HİÇBİR ŞEKİLDE yazımı düşüremez — kural `PushTetikleyici`de.
-                    PushTetikleyici::olayUygulandi($tenantId, $event, $result);
+                    PushTetikleyici::olayUygulandi($tenantId, $event, $result, $user);
                 } catch (EksikBaglanti $e) {
                     // Bağlı kayıt henüz yok: telefon olayı karantinaya ALMAZ, denetimle bağlı
                     // kaydı tamamlayıp yeniden dener (bkz. EksikBaglanti). Yalnız kimlik döner.

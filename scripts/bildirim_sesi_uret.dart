@@ -303,6 +303,19 @@ const sesler = <BildirimSesi>[
     tini: Tini.yumusak,
     notalar: [Nota(e5, saniye: 0.12), Nota(a5, saniye: 0.12), Nota(cs6, saniye: 0.26, araSaniye: 0)],
   ),
+  BildirimSesi(
+    dosyaAdi: 'gider_onayi',
+    aciklama: 'giderOnayi (2026-12-17) — kuryenin gideri karar bekliyor ya da karar verildi. '
+        'İKİ KISA AYNI NOTA, sonra YUKARI uzun nota, yumuşak tını: para olayı ama `kasa`nın '
+        'metalik çift tıkı değil, soru gibi asılı kalan bir sonla biter. `iptal_onayi` zil '
+        'tınısında ve iki notalıdır; bu üç notalı ve yumuşaktır, kulakta ayrılır.',
+    tini: Tini.yumusak,
+    notalar: [
+      Nota(e6, saniye: 0.06, araSaniye: 0.03),
+      Nota(e6, saniye: 0.06, araSaniye: 0.05),
+      Nota(a6, saniye: 0.26, araSaniye: 0),
+    ],
+  ),
 ];
 
 void main() {

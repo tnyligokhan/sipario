@@ -168,6 +168,8 @@ String bildirimGunAnahtari(DateTime an) {
   // `cihazlar` — Hesap → Cihazlar ekranı. "Yeni cihaz girişi" bildiriminin hedefi: bayi
   // uyarıyı görür görmez hangi telefonların bağlı olduğunu görebilmeli, aramak zorunda kalmamalı.
   if (ham == 'cihazlar') return (tur: 'cihazlar', id: null, eylem: eylem);
+  // `giderler` — gider onayı bildirimi (2026-12-17): yöneticide Giderler, kuryede Kasam.
+  if (ham == 'giderler') return (tur: 'giderler', id: null, eylem: eylem);
   final siparis = RegExp(r'^siparis/(.+)$').firstMatch(ham);
   if (siparis != null) return (tur: 'siparis', id: siparis.group(1), eylem: eylem);
   final musteri = RegExp(r'^musteri/(.+)$').firstMatch(ham);

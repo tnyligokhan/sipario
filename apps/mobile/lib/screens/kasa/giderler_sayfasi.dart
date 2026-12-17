@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/app_database.dart';
 import '../../data/tr_gun.dart';
+import '../../repo/gider_onayi.dart';
 import '../../repo/gider_repository.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
@@ -97,17 +98,32 @@ class _GiderlerSayfasiState extends State<GiderlerSayfasi> {
     final bugunku = gun == widget.bugun;
     final an = DateTime.parse(g.occurredAt).toUtc().add(kTrOffset);
     final saat = '${an.hour.toString().padLeft(2, '0')}:${an.minute.toString().padLeft(2, '0')}';
+    final onaylar = GiderOnayi(widget.db);
+    final yonetici = await onaylar.yoneticiMi();
+    if (!mounted) return;
     final iptal = await giderDetaySheet(
       context,
       satir: g,
       zaman: '${_gunEtiketi(gun)} $saat',
       iptalEdilebilir: widget.iptalEdebilir && bugunku,
+      onOnayla: yonetici && g.onayBekliyor ? () => _onayla(onaylar, g) : null,
     );
     if (!iptal || !mounted || !widget.iptalEdebilir || !bugunku) return;
     try {
       await GiderRepository(widget.db)
           .iptal(giderId: g.id, iptalEdenUserId: widget.iptalEdenUserId);
       if (mounted) SipToast.goster(context, '${sipPara(g.kurus)} gider iptal edildi');
+    } on StateError catch (e) {
+      if (mounted) SipToast.goster(context, e.message);
+    }
+    if (mounted) _tazele();
+  }
+
+  /// Kuryenin gideri onaylanır (2026-12-17); bildirimi sunucu kuryeye gönderir.
+  Future<void> _onayla(GiderOnayi onaylar, GiderSatiri g) async {
+    try {
+      await onaylar.onayla(g.id);
+      if (mounted) SipToast.goster(context, '${sipPara(g.kurus)} gider onaylandı');
     } on StateError catch (e) {
       if (mounted) SipToast.goster(context, e.message);
     }

@@ -486,6 +486,25 @@ class ChangeApplier
             }
         }
 
+        // GİDER ONAYI (2026-12-17): yalnız YÖNETİCİ (patron/operatör) verir, yalnız iptal edilmemiş
+        // ORİJİNAL bir gideri onaylar. Kurye kendi giderini onaylayabilseydi onayın anlamı kalmazdı.
+        // Çift onay kısmi unique indekste kapanır (iki çevrimdışı yönetici).
+        if ($entryType === 'expense_approval' && $reversed !== null) {
+            if (! $this->aktor->role->kuryeYetkisiAtayabilir()) {
+                throw new InvalidArgumentException('gider onayını yalnız yönetici verebilir');
+            }
+            if ($reversed->entry_type !== 'expense' || $reversed->reverses_entry_id !== null) {
+                throw new InvalidArgumentException('gider onayı yalnız bir gideri onaylayabilir');
+            }
+            $iptalli = LedgerEntry::query()
+                ->where('entry_type', 'expense')
+                ->where('reverses_entry_id', $reversed->id)
+                ->exists();
+            if ($iptalli) {
+                throw new InvalidArgumentException('iptal edilmiş gider onaylanamaz');
+            }
+        }
+
         // collected_by_user_id (FAZ 4): tahsilatı KİM aldı — kasa devri mutabakatının dayanağı.
         // customer/product referans deseniyle simetrik: yazımdan önce RLS-kapsamlı doğrula (başka
         // bayinin kullanıcısına nakit atfedilemez, kırmızı çizgi #1). Verilmemişse (null) atlanır.
@@ -596,6 +615,8 @@ class ChangeApplier
             'payment', 'credit', 'discount' => $amount <= 0,
             // Ters satır NEGATİF, olağan gider POZİTİF (bkz. doc kural 3).
             'expense' => $reversesEntryId !== null ? $amount < 0 : $amount > 0,
+            // Onay bir beyandır, para değil (2026-12-17): tutarı her zaman sıfır.
+            'expense_approval' => $amount === 0,
             'correction' => true,
             default => throw new InvalidArgumentException("Geçersiz entry_type: {$entryType}"),
         };
@@ -609,6 +630,15 @@ class ChangeApplier
             }
             if ($customerId !== null) {
                 throw new InvalidArgumentException('gider kaydı bir müşteriye bağlanamaz');
+            }
+        }
+
+        if ($entryType === 'expense_approval') {
+            if ($reversesEntryId === null) {
+                throw new InvalidArgumentException('gider onayı onayladığı gideri göstermeli');
+            }
+            if ($customerId !== null) {
+                throw new InvalidArgumentException('gider onayı bir müşteriye bağlanamaz');
             }
         }
 

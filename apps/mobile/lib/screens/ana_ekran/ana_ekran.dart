@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/app_database.dart';
 import '../../data/tr_gun.dart' show ayniTrGunAn;
+import '../../repo/gider_onayi.dart' show watchBekleyenGiderSayisi;
 import '../../rehber/gorev_karti.dart';
 import '../../rehber/rehber_hedef.dart';
 import '../../rehber/rehber_modeli.dart';
@@ -59,6 +60,7 @@ class AnaEkran extends StatefulWidget {
     this.onTeslim,
     this.onKuryeyeVer,
     this.onKuryeler,
+    this.onGiderOnayi,
     this.onSenkron,
     this.basHarf,
     this.borclulariGoster = true,
@@ -80,6 +82,10 @@ class AnaEkran extends StatefulWidget {
   final ValueChanged<String> onSiparisAc;
   final VoidCallback onBorclular;
   final VoidCallback onBildirimler;
+
+  /// Onay bekleyen kurye giderleri satırı (2026-12-17) → Giderler. Yalnız yöneticide verilir;
+  /// null ise satır hiç çizilmez ve sayım akışı kurulmaz.
+  final VoidCallback? onGiderOnayi;
   final ValueChanged<RehberGorev> onGorev;
 
   /// Aramada ya da son arama kartında kayıtlı müşteriyle yeni sipariş.
@@ -151,6 +157,8 @@ class _AnaEkranState extends State<AnaEkran> {
   String? _akisKullanici;
   late final Stream<int> _okunmamis = BildirimKutusu(widget.db).watchOkunmamisSayisi();
   late final Stream<AramaKaydi?> _sonArama = sonAramaAkisi(widget.db);
+  late final Stream<int>? _bekleyenGider =
+      widget.onGiderOnayi == null ? null : watchBekleyenGiderSayisi(widget.db);
   final TextEditingController _arama = TextEditingController();
   Stream<List<CustomerRow>>? _sonuclar;
 
@@ -278,6 +286,17 @@ class _AnaEkranState extends State<AnaEkran> {
                         _CevapsizSatiri(sayi: o.geriAranacak, onTap: widget.onCagrilar),
                         const SizedBox(height: 10),
                       ],
+                      if (_bekleyenGider != null)
+                        StreamBuilder<int>(
+                          stream: _bekleyenGider,
+                          builder: (context, s) => (s.data ?? 0) == 0
+                              ? const SizedBox.shrink()
+                              : Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: _GiderOnaySatiri(
+                                      sayi: s.data!, onTap: widget.onGiderOnayi!),
+                                ),
+                        ),
                       RehberHedef(
                         id: 'ana.bento',
                         child: _Bento(

@@ -332,6 +332,44 @@ class _CevapsizSatiri extends StatelessWidget {
 
 /// "Aramalar" başlığı + son arama kartı. Başlıktaki "Tümü" çağrı geçmişini açar (kullanıcı
 /// 2026-12-17); prototipte bağlantı yok, başlık Aktif siparişler bölümünün kalıbıyla aynı.
+/// "N gider onayınızı bekliyor" (2026-12-17): kuryenin girdiği giderler yöneticinin kararını
+/// bekler. Cevapsız arama satırıyla aynı kalıp, tereyağı tonda (iş bekliyor, hata değil).
+class _GiderOnaySatiri extends StatelessWidget {
+  const _GiderOnaySatiri({required this.sayi, required this.onTap});
+
+  final int sayi;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return SipDokun(
+      onTap: onTap,
+      zemin: t.butter.withValues(alpha: 0.45),
+      basiliZemin: t.butter.withValues(alpha: 0.6),
+      radius: SipRadius.brHap,
+      olcekle: true,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: SizedBox(
+        height: 44,
+        child: Row(
+          children: [
+            SipIcon('ReceiptTurkishLira', boyut: 16, renk: t.butterInk),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                '$sayi gider onayınızı bekliyor',
+                style: SipText.metin(13, w: 700).copyWith(color: t.ink),
+              ),
+            ),
+            SipIcon('ChevronRight', boyut: 15, renk: t.faint),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _SonAramaKarti extends StatelessWidget {
   const _SonAramaKarti({required this.arama, required this.onTap, required this.onTumu});
 

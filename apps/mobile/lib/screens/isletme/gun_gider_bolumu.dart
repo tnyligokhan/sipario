@@ -94,6 +94,7 @@ class GiderSatirKarti extends StatelessWidget {
                       else saatBicimi(satir.occurredAt),
                       if (adYaz && satir.harcayanAd.isNotEmpty) satir.harcayanAd,
                       if (!satir.gonderildi) 'cihazda',
+                      if (satir.onayBekliyor) 'onay bekliyor',
                       if (iptal) 'iptal edildi',
                     ].join(' · '),
                     maxLines: 1,

@@ -342,6 +342,16 @@ extension _CagriYuzeyi on _HomeShellState {
     }
     // "Yeni cihaz girişi" güvenlik bildiriminin hedefi. Uyarıyı görüp ne yapacağını
     // ARAMAK zorunda kalmasın: bağlı telefonların listesi tek dokunuş ötede olmalı.
+    // Gider onayı bildirimi (2026-12-17): yönetici kararı Giderler sayfasında verir, kurye
+    // sonucu kendi kasasında görür.
+    if (hedef.tur == 'giderler') {
+      if (_kuryeMi) {
+        _durumDegisti(() => _sekme = SipSekme.gunSonu);
+      } else {
+        _giderleriAc();
+      }
+      return;
+    }
     if (hedef.tur == 'cihazlar') {
       await _git(CihazlarEkrani(db: widget.db));
       return;

@@ -44,6 +44,7 @@ import '../data/app_database.dart';
 import '../data/ids.dart';
 import '../data/tr_gun.dart';
 import 'day_closing_repository.dart';
+import 'gider_onayi.dart';
 import 'islem_sahibi.dart';
 import 'ledger_ops.dart';
 
@@ -59,6 +60,7 @@ class GiderSatiri {
     this.kategori,
     this.iptalEdildi = false,
     this.gonderildi = true,
+    this.onay = GiderOnayDurumu.gerekmez,
   });
 
   final String id;
@@ -89,6 +91,12 @@ class GiderSatiri {
   ///
   /// Satır listede KALIR (üstü çizili) ama toplamdan düşer: olay olmuştur, kanıtı görünür kalır.
   final bool iptalEdildi;
+
+  /// Yönetici onayı (2026-12-17, `gider_onayi.dart`). Kuryenin gideri onaylanana kadar bekler.
+  final GiderOnayDurumu onay;
+
+  /// Karar bekliyor mu? İptal edilmiş (reddedilmiş) gider artık beklemez.
+  bool get onayBekliyor => onay == GiderOnayDurumu.bekliyor && !iptalEdildi;
 }
 
 /// Saha gideri yazma + okuma. Tek yazma yolu burasıdır.
@@ -136,6 +144,8 @@ class GiderRepository {
         occurredAt: at,
         deviceId: meta.deviceId,
       );
+      // Yönetici bir kurye adına yazdıysa onay da şimdi yazılır (kayıt hiç beklemez).
+      await GiderOnayi(db).yazilirkenOnayla(id, harcayan);
     });
     return id;
   }
@@ -240,6 +250,7 @@ class GiderRepository {
     // (23:50'de yazılan gider 00:10'da iptal edilir). Kümeyi günle daraltsaydık orijinal, kendi
     // gününde iptal edilmemiş gibi görünmeye devam ederdi.
     final iptalliler = await _iptalEdilmisIdler();
+    final onaylar = await GiderOnayi(db).cizelge();
     final adlar = {for (final u in await db.select(db.users).get()) u.id: u.name};
     // Giden kutusunda bekleyen defter satırları — "cihazda, internet gelince gönderilir".
     final bekleyen = {
@@ -266,6 +277,7 @@ class GiderRepository {
         kategori: e.category,
         iptalEdildi: iptalliler.contains(e.id),
         gonderildi: !bekleyen.contains(e.id),
+        onay: onaylar.durum(e),
       ));
     }
     sonuc.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));

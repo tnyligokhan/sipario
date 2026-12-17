@@ -47,6 +47,7 @@ import '../../auth/session.dart';
 import '../../sync/yenileme.dart';
 import '../../repo/cash_handover_repository.dart';
 import '../../repo/day_closing_repository.dart';
+import '../../repo/gider_onayi.dart';
 import '../../repo/gider_repository.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';

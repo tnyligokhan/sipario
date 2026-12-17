@@ -77,6 +77,9 @@ class PushMesaji {
 abstract final class PushOlayAdi {
   static const String iptalTalebi = 'siparis_iptal_talebi';
   static const String iptalReddedildi = 'siparis_iptal_reddedildi';
+  static const String giderOnayTalebi = 'gider_onay_talebi';
+  static const String giderOnaylandi = 'gider_onaylandi';
+  static const String giderReddedildi = 'gider_reddedildi';
 }
 
 /// FCM `data` haritasını çözer. TANINMAYAN/BOZUK YÜK `null` DÖNER, İSTİSNA ATMAZ.
@@ -133,6 +136,7 @@ bool pushIleGelebilir(BildirimKategori k) => switch (k) {
       BildirimKategori.kasaDevri ||
       BildirimKategori.siparisIptalOnayi ||
       BildirimKategori.yeniCihaz ||
+      BildirimKategori.giderOnayi ||
       BildirimKategori.guncellemeVar =>
         true,
       _ => false,
@@ -209,6 +213,21 @@ BildirimTaslagi pushTaslagi(PushMesaji m, {String? ayrinti, String? detaySatiri}
               ek.isEmpty ? 'Kurye bir siparişi iptal etmek istiyor' : '$ek siparişi için iptal istendi',
               'siparis/${m.varlikId}',
             ),
+    /*
+     * GİDER ONAYI (2026-12-17) — üç yön, tek kategori; ayrımı `olay` yapar. Kimlik bir defter
+     * satırınındır (gider, onay ya da iptal), sipariş değil: yol kimliksiz `giderler`dir.
+     * Yönetici Giderler sayfasına, kurye kendi kasasına gider. `olay` tanınmazsa TALEP varsayılır
+     * (iptal onayıyla aynı gerekçe: bilinmeyen değerde "bir iş bekliyor" demek yararlıdır).
+     */
+    BildirimKategori.giderOnayi => switch (m.olay) {
+        PushOlayAdi.giderOnaylandi => ('Gideriniz onaylandı', 'İşletme girdiğiniz gideri onayladı', 'giderler'),
+        PushOlayAdi.giderReddedildi => (
+            'Gideriniz reddedildi',
+            'Tutar kasanıza geri eklendi',
+            'giderler',
+          ),
+        _ => ('Gider onayı bekliyor', 'Kurye bir gider girdi, onayınızı bekliyor', 'giderler'),
+      },
     // Beyaz liste dışı kategori buraya ULAŞAMAZ (`pushMesajiCoz` eler); yine de dilin
     // tümlük şartı için nötr bir karşılık — çökmek yerine anlamsız ama zararsız bildirim.
     _ => ('Sipario', 'Yeni bir gelişme var, görmek için dokunun', 'siparisler'),

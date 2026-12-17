@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/app_database.dart';
 import '../../rehber/rehber_hedef.dart';
+import '../../repo/gider_onayi.dart' show GiderOnayDurumu;
 import '../../repo/gider_repository.dart' show GiderSatiri;
 import '../../theme/components/atoms.dart';
 import '../../theme/icons.dart';
@@ -303,7 +304,16 @@ class _GiderSatiri extends StatelessWidget {
               style: SipText.metin(14, w: 600).copyWith(color: t.ink),
             ),
           ),
-          Text(saatBicimi(g.occurredAt), style: SipText.tutar(12, w: 400).copyWith(color: t.muted)),
+          // Gider onayı (2026-12-17): kurye kararın nerede olduğunu kendi kasasında görür.
+          Text(
+            [
+              saatBicimi(g.occurredAt),
+              if (g.onayBekliyor) 'onay bekliyor',
+              if (g.onay == GiderOnayDurumu.onaylandi && !g.iptalEdildi) 'onaylandı',
+              if (g.iptalEdildi) 'iptal edildi',
+            ].join(' · '),
+            style: SipText.tutar(12, w: 400).copyWith(color: t.muted),
+          ),
           const SizedBox(width: 12),
           Text(
             '−${sipPara(g.kurus)}',

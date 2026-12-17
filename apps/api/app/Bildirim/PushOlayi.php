@@ -65,6 +65,19 @@ enum PushOlayi: string
     case YeniCihaz = 'yeni_cihaz';
 
     /**
+     * KURYE GİDER GİRDİ, ONAY BEKLİYOR. Alıcı: bayinin yöneticileri (kullanıcı isteği 2026-12-17).
+     *
+     * Yalnız KURYENİN kendi yazdığı gider doğurur; yöneticinin yazdığı gider onay beklemez.
+     */
+    case GiderOnayTalebi = 'gider_onay_talebi';
+
+    /** Gider ONAYLANDI. Alıcı: gideri harcayan kurye. */
+    case GiderOnaylandi = 'gider_onaylandi';
+
+    /** Gider REDDEDİLDİ (yönetici iptal etti, para kuryenin kasasına döndü). Alıcı: harcayan kurye. */
+    case GiderReddedildi = 'gider_reddedildi';
+
+    /**
      * YENİ SÜRÜM YAYINLANDI. Alıcı: bütün cihazlar (`PushGondericisi::herkese`).
      *
      * Kiracı olayı DEĞİLDİR, `id` yapım numarasıdır ve yükte sürüm adından başka bir şey yoktur.
@@ -89,6 +102,9 @@ enum PushOlayi: string
             // alanıdır — istemci onu okur (`push_sozlesmesi.dart` → `PushMesaji.olay`).
             self::SiparisIptalTalebi, self::SiparisIptalReddedildi => 'siparis_iptal_onayi',
             self::YeniCihaz => 'yeni_cihaz',
+            // ÜÇ OLAY, TEK KATEGORİ — iptal onayıyla aynı gerekçe: talep ve sonucu tek konuşmadır,
+            // metni yükteki `olay` ayırır.
+            self::GiderOnayTalebi, self::GiderOnaylandi, self::GiderReddedildi => 'gider_onayi',
             self::YeniSurum => 'guncelleme_var',
         };
     }

@@ -25,6 +25,7 @@ const List<(String, List<BildirimKategori>)> kBildirimGruplari = [
     'Kasa ve gün',
     [
       BildirimKategori.kasaDevri,
+      BildirimKategori.giderOnayi,
       BildirimKategori.gunSonuOzeti,
       BildirimKategori.gunKapanisHatirlatma,
       BildirimKategori.kullanimHakki,

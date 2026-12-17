@@ -2,9 +2,12 @@
 
 namespace App\Bildirim;
 
+use App\Enums\UserRole;
 use App\Jobs\PushGonderimi;
+use App\Models\LedgerEntry;
 use App\Models\Order;
 use App\Models\OrderEvent;
+use App\Models\User;
 
 /**
  * "HANGİ SENKRON OLAYI PUSH DOĞURUR" SORUSUNUN TEK YERİ.
@@ -22,8 +25,10 @@ class PushTetikleyici
     /**
      * @param  array<string,mixed>  $event  İstemciden gelen ham senkron olayı.
      * @param  array<string,mixed>  $result  `applyOne` sonucu (status · entity_id).
+     * @param  User|null  $aktor  Olayı gönderen oturum. Gider onayı kararı ona bakar: kuryenin
+     *                            yazdığı gider onay ister, yöneticinin yazdığı istemez.
      */
-    public static function olayUygulandi(string $tenantId, array $event, array $result): void
+    public static function olayUygulandi(string $tenantId, array $event, array $result, ?User $aktor = null): void
     {
         /*
          * YALNIZ 'applied'. `stale` (eski damga, uygulanmadı), `noop`, `duplicate` (aynı olay
@@ -46,7 +51,9 @@ class PushTetikleyici
             return;
         }
 
-        [$olay, $alici] = self::eslestir($tur, $op, $payload, $varlikId);
+        [$olay, $alici] = $tur === 'ledger'
+            ? self::giderEslestir($payload, $aktor)
+            : self::eslestir($tur, $op, $payload, $varlikId);
 
         if ($olay === null) {
             return;
@@ -141,6 +148,51 @@ class PushTetikleyici
         }
 
         return [null, null];
+    }
+
+    /**
+     * GİDER ONAYI (kullanıcı isteği 2026-12-17) — defter olaylarından yalnız üçü push doğurur:
+     *
+     *  • KURYENİN yazdığı gider (iptal satırı değil) → yöneticilere "onay bekliyor". Yöneticinin
+     *    yazdığı gider onay beklemez; istemci onu yazarken onayını da yazar.
+     *  • Gider onayı → gideri HARCAYAN kuryeye.
+     *  • YÖNETİCİNİN kuryenin giderini iptal etmesi → o kuryeye "reddedildi". Kuryenin kendi
+     *    giderini geri alması kendi eylemidir, bildirim doğurmaz.
+     *
+     * Alıcı ve tür sunucudaki satırdan okunur, yükten değil: yük istemci beyanıdır, satır ise
+     * `ChangeApplier` kapısından geçmiş gerçektir.
+     *
+     * @param  array<string,mixed>  $payload
+     * @return array{0: PushOlayi|null, 1: string|null}
+     */
+    private static function giderEslestir(array $payload, ?User $aktor): array
+    {
+        $tur = (string) ($payload['entry_type'] ?? '');
+        $hedefId = isset($payload['reverses_entry_id']) ? (string) $payload['reverses_entry_id'] : null;
+        $kuryeYazdi = $aktor !== null && $aktor->role === UserRole::Kurye;
+
+        if ($tur === 'expense' && $hedefId === null) {
+            return $kuryeYazdi ? [PushOlayi::GiderOnayTalebi, null] : [null, null];
+        }
+
+        if ($hedefId === null || ($tur !== 'expense' && $tur !== 'expense_approval')) {
+            return [null, null];
+        }
+        if ($tur === 'expense' && $kuryeYazdi) {
+            return [null, null];
+        }
+
+        $hedef = LedgerEntry::query()->find($hedefId);
+        $harcayan = $hedef?->collected_by_user_id;
+        if ($harcayan === null || $harcayan === $aktor?->id) {
+            return [null, null];
+        }
+        $harcayanKurye = User::query()->whereKey($harcayan)->where('role', UserRole::Kurye->value)->exists();
+        if (! $harcayanKurye) {
+            return [null, null];
+        }
+
+        return [$tur === 'expense_approval' ? PushOlayi::GiderOnaylandi : PushOlayi::GiderReddedildi, $harcayan];
     }
 
     /**

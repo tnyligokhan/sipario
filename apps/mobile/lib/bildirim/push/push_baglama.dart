@@ -97,6 +97,7 @@ Future<PushEkBilgi?> pushAyrintisi(AppDatabase db, PushMesaji mesaj) async {
   // bulunmaz. Bu iki bildirimin metni zaten kendi kendine yeter.
   if (mesaj.kategori == BildirimKategori.kasaDevri ||
       mesaj.kategori == BildirimKategori.yeniCihaz ||
+      mesaj.kategori == BildirimKategori.giderOnayi ||
       mesaj.kategori == BildirimKategori.guncellemeVar) {
     return null;
   }

@@ -66,6 +66,7 @@ String bildirimIkonu(String kategoriAdi) => switch (kategoriAdi) {
       'siparisIptal' || 'siparisIptalOnayi' => 'CircleX',
       'siparisTeslim' => 'CircleCheck',
       'kasaDevri' => 'Wallet',
+      'giderOnayi' => 'ReceiptTurkishLira',
       'yeniCihaz' => 'Smartphone',
       'gunSonuOzeti' => 'ChartColumn',
       'gunKapanisHatirlatma' => 'CalendarClock',

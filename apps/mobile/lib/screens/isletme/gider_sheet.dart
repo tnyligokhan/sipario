@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../data/gider_kategorileri.dart';
+import '../../repo/gider_onayi.dart' show GiderOnayDurumu;
 import '../../repo/gider_repository.dart' show GiderSatiri;
 import '../../theme/components/atoms.dart';
 import '../../theme/components/overlays.dart';
@@ -63,26 +64,37 @@ Future<GiderSonucu?> giderSheet(
 /// [iptalEdilebilir] false ise iptal düğmesi HİÇ çizilmez (yetki yok ya da zaten iptal). İptal
 /// AYNI pencerede ikinci bir adımla onaylanır: satır kaydırılan bir listenin ortasında duruyor
 /// ve kazara dokunuş kalıcı bir düzeltme kaydı yazardı (append-only: iptalin iptali yoktur).
+///
+/// GİDER ONAYI (2026-12-17): [onOnayla] verilir ve gider onay bekliyorsa "Onayla" çizilir;
+/// iptal düğmesi o zaman "Reddet" der (red = iptal, para kuryenin kasasına döner).
 Future<bool> giderDetaySheet(
   BuildContext context, {
   required GiderSatiri satir,
   required String zaman,
   required bool iptalEdilebilir,
+  Future<void> Function()? onOnayla,
 }) async {
   final sonuc = await sipSheet<bool>(
     context,
     baslik: 'Gider',
-    govde: (ctx) => _GiderDetay(satir: satir, zaman: zaman, iptalEdilebilir: iptalEdilebilir),
+    govde: (ctx) => _GiderDetay(
+        satir: satir, zaman: zaman, iptalEdilebilir: iptalEdilebilir, onOnayla: onOnayla),
   );
   return sonuc ?? false;
 }
 
 class _GiderDetay extends StatefulWidget {
-  const _GiderDetay({required this.satir, required this.zaman, required this.iptalEdilebilir});
+  const _GiderDetay({
+    required this.satir,
+    required this.zaman,
+    required this.iptalEdilebilir,
+    this.onOnayla,
+  });
 
   final GiderSatiri satir;
   final String zaman;
   final bool iptalEdilebilir;
+  final Future<void> Function()? onOnayla;
 
   @override
   State<_GiderDetay> createState() => _GiderDetayState();
@@ -97,15 +109,20 @@ class _GiderDetayState extends State<_GiderDetay> {
     final g = widget.satir;
     final ne = (g.aciklama ?? '').trim();
     final kat = (g.kategori ?? '').trim();
+    final red = g.onayBekliyor;
     if (_soruyor) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Gider iptal edilsin mi?', style: SipText.metin(18, w: 800)),
+          Text(red ? 'Gider reddedilsin mi?' : 'Gider iptal edilsin mi?',
+              style: SipText.metin(18, w: 800)),
           const SizedBox(height: 10),
           Text(
-            '${sipPara(g.kurus)} kasadaki nakde geri eklenir. '
-            'Kayıt silinmez, iptal edildi olarak kalır',
+            red
+                ? '${sipPara(g.kurus)} kuryenin kasasına geri eklenir ve kuryeye bildirilir. '
+                    'Kayıt silinmez, reddedildi olarak kalır'
+                : '${sipPara(g.kurus)} kasadaki nakde geri eklenir. '
+                    'Kayıt silinmez, iptal edildi olarak kalır',
             style: SipText.metin(14.5, h: 1.5).copyWith(color: t.muted),
           ),
           const SizedBox(height: SipSpace.x3),
@@ -121,7 +138,7 @@ class _GiderDetayState extends State<_GiderDetay> {
               ),
               Expanded(
                 child: SipButon(
-                  etiket: 'İptal et',
+                  etiket: red ? 'Reddet' : 'İptal et',
                   tur: SipButonTuru.mercan,
                   onTap: () => Navigator.of(context).pop(true),
                 ),
@@ -189,14 +206,32 @@ class _GiderDetayState extends State<_GiderDetay> {
               satir('Giren', g.harcayanAd.isEmpty ? 'Bilinmiyor' : g.harcayanAd),
               satir('Kasa etkisi', g.iptalEdildi ? 'İptal edildi, kasaya geri döndü' : 'Nakitten düşüldü'),
               satir('Durum', g.gonderildi ? 'Gönderildi' : 'Cihazda, internet gelince gönderilir'),
+              if (g.onay != GiderOnayDurumu.gerekmez)
+                satir(
+                    'Onay',
+                    g.iptalEdildi
+                        ? 'Reddedildi'
+                        : (g.onayBekliyor ? 'Onay bekliyor' : 'Onaylandı')),
             ],
           ),
         ),
-        if (widget.iptalEdilebilir && !g.iptalEdildi) ...[
+        if (red && widget.onOnayla != null) ...[
           const SizedBox(height: SipSpace.x3),
           SipButon(
-            etiket: 'Gideri iptal et',
-            ikon: 'Trash2',
+            etiket: 'Onayla',
+            ikon: 'Check',
+            tur: SipButonTuru.birincil,
+            onTap: () async {
+              await widget.onOnayla!();
+              if (context.mounted) Navigator.of(context).pop(false);
+            },
+          ),
+        ],
+        if (widget.iptalEdilebilir && !g.iptalEdildi) ...[
+          SizedBox(height: red && widget.onOnayla != null ? 10 : SipSpace.x3),
+          SipButon(
+            etiket: red ? 'Reddet' : 'Gideri iptal et',
+            ikon: red ? 'CircleX' : 'Trash2',
             tur: SipButonTuru.mercan,
             onTap: () => setState(() => _soruyor = true),
           ),

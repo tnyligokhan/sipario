@@ -416,6 +416,14 @@ return [
     | (double, nullable). İkisi birlikte geçerliyse yazılır; tek başına ya da aralık
     | dışı koordinat ikisini null yapar. Anahtar hiç yoksa mevcut değer korunur.
     |
+    | GİDER ONAYI (2026-12-17) — MINOR: yeni `entry_type = 'expense_approval'`
+    | (tutar 0, payment_type ve customer_id null, reverses_entry_id iptal edilmemiş
+    | orijinal gider). Yalnız patron/operatör yazabilir, gider başına tek onay.
+    | Yeni push olayları `gider_onay_talebi` (kuryenin gideri, yöneticilere),
+    | `gider_onaylandi` ve `gider_reddedildi` (harcayan kuryeye), kategori
+    | `gider_onayi`. Red mevcut gider iptalidir. Eski istemci onay yazmaz; indirdiği
+    | onay satırı kasaya dokunmaz. Sunucu istemciden önce yayınlanır.
+    |
     | ── (bundan sonraki yayınlanmamış değişiklikler buraya) ──────────────────
     */
 

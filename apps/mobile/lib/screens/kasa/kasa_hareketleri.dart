@@ -174,6 +174,7 @@ class KasaHareketleri {
                   kasaSaat(g.occurredAt),
                   g.harcayanAd,
                   if (!g.gonderildi) 'cihazda',
+                  if (g.onayBekliyor) 'onay bekliyor',
                   if (g.iptalEdildi) 'iptal edildi',
                 ].join(' · '),
                 kurus: g.kurus,

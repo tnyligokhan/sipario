@@ -71,6 +71,8 @@ extension _GovdeYuzeyi on _HomeShellState {
           // içindedir (`yetkiler().cagriGunlugu`) — çekmecedeki satırla AYNI kapı, aynı
           // reddi aynı cümleyle söyler.
           onCagrilar: _cagriGecmisiAc,
+          // Kurye giderlerinin onayı (2026-12-17): satır yalnız yöneticide çizilir.
+          onGiderOnayi: _kuryeMi ? null : _giderleriAc,
           onArama: _aramaAc,
           onSiparisAc: _siparisAc,
           onBorclular: _borclularAc,

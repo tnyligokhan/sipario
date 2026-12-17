@@ -17,6 +17,7 @@ import 'package:sipario/data/app_database.dart';
 import 'package:sipario/data/sorgu_dizinleri.dart';
 import 'package:sipario/rehber/gorev_ilerlemesi.dart' show watchGorevDurumu;
 import 'package:sipario/repo/customer_repository.dart' show watchFavoriUrunler;
+import 'package:sipario/repo/gider_onayi.dart' show watchBekleyenGiderSayisi;
 import 'package:sipario/repo/tenant_settings_repository.dart' show watchDukkanKonumu, watchHazirlananUrun, watchTekKisilik;
 import 'package:sipario/screens/cagri/cagri_gunlugu.dart'
     show CagriSuzgeci, aramaKayitlariAkisi, watchAktifKullanicilar, watchCagriGunuOzeti;
@@ -123,6 +124,8 @@ final Map<String, _Akis> _ekranSorgulari = {
       watchMusteriListeSayisi(db, 'fener 12', adresteAra: true),
   'watchDebtCount': (db) => watchDebtCount(db),
   'watchCustomers': (db) => watchCustomers(db, 'müşteri 12'),
+  // Bugün: onay bekleyen kurye giderleri (2026-12-17)
+  'watchBekleyenGiderSayisi': (db) => watchBekleyenGiderSayisi(db),
   // Siparişler sekmesi
   'watchOrders açık': (db) => watchOrders(db, OrderFilter.acik),
   'watchOrders teslim': (db) => watchOrders(db, OrderFilter.teslim, gun: DateTime.now()),

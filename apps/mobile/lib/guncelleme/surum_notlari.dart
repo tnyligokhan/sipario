@@ -303,6 +303,8 @@ const List<String> kYayinlanmamis = [
   'Bugün ekranında son aramanın üstündeki Tümü ile bütün aramalar açılır',
   'Önceki günden kalan sipariş bugün teslim edilince bugünün teslimatlarına ve kasasına yazılır, eski güne yazılmaz',
   'Önceki günlerden kalan açık siparişler Devreden olarak işaretlenir',
+  'Kuryenin girdiği gider işletme sahibinin onayını bekler, onay ve ret kuryeye bildirim olarak gider',
+  'Bugün ekranında onay bekleyen kurye giderleri görünür, Giderler sayfasında onaylanır ya da reddedilir',
 ];
 
 /// Sürüm notları — EN YENİSİ EN ÜSTTE. Yalnız YAYINLANMIŞ sürümler; kayıt yayın günü eklenir.

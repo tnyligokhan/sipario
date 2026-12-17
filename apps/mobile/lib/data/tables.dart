@@ -303,6 +303,7 @@ class OrderEvents extends Table {
 @TableIndex(name: 'idx_ledger_customer_occurred', columns: {#customerId, #occurredAt})
 @TableIndex(name: 'idx_ledger_related_order', columns: {#relatedOrderId})
 @TableIndex(name: 'idx_ledger_occurred', columns: {#occurredAt})
+@TableIndex(name: 'idx_ledger_reverses', columns: {#reversesEntryId})
 class LedgerEntries extends Table {
   TextColumn get id => text()();
   TextColumn get customerId => text().nullable()();

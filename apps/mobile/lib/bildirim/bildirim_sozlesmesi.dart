@@ -116,7 +116,12 @@ enum BildirimKategori {
   /// Bankacılık standardı ve bu üründe karşılığı hazır: Hesap → Cihazlar ekranı (0.21.0)
   /// "hesabım hangi telefonlarda açık" sorusunu zaten cevaplıyor; bildirim onu ZAMANINDA
   /// sorulur hâle getiriyor. Bugün bir kurye parolasını başkasına verse patronun haberi olmaz.
-  yeniCihaz;
+  yeniCihaz,
+
+  /// GİDER ONAYI — kurye gider girdi (alıcı: yöneticiler) VEYA gider onaylandı/reddedildi
+  /// (alıcı: harcayan kurye). Kullanıcı isteği 2026-12-17. [siparisIptalOnayi] ile aynı
+  /// gerekçeyle tek kategori: metni yükteki `olay` ayırır (`push_sozlesmesi.dart`).
+  giderOnayi;
 
   /// Kalıcı kimlik: bildirim kanalı adı, ayar dosyası anahtarı ve [BildirimTaslagi.kimlik]
   /// öneki bundan türer. **MAĞAZADA DEĞİŞMEZ** — değişirse kullanıcının sistemden kıstığı
@@ -136,6 +141,7 @@ enum BildirimKategori {
         BildirimKategori.kasaDevri => 'kasa_devri',
         BildirimKategori.siparisIptalOnayi => 'siparis_iptal_onayi',
         BildirimKategori.yeniCihaz => 'yeni_cihaz',
+        BildirimKategori.giderOnayi => 'gider_onayi',
       };
 
   /// Sistem bildirim ayarlarında ve uygulamanın Ayarlar ekranında görünen ad.
@@ -156,6 +162,7 @@ enum BildirimKategori {
         BildirimKategori.kasaDevri => 'Kasa devri',
         BildirimKategori.siparisIptalOnayi => 'İptal onayı',
         BildirimKategori.yeniCihaz => 'Yeni cihaz girişi',
+        BildirimKategori.giderOnayi => 'Gider onayı',
       };
 
   /// Ayarlar ekranındaki tek satırlık açıklama — bayi neyi kapattığını bilmeli.
@@ -172,6 +179,7 @@ enum BildirimKategori {
         BildirimKategori.siparisIptalOnayi =>
           'Kurye iptal istediğinde ve talep sonuçlandığında',
         BildirimKategori.yeniCihaz => 'Hesabınız yeni bir telefonda açıldığında',
+        BildirimKategori.giderOnayi => 'Kurye gider girdiğinde ve gider sonuçlandığında',
       };
 
   /// Yalnız YÖNETİCİYE (patron/operatör) anlamlı mı?
@@ -259,6 +267,7 @@ enum BildirimKategori {
         BildirimKategori.kullanimHakki => 'kontor',
         BildirimKategori.sistem => 'sistem',
         BildirimKategori.guncellemeVar => 'guncelleme',
+        BildirimKategori.giderOnayi => 'gider_onayi',
       };
 
   /// ANDROID KANAL KİMLİĞİ — [wire]dan AYRI TUTULUR ve SÜRÜMLENİR.

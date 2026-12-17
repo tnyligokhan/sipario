@@ -15577,6 +15577,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_ledger_occurred',
     'CREATE INDEX idx_ledger_occurred ON ledger_entries (occurred_at)',
   );
+  late final Index idxLedgerReverses = Index(
+    'idx_ledger_reverses',
+    'CREATE INDEX idx_ledger_reverses ON ledger_entries (reverses_entry_id)',
+  );
   late final Index idxExemptLast10 = Index(
     'idx_exempt_last10',
     'CREATE INDEX idx_exempt_last10 ON exempt_numbers (phone_last10)',
@@ -15624,6 +15628,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxLedgerCustomerOccurred,
     idxLedgerRelatedOrder,
     idxLedgerOccurred,
+    idxLedgerReverses,
     idxExemptLast10,
     idxCallLogsOccurred,
     idxCallLogsLast10,
