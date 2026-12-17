@@ -9,6 +9,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../data/tr_gun.dart' show ayniTrGunIso;
 import '../../theme/components/atoms.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
@@ -252,6 +253,10 @@ class _AltBilgi extends StatelessWidget {
       ],
     );
     final parcalar = <Widget>[
+      // DEVREDEN SİPARİŞ (2026-12-17): önceki günlerde açılıp hâlâ teslim edilmemiş sipariş bugünün
+      // işidir; teslim edilince bugünün teslimatına yazılır. İşaret kartta bunu söyler.
+      if (veri.acik && !ayniTrGunIso(o.occurredAt, simdi))
+        ikonlu('CalendarClock', 'Devreden', renk: t.ink),
       if (veri.acik)
         ikonlu(
           'Timer',

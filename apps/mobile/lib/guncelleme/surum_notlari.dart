@@ -300,6 +300,9 @@ const List<String> kYayinlanmamis = [
   'Kurye seçiminde ve müşteri formundaki seçimlerde seçilen satır koyu zeminde görünür',
   'İptal isteği kutusu kırmızı tonda, kapatılmamış günler takvimde kırmızı noktayla işaretlenir',
   'Ürünler ekranında bütün kategoriler aynı açık tonda, ürün notları sarı zeminde',
+  'Bugün ekranında son aramanın üstündeki Tümü ile bütün aramalar açılır',
+  'Önceki günden kalan sipariş bugün teslim edilince bugünün teslimatlarına ve kasasına yazılır, eski güne yazılmaz',
+  'Önceki günlerden kalan açık siparişler Devreden olarak işaretlenir',
 ];
 
 /// Sürüm notları — EN YENİSİ EN ÜSTTE. Yalnız YAYINLANMIŞ sürümler; kayıt yayın günü eklenir.

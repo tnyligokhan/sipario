@@ -188,10 +188,14 @@ Future<RaporOzeti> raporOku(AppDatabase db, TarihAraligi aralik) async {
   final siparisler = await db
       .customSelect(
         '''
-    SELECT id, customer_id, status, total_kurus, payment_type, occurred_at,
+    SELECT id, customer_id, status, total_kurus, payment_type,
+           CASE WHEN status = 'delivered' THEN COALESCE(delivered_at, occurred_at)
+                ELSE occurred_at END AS gun_ani,
            delivered_by_user_id, assigned_user_id
       FROM orders
-     WHERE deleted_at IS NULL AND occurred_at >= ? AND occurred_at < ?
+     WHERE deleted_at IS NULL
+       AND ((occurred_at >= ?1 AND occurred_at < ?2)
+         OR (status = 'delivered' AND delivered_at >= ?1 AND delivered_at < ?2))
     ''',
         variables: [Variable<String>(alt), Variable<String>(ust)],
         readsFrom: {db.orders},
@@ -199,14 +203,15 @@ Future<RaporOzeti> raporOku(AppDatabase db, TarihAraligi aralik) async {
       .get();
 
   final siparisGunu =
-      <String, String>{}; // id → occurred_at (tahsilat kaynağı için)
+      <String, String>{}; // id → günün anı (tahsilat kaynağı için)
   final teslimGunu = <String, RaporGunu>{}; // teslim edilen sipariş → günü
   final gecersiz = <String>{}; // iptal edilen (veresiye üretmez)
   final musteriler = <String, MusteriAlisi>{};
   final kuryeler = <String, KuryeTeslimi>{};
   for (final r in siparisler) {
     final id = r.read<String>('id');
-    final zaman = r.read<String>('occurred_at');
+    // Teslim edilenin günü TESLİM günüdür, diğerlerinin açıldığı gün (2026-12-17).
+    final zaman = r.read<String>('gun_ani');
     siparisGunu[id] = zaman;
     final durum = r.read<String>('status');
     if (durum == 'cancelled') gecersiz.add(id);
@@ -264,7 +269,8 @@ Future<RaporOzeti> raporOku(AppDatabase db, TarihAraligi aralik) async {
       db.orders,
     )..where((t) => t.id.isIn(eksik))).get();
     for (final o in digerleri) {
-      siparisGunu[o.id] = o.occurredAt;
+      siparisGunu[o.id] =
+          o.status == 'delivered' ? (o.deliveredAt ?? o.occurredAt) : o.occurredAt;
       if (o.deletedAt != null || o.status == 'cancelled') gecersiz.add(o.id);
     }
   }
@@ -308,7 +314,7 @@ Future<RaporOzeti> raporOku(AppDatabase db, TarihAraligi aralik) async {
         FROM order_lines l
         JOIN orders o ON o.id = l.order_id
        WHERE l.deleted_at IS NULL AND o.deleted_at IS NULL AND o.status = 'delivered'
-         AND o.occurred_at >= ? AND o.occurred_at < ?
+         AND COALESCE(o.delivered_at, o.occurred_at) >= ? AND COALESCE(o.delivered_at, o.occurred_at) < ?
       ''',
           variables: [Variable<String>(alt), Variable<String>(ust)],
           readsFrom: {db.orderLines, db.orders},

@@ -50,8 +50,9 @@ class GunFikstur {
       lines: [LineInput(productName: 'Damacana', unitPriceKurus: kurus, qty: 1)],
     );
     await OrderRepository(db).deliver(oid, paymentType: odeme);
-    await (db.update(db.orders)..where((t) => t.id.equals(oid)))
-        .write(OrdersCompanion(occurredAt: Value(_damga(gun))));
+    // Teslim de o gündedir: gün hesapları teslim anını okur (2026-12-17).
+    await (db.update(db.orders)..where((t) => t.id.equals(oid))).write(
+        OrdersCompanion(occurredAt: Value(_damga(gun)), deliveredAt: Value(_damga(gun))));
     await (db.update(db.ledgerEntries)..where((t) => t.relatedOrderId.equals(oid)))
         .write(LedgerEntriesCompanion(occurredAt: Value(_damga(gun))));
     return oid;

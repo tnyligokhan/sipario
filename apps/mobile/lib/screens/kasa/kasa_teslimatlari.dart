@@ -5,7 +5,8 @@
 // döküyordu ve içine teslim olmayan borç ödemeleri de karışıyordu). Kapsam süzgeci kasa
 // rakamlarıyla AYNIDIR: sahibi `teslim eden ?? atanan` (`kapsamaDusuyor`).
 //
-// SORGU: `idx_orders_status_occurred` üzerinde metin aralığı, gün ataması Dart'ta TR saatiyle
+// SORGU: `idx_orders_status_occurred` durum öneki; aralık TESLİM anındadır, açılışta değil (dün
+// açılıp bugün teslim edilen bugünün listesindedir, 2026-12-17). Gün ataması Dart'ta TR saatiyle
 // (`kasaGunleri` ile aynı yöntem — damgalar farklı biçimde gelebilir, sınırda gün kaymamalı).
 // Müşteri, adres ve kurye adları TOPLU okunur; satır başına sorgu yoktur.
 
@@ -58,11 +59,11 @@ Future<List<TeslimSatiri>> gunTeslimleri(
     '''
     SELECT id, code, customer_id AS musteri, assigned_user_id AS atanan,
            delivered_by_user_id AS teslimEden, total_kurus AS tutar,
-           payment_type AS odeme, occurred_at AS zaman
+           payment_type AS odeme, COALESCE(delivered_at, occurred_at) AS zaman
       FROM orders
      WHERE status = 'delivered' AND deleted_at IS NULL
-       AND occurred_at >= ? AND occurred_at < ?
-     ORDER BY occurred_at DESC
+       AND COALESCE(delivered_at, occurred_at) >= ? AND COALESCE(delivered_at, occurred_at) < ?
+     ORDER BY zaman DESC
     ''',
     variables: [
       Variable<String>(bas.subtract(const Duration(days: 1)).toIso8601String()),

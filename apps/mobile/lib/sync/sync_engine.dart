@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import '../data/ad_anahtari.dart';
 import '../data/app_database.dart';
 import '../data/ids.dart' show newId;
+import '../data/teslim_zamani.dart';
 import '../guncelleme/guncelleme_sozlesmesi.dart' show kYapim;
 import 'indirme_ilerlemesi.dart';
 import 'sync_api.dart';

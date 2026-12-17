@@ -402,6 +402,9 @@ extension _GocMerdiveni on AppDatabase {
             // v40 — DÜKKÂN KONUMU (2026-12-16). Ayar yazımı iki kolonu da okur.
             ('tenant_settings', 'ALTER TABLE tenant_settings ADD COLUMN shop_lat REAL'),
             ('tenant_settings', 'ALTER TABLE tenant_settings ADD COLUMN shop_lng REAL'),
+            // v41 — TESLİM ANI (2026-12-17). Gün hesapları bu kolonu okur; değerleri açılışta
+            // `teslimZamanlariniTazele` olay günlüğünden doldurur.
+            ('orders', 'ALTER TABLE orders ADD COLUMN delivered_at TEXT'),
           ]) {
             if (await AppDatabase._tabloVar(m, tablo)) {
               await AppDatabase._addColumnIfMissing(m, sql);
@@ -578,6 +581,8 @@ extension _GocMerdiveni on AppDatabase {
               "DELETE FROM customers WHERE id IN ('c1','c2','c3') OR id LIKE 'c-%'");
           // Sorgu dizinleri her açılışta (IF NOT EXISTS) — göç kapısından bağımsız, kendini onarır.
           await sorguDizinleriniKur(this);
+          // Teslim anı önbelleği her açılışta olay günlüğüyle eşitlenir (v41 dolumu dahil).
+          await teslimZamanlariniTazele(this);
         },
       );
 }

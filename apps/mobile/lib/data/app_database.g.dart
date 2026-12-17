@@ -2977,6 +2977,17 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, Order> {
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _deliveredAtMeta = const VerificationMeta(
+    'deliveredAt',
+  );
+  @override
+  late final GeneratedColumn<String> deliveredAt = GeneratedColumn<String>(
+    'delivered_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
   late final GeneratedColumn<String> status = GeneratedColumn<String>(
@@ -3070,6 +3081,7 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, Order> {
     code,
     assignedUserId,
     deliveredByUserId,
+    deliveredAt,
     status,
     totalKurus,
     paymentType,
@@ -3123,6 +3135,15 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, Order> {
         deliveredByUserId.isAcceptableOrUnknown(
           data['delivered_by_user_id']!,
           _deliveredByUserIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('delivered_at')) {
+      context.handle(
+        _deliveredAtMeta,
+        deliveredAt.isAcceptableOrUnknown(
+          data['delivered_at']!,
+          _deliveredAtMeta,
         ),
       );
     }
@@ -3211,6 +3232,10 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, Order> {
         DriftSqlType.string,
         data['${effectivePrefix}delivered_by_user_id'],
       ),
+      deliveredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}delivered_at'],
+      ),
       status: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}status'],
@@ -3277,6 +3302,12 @@ class Order extends DataClass implements Insertable<Order> {
   /// tarafından yapıldığı kayıtlı DEĞİLDİR ve uydurulmaz — geçmiş günler eskisi gibi görünür.
   final String? deliveredByUserId;
 
+  /// ÖNBELLEK — yalnız bu cihazda; en son `delivered` olayının `occurred_at`ı (v41, 2026-12-17).
+  /// TESLİMİN GÜNÜ buradan okunur, [occurredAt]dan DEĞİL: dün açılıp bugün teslim edilen
+  /// sipariş dünün teslimatlarına ve cirosuna yazılıyordu (kullanıcı bildirdi). Sunucu bu alanı
+  /// göndermez; `_recompute` ve `teslimZamanlariniTazele` olay günlüğünden türetir.
+  final String? deliveredAt;
+
   /// ÖNBELLEK — kaynak order_events (DECISIONS). status: open|delivered|cancelled.
   final String status;
   final int totalKurus;
@@ -3295,6 +3326,7 @@ class Order extends DataClass implements Insertable<Order> {
     this.code,
     this.assignedUserId,
     this.deliveredByUserId,
+    this.deliveredAt,
     required this.status,
     required this.totalKurus,
     this.paymentType,
@@ -3319,6 +3351,9 @@ class Order extends DataClass implements Insertable<Order> {
     }
     if (!nullToAbsent || deliveredByUserId != null) {
       map['delivered_by_user_id'] = Variable<String>(deliveredByUserId);
+    }
+    if (!nullToAbsent || deliveredAt != null) {
+      map['delivered_at'] = Variable<String>(deliveredAt);
     }
     map['status'] = Variable<String>(status);
     map['total_kurus'] = Variable<int>(totalKurus);
@@ -3354,6 +3389,9 @@ class Order extends DataClass implements Insertable<Order> {
       deliveredByUserId: deliveredByUserId == null && nullToAbsent
           ? const Value.absent()
           : Value(deliveredByUserId),
+      deliveredAt: deliveredAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deliveredAt),
       status: Value(status),
       totalKurus: Value(totalKurus),
       paymentType: paymentType == null && nullToAbsent
@@ -3386,6 +3424,7 @@ class Order extends DataClass implements Insertable<Order> {
       deliveredByUserId: serializer.fromJson<String?>(
         json['deliveredByUserId'],
       ),
+      deliveredAt: serializer.fromJson<String?>(json['deliveredAt']),
       status: serializer.fromJson<String>(json['status']),
       totalKurus: serializer.fromJson<int>(json['totalKurus']),
       paymentType: serializer.fromJson<String?>(json['paymentType']),
@@ -3405,6 +3444,7 @@ class Order extends DataClass implements Insertable<Order> {
       'code': serializer.toJson<int?>(code),
       'assignedUserId': serializer.toJson<String?>(assignedUserId),
       'deliveredByUserId': serializer.toJson<String?>(deliveredByUserId),
+      'deliveredAt': serializer.toJson<String?>(deliveredAt),
       'status': serializer.toJson<String>(status),
       'totalKurus': serializer.toJson<int>(totalKurus),
       'paymentType': serializer.toJson<String?>(paymentType),
@@ -3422,6 +3462,7 @@ class Order extends DataClass implements Insertable<Order> {
     Value<int?> code = const Value.absent(),
     Value<String?> assignedUserId = const Value.absent(),
     Value<String?> deliveredByUserId = const Value.absent(),
+    Value<String?> deliveredAt = const Value.absent(),
     String? status,
     int? totalKurus,
     Value<String?> paymentType = const Value.absent(),
@@ -3440,6 +3481,7 @@ class Order extends DataClass implements Insertable<Order> {
     deliveredByUserId: deliveredByUserId.present
         ? deliveredByUserId.value
         : this.deliveredByUserId,
+    deliveredAt: deliveredAt.present ? deliveredAt.value : this.deliveredAt,
     status: status ?? this.status,
     totalKurus: totalKurus ?? this.totalKurus,
     paymentType: paymentType.present ? paymentType.value : this.paymentType,
@@ -3464,6 +3506,9 @@ class Order extends DataClass implements Insertable<Order> {
       deliveredByUserId: data.deliveredByUserId.present
           ? data.deliveredByUserId.value
           : this.deliveredByUserId,
+      deliveredAt: data.deliveredAt.present
+          ? data.deliveredAt.value
+          : this.deliveredAt,
       status: data.status.present ? data.status.value : this.status,
       totalKurus: data.totalKurus.present
           ? data.totalKurus.value
@@ -3491,6 +3536,7 @@ class Order extends DataClass implements Insertable<Order> {
           ..write('code: $code, ')
           ..write('assignedUserId: $assignedUserId, ')
           ..write('deliveredByUserId: $deliveredByUserId, ')
+          ..write('deliveredAt: $deliveredAt, ')
           ..write('status: $status, ')
           ..write('totalKurus: $totalKurus, ')
           ..write('paymentType: $paymentType, ')
@@ -3510,6 +3556,7 @@ class Order extends DataClass implements Insertable<Order> {
     code,
     assignedUserId,
     deliveredByUserId,
+    deliveredAt,
     status,
     totalKurus,
     paymentType,
@@ -3528,6 +3575,7 @@ class Order extends DataClass implements Insertable<Order> {
           other.code == this.code &&
           other.assignedUserId == this.assignedUserId &&
           other.deliveredByUserId == this.deliveredByUserId &&
+          other.deliveredAt == this.deliveredAt &&
           other.status == this.status &&
           other.totalKurus == this.totalKurus &&
           other.paymentType == this.paymentType &&
@@ -3544,6 +3592,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
   final Value<int?> code;
   final Value<String?> assignedUserId;
   final Value<String?> deliveredByUserId;
+  final Value<String?> deliveredAt;
   final Value<String> status;
   final Value<int> totalKurus;
   final Value<String?> paymentType;
@@ -3559,6 +3608,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     this.code = const Value.absent(),
     this.assignedUserId = const Value.absent(),
     this.deliveredByUserId = const Value.absent(),
+    this.deliveredAt = const Value.absent(),
     this.status = const Value.absent(),
     this.totalKurus = const Value.absent(),
     this.paymentType = const Value.absent(),
@@ -3575,6 +3625,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     this.code = const Value.absent(),
     this.assignedUserId = const Value.absent(),
     this.deliveredByUserId = const Value.absent(),
+    this.deliveredAt = const Value.absent(),
     this.status = const Value.absent(),
     this.totalKurus = const Value.absent(),
     this.paymentType = const Value.absent(),
@@ -3592,6 +3643,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     Expression<int>? code,
     Expression<String>? assignedUserId,
     Expression<String>? deliveredByUserId,
+    Expression<String>? deliveredAt,
     Expression<String>? status,
     Expression<int>? totalKurus,
     Expression<String>? paymentType,
@@ -3608,6 +3660,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
       if (code != null) 'code': code,
       if (assignedUserId != null) 'assigned_user_id': assignedUserId,
       if (deliveredByUserId != null) 'delivered_by_user_id': deliveredByUserId,
+      if (deliveredAt != null) 'delivered_at': deliveredAt,
       if (status != null) 'status': status,
       if (totalKurus != null) 'total_kurus': totalKurus,
       if (paymentType != null) 'payment_type': paymentType,
@@ -3626,6 +3679,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     Value<int?>? code,
     Value<String?>? assignedUserId,
     Value<String?>? deliveredByUserId,
+    Value<String?>? deliveredAt,
     Value<String>? status,
     Value<int>? totalKurus,
     Value<String?>? paymentType,
@@ -3642,6 +3696,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
       code: code ?? this.code,
       assignedUserId: assignedUserId ?? this.assignedUserId,
       deliveredByUserId: deliveredByUserId ?? this.deliveredByUserId,
+      deliveredAt: deliveredAt ?? this.deliveredAt,
       status: status ?? this.status,
       totalKurus: totalKurus ?? this.totalKurus,
       paymentType: paymentType ?? this.paymentType,
@@ -3671,6 +3726,9 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     }
     if (deliveredByUserId.present) {
       map['delivered_by_user_id'] = Variable<String>(deliveredByUserId.value);
+    }
+    if (deliveredAt.present) {
+      map['delivered_at'] = Variable<String>(deliveredAt.value);
     }
     if (status.present) {
       map['status'] = Variable<String>(status.value);
@@ -3710,6 +3768,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
           ..write('code: $code, ')
           ..write('assignedUserId: $assignedUserId, ')
           ..write('deliveredByUserId: $deliveredByUserId, ')
+          ..write('deliveredAt: $deliveredAt, ')
           ..write('status: $status, ')
           ..write('totalKurus: $totalKurus, ')
           ..write('paymentType: $paymentType, ')
@@ -16917,6 +16976,7 @@ typedef $$OrdersTableCreateCompanionBuilder =
       Value<int?> code,
       Value<String?> assignedUserId,
       Value<String?> deliveredByUserId,
+      Value<String?> deliveredAt,
       Value<String> status,
       Value<int> totalKurus,
       Value<String?> paymentType,
@@ -16934,6 +16994,7 @@ typedef $$OrdersTableUpdateCompanionBuilder =
       Value<int?> code,
       Value<String?> assignedUserId,
       Value<String?> deliveredByUserId,
+      Value<String?> deliveredAt,
       Value<String> status,
       Value<int> totalKurus,
       Value<String?> paymentType,
@@ -16976,6 +17037,11 @@ class $$OrdersTableFilterComposer
 
   ColumnFilters<String> get deliveredByUserId => $composableBuilder(
     column: $table.deliveredByUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deliveredAt => $composableBuilder(
+    column: $table.deliveredAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -17054,6 +17120,11 @@ class $$OrdersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get deliveredAt => $composableBuilder(
+    column: $table.deliveredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get status => $composableBuilder(
     column: $table.status,
     builder: (column) => ColumnOrderings(column),
@@ -17125,6 +17196,11 @@ class $$OrdersTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get deliveredAt => $composableBuilder(
+    column: $table.deliveredAt,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
 
@@ -17191,6 +17267,7 @@ class $$OrdersTableTableManager
                 Value<int?> code = const Value.absent(),
                 Value<String?> assignedUserId = const Value.absent(),
                 Value<String?> deliveredByUserId = const Value.absent(),
+                Value<String?> deliveredAt = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<int> totalKurus = const Value.absent(),
                 Value<String?> paymentType = const Value.absent(),
@@ -17206,6 +17283,7 @@ class $$OrdersTableTableManager
                 code: code,
                 assignedUserId: assignedUserId,
                 deliveredByUserId: deliveredByUserId,
+                deliveredAt: deliveredAt,
                 status: status,
                 totalKurus: totalKurus,
                 paymentType: paymentType,
@@ -17223,6 +17301,7 @@ class $$OrdersTableTableManager
                 Value<int?> code = const Value.absent(),
                 Value<String?> assignedUserId = const Value.absent(),
                 Value<String?> deliveredByUserId = const Value.absent(),
+                Value<String?> deliveredAt = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<int> totalKurus = const Value.absent(),
                 Value<String?> paymentType = const Value.absent(),
@@ -17238,6 +17317,7 @@ class $$OrdersTableTableManager
                 code: code,
                 assignedUserId: assignedUserId,
                 deliveredByUserId: deliveredByUserId,
+                deliveredAt: deliveredAt,
                 status: status,
                 totalKurus: totalKurus,
                 paymentType: paymentType,

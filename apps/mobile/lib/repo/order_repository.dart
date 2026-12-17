@@ -382,6 +382,7 @@ class OrderRepository {
       totalKurus: Value(total),
       assignedUserId: Value(_deriveAssignedUserId(events)),
       deliveredByUserId: Value(_deriveDeliveredByUserId(events)),
+      deliveredAt: Value(hasDelivered && !hasCancelled ? _deriveDeliveredAt(events) : null),
       sortIndex: Value(_deriveSortIndex(events)),
     ));
   }
@@ -402,6 +403,19 @@ class OrderRepository {
     if (payload == null) return null;
     final value = (jsonDecode(payload) as Map<String, dynamic>)['delivered_by_user_id'];
     return value is String ? value : null;
+  }
+
+  /// delivered_at önbelleği: en son `delivered` olayının zamanı (v41). Teslimin GÜNÜ buradan
+  /// okunur; açılış anı (`occurred_at`) dün açılıp bugün teslim edileni düne yazıyordu.
+  /// Sıralama `teslimZamanlariniTazele`deki MAX(occurred_at) ile aynı sonucu verir.
+  String? _deriveDeliveredAt(List<OrderEvent> events) {
+    String? son;
+    for (final e in events) {
+      if (e.eventType == 'delivered' && (son == null || e.occurredAt.compareTo(son) > 0)) {
+        son = e.occurredAt;
+      }
+    }
+    return son;
   }
 
   /// sort_index önbelleğini en son `sort_set` olayından türet (SUNUCU deriveSortIndex'inin aynası;

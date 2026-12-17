@@ -330,19 +330,33 @@ class _CevapsizSatiri extends StatelessWidget {
   }
 }
 
+/// "Aramalar" başlığı + son arama kartı. Başlıktaki "Tümü" çağrı geçmişini açar (kullanıcı
+/// 2026-12-17); prototipte bağlantı yok, başlık Aktif siparişler bölümünün kalıbıyla aynı.
 class _SonAramaKarti extends StatelessWidget {
-  const _SonAramaKarti({required this.arama, required this.onTap});
+  const _SonAramaKarti({required this.arama, required this.onTap, required this.onTumu});
 
   final AramaKaydi arama;
   final VoidCallback onTap;
+  final VoidCallback onTumu;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
-    final cevapsiz = arama.tip == AramaTipi.cevapsiz;
     return Padding(
       padding: const EdgeInsets.fromLTRB(SipSpace.govde, 28, SipSpace.govde, 0),
-      child: SipDokun(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SipBolumBaslik('Aramalar', eylem: 'Tümü', onEylem: onTumu, ustBosluk: 0, altBosluk: 14),
+          _kart(t),
+        ],
+      ),
+    );
+  }
+
+  Widget _kart(SipTokens t) {
+    final cevapsiz = arama.tip == AramaTipi.cevapsiz;
+    return SipDokun(
         onTap: onTap,
         zemin: t.surface,
         basiliZemin: t.surface,
@@ -392,7 +406,6 @@ class _SonAramaKarti extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }

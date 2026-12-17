@@ -9,13 +9,14 @@
 import 'package:drift/drift.dart';
 
 import '../../data/app_database.dart';
+import '../../data/teslim_zamani.dart';
 import '../../data/tr_gun.dart';
 
 /// Sekme başlıklarındaki sayılar.
 ///
 /// Açık: kapsamdaki BÜTÜN açık siparişler (dün açılıp teslim edilmemiş olan da işi bekliyor).
-/// Teslim ve İptal: siparişin AÇILDIĞI gün bugün olanlar — listedeki gün süzgeciyle aynı ölçüt
-/// (`watchOrders(gun:)`), yoksa sayaç ile liste ayrışırdı.
+/// Teslim: TESLİM günü bugün olanlar; İptal: açıldığı gün bugün olanlar (`gunAni`) — listedeki
+/// gün süzgeciyle aynı ölçüt (`watchOrders(gun:)`), yoksa sayaç ile liste ayrışırdı.
 class SekmeSayilari {
   const SekmeSayilari({this.acik = 0, this.teslim = 0, this.iptal = 0});
 
@@ -38,7 +39,9 @@ Stream<SekmeSayilari> watchSekmeSayilari(
     ..where(
       (o) =>
           o.deletedAt.isNull() &
-          (o.status.equals('open') | o.occurredAt.isBiggerOrEqualValue(esik)),
+          (o.status.equals('open') |
+              o.occurredAt.isBiggerOrEqualValue(esik) |
+              o.deliveredAt.isBiggerOrEqualValue(esik)),
     );
   if (assignedTo != null) q.where((o) => o.assignedUserId.equals(assignedTo));
   return q.watch().map((satirlar) {
@@ -46,7 +49,7 @@ Stream<SekmeSayilari> watchSekmeSayilari(
     for (final o in satirlar) {
       if (o.status == 'open') {
         acik++;
-      } else if (ayniTrGunIso(o.occurredAt, gun)) {
+      } else if (ayniTrGunIso(o.gunAni, gun)) {
         if (o.status == 'delivered') teslim++;
         if (o.status == 'cancelled') iptal++;
       }
@@ -111,12 +114,14 @@ Stream<List<GunHucresi>> watchSonGunler(
   final gunler = [for (var i = 0; i < gunSayisi; i++) bugun.subtract(Duration(days: i))];
   final esik = trGunBasiUtc(gunler.last).subtract(const Duration(days: 1)).toIso8601String();
   final q = db.select(db.orders)
-    ..where((o) => o.deletedAt.isNull() & o.occurredAt.isBiggerOrEqualValue(esik));
+    ..where((o) =>
+        o.deletedAt.isNull() &
+        (o.occurredAt.isBiggerOrEqualValue(esik) | o.deliveredAt.isBiggerOrEqualValue(esik)));
   if (assignedTo != null) q.where((o) => o.assignedUserId.equals(assignedTo));
   return q.watch().map(
     (satirlar) => [
       for (final g in gunler)
-        GunHucresi(gun: g, siparis: satirlar.where((o) => ayniTrGunIso(o.occurredAt, g)).length),
+        GunHucresi(gun: g, siparis: satirlar.where((o) => ayniTrGunIso(o.gunAni, g)).length),
     ],
   );
 }

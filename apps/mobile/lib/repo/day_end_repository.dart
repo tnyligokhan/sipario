@@ -151,7 +151,9 @@ class DayEndRepository {
     final siparisler = siparisIdler.isEmpty
         ? const <Order>[]
         : await (db.select(db.orders)..where((t) => t.id.isIn(siparisIdler))).get();
-    final siparisGunu = {for (final o in siparisler) o.id: o.occurredAt};
+    // Teslim edilmiş siparişin günü TESLİM günüdür (2026-12-17): dün açılıp bugün teslim edilenin
+    // parası bugünün satışıdır, "geçmiş sipariş" değil.
+    final siparisGunu = {for (final o in siparisler) o.id: o.deliveredAt ?? o.occurredAt};
 
     final satirlar = [
       for (final e in kayitlar)
@@ -233,11 +235,12 @@ class DayEndRepository {
       ..where((t) =>
           t.deletedAt.isNull() &
           t.status.equals('delivered') &
-          t.occurredAt.isBetweenValues(p.alt, p.ust));
+          coalesce([t.deliveredAt, t.occurredAt]).isBetweenValues(p.alt, p.ust));
     query.where((t) =>
         siparisKapsamSuzgeci(t, userId: userId, haric: haric) ?? const Constant(true));
     final rows = await query.get();
-    return rows.where((o) => _sameTrDay(o.occurredAt, localDate)).length;
+    // TESLİM günü (2026-12-17): dün açılıp bugün teslim edilen bugünün teslimatıdır.
+    return rows.where((o) => _sameTrDay(o.deliveredAt ?? o.occurredAt, localDate)).length;
   }
 
   /// Borç durumu: toplam açık veresiye (balance_kurus>0) + borçlu müşteri listesi (çoktan aza).
@@ -334,7 +337,7 @@ enum TahsilatKaynagi {
 
 /// Bir defter kaydının tahsilat kaynağını çözer — SAF KURAL, doğrudan testlenir.
 ///
-/// [siparisGunu] bağlı siparişin `occurred_at`i (UTC ISO); sipariş bulunamazsa null. Sipariş
+/// [siparisGunu] bağlı siparişin teslim anı, teslim edilmemişse `occurred_at`i (UTC ISO); sipariş bulunamazsa null. Sipariş
 /// kaydı YOKKEN "bugünün siparişi" demek, olmayan bir cirodan söz etmektir — o yüzden
 /// bulunamayan sipariş [TahsilatKaynagi.gecmisSiparis] sayılır: bilinmezlikte bugüne yazmayan
 /// taraf seçilir (deponun "belirsizlikte kapanan tarafı seç" ilkesinin para karşılığı).

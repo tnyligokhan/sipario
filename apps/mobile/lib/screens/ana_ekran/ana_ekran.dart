@@ -16,6 +16,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../data/app_database.dart';
+import '../../data/tr_gun.dart' show ayniTrGunAn;
 import '../../rehber/gorev_karti.dart';
 import '../../rehber/rehber_hedef.dart';
 import '../../rehber/rehber_modeli.dart';
@@ -309,6 +310,7 @@ class _AnaEkranState extends State<AnaEkran> {
                             id: 'ana.sonArama',
                             child: _SonAramaKarti(
                               arama: s.data!,
+                              onTumu: widget.onCagrilar,
                               onTap: () {
                                 final id = s.data!.musteriId;
                                 if (id != null && widget.onMusteriyleSiparis != null) {

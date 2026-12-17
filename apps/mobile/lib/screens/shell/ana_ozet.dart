@@ -156,8 +156,8 @@ Stream<AnaOzet> _watchGun(AppDatabase db, DateTime gun, {String? assignedTo}) {
                AND datetime(occurred_at) <  datetime(?))              AS bugun_siparis,
           (SELECT COUNT(*) FROM orders
              WHERE deleted_at IS NULL AND status = 'delivered'
-               AND datetime(occurred_at) >= datetime(?)
-               AND datetime(occurred_at) <  datetime(?))              AS bugun_teslim,
+               AND datetime(COALESCE(delivered_at, occurred_at)) >= datetime(?)
+               AND datetime(COALESCE(delivered_at, occurred_at)) <  datetime(?))             AS bugun_teslim,
           (SELECT COALESCE(SUM(-amount_kurus), 0) FROM ledger_entries
              WHERE payment_type IS NOT NULL
                AND datetime(occurred_at) >= datetime(?)
@@ -223,7 +223,7 @@ Stream<List<SonHareket>> watchSonHareketler(AppDatabase db, {int limit = 3}) {
         // eşitliğinde satırlar rowid artışıyla gelir, yani sepete eklenme sırası korunur.
         '''
         SELECT o.id AS id, o.total_kurus AS tutar, o.payment_type AS odeme,
-               o.occurred_at AS zaman, c.name AS musteri,
+               COALESCE(o.delivered_at, o.occurred_at) AS zaman, c.name AS musteri,
                (SELECT group_concat(
                           CASE WHEN l.is_custom = 1
                                THEN l.product_name
@@ -233,7 +233,7 @@ Stream<List<SonHareket>> watchSonHareketler(AppDatabase db, {int limit = 3}) {
         FROM orders o
         LEFT JOIN customers c ON c.id = o.customer_id
         WHERE o.deleted_at IS NULL AND o.status = 'delivered'
-        ORDER BY o.occurred_at DESC
+        ORDER BY zaman DESC
         LIMIT ?
         ''',
         variables: [Variable<int>(limit)],

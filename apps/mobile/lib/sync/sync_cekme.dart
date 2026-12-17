@@ -130,6 +130,8 @@ extension SyncCekme on SyncEngine {
           if (!await _guvenliUygula(() => _applyEntity(entry.key, row))) atlanan++;
         }
       }
+      // Teslim anı önbelleği sunucudan gelmez; sipariş ve olayı bu sayfada yerine oturduysa yazılır.
+      await teslimZamanlariniTazele(db);
       await (db.update(db.syncMeta)..where((t) => t.id.equals(1))).write(damgala
           ? SyncMetaCompanion(
               lastPulledSeq: Value(baslangicSeq ?? resp.cursor),
@@ -160,6 +162,7 @@ extension SyncCekme on SyncEngine {
         });
         if (!ok) atlanan++;
       }
+      await teslimZamanlariniTazele(db);
       await (db.update(db.syncMeta)..where((t) => t.id.equals(1)))
           .write(SyncMetaCompanion(lastPulledSeq: Value(resp.cursor)));
     });

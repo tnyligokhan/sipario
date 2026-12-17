@@ -30,8 +30,10 @@ class RaporOrtami {
     final damga = trGunBasiUtc(
       gunOnce(gun),
     ).add(const Duration(hours: 12)).toIso8601String();
+    // Teslim anı da taşınır: gün hesapları teslim anını okur (2026-12-17). Açık siparişte
+    // alan okunmaz (durum `delivered` değil).
     await (db.update(db.orders)..where((t) => t.id.equals(siparisId))).write(
-      OrdersCompanion(occurredAt: Value(damga)),
+      OrdersCompanion(occurredAt: Value(damga), deliveredAt: Value(damga)),
     );
     await (db.update(db.ledgerEntries)
           ..where((t) => t.relatedOrderId.equals(siparisId)))

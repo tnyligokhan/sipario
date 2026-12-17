@@ -182,6 +182,7 @@ class _TeslimKarti extends StatelessWidget {
       valueListenable: SureTikleyici.ornek,
       builder: (context, simdi, _) {
         final gec = s.gecikmis(simdi);
+        final devreden = !ayniTrGunAn(s.occurredAt, simdi);
         final ust = gec ? t.dangerSoft : (s.kuryeId != null ? t.ton2 : t.ton);
         final kod = koduMusteri && s.musteriKodu != null
             ? 'Müşteri ${s.musteriKodu}'
@@ -227,10 +228,12 @@ class _TeslimKarti extends StatelessWidget {
                           ),
                           child: Row(
                             children: [
-                              SipIcon('Timer', boyut: 12, kalinlik: 2.4, renk: t.ink),
+                              // Önceki günden kalan: süre yerine "Devreden" (2026-12-17).
+                              SipIcon(devreden ? 'CalendarClock' : 'Timer',
+                                  boyut: 12, kalinlik: 2.4, renk: t.ink),
                               const SizedBox(width: 4),
                               Text(
-                                _gecenSure(simdi.difference(s.occurredAt)),
+                                devreden ? 'Devreden' : _gecenSure(simdi.difference(s.occurredAt)),
                                 style: SipText.tutar(11.5, w: 700).copyWith(color: t.ink),
                               ),
                             ],

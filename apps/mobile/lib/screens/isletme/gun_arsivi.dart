@@ -45,7 +45,7 @@ Future<List<UrunSatisi>> satilanUrunler(AppDatabase db, DateTime gun) async {
   final siparisler = await sorgu.get();
   final gunlukIdler = {
     for (final o in siparisler)
-      if (ayniTrGun(o.occurredAt, gun)) o.id,
+      if (ayniTrGun(o.deliveredAt ?? o.occurredAt, gun)) o.id,
   };
   if (gunlukIdler.isEmpty) return const [];
 

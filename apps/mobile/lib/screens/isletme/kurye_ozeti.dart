@@ -119,7 +119,7 @@ Future<KuryeListesi> kuryeListesiOku(AppDatabase db, {String? kuryeId}) async {
     SELECT u.id AS id,
       (SELECT COUNT(*) FROM orders o WHERE o.deleted_at IS NULL AND o.status = 'delivered'
           AND COALESCE(o.delivered_by_user_id, o.assigned_user_id) = u.id
-          AND datetime(o.occurred_at) >= datetime(?) AND datetime(o.occurred_at) < datetime(?)) AS teslim,
+          AND datetime(COALESCE(o.delivered_at, o.occurred_at)) >= datetime(?) AND datetime(COALESCE(o.delivered_at, o.occurred_at)) < datetime(?)) AS teslim,
       (SELECT COUNT(*) FROM orders o WHERE o.deleted_at IS NULL AND o.status = 'open'
           AND o.assigned_user_id = u.id) AS acik
       FROM users u
@@ -246,8 +246,8 @@ Future<KuryeDetayi?> kuryeDetayiOku(AppDatabase db, String kuryeId) async {
   final bas = trGunBasiUtc(gunler.first).subtract(const Duration(days: 1)).toIso8601String();
   final teslimZamanlari = await db.customSelect(
     '''
-    SELECT occurred_at AS zaman FROM orders
-     WHERE status = 'delivered' AND deleted_at IS NULL AND occurred_at >= ?
+    SELECT COALESCE(delivered_at, occurred_at) AS zaman FROM orders
+     WHERE status = 'delivered' AND deleted_at IS NULL AND COALESCE(delivered_at, occurred_at) >= ?
        AND COALESCE(delivered_by_user_id, assigned_user_id) = ?
     ''',
     variables: [Variable<String>(bas), Variable<String>(kuryeId)],

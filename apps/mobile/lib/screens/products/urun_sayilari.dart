@@ -15,8 +15,8 @@ const _bugunTeslimSatirlari = '''
   FROM orders o
   JOIN order_lines l ON l.order_id = o.id
  WHERE o.deleted_at IS NULL AND l.deleted_at IS NULL AND o.status = 'delivered'
-   AND o.occurred_at >= ? AND o.occurred_at < ?
-   AND datetime(o.occurred_at) >= datetime(?) AND datetime(o.occurred_at) < datetime(?)
+   AND COALESCE(o.delivered_at, o.occurred_at) >= ? AND COALESCE(o.delivered_at, o.occurred_at) < ?
+   AND datetime(COALESCE(o.delivered_at, o.occurred_at)) >= datetime(?) AND datetime(COALESCE(o.delivered_at, o.occurred_at)) < datetime(?)
 ''';
 
 List<Variable<String>> _gunDegiskenleri(DateTime gun) {

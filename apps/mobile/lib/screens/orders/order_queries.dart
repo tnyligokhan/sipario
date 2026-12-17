@@ -25,6 +25,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart' show immutable;
 
 import '../../data/app_database.dart';
+import '../../data/teslim_zamani.dart';
 // Gün sınırı (TR, sabit +03:00) TEK yerde tanımlıdır ve gün sonu ekranı da onu kullanır;
 // ikinci bir kopya, aynı güne farklı sipariş sayan iki ekran demekti.
 import '../isletme/gun_sonu_ozet.dart' show ayniTrGun;
@@ -162,7 +163,9 @@ Stream<List<OrderListItem>> watchOrders(
   }
   q.orderBy([OrderingTerm.desc(db.orders.occurredAt), OrderingTerm.desc(db.orders.id)]);
   return q.watch().map((rows) => rows
-      .where((r) => gun == null || ayniTrGun(r.readTable(db.orders).occurredAt, gun))
+      // Teslim edilenin günü TESLİM günüdür (2026-12-17): dün açılıp bugün teslim edilen bugünün
+      // Teslim sekmesindedir.
+      .where((r) => gun == null || ayniTrGun(r.readTable(db.orders).gunAni, gun))
       .map((r) {
         final musteri = r.readTableOrNull(db.customers);
         return OrderListItem(

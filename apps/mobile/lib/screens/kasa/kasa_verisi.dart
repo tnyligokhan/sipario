@@ -54,14 +54,14 @@ Future<GunCirosu> gunCirosu(
     SELECT
       (SELECT COUNT(*) FROM orders o
         WHERE o.deleted_at IS NULL AND o.status = 'delivered'
-          AND datetime(o.occurred_at) >= datetime(?) AND datetime(o.occurred_at) < datetime(?)$kapsam) AS adet,
+          AND datetime(COALESCE(o.delivered_at, o.occurred_at)) >= datetime(?) AND datetime(COALESCE(o.delivered_at, o.occurred_at)) < datetime(?)$kapsam) AS adet,
       (SELECT COALESCE(SUM(o.total_kurus), 0) FROM orders o
         WHERE o.deleted_at IS NULL AND o.status = 'delivered'
-          AND datetime(o.occurred_at) >= datetime(?) AND datetime(o.occurred_at) < datetime(?)$kapsam) AS tutar,
+          AND datetime(COALESCE(o.delivered_at, o.occurred_at)) >= datetime(?) AND datetime(COALESCE(o.delivered_at, o.occurred_at)) < datetime(?)$kapsam) AS tutar,
       (SELECT COALESCE(SUM(e.amount_kurus), 0) FROM ledger_entries e
          JOIN orders o ON o.id = e.related_order_id
         WHERE e.entry_type = 'discount' AND o.deleted_at IS NULL AND o.status = 'delivered'
-          AND datetime(o.occurred_at) >= datetime(?) AND datetime(o.occurred_at) < datetime(?)$kapsam) AS iskonto
+          AND datetime(COALESCE(o.delivered_at, o.occurred_at)) >= datetime(?) AND datetime(COALESCE(o.delivered_at, o.occurred_at)) < datetime(?)$kapsam) AS iskonto
     ''',
     variables: [
       for (var i = 0; i < 3; i++) ...[Variable<String>(s.bas), Variable<String>(s.son), ...kv],
@@ -122,13 +122,17 @@ Future<GunOzetKarti> gunOzetKarti(AppDatabase db, DateTime gun, {String? kuryeId
       kuryeId == null ? '' : ' AND COALESCE(o.delivered_by_user_id, o.assigned_user_id) = ?';
   final kv = [if (kuryeId != null) Variable<String>(kuryeId)];
 
+  // Açık/iptal ve saat dağılımı siparişin AÇILDIĞI güne, ödeme dağılımı TESLİM gününe aittir
+  // (2026-12-17: dün açılıp bugün teslim edilen bugünün kasasına girer, gunCirosu ile aynı ölçüt).
+  const acildi = 'datetime(o.occurred_at) >= datetime(?1) AND datetime(o.occurred_at) < datetime(?2)';
+  const teslimEdildi = "o.status = 'delivered' AND datetime(COALESCE(o.delivered_at, o.occurred_at)) >= datetime(?1) "
+      'AND datetime(COALESCE(o.delivered_at, o.occurred_at)) < datetime(?2)';
   final siparisler = await db.customSelect(
     '''
     SELECT o.status AS durum, o.total_kurus AS tutar, o.payment_type AS odeme,
-           o.occurred_at AS zaman
+           o.occurred_at AS zaman, ($acildi) AS acildi, ($teslimEdildi) AS teslim
       FROM orders o
-     WHERE o.deleted_at IS NULL
-       AND datetime(o.occurred_at) >= datetime(?) AND datetime(o.occurred_at) < datetime(?)$kapsam
+     WHERE o.deleted_at IS NULL AND (($acildi) OR ($teslimEdildi))${kapsam.replaceFirst('?', '?3')}
     ''',
     variables: [Variable<String>(s.bas), Variable<String>(s.son), ...kv],
   ).get();
@@ -139,6 +143,14 @@ Future<GunOzetKarti> gunOzetKarti(AppDatabase db, DateTime gun, {String? kuryeId
   for (final r in siparisler) {
     final durum = r.read<String>('durum');
     final tutar = r.read<int>('tutar');
+    final acilisGunu = r.read<int>('acildi') == 1;
+    if (durum == 'delivered') {
+      if (r.read<int>('teslim') == 1) {
+        final tur = r.readNullable<String>('odeme') ?? 'nakit';
+        odeme[tur] = (odeme[tur] ?? 0) + tutar;
+      }
+    }
+    if (!acilisGunu) continue;
     final an = DateTime.tryParse(r.read<String>('zaman'));
     if (an != null) {
       final saat = an.toUtc().add(kTrOffset).hour;
@@ -150,9 +162,6 @@ Future<GunOzetKarti> gunOzetKarti(AppDatabase db, DateTime gun, {String? kuryeId
         acikKurus += tutar;
       case 'cancelled':
         iptal++;
-      case 'delivered':
-        final tur = r.readNullable<String>('odeme') ?? 'nakit';
-        odeme[tur] = (odeme[tur] ?? 0) + tutar;
     }
   }
 
@@ -171,7 +180,7 @@ Future<GunOzetKarti> gunOzetKarti(AppDatabase db, DateTime gun, {String? kuryeId
       FROM order_lines l
       JOIN orders o ON o.id = l.order_id
      WHERE l.deleted_at IS NULL AND o.deleted_at IS NULL AND o.status = 'delivered'
-       AND datetime(o.occurred_at) >= datetime(?) AND datetime(o.occurred_at) < datetime(?)$kapsam
+       AND datetime(COALESCE(o.delivered_at, o.occurred_at)) >= datetime(?) AND datetime(COALESCE(o.delivered_at, o.occurred_at)) < datetime(?)$kapsam
      GROUP BY l.product_name
      ORDER BY adet DESC, ad
     ''',

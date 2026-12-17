@@ -249,7 +249,7 @@ Future<BugunOzeti> _hesapla(AppDatabase db, {String? assignedTo}) async {
     SELECT u.id AS id, u.name AS ad,
       (SELECT COUNT(*) FROM orders o WHERE o.deleted_at IS NULL AND o.status = 'delivered'
           AND COALESCE(o.delivered_by_user_id, o.assigned_user_id) = u.id
-          AND datetime(o.occurred_at) >= datetime(?) AND datetime(o.occurred_at) < datetime(?)) AS teslim,
+          AND datetime(COALESCE(o.delivered_at, o.occurred_at)) >= datetime(?) AND datetime(COALESCE(o.delivered_at, o.occurred_at)) < datetime(?)) AS teslim,
       (SELECT COUNT(*) FROM orders o WHERE o.deleted_at IS NULL AND o.status = 'open'
           AND o.assigned_user_id = u.id) AS acik
       FROM users u

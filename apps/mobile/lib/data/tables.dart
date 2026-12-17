@@ -203,6 +203,12 @@ class Orders extends Table {
   /// tarafından yapıldığı kayıtlı DEĞİLDİR ve uydurulmaz — geçmiş günler eskisi gibi görünür.
   TextColumn get deliveredByUserId => text().nullable()();
 
+  /// ÖNBELLEK — yalnız bu cihazda; en son `delivered` olayının `occurred_at`ı (v41, 2026-12-17).
+  /// TESLİMİN GÜNÜ buradan okunur, [occurredAt]dan DEĞİL: dün açılıp bugün teslim edilen
+  /// sipariş dünün teslimatlarına ve cirosuna yazılıyordu (kullanıcı bildirdi). Sunucu bu alanı
+  /// göndermez; `_recompute` ve `teslimZamanlariniTazele` olay günlüğünden türetir.
+  TextColumn get deliveredAt => text().nullable()();
+
   /// ÖNBELLEK — kaynak order_events (DECISIONS). status: open|delivered|cancelled.
   TextColumn get status => text().withDefault(const Constant('open'))();
   IntColumn get totalKurus => integer().withDefault(const Constant(0))();
