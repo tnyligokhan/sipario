@@ -1998,10 +1998,10 @@
     "semantic_hash": "99cf02bc838aff87cd3c668632dd8621"
   },
   "apps/api/package.json": {
-    "mtime": 1786080057.066132,
-    "seen": 1794073070.8702495,
-    "ast_hash": "61afb3020ea0caac50e51effc6ee6b4a",
-    "semantic_hash": "61afb3020ea0caac50e51effc6ee6b4a"
+    "mtime": 1797534002.357957,
+    "seen": 1797534080.336808,
+    "ast_hash": "2d7b52fe5f7c74297a5f16d378b6475f",
+    "semantic_hash": ""
   },
   "apps/api/public/index.php": {
     "mtime": 1779750712.0,
@@ -8262,9 +8262,9 @@
     "semantic_hash": ""
   },
   "apps/api/package-lock.json": {
-    "mtime": 1793985994.4664495,
-    "seen": 1794937461.443331,
-    "ast_hash": "5403c82856664a816a4a4ce37eaba123",
+    "mtime": 1797534002.3569558,
+    "seen": 1797534080.338722,
+    "ast_hash": "afb7ef6bf3baf88c990d4a16c0a4e547",
     "semantic_hash": ""
   }
 }

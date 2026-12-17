@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `3b16d608`
+- Built from commit: `98fe2234`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -602,20 +602,20 @@
 6. `User` - 113 edges
 7. `AdminUser` - 97 edges
 8. `http` - 87 edges
-9. `x-app-env` - 74 edges
+9. `environment` - 74 edges
 10. `environment` - 74 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` --references--> `goster()`  [INFERRED]
-  docs/arsiv/DECISIONS-2026-07-10.md → apps/api/public/js/alpine.js
 - `Verilmiş kararlar (değiştirme)` --references--> `SiteIcerikTest`  [INFERRED]
   BRIEF.md → apps/api/tests/Feature/Api/SiteIcerikTest.php
-- `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` --references--> `KuryeKotasi`  [INFERRED]
-  docs/arsiv/DECISIONS-2026-07-10.md → apps/api/app/Abonelik/KuryeKotasi.php
-- `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` --references--> `OdemeKayitServisi`  [INFERRED]
-  docs/arsiv/DECISIONS-2026-07-10.md → apps/api/app/Abonelik/OdemeKayitServisi.php
-- `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` --references--> `RotaKontoru`  [INFERRED]
-  docs/arsiv/DECISIONS-2026-07-10.md → apps/api/app/Abonelik/RotaKontoru.php
+- `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` --references--> `goster()`  [INFERRED]
+  docs/arsiv/DECISIONS-2026-07-10.md → apps/api/public/js/alpine.js
+- `Faz 5c-1 — uygulama (coder + lead doğrulama, 2026-07-15)` --references--> `AdminUser`  [INFERRED]
+  docs/arsiv/DECISIONS-2026-07-10.md → apps/api/app/Models/AdminUser.php
+- `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` --references--> `AdminUser`  [INFERRED]
+  docs/arsiv/DECISIONS-2026-07-10.md → apps/api/app/Models/AdminUser.php
+- `Faz 2 — uygulama (coder, 2026-07-13)` --references--> `Provisioning`  [INFERRED]
+  docs/arsiv/DECISIONS-2026-07-10.md → apps/api/app/Support/Provisioning.php
 
 ## Import Cycles
 - None detected.
@@ -1404,7 +1404,7 @@ Nodes (22): build, onKasam, s, acik, baslik, _BolumBasi, _BosTeslimat, child (+1
 
 ### Community 210 - "package"
 Cohesion: 0.13
-Nodes (19): devDependencies, concurrently@^9.0.1, laravel-vite-plugin@^3.1, lucide-static@^1.28.0, tailwindcss@^4.0.0, @tailwindcss/vite@^4.0.0, vite@^8.0.0, private (+11 more)
+Nodes (19): devDependencies, concurrently@^9.0.1, laravel-vite-plugin@^3.1, lucide-static@^1.28.0, tailwindcss@^4.0.0, @tailwindcss/vite@^4.0.0, vite@^8.4.4, private (+11 more)
 
 ### Community 212 - "kuryeye_ver_sheet.dart"
 Cohesion: 0.11
@@ -2295,7 +2295,7 @@ Cohesion: 0.23
 Nodes (6): PanelExportService, IyzicoPaymentGateway, {closure#1}(), {closure#9}(), Faz 5 — inceleme (reviewer + lead, 2026-07-15), Faz 5b — güvenlik sertleştirme (coder + lead doğrulama, 2026-07-15)
 
 ## Knowledge Gaps
-- **8291 isolated node(s):** `cmd`, `npm_config_update_notifier`, `CLAUDE_FLOW_MODE`, `CLAUDE_FLOW_HOOKS_ENABLED`, `CLAUDE_FLOW_TOPOLOGY` (+8286 more)
+- **8291 isolated node(s):** `_adAnahtarlariniDoldur`, `_addColumnIfMissing`, `migration`, `_openOnDevice`, `schemaVersion` (+8286 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 10851 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **329 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -2303,16 +2303,16 @@ Nodes (6): PanelExportService, IyzicoPaymentGateway, {closure#1}(), {closure#9}(
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` connect `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` to `Carbon\CarbonImmutable`, `ApiTestCase`, `Eloquent Modelleri`, `AuthFlowTest`, `User`, `Illuminate\Support\Facades\DB`, `Paketler`, `CerezEnvanteri`, `PanelImportService`, `GoogleGeocoder`, `KullaniciAdiUretici`, `LivewireKokOgesiTest`, `package:flutter/material.dart`, `TenantAdminService`, `TenantDetail`, `Geocoder`, `SiteIcerikTest`, `OrderChangeApplier`, `LatencyLog`, `Tenant`, `DemoFabrika`, `Device`, `PanelOdemeEkraniTest`, `ci-kontrol.cjs`, `Illuminate\Support\Facades\Http`, `AppendOnlyLedgerTest`, `PaymentSecurityTest`, `SiparioPostasi`, `CustomerLookup`, `TenantList`, `web.php`, `HTTP Ara Katmanı ve Token`, `VarlikSurumuTest`, `SiteHesapTest`, `İptal Onay Akışı Testleri`, `.onScreenCall`, `RotaKontoru`, `SubscriptionPayment`, `GoogleRoutesMotoru`, `CagriYonu`, `.configureFlutterEngine`, `SurumCarpikligiTest`, `TestCase`, `InvalidArgumentException`, `PostaYapilandirmaTest`, `RLS Tasarım Testleri`, `GuncellemeKoprusu.kt`, `.createTenantWithPatron`, `TenantIsolationTest`, `Illuminate\Foundation\Http\FormRequest`, `alpine`, `PanelTest`, `IyzicoPaymentGateway`?**
-  _High betweenness centrality (0.392) - this node is a cross-community bridge._
-- **What connects `cmd`, `npm_config_update_notifier`, `CLAUDE_FLOW_MODE` to the rest of the system?**
+  _High betweenness centrality (0.376) - this node is a cross-community bridge._
+- **What connects `_adAnahtarlariniDoldur`, `_addColumnIfMissing`, `migration` to the rest of the system?**
   _8291 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Drift Veritabanı Şeması` be split into smaller, more focused modules?**
   _Cohesion score 0.010755184153512844 - nodes in this community are weakly interconnected._
 - **Why does `ekranaKoy` connect `package:flutter/material.dart` to `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)`?**
-  _High betweenness centrality (0.370) - this node is a cross-community bridge._
+  _High betweenness centrality (0.361) - this node is a cross-community bridge._
 - **Should `ApiTestCase` be split into smaller, more focused modules?**
   _Cohesion score 0.015854225679617806 - nodes in this community are weakly interconnected._
 - **Why does `ApiTestCase` connect `ApiTestCase` to `Eloquent Modelleri`, `User`, `Illuminate\Support\Facades\DB`, `DemoFabrika`, `Device`, `web.php`, `İptal Onay Akışı Testleri`, `YedekTest`, `SubscriptionPayment`, `RLS Tasarım Testleri`, `.createTenantWithPatron`, `TenantIsolationTest`, `SurumDuyurusuTest`, `PanelPaketGelirEkraniTest`, `GeocodeTest`, `SyncTest`, `DuzeltmeAtfiTest`, `YeniBayiRotaKontoruTest`, `PanelAdminTest`, `HaritaKaroTest`, `LivewireKokOgesiTest`, `Geocoder`, `Tenant`, `PaymentSecurityTest`, `SnapshotSayfalamaTest`, `TenantList`, `PanelCsvTest`, `SiteHesapTest`, `RotaKontoru`, `ParolaSifirlamaApiTest`, `AutoRouteTest`, `SiteEkipTest`, `LiveLocationTest`, `PanelSyncVisibilityTest`, `FavoriVeSatirNotuTest`, `PanelUyeDetayUiTest`, `PanelCekirdekUiTest`, `PanelTest`, `PanelWriteTest`, `AuthFlowTest`, `SiteKimlikTest`, `SyncPoisonPillTest.php`, `PanelUyeAcmaTest`, `GoogleGeocoder`, `SyncDesignGapTest`, `RotaMotoruTest`, `CustomerLifecycleTest.php`, `BuildsSyncEvents`, `PanelOdemeEkraniTest`, `KapanisYakinsamaTest.php`, `PanelAccessControlTest`, `LedgerExpenseTest.php`, `PanelDashboardTest`, `PanelGuvenlikTest`, `PanelWriteGuardTest`, `SahaListesiSozlesmeTest`, `AbonelikGuvenlikTest`, `PanelWriteUiTest`, `KuryeIzinKisisellestirmeTest.php`, `PanelImportGenisSutunTest`, `SubscriptionTest`, `SenkronDenetimiTest`, `TeamCredentialsTest`, `SurumCarpikligiTest`, `TestCase`, `HatirlatmaSablonuTest.php`, `PushGonderimiTest`, `PanelTenantTabsTest`, `IptalOnayAkisiTest`, `PanelIsolationTest`, `AbonelikOnayTest`, `PanelImportEdgeTest`, `Illuminate\Support\Facades\Http`, `AppendOnlyLedgerTest`, `PanelExpansionTest`, `TekCihazOturumuTest`, `SubscriptionLockTest`, `CourierSyncTest`, `GiderOnayiTest`, `SyncTest`, `PanelImportAdimliUiTest`, `RotaCizgisiTest`?**
-  _High betweenness centrality (0.083) - this node is a cross-community bridge._
+  _High betweenness centrality (0.052) - this node is a cross-community bridge._
 - **Should `dart:convert` be split into smaller, more focused modules?**
   _Cohesion score 0.0343859649122807 - nodes in this community are weakly interconnected._
