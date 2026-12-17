@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import android.util.Log
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.time.Instant
@@ -52,13 +53,15 @@ object CallerAyrinti {
     data class Ayrinti(
         val acikSiparis: AcikSiparis? = null,
         val herZamanki: List<Kalem> = emptyList(),
+        /** Müşteri kartındaki favori ürünlerin adları, bayinin sırasıyla (Dart `favoriler`). */
+        val favoriler: List<String> = emptyList(),
         /** Bu numaradan bugün kayda geçmiş gelen arama (çalan çağrı henüz kayıtta değildir). */
         val oncekiArama: Int = 0,
         val karaListede: Boolean = false,
     ) {
         val herZamankiToplamKurus: Long get() = herZamanki.sumOf { it.toplamKurus }
         val bosMu: Boolean
-            get() = acikSiparis == null && herZamanki.isEmpty() &&
+            get() = acikSiparis == null && herZamanki.isEmpty() && favoriler.isEmpty() &&
                 oncekiArama == 0 && !karaListede
     }
 
@@ -105,6 +108,7 @@ object CallerAyrinti {
         Ayrinti(
             acikSiparis = guvenli("acik") { acikSiparis(db, musteriId, yetki.benimId) },
             herZamanki = if (yetki.siparis) guvenli("her zamanki") { herZamanki(db, musteriId) } ?: emptyList() else emptyList(),
+            favoriler = guvenli("favori") { favoriler(db, musteriId) } ?: emptyList(),
             oncekiArama = guvenli("arama") { bugunkuArama(db, last10) } ?: 0,
             // Ayrı sorgu: kolon eski şemada yoksa yalnız rozet düşer, müşteri tanıma düşmez.
             karaListede = guvenli("kara liste") {
@@ -125,6 +129,29 @@ object CallerAyrinti {
         } finally {
             db.close()
         }
+    }
+
+    /**
+     * Favori ürün adları — Dart `favoriUrunleriOku` aynası: `customers.favorite_product_ids`
+     * JSON dizisi, SIRA listeden gelir (SQL `IN` sırayı garanti etmez), silinmiş ürün elenir,
+     * "stokta yok" işaretli ürün kalır. Bozuk JSON boş liste sayılır, kart düşmez.
+     */
+    private fun favoriler(db: SQLiteDatabase, musteriId: String): List<String> {
+        val ham = db.rawQuery("SELECT favorite_product_ids FROM customers WHERE id = ? LIMIT 1", arrayOf(musteriId))
+            .use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null }
+        if (ham.isNullOrBlank()) return emptyList()
+        val dizi = try { JSONArray(ham) } catch (e: org.json.JSONException) { return emptyList() }
+        val idler = LinkedHashSet<String>()
+        for (i in 0 until dizi.length()) {
+            val id = (dizi.opt(i) as? String)?.trim()
+            if (!id.isNullOrEmpty()) idler.add(id)
+        }
+        if (idler.isEmpty()) return emptyList()
+        val yer = idler.joinToString(",") { "?" }
+        val adlar = HashMap<String, String>()
+        db.rawQuery("SELECT id, name FROM products WHERE id IN ($yer) AND deleted_at IS NULL", idler.toTypedArray())
+            .use { c -> while (c.moveToNext()) adlar[c.getString(0)] = c.getString(1) }
+        return idler.mapNotNull { adlar[it] }
     }
 
     private inline fun <T> guvenli(parca: String, blok: () -> T?): T? = try {

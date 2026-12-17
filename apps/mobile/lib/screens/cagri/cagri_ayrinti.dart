@@ -2,8 +2,8 @@
 //
 // Kartın temel modeli (`CagriKisi`) native kartla ortaktır ve 1 saniyelik bütçeyle kurulur.
 // Buradaki ayrıntı ONA EK olarak, kart açılmadan önce ikinci bir adımda okunur ve yalnız Flutter
-// kartında çizilir: açık sipariş ve kuryesi, her zamanki siparişi, bugün kaçıncı araması
-// olduğu, kara liste. Hesap hareketleri ve son ödeme kartta yok (kullanıcı kararı 2026-12-17). Native kartın bu bölümleri telefonda süre ölçümüne
+// kartında çizilir: açık sipariş ve kuryesi, her zamanki siparişi, favori ürünleri, bugün
+// kaçıncı araması olduğu, kara liste. Hesap hareketleri ve son ödeme kartta yok (kullanıcı kararı 2026-12-17). Native kartın bu bölümleri telefonda süre ölçümüne
 // bağlıdır (ENVANTER F.5) ve henüz yoktur.
 //
 // YETKİ ÇÖZÜCÜDE: kişinin göremeyeceği veri hiç OKUNMAZ (sipariş açma yetkisi yoksa her
@@ -16,6 +16,7 @@ import 'package:drift/drift.dart';
 import '../../data/app_database.dart';
 import '../../data/musteri_fiyatlari.dart';
 import '../../data/tr_gun.dart';
+import '../../repo/customer_repository.dart' show favoriUrunleriOku;
 import 'cagri_model.dart';
 
 /// Müşterinin şu an açık (teslim ya da iptal edilmemiş) siparişi.
@@ -85,6 +86,7 @@ class CagriAyrinti {
     this.acikSiparis,
     this.herZamanki = const [],
     this.tekrarSiparisId,
+    this.favoriler = const [],
     this.bugunkuArama = 0,
     this.karaListede = false,
   });
@@ -99,6 +101,11 @@ class CagriAyrinti {
 
   /// "Aynısını tekrarla"nın taslağını kuracağı sipariş.
   final String? tekrarSiparisId;
+
+  /// Müşteri kartında işaretlenmiş favori ürünlerin adları, bayinin sırasıyla (kullanıcı
+  /// isteği 2026-12-17). Çözümleme müşteri kartıyla aynı yerden (`favoriUrunleriOku`):
+  /// silinmiş ürün elenir, "stokta yok" işaretli ürün favori olarak kalır. Boşsa kutu çizilmez.
+  final List<String> favoriler;
 
   /// Bu numaranın bugün kayda geçmiş gelen araması (cevapsızlar dahil).
   final int bugunkuArama;
@@ -128,10 +135,13 @@ Future<CagriAyrinti> cagriAyrintiCoz(
       ? await _herZamanki(db, musteriId, musteri?.productPricesJson)
       : (const <CagriKalem>[], null);
 
+  final favoriler = [for (final u in await favoriUrunleriOku(db, musteriId)) u.name];
+
   return CagriAyrinti(
     acikSiparis: acik,
     herZamanki: kalemler,
     tekrarSiparisId: tekrarId,
+    favoriler: favoriler,
     bugunkuArama: bugunku,
     karaListede: musteri?.blacklistedAt != null,
   );

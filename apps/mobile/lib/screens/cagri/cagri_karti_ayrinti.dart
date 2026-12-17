@@ -1,8 +1,9 @@
 // Çağrı kartının BİLGİ KUTUSU — prototip `CallScreen`. Veri `cagri_ayrinti.dart`.
 //
-// Kartta tek kutu olur: açık sipariş varsa tereyağı kutu (ne, ne kadar, ne zamandır, kimde,
+// Sipariş kutusu tektir: açık sipariş varsa tereyağı kutu (ne, ne kadar, ne zamandır, kimde,
 // "Kuryeyi ara"); yoksa her zamanki sipariş tek satırda, kâğıt zemin kutuda. İkisi birlikte
-// çizilmez (açık sipariş varken "Aynısını gönder" de çizilmez).
+// çizilmez (açık sipariş varken "Aynısını gönder" de çizilmez). Müşterinin favori ürünü varsa
+// altında ayrıca "Favori ürünleri" kutusu durur (kullanıcı isteği 2026-12-17).
 
 import 'package:flutter/material.dart';
 
@@ -144,6 +145,43 @@ class CagriHerZamankiKutusu extends StatelessWidget {
               Text(sipPara(ayrinti.herZamankiToplamKurus),
                   style: SipText.tutar(14.5, w: 800).copyWith(color: t.ink)),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Favori ürünleri" — müşteri kartında işaretlenen ürünler, bayinin sırasıyla, en çok iki
+/// satır. Prototip `rounded-[22px] bg-paper` + yıldız.
+class CagriFavoriKutusu extends StatelessWidget {
+  const CagriFavoriKutusu({super.key, required this.favoriler});
+
+  final List<String> favoriler;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sip;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(color: t.bg, borderRadius: BorderRadius.circular(SipRadius.r3)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              SipIcon('Star', boyut: 13, renk: t.muted),
+              const SizedBox(width: 6),
+              Text('Favori ürünleri', style: SipText.metin(12, w: 600).copyWith(color: t.muted)),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            favoriler.join(', '),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: SipText.metin(14.5, w: 700, h: 1.35).copyWith(color: t.ink),
           ),
         ],
       ),

@@ -144,6 +144,7 @@ object CallerCard {
             } else {
                 CallerEkranKutulari.herZamanki(context, p, a)?.let { icerik.addView(it) }
             }
+            CallerEkranKutulari.favoriler(context, p, a)?.let { icerik.addView(it) }
         } else {
             icerik.addView(CallerCardViews.kayitsizBlok(context, p, phone, CallerAyrinti.kayitsiz(context, phone)))
         }

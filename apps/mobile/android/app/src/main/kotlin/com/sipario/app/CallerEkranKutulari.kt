@@ -23,8 +23,9 @@ import java.time.format.DateTimeParseException
  * Çağrı kartının BİLGİ KUTUSU — prototip `CallScreen`. Flutter karşılığı
  * `cagri_karti_ayrinti.dart`.
  *
- * Kartta tek kutu olur: açık sipariş varsa tereyağı kutu, yoksa her zamanki sipariş tek
- * satırda kâğıt zemin kutuda. Kutu 22 dp köşe, 14 dp iç boşluk.
+ * Sipariş kutusu tektir: açık sipariş varsa tereyağı kutu, yoksa her zamanki sipariş tek
+ * satırda kâğıt zemin kutuda. Favori ürün varsa altında "Favori ürünleri" kutusu durur.
+ * Kutu 22 dp köşe, 14 dp iç boşluk.
  */
 internal object CallerEkranKutulari {
 
@@ -151,6 +152,31 @@ internal object CallerEkranKutulari {
         )
         satir.addView(yazi(context, para(a.herZamankiToplamKurus), 14.5f, p.ink, agirlik = 800, baslik = true, tabular = true))
         k.addView(satir)
+        return k
+    }
+
+    /** "Favori ürünleri" — ürün adları, en çok iki satır (Dart `CagriFavoriKutusu`). Yoksa null. */
+    fun favoriler(context: Context, p: CallerTema.Palet, a: CallerAyrinti.Ayrinti): View? {
+        if (a.favoriler.isEmpty()) return null
+        val k = kutu(context, p.bg).apply {
+            setPadding(dp(context, 14), dp(context, 12), dp(context, 14), dp(context, 12))
+        }
+        val baslik = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        baslik.addView(ikon(context, R.drawable.sip_ic_star, 13, p.muted))
+        baslik.addView(
+            yazi(context, "Favori ürünleri", 12f, p.muted, agirlik = 600, tekSatir = true).apply {
+                setPadding(dp(context, 6), 0, 0, 0)
+            }
+        )
+        k.addView(baslik)
+        k.addView(
+            yazi(context, a.favoriler.joinToString(", "), 14.5f, p.ink, agirlik = 700, satirlar = 2).apply {
+                layoutParams = satirParams(context, ust = 2)
+            }
+        )
         return k
     }
 

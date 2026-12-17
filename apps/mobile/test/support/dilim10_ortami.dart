@@ -67,6 +67,11 @@ class Dilim10Ortami {
       (db.update(db.customers)..where((t) => t.id.equals(musteriId)))
           .write(CustomersCompanion(productPricesJson: Value(jsonEncode(fiyatlar))));
 
+  /// Müşterinin favori ürün listesini ham JSON olarak yazar (müşteri kartının sırasıyla).
+  Future<void> favoriler(String musteriId, List<String> urunIdleri) =>
+      (db.update(db.customers)..where((t) => t.id.equals(musteriId)))
+          .write(CustomersCompanion(favoriteProductIds: Value(jsonEncode(urunIdleri))));
+
   Future<void> karaListe(String musteriId) =>
       CustomerRepository(db).karaListe(musteriId, ekle: true);
 

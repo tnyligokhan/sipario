@@ -173,6 +173,7 @@ class CagriKarti extends StatelessWidget {
           CagriAcikSiparisKutusu(siparis: acik, onKuryeAra: onKuryeAra)
         else if (ayrinti.herZamanki.isNotEmpty)
           CagriHerZamankiKutusu(ayrinti: ayrinti),
+        if (ayrinti.favoriler.isNotEmpty) CagriFavoriKutusu(favoriler: ayrinti.favoriler),
       ] else
         CagriKayitsizBlok(numara: kisi.numara, ayrinti: ayrinti),
       CagriEylemler(

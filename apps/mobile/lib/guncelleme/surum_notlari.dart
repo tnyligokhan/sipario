@@ -281,7 +281,7 @@ const List<String> kYayinlanmamis = [
   'Yenilikler sayfasında sürümler açılıp kapanan kartlarda',
   'Arama kartı sadeleşti, ekranın ortasında küçük bir kart olarak açılır, kartın dışına dokununca '
       'kapanır',
-  'Arama kartında müşterinin adı, adresi, borcu ve notu bir bakışta görünür',
+  'Arama kartında müşterinin adı, adresi, borcu, notu ve favori ürünleri bir bakışta görünür',
   'Siparişini soran müşteride açık sipariş ve onu götüren kurye kartta, Kuryeyi ara ile kurye '
       'aranır, Siparişi gör ile sipariş açılır',
   'Arama ekranından Aynısını gönder ile her zamanki sipariş dolu olarak açılır, Farklı sipariş ve '

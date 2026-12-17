@@ -87,6 +87,38 @@ void main() {
       expect(acik.kuryeAranabilir, isFalse);
     });
 
+    test('favori ürünler bayinin sırasıyla okunur, bulunamayan ürün elenir, pasif kalır', () async {
+      final cid = await o.musteri();
+      final tup = await o.urun('Tüp', 90000);
+      final damacana = await o.urun('Damacana', 5000);
+      final pasif = await o.urun('Maden suyu', 1500, aktif: false);
+      await o.favoriler(cid, [tup, 'silinmis-urun', damacana, pasif]);
+
+      final a = await o.ayrinti();
+      expect(a.favoriler, ['Tüp', 'Damacana', 'Maden suyu'],
+          reason: 'sıra müşteri kartındaki sıradır; stokta olmayan ürün favori olarak kalır');
+    });
+
+    test('favori yoksa liste boş, kayıtsız numarada okunmaz', () async {
+      await o.musteri();
+      expect((await o.ayrinti()).favoriler, isEmpty);
+      expect((await o.ayrinti(no: '+905440001111')).favoriler, isEmpty);
+    });
+
+    testWidgets('favori ürün varsa kartta "Favori ürünleri" kutusu çizilir', (tester) async {
+      late dynamic k;
+      await tester.runAsync(() async {
+        await o.musteri();
+        k = await o.kisi();
+      });
+      await o.koy(tester, o.kart(k, const CagriAyrinti(favoriler: ['Damacana', 'Tüp'])));
+      expect(find.text('Favori ürünleri'), findsOneWidget);
+      expect(find.text('Damacana, Tüp'), findsOneWidget);
+
+      await o.koy(tester, o.kart(k, CagriAyrinti.bos));
+      expect(find.text('Favori ürünleri'), findsNothing);
+    });
+
     test('kayıtsız numarada yalnız bugünkü arama sayısı okunur', () async {
       const no = '+905440001111';
       await o.cagri('x1', no: no);
