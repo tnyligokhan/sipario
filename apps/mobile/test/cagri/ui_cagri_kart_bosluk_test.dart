@@ -1,9 +1,9 @@
 // Çağrı ekranının YERLEŞİMİ.
 //
-// Uygulama içindeki çağrı ekranı prototip `CallScreen` gibi TAM EKRANDIR (`absolute inset-0`).
-// 2026-07-27'deki "kart ekran kenarına dayanıyor" bildirimi o günkü kutu karta aitti. Yerli kart
-// (Kotlin) da 2026-12-16'dan beri tam ekrandır (kullanıcı kararı, prototip birebir).
-// Bu dosya Flutter yüzeyini sınar: ekranı doldurur, dar telefonda taşmaz.
+// Uygulama içindeki çağrı kartı prototip `CallScreen` gibi EKRANIN ORTASINDA tek karttır
+// (`flex items-center px-3`, kullanıcı kararı 2026-12-17; 2026-12-16'daki tam ekranın yerini
+// aldı). Yerli kart (Kotlin) da ortada, iki yandan 12 dp boşlukla durur.
+// Bu dosya Flutter yüzeyini sınar: ortadadır, yanlarda boşluk bırakır, dar telefonda taşmaz.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,7 +26,7 @@ Future<void> _gecis(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('uygulama içindeki çağrı ekranı ekranı doldurur (prototip inset-0)', (tester) async {
+  testWidgets('uygulama içindeki çağrı kartı ortadadır, yanlarda 12 px boşluk', (tester) async {
     late BuildContext ctx;
     await tester.pumpWidget(MaterialApp(
       theme: SipTheme.acik(),
@@ -39,12 +39,14 @@ void main() {
     cagriKartiGoster(ctx, kisi: _kisi);
     await _gecis(tester);
 
-    final ekranGenisligi = tester.view.physicalSize.width / tester.view.devicePixelRatio;
-    final sol = tester.getTopLeft(find.byType(CagriKarti)).dx;
-    final sag = tester.getBottomRight(find.byType(CagriKarti)).dx;
+    final ekran = tester.view.physicalSize / tester.view.devicePixelRatio;
+    final kart = tester.getRect(find.byType(CagriKarti));
 
-    expect(sol, 0);
-    expect(sag, ekranGenisligi);
+    expect(kart.left, 12);
+    expect(kart.right, ekran.width - 12);
+    // Tam ekran değil: kart içeriği kadar yüksektir ve dikeyde ortalanır.
+    expect(kart.height, lessThan(ekran.height / 2));
+    expect(kart.center.dy, moreOrLessEquals(ekran.height / 2, epsilon: 1));
   });
 
   testWidgets('dar telefonda uzun ad, uzun adres ve not TAŞMAZ', (tester) async {

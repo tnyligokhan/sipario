@@ -279,10 +279,11 @@ const List<String> kYayinlanmamis = [
       'gider',
   'Bildirimler Bugün, Dün ve Daha önce diye gruplanır, Okundu say ve Bildirim ayarları altta',
   'Yenilikler sayfasında sürümler açılıp kapanan kartlarda',
-  'Arama ekranı baştan yenilendi, koyu zeminde müşterinin adı büyük yazar, adresi, bakiyesi, son '
-      'siparişi, her zamanki siparişi ve hesap hareketleri kutular hâlinde görünür',
-  'Siparişini soran müşteride açık sipariş ve onu götüren kurye en üstte, Kuryeyi ara ile kurye '
-      'aranır',
+  'Arama kartı sadeleşti, ekranın ortasında küçük bir kart olarak açılır, kartın dışına dokununca '
+      'kapanır',
+  'Arama kartında müşterinin adı, adresi, borcu ve notu bir bakışta görünür',
+  'Siparişini soran müşteride açık sipariş ve onu götüren kurye kartta, Kuryeyi ara ile kurye '
+      'aranır, Siparişi gör ile sipariş açılır',
   'Arama ekranından Aynısını gönder ile her zamanki sipariş dolu olarak açılır, Farklı sipariş ve '
       'Müşteri kartı da altta',
   'Bugün kaçıncı kez aradığı ve kara liste işareti adın altında görünür',

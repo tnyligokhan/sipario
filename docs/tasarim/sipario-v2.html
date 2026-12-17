@@ -3574,8 +3574,7 @@ function SyncSheet({ app }) {
 
 /* ---------- Gelen arama ---------- */
 /* Gelen arama: işletmenin müşteri hakkında bilmesi gereken her şey tek ekranda */
-/* Gelen arama kartı: tam ekran değil, üstten inen tek kart. Telefonun kendi arama
-   düğmeleri altta kaldığı için kart üstte durur; altını örtmez */
+/* Gelen arama kartı: tam ekran değil, ekranın ortasında tek kart */
 function CallScreen({ app, call }) {
   const c = call.cid ? app.cust(call.cid) : null;
   const close = useRef(app.dismissCall); close.current = app.dismissCall;
@@ -3587,9 +3586,9 @@ function CallScreen({ app, call }) {
     <span className="flex-1 min-w-0 text-[12.5px] font-semibold text-sub tnum truncate">Gelen arama${c ? ` · ${call.phone}` : ''}</span>
     <${Round} n="X" label="Kapat" onClick=${app.dismissCall} kind="ghost" size=${36} />
   </div>`;
-  const wrap = body => html`<div className="absolute inset-0 z-[60]">
+  const wrap = body => html`<div className="absolute inset-0 z-[60] flex items-center px-3">
     <div className="absolute inset-0 bg-ink/30 a-fade" onClick=${app.dismissCall}></div>
-    <div role="dialog" aria-modal="true" aria-label="Gelen arama" className="absolute left-3 right-3 top-[52px] bg-card rounded-[30px] lift a-drop p-5 pt-3.5 flex flex-col gap-4">
+    <div role="dialog" aria-modal="true" aria-label="Gelen arama" className="relative w-full bg-card rounded-[30px] lift a-rise p-5 pt-3.5 flex flex-col gap-4">
       ${head}${body}
     </div>
   </div>`;

@@ -51,7 +51,7 @@ void main() {
       await o.cagri('c3', yon: 'outgoing', dkOnce: 5);
     }
 
-    test('açık sipariş kuryede, her zamanki özel fiyatlı, hareketler ve bugünkü arama', () async {
+    test('açık sipariş kuryede, her zamanki özel fiyatlı, bugünkü arama', () async {
       await tamBayi();
       final a = await o.ayrinti();
 
@@ -67,17 +67,13 @@ void main() {
       expect(a.herZamankiToplamKurus, 9000);
       expect(a.tekrarSiparisId, isNotNull);
 
-      expect(a.hareketler, hasLength(3));
-      expect(a.sonOdeme?.tutarKurus, 2000);
       expect(a.bugunkuArama, 2, reason: 'giden arama sayılmaz, cevapsız sayılır');
       expect(a.karaListede, isTrue);
     });
 
     test('yetki yoksa veri hiç okunmaz', () async {
       await tamBayi();
-      final a = await o.ayrinti(defter: false, siparisAcabilir: false);
-      expect(a.hareketler, isEmpty);
-      expect(a.sonOdeme, isNull);
+      final a = await o.ayrinti(siparisAcabilir: false);
       expect(a.herZamanki, isEmpty);
       expect(a.acikSiparis, isNotNull, reason: 'açık sipariş herkese görünür');
     });
@@ -101,7 +97,9 @@ void main() {
       expect(a.herZamanki, isEmpty);
     });
 
-    testWidgets('kart bölümleri çizer, "Aynısını gönder" ve "Kuryeyi ara" eylem döndürür',
+    // Kart tek bilgi kutusu taşır: açık sipariş varsa o (her zamanki ve "Aynısını gönder"
+    // çizilmez), yoksa her zamanki sipariş. Hesap hareketleri kartta yok (2026-12-17).
+    testWidgets('açık siparişte kutu ve "Siparişi gör", "Kuryeyi ara" eylem döndürür',
         (tester) async {
       late CagriAyrinti a;
       late dynamic k;
@@ -112,17 +110,42 @@ void main() {
       });
       await o.koy(tester, o.kart(k, a));
 
-      expect(find.text('AÇIK SİPARİŞİ VAR'), findsOneWidget);
+      expect(find.text('Açık siparişi var'), findsOneWidget);
+      expect(find.text('1 × Damacana'), findsOneWidget);
       expect(find.text('Ali Demir götürüyor'), findsOneWidget);
-      expect(find.text('HER ZAMANKİ SİPARİŞİ'), findsOneWidget);
-      expect(find.text('Özel fiyat'), findsOneWidget);
-      expect(find.text('HESAP HAREKETLERİ'), findsOneWidget);
       expect(find.text('Kara listede'), findsOneWidget);
       expect(find.text('Bugün 2. araması'), findsOneWidget);
+      expect(find.text('Her zamanki siparişi'), findsNothing);
+      expect(find.text('Aynısını gönder'), findsNothing);
+      expect(find.textContaining('Hesap hareketleri'), findsNothing);
 
       await tester.tap(find.text('Kuryeyi ara'));
-      await tester.tap(find.text('Aynısını gönder'));
+      await tester.tap(find.text('Siparişi gör'));
       expect(o.kuryeAraSayisi, 1);
+      expect(o.siparisGorSayisi, 1);
+    });
+
+    testWidgets('açık sipariş yoksa her zamanki tek satırda ve "Aynısını gönder"', (tester) async {
+      late CagriAyrinti a;
+      late dynamic k;
+      await tester.runAsync(() async {
+        await tamBayi();
+        k = await o.kisi();
+        a = await o.ayrinti();
+      });
+      final kapali = CagriAyrinti(
+        herZamanki: a.herZamanki,
+        tekrarSiparisId: a.tekrarSiparisId,
+        bugunkuArama: a.bugunkuArama,
+      );
+      await o.koy(tester, o.kart(k, kapali));
+
+      expect(find.text('Her zamanki siparişi'), findsOneWidget);
+      expect(find.text('2 × Damacana'), findsOneWidget);
+      expect(find.text('₺90'), findsWidgets);
+      expect(find.text('Açık siparişi var'), findsNothing);
+
+      await tester.tap(find.text('Aynısını gönder'));
       expect(o.tekrarSayisi, 1);
     });
 

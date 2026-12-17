@@ -3798,33 +3798,33 @@
     "semantic_hash": "7910ed34d1df004740a41b3362e2e543"
   },
   "apps/mobile/android/app/src/main/kotlin/com/sipario/app/CallerActivity.kt": {
-    "mtime": 1797436581.6045702,
-    "seen": 1797437245.0200233,
-    "ast_hash": "3bc15dcdb05915d16b14eadfaf625bba",
+    "mtime": 1797509636.2402525,
+    "seen": 1797520393.6961443,
+    "ast_hash": "dc83e2f0e7abd929853761bcae8057e5",
     "semantic_hash": ""
   },
   "apps/mobile/android/app/src/main/kotlin/com/sipario/app/CallerCard.kt": {
-    "mtime": 1797436675.4396317,
-    "seen": 1797437245.0200315,
-    "ast_hash": "53916d877fc608503dbf8847f9293a6d",
+    "mtime": 1797509622.6081095,
+    "seen": 1797520393.696154,
+    "ast_hash": "39bf9c94a47392e9d023e9e5fd6f9987",
     "semantic_hash": ""
   },
   "apps/mobile/android/app/src/main/kotlin/com/sipario/app/CallerCardTheme.kt": {
-    "mtime": 1797384581.4959123,
-    "seen": 1797385620.92688,
-    "ast_hash": "ae27ae7b9f736d78f1ba03101a4c5c2c",
+    "mtime": 1797509496.061643,
+    "seen": 1797520393.6961567,
+    "ast_hash": "404f2b834bd6d7d0b8d526df86bb4aa0",
     "semantic_hash": ""
   },
   "apps/mobile/android/app/src/main/kotlin/com/sipario/app/CallerCardViews.kt": {
-    "mtime": 1797436912.3905861,
-    "seen": 1797437245.020038,
-    "ast_hash": "b0e5dc43babcd4496d4d2ed8db5e9d8e",
+    "mtime": 1797509557.5594864,
+    "seen": 1797520393.6961603,
+    "ast_hash": "73a99be4c4fcaab386ef11c62d51db50",
     "semantic_hash": ""
   },
   "apps/mobile/android/app/src/main/kotlin/com/sipario/app/CallerOverlay.kt": {
-    "mtime": 1797436581.603541,
-    "seen": 1797437245.0200443,
-    "ast_hash": "0fb37e518428fb51abdb36f580c75e67",
+    "mtime": 1797509634.8932705,
+    "seen": 1797520393.696166,
+    "ast_hash": "4513619a129e87c64e30bf8783d48a00",
     "semantic_hash": ""
   },
   "apps/mobile/android/app/src/main/kotlin/com/sipario/app/CustomerLookup.kt": {
@@ -4134,9 +4134,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/guncelleme/surum_notlari.dart": {
-    "mtime": 1797472061.3076253,
-    "seen": 1797472362.1697354,
-    "ast_hash": "3f7c31ac15f534f3a61ee37a5839320a",
+    "mtime": 1797520188.4272137,
+    "seen": 1797520393.696391,
+    "ast_hash": "068f1a5257688eeddc5ff00a9022546d",
     "semantic_hash": ""
   },
   "apps/mobile/lib/konum/cihaz_konumu.dart": {
@@ -4386,9 +4386,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/cagri/cagri_eylem_kanali.dart": {
-    "mtime": 1797432921.6022723,
-    "seen": 1797433976.3297591,
-    "ast_hash": "b3c4f12c0ed59b0d27f2170361f7bbc1",
+    "mtime": 1797509289.2723298,
+    "seen": 1797520393.6965873,
+    "ast_hash": "de51d4a27cf301f8ce4f914bd1a660a6",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/cagri/cagri_gunlugu.dart": {
@@ -4398,21 +4398,21 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/cagri/cagri_karti.dart": {
-    "mtime": 1797435033.0967953,
-    "seen": 1797435099.583151,
-    "ast_hash": "c0de43d390376666a845e98900882239",
+    "mtime": 1797509136.6622272,
+    "seen": 1797520393.6965945,
+    "ast_hash": "79f0d7b087edf30fafc8d681999b1b4a",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/cagri/cagri_karti_baslik.dart": {
-    "mtime": 1797436509.084275,
-    "seen": 1797437245.020448,
-    "ast_hash": "e32695f13d580a053ac1c64ec9f28f19",
+    "mtime": 1797509185.3184924,
+    "seen": 1797520393.6965997,
+    "ast_hash": "c755e75475fa409280afb263c0fe3e76",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/cagri/cagri_karti_govde.dart": {
-    "mtime": 1797436912.3885138,
-    "seen": 1797437245.0204515,
-    "ast_hash": "4294beb5c02a9db430fff78fd1906e81",
+    "mtime": 1797509233.794531,
+    "seen": 1797520393.696602,
+    "ast_hash": "d24e2f5cf788effa63e4f6692a21d1b3",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/cagri/cagri_kuyrugu.dart": {
@@ -5610,9 +5610,9 @@
     "semantic_hash": ""
   },
   "DECISIONS.md": {
-    "mtime": 1797472061.3106904,
-    "seen": 1797472362.1707795,
-    "ast_hash": "c8df80c7a0cdcf00ba587a06e382a446",
+    "mtime": 1797520211.5325994,
+    "seen": 1797520393.6988893,
+    "ast_hash": "f626625c2227fa34188eb1fbfbe7fe7e",
     "semantic_hash": ""
   },
   "README.md": {
@@ -5904,15 +5904,15 @@
     "semantic_hash": ""
   },
   "docs/tasarim/sipario-v2.html": {
-    "mtime": 1797127729.7448301,
-    "seen": 1797127801.9803078,
-    "ast_hash": "ea74b85f66c62a0985bce1cfe8c65762",
+    "mtime": 1797508947.1997814,
+    "seen": 1797520393.6989183,
+    "ast_hash": "6beca4a89ac35ccaba9799fde620ab8b",
     "semantic_hash": ""
   },
   "docs/tasarim/ENVANTER.md": {
-    "mtime": 1797454155.5571902,
-    "seen": 1797454217.4751914,
-    "ast_hash": "73e1ff8a2dfa60f29c5dd6e343232a67",
+    "mtime": 1797520204.1973925,
+    "seen": 1797520393.698916,
+    "ast_hash": "e028219c157582c8ff4a6b52af27edd2",
     "semantic_hash": ""
   },
   "apps/mobile/lib/theme/components/ekran.dart": {
@@ -6720,9 +6720,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/shell/home_shell_cagri.dart": {
-    "mtime": 1797469627.8704178,
-    "seen": 1797470059.3134522,
-    "ast_hash": "51549dfe75ebbdc8e3f5cc2a4e2a052d",
+    "mtime": 1797509288.276538,
+    "seen": 1797520393.6975615,
+    "ast_hash": "9410e1a61164d142053c8072e1ba055b",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/shell/home_shell_durum.dart": {
@@ -6828,21 +6828,21 @@
     "semantic_hash": ""
   },
   "apps/mobile/test/cagri/ui_cagri_kart_bosluk_test.dart": {
-    "mtime": 1797436810.728203,
-    "seen": 1797437245.021604,
-    "ast_hash": "be50b8be8a166d8a1053e8eadb11a8c5",
+    "mtime": 1797509957.1577365,
+    "seen": 1797520393.6980808,
+    "ast_hash": "67436a34cc23c1b66d1c4a6521b26df4",
     "semantic_hash": ""
   },
   "apps/mobile/test/cagri/ui_cagri_test.dart": {
-    "mtime": 1797433669.714152,
-    "seen": 1797433976.3302982,
-    "ast_hash": "555f9d3da825ad09c4d6b587d7fa5d10",
+    "mtime": 1797509957.1566987,
+    "seen": 1797520393.6980839,
+    "ast_hash": "c691b08ad40c1ccd64ae9c59813d0684",
     "semantic_hash": ""
   },
   "apps/mobile/test/cagri/ui_cagri_yon_test.dart": {
-    "mtime": 1797436775.5770261,
-    "seen": 1797437245.0216117,
-    "ast_hash": "c4a3b38e63c39b9f272f4463be21df10",
+    "mtime": 1797509962.830433,
+    "seen": 1797520393.6980877,
+    "ast_hash": "698f53996db1f814eee5116cd333e5e6",
     "semantic_hash": ""
   },
   "apps/mobile/test/cagri/widget_test.dart": {
@@ -8100,9 +8100,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/cagri/cagri_ayrinti.dart": {
-    "mtime": 1797436490.086961,
-    "seen": 1797437245.0204234,
-    "ast_hash": "dce6ceb19648dcbf6ade55ba19371369",
+    "mtime": 1797509275.028207,
+    "seen": 1797520393.6965775,
+    "ast_hash": "36feca9be384f28f9990e327c5e5f0cb",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/cagri/cagri_ek_eylemleri.dart": {
@@ -8112,9 +8112,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/cagri/cagri_karti_ayrinti.dart": {
-    "mtime": 1797432876.395864,
-    "seen": 1797433976.3297648,
-    "ast_hash": "b0b8be7060572edaaf52ed7f72e7bcc7",
+    "mtime": 1797509203.5034475,
+    "seen": 1797520393.696597,
+    "ast_hash": "26af613b35cb9b758286a5b886ff52b3",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/giris/giris_parcalari.dart": {
@@ -8160,21 +8160,21 @@
     "semantic_hash": ""
   },
   "apps/mobile/test/kabuk/ui_dilim10_test.dart": {
-    "mtime": 1797436762.025635,
-    "seen": 1797437245.0217702,
-    "ast_hash": "ca7c8742d882e99c8f12674aa1092135",
+    "mtime": 1797509916.4754972,
+    "seen": 1797520393.6982005,
+    "ast_hash": "a18635e9edc63f7aab2e21b7ef7a0776",
     "semantic_hash": ""
   },
   "apps/mobile/test/support/dilim10_ortami.dart": {
-    "mtime": 1797433641.1193278,
-    "seen": 1797433976.3305395,
-    "ast_hash": "aa0db4e4953924b1a62789591dd44d33",
+    "mtime": 1797509916.4722824,
+    "seen": 1797520393.6985488,
+    "ast_hash": "5f7c490ac244ecf6354c993e0dbf543c",
     "semantic_hash": ""
   },
   "apps/mobile/android/app/src/main/kotlin/com/sipario/app/CallerAyrinti.kt": {
-    "mtime": 1797436555.890397,
-    "seen": 1797437245.020028,
-    "ast_hash": "1482ffc595a065579f1253e34ba1dd96",
+    "mtime": 1797509648.5265238,
+    "seen": 1797520393.6961505,
+    "ast_hash": "d180e06995b79959dc9101c244b2b12f",
     "semantic_hash": ""
   },
   "apps/mobile/lib/screens/cagri/kart_yetki_dosyasi.dart": {
@@ -8184,9 +8184,9 @@
     "semantic_hash": ""
   },
   "apps/mobile/android/app/src/main/kotlin/com/sipario/app/CallerEkranKutulari.kt": {
-    "mtime": 1797436555.8914423,
-    "seen": 1797437245.0200412,
-    "ast_hash": "c453951bb8b70500d15c722c112b52f0",
+    "mtime": 1797509585.7055707,
+    "seen": 1797520393.6961632,
+    "ast_hash": "a7e9b3e2d78ddc15a3fe068ba52700c3",
     "semantic_hash": ""
   },
   "apps/mobile/lib/data/teslim_zamani.dart": {

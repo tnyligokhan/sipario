@@ -7,6 +7,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sipario/screens/cagri/cagri_ayrinti.dart';
 import 'package:sipario/screens/cagri/cagri_karti.dart';
 import 'package:sipario/screens/cagri/cagri_model.dart';
 import 'package:sipario/theme/app_theme.dart';
@@ -74,26 +75,27 @@ void main() {
     });
   });
 
-  // Prototip CallScreen (docs/tasarim/sipario-v2.html): koyu zemin, büyük ad, "#no telefon",
-  // Adres kutusu, Bakiye + Son sipariş ikilisi, altta "Sipariş aç" ve "Müşteri kartı".
+  // Prototip CallScreen (docs/tasarim/sipario-v2.html, 2026-12-17): ortada beyaz kart; başlıkta
+  // "Gelen arama · numara", ad, tek satır "#no adres", borç ve not etiketleri, "Sipariş aç" ve
+  // "Müşteri kartı". Adres/bakiye kutuları ve hesap hareketleri yok.
   group('CagriKarti — kayıtlı müşteri (prototip "Kayıtlı müşteri arıyor")', () {
-    testWidgets('borçluda ad, numara, adres kutusu ve mercan bakiye görünür', (tester) async {
+    testWidgets('borçluda ad, numara, tek satır adres ve borç etiketi görünür', (tester) async {
       await tester.pumpWidget(_kabuk(CagriKarti(kisi: _ahmet, onSiparis: () {}, onDefter: () {})));
 
       expect(find.text('Gelen arama'), findsOneWidget);
       expect(find.text('Ahmet Yılmaz'), findsOneWidget);
-      expect(find.text('#1297'), findsOneWidget);
       expect(find.text('0532 415 22 90'), findsOneWidget);
-
-      expect(find.text('ADRES'), findsOneWidget);
-      expect(find.textContaining('Cumhuriyet Mah. 5. Sk. No:12/4', findRichText: true), findsOneWidget);
+      expect(
+        find.text('#1297 Cumhuriyet Mah. 5. Sk. No:12/4', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.text('Zil çalışmıyor, gelince arayın.'), findsOneWidget);
-      expect(find.text('Konum kayıtlı'), findsOneWidget);
+      expect(find.text('₺340 borcu var'), findsOneWidget);
 
-      expect(find.text('BAKİYE'), findsOneWidget);
-      expect(find.text('₺340'), findsOneWidget);
-      expect(find.text('borcu var'), findsOneWidget);
-      expect(find.text('SON SİPARİŞ'), findsOneWidget);
+      // Eski tam ekranın kutuları kalktı.
+      for (final eski in ['ADRES', 'BAKİYE', 'SON SİPARİŞ', 'Konum kayıtlı']) {
+        expect(find.text(eski), findsNothing, reason: eski);
+      }
 
       // Her zamanki sipariş yokken birincil düğme "Sipariş aç"tır (prototip).
       expect(find.text('Sipariş aç'), findsOneWidget);
@@ -102,29 +104,80 @@ void main() {
       expect(find.text('Yalnız müşteri olarak kaydet'), findsNothing);
     });
 
-    testWidgets('alacaklıda bakiye "alacağı var" der', (tester) async {
+    testWidgets('alacaklıda etiket "alacağı var" der', (tester) async {
       await tester.pumpWidget(_kabuk(const CagriKarti(kisi: _murat)));
 
-      expect(find.text('₺120'), findsOneWidget);
-      expect(find.text('alacağı var'), findsOneWidget);
-      expect(find.text('borcu var'), findsNothing);
+      expect(find.text('₺120 alacağı var'), findsOneWidget);
+      expect(find.textContaining('borcu var'), findsNothing);
     });
 
-    testWidgets('bakiyesi temiz müşteride "Temiz · borcu yok" yazar', (tester) async {
+    testWidgets('bakiyesi temiz müşteride "Borcu yok" yazar', (tester) async {
       await tester.pumpWidget(_kabuk(const CagriKarti(kisi: _selin)));
 
-      expect(find.text('Temiz'), findsOneWidget);
-      expect(find.text('borcu yok'), findsOneWidget);
-      expect(find.text('Adres girilmemiş'), findsOneWidget);
-      expect(find.text('Konum alınmamış'), findsOneWidget);
+      expect(find.text('Borcu yok'), findsOneWidget);
+      expect(find.text('Adres girilmemiş', findRichText: true), findsOneWidget);
     });
 
-    testWidgets('zemin temadan bağımsız koyu mürekkeptir', (tester) async {
+    testWidgets('kart beyaz yüzeydir, koyu mürekkep tam ekran değil', (tester) async {
       await tester.pumpWidget(_kabuk(const CagriKarti(kisi: _ahmet)));
-      final zemin = tester.widget<Material>(
-        find.descendant(of: find.byType(CagriKarti), matching: find.byType(Material)).first,
+      final kutu = tester.widget<Container>(
+        find.descendant(of: find.byType(CagriKarti), matching: find.byType(Container)).first,
       );
-      expect(zemin.color, const Color(0xFF181715));
+      expect((kutu.decoration! as BoxDecoration).color, const Color(0xFFFFFFFF));
+    });
+
+    testWidgets('açık siparişte "Siparişi gör", her zamanki ve "Aynısını gönder" çizilmez',
+        (tester) async {
+      var gor = 0;
+      await tester.pumpWidget(_kabuk(CagriKarti(
+        kisi: _ahmet,
+        ayrinti: const CagriAyrinti(
+          acikSiparis: CagriAcikSiparis(id: 'o1', kod: 1043, ozet: '2 × Damacana', tutarKurus: 24000, yas: '12 dk'),
+          herZamanki: [CagriKalem(ad: 'Damacana', adet: 2, birimKurus: 12000)],
+          tekrarSiparisId: 's0',
+        ),
+        onSiparis: () {},
+        onDefter: () {},
+        onTekrar: () {},
+        onSiparisGor: () => gor++,
+      )));
+
+      expect(find.text('Açık siparişi var'), findsOneWidget);
+      expect(find.text('#1043 · 12 dk'), findsOneWidget);
+      expect(find.text('Henüz kuryeye verilmedi'), findsOneWidget);
+      expect(find.text('Her zamanki siparişi'), findsNothing);
+      expect(find.text('Aynısını gönder'), findsNothing);
+      expect(find.text('Müşteri kartı'), findsOneWidget);
+
+      await tester.tap(find.text('Siparişi gör'));
+      expect(gor, 1);
+    });
+
+    testWidgets('her zamanki sipariş tek satırda, "Aynısını gönder" ve "Farklı sipariş"',
+        (tester) async {
+      var tekrar = 0;
+      await tester.pumpWidget(_kabuk(CagriKarti(
+        kisi: _ahmet,
+        ayrinti: const CagriAyrinti(
+          herZamanki: [
+            CagriKalem(ad: 'Damacana', adet: 2, birimKurus: 12000),
+            CagriKalem(ad: 'Tüp', adet: 1, birimKurus: 50000),
+          ],
+          tekrarSiparisId: 's0',
+        ),
+        onSiparis: () {},
+        onDefter: () {},
+        onTekrar: () => tekrar++,
+      )));
+
+      expect(find.text('Her zamanki siparişi'), findsOneWidget);
+      expect(find.text('2 × Damacana, 1 × Tüp'), findsOneWidget);
+      expect(find.text('₺740'), findsNWidgets(2), reason: 'kutuda ve düğmede');
+      expect(find.text('Farklı sipariş'), findsOneWidget);
+      expect(find.text('Sipariş aç'), findsNothing);
+
+      await tester.tap(find.text('Aynısını gönder'));
+      expect(tekrar, 1);
     });
 
     testWidgets('eylemler doğru geri çağrıyı tetikler', (tester) async {
@@ -164,8 +217,7 @@ void main() {
       expect(find.text('0216 555 01 88'), findsOneWidget);
       expect(find.text('Bu numara defterinizde yok'), findsOneWidget);
       // Kayıtsızda bakiye/adres dili hiç görünmez.
-      expect(find.text('BAKİYE'), findsNothing);
-      expect(find.text('ADRES'), findsNothing);
+      expect(find.text('Borcu yok'), findsNothing);
       expect(find.text('Müşteri kartı'), findsNothing);
 
       await tester.tap(find.text('Sipariş aç ve kaydet'));
@@ -178,7 +230,7 @@ void main() {
     testWidgets('koyu temada da aynı içerik çizilir', (tester) async {
       await tester.pumpWidget(_kabuk(const CagriKarti(kisi: _ahmet), koyu: true));
       expect(find.text('Ahmet Yılmaz'), findsOneWidget);
-      expect(find.text('₺340'), findsOneWidget);
+      expect(find.text('₺340 borcu var'), findsOneWidget);
     });
   });
 
@@ -220,6 +272,23 @@ void main() {
       await _gecis(tester);
 
       expect(await bekleyen, CagriEylemi.defter);
+      expect(find.text('Gelen arama'), findsNothing);
+    });
+
+    testWidgets('kartın dışına (karartmaya) dokunmak kartı kapatır', (tester) async {
+      late BuildContext ctx;
+      await tester.pumpWidget(_kabuk(Builder(builder: (c) {
+        ctx = c;
+        return const SizedBox.shrink();
+      })));
+
+      final bekleyen = cagriKartiGoster(ctx, kisi: _ahmet);
+      await _gecis(tester);
+      // Sol üst köşe kartın dışındadır (kart ortada, yanlarda 12 px boşluk).
+      await tester.tapAt(const Offset(4, 4));
+      await _gecis(tester);
+
+      expect(await bekleyen, CagriEylemi.kapat);
       expect(find.text('Gelen arama'), findsNothing);
     });
   });

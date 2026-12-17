@@ -57,6 +57,9 @@ CagriEylemi? cagriEylemiCoz(String? ad) => switch (ad) {
       // "Kişisel numara, bir daha gösterme". Muafın yetki kapısı kabuktadır.
       'yeni_siparis' => CagriEylemi.yeniSiparis,
       'muaf' => CagriEylemi.muaf,
+      // "Siparişini soruyor" kartının "Siparişi gör" düğmesi (2026-12-17). Sipariş köprüden
+      // geçmez; kabuk müşterinin açık siparişini anlık defterden yeniden çözer.
+      'siparis_gor' => CagriEylemi.siparisGor,
       _ => null,
     };
 

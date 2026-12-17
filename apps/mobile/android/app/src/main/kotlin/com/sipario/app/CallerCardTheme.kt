@@ -26,11 +26,17 @@ internal object CallerTema {
     // Native taraf Dart okuyamaz; değerler ELLE senkron tutulur. tokens.dart'ta bir jeton
     // değişirse BURADA da değişmeli (tek senkron noktası bu blok).
     internal class Palet(
+        /** Ekran zemini (prototip `paper`): kart içindeki "Her zamanki" kutusu. */
+        val bg: Int,
         val surface: Int,
         val surface2: Int,
         val ink: Int,
         val ink2: Int,
         val muted: Int,
+        /** En sönük metin (prototip `faint`): müşteri numarası "#1001". */
+        val faint: Int,
+        /** Koyu mürekkep blok: "Kuryeyi ara" düğmesinin zemini. */
+        val hero: Int,
         val accent: Int,
         val accentInk: Int,
         val accentSoft: Int,
@@ -51,11 +57,14 @@ internal object CallerTema {
      * kalktı: `accent` açık temada MÜREKKEPTİR (siyah düğme), koyu temada tereyağı.
      */
     private val ACIK = Palet(
+        bg = 0xFFF6F3ED.toInt(),
         surface = 0xFFFFFFFF.toInt(),
         surface2 = 0xFFF0EDE7.toInt(),
         ink = 0xFF181715.toInt(),
         ink2 = 0xFF4A463F.toInt(),
         muted = 0xFF767066.toInt(),
+        faint = 0xFFA8A297.toInt(),
+        hero = 0xFF181715.toInt(),
         accent = 0xFF181715.toInt(),
         accentInk = 0xFFFFFFFF.toInt(),
         accentSoft = 0xFFFBEFC6.toInt(),
@@ -72,11 +81,14 @@ internal object CallerTema {
 
     /** `SipTokens.koyuTema` — nötr-sıcak kömür zemin, vurgu tereyağı. */
     private val KOYU = Palet(
+        bg = 0xFF161513.toInt(),
         surface = 0xFF22201D.toInt(),
         surface2 = 0xFF2D2A26.toInt(),
         ink = 0xFFE4E1DC.toInt(),
         ink2 = 0xFFC2BFB9.toInt(),
         muted = 0xFF96938D.toInt(),
+        faint = 0xFF6F6A61.toInt(),
+        hero = 0xFF0E0D0C.toInt(),
         accent = 0xFFF7D56E.toInt(),
         accentInk = 0xFF181715.toInt(),
         accentSoft = 0xFF3A3220.toInt(),

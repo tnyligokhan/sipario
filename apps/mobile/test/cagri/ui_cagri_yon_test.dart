@@ -67,24 +67,13 @@ void main() {
     });
   });
 
-  // Prototip yardımcıları: `day` ("Bugün" · "25 Kas") ve `elapsed` ("30 dk" · "1 sa 5 dk").
-  group('prototip gün ve süre biçimi', () {
+  // Prototip yardımcısı `elapsed` ("30 dk" · "1 sa 5 dk").
+  group('prototip süre biçimi', () {
     final simdi = DateTime(2026, 12, 16, 15);
-    test('bugünkü hareket Bugün, eskisi gün ve kısa ay yazar', () {
-      expect(cagriGunMetni(DateTime(2026, 12, 16, 9), simdi: simdi), 'Bugün');
-      expect(cagriGunMetni(DateTime(2026, 11, 25, 11), simdi: simdi), '25 Kas');
-      expect(cagriGunMetni(DateTime(2026, 8, 3), simdi: simdi), '3 Ağu');
-      expect(cagriGunMetni(null), '');
-    });
     test('açık siparişin süresi önce eki almaz', () {
       expect(cagriGecenSure(DateTime(2026, 12, 16, 14, 30), simdi: simdi), '30 dk');
       expect(cagriGecenSure(DateTime(2026, 12, 16, 13, 55), simdi: simdi), '1 sa 5 dk');
       expect(cagriGecenSure(DateTime(2026, 12, 16, 16), simdi: simdi), '0 dk', reason: 'ileri tarih');
-    });
-    test('ödeme türünün etiketi, türü yoksa ödeme', () {
-      const h = CagriHareket(tarih: '23 Kas', etiket: 'Tahsilat', tutarKurus: 1, borc: false, odemeTuru: 'havale');
-      expect(h.odemeEtiketi, 'Havale');
-      expect(const CagriHareket(tarih: '', etiket: '', tutarKurus: 1, borc: false).odemeEtiketi, 'ödeme');
     });
   });
 
@@ -121,7 +110,7 @@ void main() {
       expect(find.text('Giden arama'), findsOneWidget);
       // Kartın geri kalanı yönden etkilenmez.
       expect(find.text('Ahmet Yılmaz'), findsOneWidget);
-      expect(find.text('₺340'), findsOneWidget);
+      expect(find.text('₺340 borcu var'), findsOneWidget);
     });
 
     testWidgets('cevapsız çağrıda başlık değişir ve nabız DURUR', (tester) async {
@@ -207,49 +196,6 @@ void main() {
         contains('yon:'),
         reason: 'yön geçilmezse geçmişten açılan giden çağrı "GELEN ÇAĞRI" yazar',
       );
-    });
-  });
-
-  // Prototip: açık sipariş yokken ikinci kutu "Son sipariş" (Bugün 10:24 · #1043 · teslim
-  // edildi), açık sipariş varken "Son ödeme" (siparişi zaten sarı kutu anlatıyor).
-  group('CagriKarti — Son sipariş / Son ödeme kutusu', () {
-    final simdi = DateTime(2026, 12, 16, 15);
-
-    testWidgets('bugünkü teslim "Bugün 10:24" ve "#1043 · teslim edildi" yazar', (tester) async {
-      await tester.pumpWidget(_kabuk(CagriKarti(
-        simdi: simdi,
-        kisi: CagriKisi(
-          numara: '0532 415 22 90',
-          musteriId: 'm1',
-          ad: 'Ahmet',
-          sonSiparis: CagriSonSiparis(kod: 1043, zaman: DateTime(2026, 12, 16, 10, 24), durum: 'delivered'),
-        ),
-      )));
-      expect(find.text('SON SİPARİŞ'), findsOneWidget);
-      expect(find.text('Bugün 10:24'), findsOneWidget);
-      expect(find.text('#1043 · teslim edildi'), findsOneWidget);
-    });
-
-    testWidgets('siparişi olmayan müşteride kutu boş durmaz', (tester) async {
-      await tester.pumpWidget(_kabuk(const CagriKarti(
-        kisi: CagriKisi(numara: '0532 415 22 90', musteriId: 'm1', ad: 'Yeni'),
-      )));
-      expect(find.text('Siparişi yok'), findsOneWidget);
-    });
-
-    testWidgets('açık sipariş varken ikinci kutu "Son ödeme"dir', (tester) async {
-      await tester.pumpWidget(_kabuk(const CagriKarti(
-        kisi: CagriKisi(numara: '0532 415 22 90', musteriId: 'm1', ad: 'Ahmet'),
-        ayrinti: CagriAyrinti(
-          acikSiparis: CagriAcikSiparis(id: 'o1', kod: 1043, ozet: '2× Damacana', tutarKurus: 24000, yas: '12 dk önce'),
-          sonOdeme: CagriHareket(tarih: '14 Ara', etiket: 'Tahsilat', tutarKurus: 50000, borc: false, odemeTuru: 'havale'),
-        ),
-      )));
-      expect(find.text('SON ÖDEME'), findsOneWidget);
-      expect(find.text('₺500'), findsOneWidget);
-      // Prototip: "23 Kas · Havale" — ödeme türünün etiketi.
-      expect(find.text('14 Ara · Havale'), findsOneWidget);
-      expect(find.text('SON SİPARİŞ'), findsNothing);
     });
   });
 

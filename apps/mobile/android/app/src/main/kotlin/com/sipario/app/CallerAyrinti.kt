@@ -12,15 +12,16 @@ import java.time.format.DateTimeFormatter
 
 /**
  * Yerli çağrı kartının ZENGİN BÖLÜMLERİ (dilim 10, prototip CallScreen): açık sipariş ve
- * kuryesi, her zamanki sipariş, son hesap hareketleri, bugün kaçıncı araması, kara liste.
+ * kuryesi, her zamanki sipariş, bugün kaçıncı araması, kara liste. Hesap hareketleri kartta
+ * yok (kullanıcı kararı 2026-12-17).
  *
  * Dart `lib/screens/cagri/cagri_ayrinti.dart` ile AYNI kurallar (iki kart aynı müşteride aynı
  * şeyi söylemeli): açık sipariş teslim/iptal dışındaki en yeni sipariştir; her zamanki son
  * TESLİM EDİLMİŞ siparişin satıştaki kalemleridir (pasif/silinmiş ürün atlanır, özel fiyat
- * uygulanır); hareketler en yeni üç defter kaydıdır.
+ * uygulanır).
  *
  * BÜTÇE: her sorgu dizinlidir (`idx_orders_customer_occurred`, `idx_order_lines_order`,
- * `idx_ledger_customer_occurred`, `idx_call_logs_last10`). Okuma [CustomerLookup.find] ile
+ * `idx_call_logs_last10`). Okuma [CustomerLookup.find] ile
  * AYNI bağlantıda yapılır, ikinci açılış yoktur.
  *
  * ÇÖKMEZ: her parça kendi try'ındadır; bir sorgu patlarsa o bölüm boş kalır, arayan tanıma
@@ -48,36 +49,16 @@ object CallerAyrinti {
         val toplamKurus: Long get() = birimKurus * adet
     }
 
-    data class Hareket(
-        val tarih: String,
-        val etiket: String,
-        val tutarKurus: Long,
-        val borc: Boolean,
-        /** `payment_type` (nakit · kart · havale · veresiye); yoksa null. */
-        val odemeTuru: String? = null,
-    ) {
-        /** Prototip `PAY[..].label`; türü yoksa "ödeme" ("23 Kas · Havale"). Dart aynası. */
-        val odemeEtiketi: String get() = when (odemeTuru) {
-            "nakit" -> "Nakit"
-            "kart" -> "Kart"
-            "havale" -> "Havale"
-            "veresiye" -> "Veresiye"
-            else -> "ödeme"
-        }
-    }
-
     data class Ayrinti(
         val acikSiparis: AcikSiparis? = null,
         val herZamanki: List<Kalem> = emptyList(),
-        val hareketler: List<Hareket> = emptyList(),
-        val sonOdeme: Hareket? = null,
         /** Bu numaradan bugün kayda geçmiş gelen arama (çalan çağrı henüz kayıtta değildir). */
         val oncekiArama: Int = 0,
         val karaListede: Boolean = false,
     ) {
         val herZamankiToplamKurus: Long get() = herZamanki.sumOf { it.toplamKurus }
         val bosMu: Boolean
-            get() = acikSiparis == null && herZamanki.isEmpty() && hareketler.isEmpty() &&
+            get() = acikSiparis == null && herZamanki.isEmpty() &&
                 oncekiArama == 0 && !karaListede
     }
 
@@ -124,8 +105,6 @@ object CallerAyrinti {
         Ayrinti(
             acikSiparis = guvenli("acik") { acikSiparis(db, musteriId, yetki.benimId) },
             herZamanki = if (yetki.siparis) guvenli("her zamanki") { herZamanki(db, musteriId) } ?: emptyList() else emptyList(),
-            hareketler = if (yetki.defter) guvenli("hareket") { hareketler(db, musteriId, odeme = false, adet = 3) } ?: emptyList() else emptyList(),
-            sonOdeme = if (yetki.defter) guvenli("odeme") { hareketler(db, musteriId, odeme = true, adet = 1).firstOrNull() } else null,
             oncekiArama = guvenli("arama") { bugunkuArama(db, last10) } ?: 0,
             // Ayrı sorgu: kolon eski şemada yoksa yalnız rozet düşer, müşteri tanıma düşmez.
             karaListede = guvenli("kara liste") {
@@ -275,52 +254,6 @@ object CallerAyrinti {
             }
         }.getOrDefault(emptyMap())
     }
-
-    private fun hareketler(db: SQLiteDatabase, musteriId: String, odeme: Boolean, adet: Int): List<Hareket> {
-        val sart = if (odeme) "AND entry_type = 'payment'" else ""
-        return db.rawQuery(
-            """
-            SELECT occurred_at, entry_type, amount_kurus, note, payment_type FROM ledger_entries
-            WHERE customer_id = ? $sart
-            ORDER BY occurred_at DESC, id DESC
-            LIMIT $adet
-            """.trimIndent(),
-            arrayOf(musteriId),
-        ).use { c ->
-            val liste = mutableListOf<Hareket>()
-            while (c.moveToNext()) {
-                val tutar = c.getLong(2)
-                val not = if (c.isNull(3)) null else c.getString(3)?.trim()
-                liste.add(
-                    Hareket(
-                        tarih = gunAy(c.getString(0) ?: ""),
-                        etiket = if (!not.isNullOrEmpty()) not else hareketEtiketi(c.getString(1) ?: ""),
-                        tutarKurus = kotlin.math.abs(tutar),
-                        // Defter işaretlidir: artı borç yazar, eksi (tahsilat, alacak) borcu düşer.
-                        borc = tutar > 0,
-                        odemeTuru = if (c.isNull(4)) null else c.getString(4),
-                    )
-                )
-            }
-            liste
-        }
-    }
-
-    /** Dart `cagriHareketEtiketi` aynası. */
-    fun hareketEtiketi(tur: String): String = when (tur) {
-        "payment" -> "Tahsilat"
-        "credit" -> "Alacak"
-        "correction" -> "Düzeltme"
-        else -> "Borç"
-    }
-
-    private val aylar = listOf("Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara")
-
-    /** Prototip `day`: bugünse "Bugün", değilse "25 Kas" (Dart `cagriGunMetni` aynası). */
-    private fun gunAy(iso: String): String = runCatching {
-        val an = Instant.parse(iso).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-        if (an == java.time.LocalDate.now()) "Bugün" else "${an.dayOfMonth} ${aylar[an.monthValue - 1]}"
-    }.getOrDefault("")
 
     /**
      * Bugün (Türkiye günü, sunucu saatiyle düzeltilmiş) bu numaradan kayda geçen gelen arama.

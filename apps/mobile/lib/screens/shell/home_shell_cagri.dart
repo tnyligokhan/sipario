@@ -136,7 +136,6 @@ extension _CagriYuzeyi on _HomeShellState {
         numara: kisi.numara,
         musteriId: kisi.musteriId,
         benimId: _userId,
-        defterGorunur: _yetki.musteriGecmisDefteri,
         siparisAcabilir: _yazilabilir && _yetki.siparisAcma,
       );
     } on Object catch (e) {
@@ -179,6 +178,20 @@ extension _CagriYuzeyi on _HomeShellState {
           initialCustomerId: kisi.musteriId,
           baslangicSatirlari: taslak,
         ));
+
+      // Açık siparişin penceresi ("Siparişini soruyor"). Sipariş kart açıldığından beri
+      // kapanmış olabilir: pencere yine açılır, siparişin son hâlini gösterir.
+      case CagriEylemi.siparisGor:
+        final siparisId = ayrinti.acikSiparis?.id;
+        if (siparisId == null) return _cagriEylemiUygula(CagriEylemi.defter, kisi);
+        _durumDegisti(() => _sekme = SipSekme.siparis);
+        await siparisDetaySheetAc(
+          context,
+          db: widget.db,
+          orderId: siparisId,
+          writable: _yazilabilir,
+          canAssign: _yetki.atama,
+        );
 
       case CagriEylemi.kuryeAra:
         final tel = ayrinti.acikSiparis?.kuryeTelefonu;
@@ -269,9 +282,10 @@ extension _CagriYuzeyi on _HomeShellState {
     // ya da silinmiş): karar ANLIK defterden verilir, native'in gördüğüne güvenilmez.
     final kisi = await cagriKisiCoz(widget.db, istek.numara);
     if (!mounted) return;
-    // "Aynısını tekrarla" hangi siparişin kopyalanacağını bilmek ister; yerli kart onu köprüden
-    // geçirmez, ayrıntı burada aynı kuralla (son teslim edilen sipariş) yeniden okunur.
-    final ayrinti = istek.eylem == CagriEylemi.tekrar
+    // "Aynısını tekrarla" hangi siparişin kopyalanacağını, "Siparişi gör" hangi siparişin
+    // açılacağını bilmek ister; yerli kart ikisini de köprüden geçirmez, ayrıntı burada aynı
+    // kuralla (son teslim edilen / açık sipariş) yeniden okunur.
+    final ayrinti = istek.eylem == CagriEylemi.tekrar || istek.eylem == CagriEylemi.siparisGor
         ? await _cagriAyrintisi(kisi)
         : CagriAyrinti.bos;
     if (!mounted) return;

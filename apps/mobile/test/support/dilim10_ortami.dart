@@ -44,6 +44,7 @@ class Dilim10Ortami {
   int tekrarSayisi = 0;
   int kuryeAraSayisi = 0;
   int muafSayisi = 0;
+  int siparisGorSayisi = 0;
 
   final IndirmeIlerlemesi ilerleme = IndirmeIlerlemesi();
   final UygulamaIciKart kartDenetleyici = UygulamaIciKart();
@@ -108,7 +109,6 @@ class Dilim10Ortami {
 
   Future<CagriAyrinti> ayrinti({
     String no = numara,
-    bool defter = true,
     bool siparisAcabilir = true,
   }) async {
     final k = await kisi(no: no);
@@ -117,7 +117,6 @@ class Dilim10Ortami {
       numara: no,
       musteriId: k.musteriId,
       benimId: benimId,
-      defterGorunur: defter,
       siparisAcabilir: siparisAcabilir,
     );
   }
@@ -149,15 +148,16 @@ class Dilim10Ortami {
   }
 
   /// Çağrı kartı; eylemler sayılır. [muaf] ise "Kişisel numara" bağlantısı verilir.
-  /// Ekran tam ekrandır ve kendi içinde kaydırır (prototip CallScreen).
+  /// Kart ekranın ortasında durur (prototip CallScreen, 2026-12-17).
   Widget kart(CagriKisi k, CagriAyrinti a, {bool muaf = false}) => Scaffold(
-        body: CagriKarti(
+        body: CagriKartiKatmani(child: CagriKarti(
           kisi: k,
           ayrinti: a,
           onTekrar: () => tekrarSayisi++,
           onKuryeAra: () => kuryeAraSayisi++,
+          onSiparisGor: () => siparisGorSayisi++,
           onMuaf: muaf ? () => muafSayisi++ : null,
-        ),
+        )),
       );
 
   Widget ilkIndirme() =>

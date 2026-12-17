@@ -21,22 +21,22 @@ import java.util.Locale
  * Tamamen programatik: XML şişirme ve Flutter engine YOK — çağrı anında soğuk başlangıç
  * bütçesi 1 saniyedir (DECISIONS Faz 0). Görsel yükleme, ağ çağrısı, bakiye toplama yapılmaz.
  *
- * GÖRÜNÜM prototip `CallScreen`tir (docs/tasarim/sipario-v2.html): koyu mürekkep zemin, beyaz
- * yazı; üstte nabızlı tereyağı nokta + "Gelen arama" + kapat, ad (30 sp) ve "#no telefon",
- * açık sipariş (tereyağı kutu), adres, bakiye ikilisi, her zamanki sipariş, hesap hareketleri;
- * altta "Aynısını gönder", "Farklı sipariş"/"Sipariş aç", "Müşteri kartı". Kayıtsız numarada
- * büyük numara, "Sipariş aç ve kaydet", "Yalnız müşteri olarak kaydet", "Kişisel numara…".
- * Flutter karşılığı `lib/screens/cagri/cagri_karti.dart`; ikisi aynı sırayı taşır.
+ * GÖRÜNÜM prototip `CallScreen`tir (docs/tasarim/sipario-v2.html): beyaz kart; üstte nabızlı
+ * tereyağı nokta + "Gelen arama · numara" + kapat, 24 sp ad ve tek satır adres, borç/not
+ * etiketleri, açık sipariş (tereyağı kutu) YA DA her zamanki sipariş (tek satır), düğmeler.
+ * Kayıtsız numarada büyük numara, "Sipariş aç ve kaydet", "Yalnız müşteri olarak kaydet",
+ * "Kişisel numara…". Flutter karşılığı `lib/screens/cagri/cagri_karti.dart`; ikisi aynı sırayı
+ * taşır.
  *
- * TAM EKRANDIR (prototip `absolute inset-0`, kullanıcı kararı 2026-12-16): telefonun kendi
- * çağrı ekranının üstünü kaplar; aramayı yanıtlamak için önce kapat düğmesiyle kart kapatılır.
- * Kilitsiz telefonda sistemin üstten düşen çağrı bildirimi kartın üstünde kalır.
+ * EKRANIN ORTASINDA DURAN KARTTIR, tam ekran değil (kullanıcı kararı 2026-12-17; 2026-12-16'daki
+ * tam ekran kararının yerini alır). Kartın dışı telefonun kendi çağrı ekranıdır: oraya yapılan
+ * dokunma (Cevapla/Reddet) alttaki ekrana geçer, bayi kartı kapatmadan aramayı açabilir.
  *
  * Dosyalar (500 satır sınırı):
  *  - [CallerTema]          renk aynası + tema tercihi + font + biçimleme
- *  - [CallerCardViews]     üst şerit, ad/numara, haplar, alt düğmeler
- *  - [CallerEkranKutulari] açık sipariş, adres, bakiye ikilisi, her zamanki, hareketler
- *  - burası               iskelet, muaf kontrolü ve dışarıya açık API
+ *  - [CallerCardViews]     üst satır, ad/numara, etiketler, düğmeler
+ *  - [CallerEkranKutulari] açık sipariş, her zamanki sipariş, sınırlı kaydırma alanı
+ *  - burası               iskelet, pencere genişliği, muaf kontrolü ve dışarıya açık API
  *
  * Kapatma DAVRANIŞI çağıran taraftadır (overlay/Activity kök görünüme listener koyar);
  * kapat düğmesi o listener'a delege eder — API değişmedi.
@@ -59,9 +59,10 @@ object CallerCard {
      * beslenseydi, bir eylem eklendiğinde ya da etiketi değiştiğinde biri sessizce geride
      * kalırdı. Bayi kartta gördüğü düğmeyi bildirimde bulamazsa bu bir hata olarak döner.
      *
-     * VARYANT (prototip CallScreen): kayıtlıda "Aynısını gönder" (her zamanki varsa),
-     * "Farklı sipariş"/"Sipariş aç", "Müşteri kartı"; kayıtsızda "Sipariş aç ve kaydet" ve
-     * "Yalnız müşteri olarak kaydet". "Kişisel numara…" yalnız kartta (patron yetkisiyle).
+     * VARYANT (prototip CallScreen): kayıtlıda açık sipariş varsa "Siparişi gör" ve "Müşteri
+     * kartı"; yoksa "Aynısını gönder" (her zamanki varsa), "Farklı sipariş"/"Sipariş aç",
+     * "Müşteri kartı"; kayıtsızda "Sipariş aç ve kaydet" ve "Yalnız müşteri olarak kaydet".
+     * "Kişisel numara…" yalnız kartta (patron yetkisiyle).
      *
      * Liste EN FAZLA 3 eleman döner; Android bildirimde en çok 3 düğme gösterir (bazı
      * kabuklarda daha az), yani hepsi sığar ve seçme/eleme kuralına gerek kalmaz.
@@ -71,7 +72,12 @@ object CallerCard {
      * Uygulama taslağı formda açar, bayi onaylamadan sipariş yazılmaz (DECISIONS 2026-12-10).
      */
     fun eylemListesi(customer: CustomerLookup.Customer?): List<Eylem> =
-        if (customer != null) {
+        if (customer != null && customer.ayrinti.acikSiparis != null) {
+            listOf(
+                Eylem("Siparişi gör", "siparis_gor", R.drawable.sip_ic_receipt_text),
+                Eylem("Müşteri kartı", "defter", R.drawable.sip_ic_id_card),
+            )
+        } else if (customer != null) {
             val herZamanki = customer.ayrinti.herZamanki.isNotEmpty()
             listOfNotNull(
                 if (!herZamanki) null else Eylem("Aynısını gönder", "tekrar", R.drawable.sip_ic_repeat),
@@ -109,37 +115,64 @@ object CallerCard {
         val p = CallerTema.palet(context)
         val yetki = CallerAyrinti.yetkiOku(context)
 
-        // Pencere tam ekran; durum ve gezinme çubuklarının altına girmemek için kök, sistemin
-        // verdiği boşluk kadar iç boşluk alır (zemin yine de çubukların arkasına uzanır).
+        // YAN BOŞLUK BURADA DEĞİL, PENCEREDEDİR (2026-07-27 saha bulgusu): `WindowManager.addView`
+        // görünümün layoutParams'ını kendi params'ıyla değiştirir, kenar payı sessizce düşer.
+        // Boşluk pencere genişliğinden gelir — bkz. [kartGenisligi].
         val kok = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(CallerCardViews.Ekran.ZEMIN)
-            clipChildren = false
-            setOnApplyWindowInsetsListener { v, insets ->
-                @Suppress("DEPRECATION")
-                v.setPadding(0, insets.systemWindowInsetTop, 0, insets.systemWindowInsetBottom)
-                insets
+            background = GradientDrawable().apply {
+                cornerRadius = dp(context, 30).toFloat()
+                setColor(p.surface)
             }
+            elevation = dp(context, 14).toFloat()
+            clipChildren = false
+            setPadding(dp(context, 20), dp(context, 14), dp(context, 20), dp(context, 20))
         }
 
-        kok.addView(CallerCardViews.ustSerit(context, p, kok, yon))
+        kok.addView(CallerCardViews.ustSerit(context, p, kok, yon, numara = if (customer != null) phone else null))
 
-        // Bilgi üst şeritle alt düğmeler arasındaki alanı doldurur ve kaydırılır.
-        val (alan, icerik) = CallerEkranKutulari.kaydirmaAlani(context)
+        // Bilgi SINIRLI kaydırma alanında: kart uzayıp telefonun Cevapla/Reddet düğmelerini
+        // örtmesin (gerekçe [CallerEkranKutulari.sinirliAlan]).
+        val (alan, icerik) = CallerEkranKutulari.sinirliAlan(context)
         if (customer != null) {
             val a = customer.ayrinti
-            icerik.addView(CallerCardViews.kimBlok(context, p, customer, phone))
-            a.acikSiparis?.let { icerik.addView(CallerEkranKutulari.acikSiparis(context, p, it)) }
-            icerik.addView(CallerEkranKutulari.adres(context, p, customer))
-            icerik.addView(CallerEkranKutulari.bakiyeIkilisi(context, p, customer))
-            CallerEkranKutulari.herZamanki(context, p, a)?.let { icerik.addView(it) }
-            CallerEkranKutulari.hareketler(context, p, a)?.let { icerik.addView(it) }
+            icerik.addView(CallerCardViews.kimBlok(context, p, customer))
+            // Tek kutu: açık sipariş varsa o, yoksa her zamanki sipariş (Dart aynası).
+            val acik = a.acikSiparis
+            if (acik != null) {
+                icerik.addView(CallerEkranKutulari.acikSiparis(context, p, acik))
+            } else {
+                CallerEkranKutulari.herZamanki(context, p, a)?.let { icerik.addView(it) }
+            }
         } else {
             icerik.addView(CallerCardViews.kayitsizBlok(context, p, phone, CallerAyrinti.kayitsiz(context, phone)))
         }
         kok.addView(alan)
         kok.addView(CallerCardViews.eylemler(context, p, customer, phone, yetki))
         return kok
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════════════════
+    // Kartın penceresi
+    // ═══════════════════════════════════════════════════════════════════════════════════════
+
+    /** Kartın iki yanındaki boşluk (prototip `px-3`). Flutter kartı da aynı değeri kullanır. */
+    const val YAN_BOSLUK_DP = 12
+
+    /**
+     * Kart penceresinin genişliği — ekran eksi iki yandan [YAN_BOSLUK_DP].
+     *
+     * Boşluğu KART yerine PENCERE veriyor olmamızın sebebi: yan şeritlerde hiç görünüm olmuyor,
+     * dolayısıyla oradaki dokunuşlar alttaki çağrı ekranına düşmeye devam ediyor (kilitli yolda
+     * `FLAG_NOT_TOUCH_MODAL` + `setFinishOnTouchOutside(false)` sözleşmesi bozulmasın). Şeffaf
+     * dolgulu bir sarmalayıcı görünüm koysaydık o şeritler dokunuşu yutardı.
+     *
+     * Alt sınır yalnız EMNİYETTİR (tasarım ölçüsü değil): `widthPixels` beklenmedik bir bağlamda
+     * 0 dönerse kart negatif genişlikle hiç çizilmesin.
+     */
+    fun kartGenisligi(context: Context): Int {
+        val ekran = context.resources.displayMetrics.widthPixels
+        return (ekran - 2 * dp(context, YAN_BOSLUK_DP)).coerceAtLeast(dp(context, 240))
     }
 
     // ═══════════════════════════════════════════════════════════════════════════════════════

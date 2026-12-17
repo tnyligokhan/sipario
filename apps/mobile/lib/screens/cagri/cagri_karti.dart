@@ -1,19 +1,18 @@
-// Çağrı ekranının FLUTTER karşılığı — prototip `CallScreen` (docs/tasarim/sipario-v2.html).
+// Çağrı kartının FLUTTER karşılığı — prototip `CallScreen` (docs/tasarim/sipario-v2.html).
 //
-// Prototip: tam ekran mürekkep zemin, üstte "Gelen arama" ve kapat, ortada kaydırılan bilgi
-// kutuları, altta sabit düğme şeridi. Simülatördeki üç senaryo bu ekranın üç hâlidir:
-// "Kayıtlı müşteri arıyor" (borç, her zamanki sipariş), "Siparişini soruyor" (açık sipariş ve
-// kuryesi en üstte), "Yeni numara arıyor" (kayıtsız numara).
+// Prototip (kullanıcı kararı 2026-12-17): tam ekran DEĞİL, ekranın ORTASINDA tek beyaz kart;
+// arkada hafif karartma, dışına dokununca kapanır. İçerik sade: başlık (nokta, yön, numara,
+// kapat), ad ve tek satır adres, borç/not etiketleri, açık sipariş YA DA her zamanki sipariş,
+// düğmeler. Hesap hareketleri, adres ve bakiye kutuları kalktı. Simülatördeki üç senaryo bu
+// kartın üç hâlidir: "Kayıtlı müşteri arıyor", "Siparişini soruyor", "Yeni numara arıyor".
 //
 // Telefon çalarken çizilen kart BU DEĞİL — o saf Kotlin'dir (android/.../CallerCard.kt) ve aynı
 // düzeni aynı sırayla çizer; birini değiştirirsen ötekini de güncelle.
 //
-// Parçalar: `cagri_karti_baslik.dart` (üst şerit, ad/numara, haplar), `cagri_karti_govde.dart`
-// (adres, bakiye ikilisi, alt düğmeler), `cagri_karti_ayrinti.dart` (açık sipariş, her zamanki,
-// hesap hareketleri).
+// Parçalar: `cagri_karti_baslik.dart` (üst satır, ad/numara, etiketler), `cagri_karti_ayrinti.dart`
+// (açık sipariş, her zamanki), `cagri_karti_govde.dart` (düğmeler).
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import '../../theme/tokens.dart';
 import 'cagri_ayrinti.dart';
@@ -22,16 +21,20 @@ import 'cagri_karti_baslik.dart';
 import 'cagri_karti_govde.dart';
 import 'cagri_model.dart';
 
-/// Ekranın kapanma sebebi. Gezinme kararını çağıran verir — bu ekran `lib/screens/orders`
+/// Kartın kapanma sebebi. Gezinme kararını çağıran verir — bu kart `lib/screens/orders`
 /// ya da `lib/screens/customers` altındaki ekranları TANIMAZ.
 ///
 /// [defter] "Müşteri kartı" düğmesidir (müşterinin sayfası; ad geçmişten kaldı). [yeniSiparis]
 /// kayıtsız numarada "Sipariş aç ve kaydet"tir: form numarayı yeni müşteri olarak taşır.
-enum CagriEylemi { kapat, siparis, defter, kaydet, tekrar, kuryeAra, muaf, yeniSiparis }
+/// [siparisGor] açık siparişin penceresini açar.
+enum CagriEylemi { kapat, siparis, defter, kaydet, tekrar, kuryeAra, muaf, yeniSiparis, siparisGor }
 
-/// Çağrı ekranını tam ekran açar (prototip `absolute inset-0 z-[60] a-fade`).
+/// Prototip `bg-ink/30` karartma.
+const Color kCagriKarartma = Color(0x4D181715);
+
+/// Çağrı kartını ekranın ortasında açar (prototip `flex items-center` + `a-rise`).
 ///
-/// Muaf numaralarda ekran HİÇ AÇILMAZ ve `null` döner — muaf listesi son 10 hane üzerinden
+/// Muaf numaralarda kart HİÇ AÇILMAZ ve `null` döner — muaf listesi son 10 hane üzerinden
 /// karşılaştırılır. (Gerçek cihazda aynı kapı native tarafta, `CallerCard.muafMi`.)
 Future<CagriEylemi?> cagriKartiGoster(
   BuildContext context, {
@@ -47,31 +50,80 @@ Future<CagriEylemi?> cagriKartiGoster(
   return showGeneralDialog<CagriEylemi>(
     context: context,
     barrierDismissible: false,
-    barrierLabel: 'Çağrı ekranı',
+    barrierLabel: 'Çağrı kartı',
     barrierColor: Colors.transparent,
-    transitionDuration: const Duration(milliseconds: 200),
+    transitionDuration: const Duration(milliseconds: 220),
     pageBuilder: (ctx, _, _) {
       void kapat(CagriEylemi e) => Navigator.of(ctx).pop(e);
-      return CagriKarti(
-        kisi: kisi,
-        yon: yon,
-        ayrinti: ayrinti,
+      return CagriKartiKatmani(
         onKapat: () => kapat(CagriEylemi.kapat),
-        onSiparis: () => kapat(CagriEylemi.siparis),
-        onDefter: () => kapat(CagriEylemi.defter),
-        onKaydet: () => kapat(CagriEylemi.kaydet),
-        onYeniSiparis: () => kapat(CagriEylemi.yeniSiparis),
-        onTekrar: () => kapat(CagriEylemi.tekrar),
-        onKuryeAra: () => kapat(CagriEylemi.kuryeAra),
-        onMuaf: muafEklenebilir ? () => kapat(CagriEylemi.muaf) : null,
+        child: CagriKarti(
+          kisi: kisi,
+          yon: yon,
+          ayrinti: ayrinti,
+          onKapat: () => kapat(CagriEylemi.kapat),
+          onSiparis: () => kapat(CagriEylemi.siparis),
+          onDefter: () => kapat(CagriEylemi.defter),
+          onKaydet: () => kapat(CagriEylemi.kaydet),
+          onYeniSiparis: () => kapat(CagriEylemi.yeniSiparis),
+          onTekrar: () => kapat(CagriEylemi.tekrar),
+          onKuryeAra: () => kapat(CagriEylemi.kuryeAra),
+          onSiparisGor: () => kapat(CagriEylemi.siparisGor),
+          onMuaf: muafEklenebilir ? () => kapat(CagriEylemi.muaf) : null,
+        ),
       );
     },
-    transitionBuilder: (ctx, anim, _, child) => FadeTransition(opacity: anim, child: child),
+    transitionBuilder: (ctx, anim, _, child) {
+      final e = CurvedAnimation(parent: anim, curve: SipHareket.egri);
+      return FadeTransition(
+        opacity: e,
+        child: SlideTransition(
+          // Prototip `a-rise`: 14 px aşağıdan yerine oturur.
+          position: Tween(begin: const Offset(0, .02), end: Offset.zero).animate(e),
+          child: child,
+        ),
+      );
+    },
   );
 }
 
-/// Çağrı ekranının kendisi. Testlerde ve gömülü kullanımda doğrudan kurulabilir; verilen
-/// alanı doldurur (tam ekranda tüm ekranı).
+/// Karartma + ortadaki kart. Karartmaya dokunmak kartı kapatır (prototip `onClick=dismissCall`).
+/// Kart ekrana sığmazsa (büyük yazı tipi, kısa ekran) kendi içinde kayar, ortada kalır.
+class CagriKartiKatmani extends StatelessWidget {
+  const CagriKartiKatmani({super.key, required this.child, this.onKapat});
+
+  final Widget child;
+  final VoidCallback? onKapat;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Semantics(
+            label: 'Kartı kapat',
+            button: true,
+            child: GestureDetector(
+              onTap: onKapat,
+              child: const ColoredBox(color: kCagriKarartma),
+            ),
+          ),
+        ),
+        SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
+              child: child,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Kartın kendisi: beyaz yüzey, 30 köşe, `lift` gölge, `p-5 pt-3.5`, bölümler arası 16.
+/// Testlerde ve gömülü kullanımda doğrudan kurulabilir; yüksekliği içeriği kadardır.
 class CagriKarti extends StatelessWidget {
   const CagriKarti({
     super.key,
@@ -85,8 +137,8 @@ class CagriKarti extends StatelessWidget {
     this.onYeniSiparis,
     this.onTekrar,
     this.onKuryeAra,
+    this.onSiparisGor,
     this.onMuaf,
-    this.simdi,
   });
 
   final CagriKisi kisi;
@@ -102,73 +154,66 @@ class CagriKarti extends StatelessWidget {
   final VoidCallback? onYeniSiparis;
   final VoidCallback? onTekrar;
   final VoidCallback? onKuryeAra;
+  final VoidCallback? onSiparisGor;
 
   /// Yalnız patrona ve kayıtsız numarada verilir: "Kişisel numara, bir daha gösterme".
   final VoidCallback? onMuaf;
 
-  /// Yalnız test içindir ("Son sipariş" kutusundaki "Bugün" kararı sabitlensin).
-  final DateTime? simdi;
-
   @override
   Widget build(BuildContext context) {
     final t = context.sip;
+    final acik = ayrinti.acikSiparis;
     final tekrarTutari = ayrinti.herZamanki.isEmpty || ayrinti.tekrarSiparisId == null
         ? null
         : ayrinti.herZamankiToplamKurus;
-    // Koyu zeminde durum çubuğu simgeleri açık olur (telefonda saat ve pil görünmüyordu).
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
-      child: Material(
-      color: t.hero,
-      child: SafeArea(
+    final bolumler = <Widget>[
+      if (kisi.kayitli) ...[
+        CagriKimBlok(kisi: kisi, ayrinti: ayrinti),
+        if (acik != null)
+          CagriAcikSiparisKutusu(siparis: acik, onKuryeAra: onKuryeAra)
+        else if (ayrinti.herZamanki.isNotEmpty)
+          CagriHerZamankiKutusu(ayrinti: ayrinti),
+      ] else
+        CagriKayitsizBlok(numara: kisi.numara, ayrinti: ayrinti),
+      CagriEylemler(
+        kisi: kisi,
+        acikSiparisVar: acik != null,
+        tekrarToplamKurus: tekrarTutari,
+        onTekrar: onTekrar,
+        onSiparis: onSiparis,
+        onDefter: onDefter,
+        onSiparisGor: onSiparisGor,
+        onYeniSiparis: onYeniSiparis,
+        onKaydet: onKaydet,
+        onMuaf: onMuaf,
+      ),
+    ];
+    return Material(
+      type: MaterialType.transparency,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+        decoration: BoxDecoration(
+          color: t.surface,
+          borderRadius: BorderRadius.circular(SipRadius.r4),
+          boxShadow: t.koyu ? null : SipGolge.lift,
+        ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            CagriUstSerit(yon: yon, onKapat: onKapat),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                child: kisi.kayitli
-                    ? _kayitliGovde()
-                    : CagriKayitsizBlok(numara: kisi.numara, ayrinti: ayrinti),
-              ),
+            CagriUstSerit(
+              yon: yon,
+              numara: kisi.kayitli ? kisi.numara : null,
+              onKapat: onKapat,
             ),
-            CagriEylemler(
-              kisi: kisi,
-              tekrarToplamKurus: tekrarTutari,
-              onTekrar: onTekrar,
-              onSiparis: onSiparis,
-              onDefter: onDefter,
-              onYeniSiparis: onYeniSiparis,
-              onKaydet: onKaydet,
-              onMuaf: onMuaf,
-            ),
+            // Başlıktan sonra 12 (prototip `gap-4` + `-mt-1`), bölümler arası 16.
+            for (var i = 0; i < bolumler.length; i++) ...[
+              SizedBox(height: i == 0 ? 12 : 16),
+              bolumler[i],
+            ],
           ],
         ),
       ),
-      ),
-    );
-  }
-
-  /// Prototipin sırası: başlık, açık sipariş, adres, bakiye ikilisi, her zamanki, hareketler.
-  Widget _kayitliGovde() {
-    final bolumler = <Widget>[
-      CagriKimBlok(kisi: kisi, ayrinti: ayrinti),
-      if (ayrinti.acikSiparis case final acik?)
-        CagriAcikSiparisKutusu(siparis: acik, onKuryeAra: onKuryeAra),
-      CagriAdresKutusu(kisi: kisi),
-      CagriBakiyeIkilisi(kisi: kisi, ayrinti: ayrinti, simdi: simdi),
-      if (ayrinti.herZamanki.isNotEmpty) CagriHerZamankiKutusu(ayrinti: ayrinti),
-      if (ayrinti.hareketler.isNotEmpty) CagriHareketlerKutusu(ayrinti: ayrinti),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < bolumler.length; i++) ...[
-          if (i > 0) const SizedBox(height: 12),
-          bolumler[i],
-        ],
-      ],
     );
   }
 }

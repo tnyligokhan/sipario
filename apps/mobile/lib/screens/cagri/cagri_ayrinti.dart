@@ -2,12 +2,12 @@
 //
 // Kartın temel modeli (`CagriKisi`) native kartla ortaktır ve 1 saniyelik bütçeyle kurulur.
 // Buradaki ayrıntı ONA EK olarak, kart açılmadan önce ikinci bir adımda okunur ve yalnız Flutter
-// kartında çizilir: açık sipariş ve kuryesi, her zamanki siparişi, son hesap hareketleri, bugün
-// kaçıncı araması olduğu, kara liste. Native kartın bu bölümleri telefonda süre ölçümüne
+// kartında çizilir: açık sipariş ve kuryesi, her zamanki siparişi, bugün kaçıncı araması
+// olduğu, kara liste. Hesap hareketleri ve son ödeme kartta yok (kullanıcı kararı 2026-12-17). Native kartın bu bölümleri telefonda süre ölçümüne
 // bağlıdır (ENVANTER F.5) ve henüz yoktur.
 //
-// YETKİ ÇÖZÜCÜDE: kişinin göremeyeceği veri hiç OKUNMAZ (defter yetkisi yoksa hareketler,
-// sipariş açma yetkisi yoksa her zamanki sipariş). Kart yalnız dolu olanı çizer.
+// YETKİ ÇÖZÜCÜDE: kişinin göremeyeceği veri hiç OKUNMAZ (sipariş açma yetkisi yoksa her
+// zamanki sipariş). Kart yalnız dolu olanı çizer.
 //
 // KVKK: bu dosya log yazmaz.
 
@@ -16,7 +16,6 @@ import 'package:drift/drift.dart';
 import '../../data/app_database.dart';
 import '../../data/musteri_fiyatlari.dart';
 import '../../data/tr_gun.dart';
-import 'cagri_cozumleyici.dart' show cagriHareketEtiketi;
 import 'cagri_model.dart';
 
 /// Müşterinin şu an açık (teslim ya da iptal edilmemiş) siparişi.
@@ -72,48 +71,6 @@ class CagriKalem {
   int get toplamKurus => birimKurus * adet;
 }
 
-/// Hesap hareketi satırı.
-class CagriHareket {
-  const CagriHareket({
-    required this.tarih,
-    required this.etiket,
-    required this.tutarKurus,
-    required this.borc,
-    this.odemeTuru,
-  });
-
-  /// Prototip `day`: bugünse "Bugün", değilse "25 Kas".
-  final String tarih;
-  final String etiket;
-  final int tutarKurus;
-
-  /// Borç yazan hareket mi (tahsilat, alacak ve düzeltmenin tersi)?
-  final bool borc;
-
-  /// `ledger_entries.payment_type` (nakit · kart · havale · veresiye); yoksa null.
-  final String? odemeTuru;
-
-  /// Prototip `PAY[..].label`; türü yoksa "ödeme" ("23 Kas · Havale").
-  String get odemeEtiketi => switch (odemeTuru) {
-        'nakit' => 'Nakit',
-        'kart' => 'Kart',
-        'havale' => 'Havale',
-        'veresiye' => 'Veresiye',
-        _ => 'ödeme',
-      };
-}
-
-const _aylar = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
-
-/// Prototip `day` biçimi: bugünse "Bugün", değilse "25 Kas". Okunamayan zaman boş.
-String cagriGunMetni(DateTime? an, {DateTime? simdi}) {
-  if (an == null) return '';
-  final y = an.toLocal();
-  final r = (simdi ?? DateTime.now()).toLocal();
-  if (y.year == r.year && y.month == r.month && y.day == r.day) return 'Bugün';
-  return '${y.day} ${_aylar[y.month - 1]}';
-}
-
 /// Prototip `elapsed`: "30 dk" · "1 sa 5 dk". İleri tarih 0 sayılır.
 String cagriGecenSure(DateTime? an, {DateTime? simdi}) {
   if (an == null) return '';
@@ -128,8 +85,6 @@ class CagriAyrinti {
     this.acikSiparis,
     this.herZamanki = const [],
     this.tekrarSiparisId,
-    this.hareketler = const [],
-    this.sonOdeme,
     this.bugunkuArama = 0,
     this.karaListede = false,
   });
@@ -145,29 +100,11 @@ class CagriAyrinti {
   /// "Aynısını tekrarla"nın taslağını kuracağı sipariş.
   final String? tekrarSiparisId;
 
-  /// En yeni üç hareket.
-  final List<CagriHareket> hareketler;
-  final CagriHareket? sonOdeme;
-
   /// Bu numaranın bugün kayda geçmiş gelen araması (cevapsızlar dahil).
   final int bugunkuArama;
   final bool karaListede;
 
   int get herZamankiToplamKurus => herZamanki.fold(0, (s, k) => s + k.toplamKurus);
-}
-
-
-CagriHareket _hareket(LedgerEntry e, {DateTime? simdi}) {
-  final an = DateTime.tryParse(e.occurredAt)?.toLocal();
-  final not = e.note?.trim();
-  return CagriHareket(
-    tarih: cagriGunMetni(an, simdi: simdi),
-    odemeTuru: e.paymentType,
-    etiket: not != null && not.isNotEmpty ? not : cagriHareketEtiketi(e.entryType),
-    tutarKurus: e.amountKurus.abs(),
-    // Defter işaretlidir: artı borç yazar, eksi (tahsilat, alacak) borcu düşer.
-    borc: e.amountKurus > 0,
-  );
 }
 
 /// Kartın zengin bölümlerini okur. [musteriId] null ise (kayıtsız numara) yalnız bugünkü arama
@@ -177,7 +114,6 @@ Future<CagriAyrinti> cagriAyrintiCoz(
   required String numara,
   String? musteriId,
   String? benimId,
-  bool defterGorunur = true,
   bool siparisAcabilir = true,
   DateTime? simdi,
 }) async {
@@ -192,29 +128,10 @@ Future<CagriAyrinti> cagriAyrintiCoz(
       ? await _herZamanki(db, musteriId, musteri?.productPricesJson)
       : (const <CagriKalem>[], null);
 
-  var hareketler = const <CagriHareket>[];
-  CagriHareket? sonOdeme;
-  if (defterGorunur) {
-    final son = await (db.select(db.ledgerEntries)
-          ..where((t) => t.customerId.equals(musteriId))
-          ..orderBy([(t) => OrderingTerm.desc(t.occurredAt), (t) => OrderingTerm.desc(t.id)])
-          ..limit(3))
-        .get();
-    hareketler = [for (final e in son) _hareket(e, simdi: simdi)];
-    final odeme = await (db.select(db.ledgerEntries)
-          ..where((t) => t.customerId.equals(musteriId) & t.entryType.equals('payment'))
-          ..orderBy([(t) => OrderingTerm.desc(t.occurredAt), (t) => OrderingTerm.desc(t.id)])
-          ..limit(1))
-        .getSingleOrNull();
-    if (odeme != null) sonOdeme = _hareket(odeme, simdi: simdi);
-  }
-
   return CagriAyrinti(
     acikSiparis: acik,
     herZamanki: kalemler,
     tekrarSiparisId: tekrarId,
-    hareketler: hareketler,
-    sonOdeme: sonOdeme,
     bugunkuArama: bugunku,
     karaListede: musteri?.blacklistedAt != null,
   );
