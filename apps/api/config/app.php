@@ -363,6 +363,11 @@ return [
     |  • Ürün ve işletme: `products.category`, `tenant_settings.product_categories`,
     |    `solo_business`, `working_days`, `shop_lat`/`shop_lng`.
     |
+    | ── 1.33.0 (2026-12-23) — TAHSİLAT İPTALİ YALNIZ PATRONDAN ──────────────
+    | MINOR: bir `payment` satırını ters çeviren `correction` (`reverses_entry_id`
+    | bir tahsilatı gösterir) yalnız patron rolünden kabul edilir, aksi
+    | `domain_rejected`. Eski istemcilerde tahsilatı ters çeviren akış yoktu.
+    |
     | ══ YAYINLANMAMIŞ ════════════════════════════════════════════
     | SÜRÜM KURALI (2026-12-11): numara iş başına DEĞİL, yayın günü BİR KEZ artar.
     | Arada biten sözleşme değişikliği bu bölümün SONUNA başlıksız bir paragraf
@@ -370,14 +375,9 @@ return [
     | sürüm başlığına dönüşür (içinde MINOR varsa MINOR, yalnız düzeltme PATCH).
     |
     | ── (bundan sonraki yayınlanmamış değişiklikler buraya) ──────────────────
-    |
-    | Tahsilat iptali yalnız patrondan (2026-12-23): bir `payment` satırını
-    | ters çeviren `correction` (`reverses_entry_id` bir tahsilatı gösterir)
-    | yalnız patron rolünden kabul edilir, aksi `domain_rejected`. Eski
-    | istemcilerde tahsilatı ters çeviren bir akış yoktu; uyumlu (MINOR).
     */
 
-    'version' => '1.32.0',
+    'version' => '1.33.0',
 
     /*
     |--------------------------------------------------------------------------
