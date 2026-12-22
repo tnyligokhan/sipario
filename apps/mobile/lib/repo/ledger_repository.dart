@@ -53,6 +53,79 @@ class LedgerRepository {
         tersCevrilen: reversed, reversesEntryId: reversesEntryId, note: note);
   }
 
+  /// Tahsilat [tahsilatId] daha önce ters kayıtla iptal edildi mi?
+  Future<bool> tahsilatIptalEdildi(String tahsilatId) async {
+    final ters = await (db.select(db.ledgerEntries)
+          ..where((t) => t.reversesEntryId.equals(tahsilatId))
+          ..limit(1))
+        .get();
+    return ters.isNotEmpty;
+  }
+
+  /// Tamamlanmış bir tahsilatı İPTAL eder (saha isteği 2026-12-23, yalnız patron).
+  ///
+  /// Kayıt silinmez: tutarın TAM TERSİ bir `correction` yazılır ve tahsilatın ödeme türünü,
+  /// nakit atfını ve bağlı siparişini devralır — böylece müşteri bakiyesi, kasa ve o günün
+  /// sipariş hesabı birlikte geri döner. Bir tahsilat bir kez iptal edilir; sunucu da ikincisini
+  /// ve patron dışından geleni reddeder.
+  Future<String> tahsilatIptal(String tahsilatId, {String? note}) async {
+    late String id;
+    await db.transaction(() async {
+      id = await _tahsilatiTersCevir(await _iptalEdilebilirTahsilat(tahsilatId), note);
+    });
+    return id;
+  }
+
+  /// Yanlış tutarla girilmiş bir tahsilatı düzeltir: eski kayıt iptal edilir ([tahsilatIptal])
+  /// ve doğru tutarla YENİ bir tahsilat yazılır — ikisi tek transaction'da. Yeni kayıt eskisinin
+  /// ödeme türünü, nakit atfını ve bağlı siparişini taşır: kuryenin aldığı para kuryenin kasasında
+  /// kalır. Yeni tahsilatın kimliği döner.
+  Future<String> tahsilatDuzelt(String tahsilatId, int yeniKurus, {String? note}) async {
+    if (yeniKurus <= 0) throw ArgumentError.value(yeniKurus, 'yeniKurus', 'pozitif olmalı');
+    late String id;
+    await db.transaction(() async {
+      final eski = await _iptalEdilebilirTahsilat(tahsilatId);
+      if (-eski.amountKurus == yeniKurus) throw StateError('tutar aynı');
+      await _tahsilatiTersCevir(eski, note);
+      final meta = await db.syncState();
+      id = await writeLedgerEntry(db,
+          entryType: 'payment',
+          amountKurus: -yeniKurus,
+          customerId: eski.customerId,
+          paymentType: eski.paymentType,
+          collectedByUserId: eski.collectedByUserId,
+          relatedOrderId: eski.relatedOrderId,
+          note: note,
+          occurredAt: correctedNowIso(meta.serverTimeOffsetMs),
+          deviceId: meta.deviceId);
+    });
+    return id;
+  }
+
+  Future<LedgerEntry> _iptalEdilebilirTahsilat(String tahsilatId) async {
+    final e = await (db.select(db.ledgerEntries)..where((t) => t.id.equals(tahsilatId)))
+        .getSingleOrNull();
+    if (e == null || e.entryType != 'payment') throw StateError('tahsilat bulunamadı');
+    if (await tahsilatIptalEdildi(tahsilatId)) throw StateError('tahsilat zaten iptal edildi');
+    return e;
+  }
+
+  /// Transaction AÇMAZ — çağıran açar.
+  Future<String> _tahsilatiTersCevir(LedgerEntry e, String? note) async {
+    final meta = await db.syncState();
+    return writeLedgerEntry(db,
+        entryType: 'correction',
+        amountKurus: -e.amountKurus,
+        customerId: e.customerId,
+        paymentType: e.paymentType,
+        collectedByUserId: e.collectedByUserId,
+        relatedOrderId: e.relatedOrderId,
+        reversesEntryId: e.id,
+        note: note,
+        occurredAt: correctedNowIso(meta.serverTimeOffsetMs),
+        deviceId: meta.deviceId);
+  }
+
   /// [tersCevrilen] verilirse `payment_type` ve nakit ATFI o satırdan devralınır (bkz. [duzeltme]).
   /// Tek parametrede taşınıyor çünkü ikisi TEK karardır: "bu kaydın etkisini aynı yerden geri al".
   /// Ayrı iki isteğe bağlı alan olsaydı biri geçilip diğeri unutulabilirdi — atfın null OLMASI da

@@ -29,6 +29,7 @@ class MusteriDetaySekmeleri extends StatefulWidget {
     required this.siparisAcik,
     required this.writable,
     this.canAssign = false,
+    this.onTahsilat,
   });
 
   final AppDatabase db;
@@ -41,6 +42,9 @@ class MusteriDetaySekmeleri extends StatefulWidget {
   final bool siparisAcik;
   final bool writable;
   final bool canAssign;
+
+  /// Tahsilat satırına dokunma (düzelt/iptal) — yalnız patron ve yazılabilir kipte verilir.
+  final void Function(LedgerEntry tahsilat)? onTahsilat;
 
   @override
   State<MusteriDetaySekmeleri> createState() => _MusteriDetaySekmeleriState();
@@ -95,7 +99,11 @@ class _MusteriDetaySekmeleriState extends State<MusteriDetaySekmeleri> {
             if (siparisGoster)
               _siparisListesi(siparisler)
             else if (widget.hesapAcik)
-              CustomerLedgerSection(db: widget.db, customerId: widget.customerId)
+              CustomerLedgerSection(
+                db: widget.db,
+                customerId: widget.customerId,
+                onTahsilat: widget.onTahsilat,
+              )
             else
               const SipNotKutusu(metin: 'Geçmiş hareketler size kapalı', ikon: SipIcons.lock),
           ],

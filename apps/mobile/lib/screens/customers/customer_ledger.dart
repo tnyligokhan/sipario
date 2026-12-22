@@ -6,7 +6,9 @@
 //
 // Silme/EZME YOK (kırmızı çizgi #2): bir hareketi "geri almak" ancak ters kayıtla olur
 // (LedgerRepository.duzeltme) — kaynak satır defterde durur. Bu bölüm yalnız okur; düzeltme
-// müşteri menüsündeki "Bakiye düzeltme" satırından açılır.
+// müşteri menüsündeki "Bakiye düzeltme" satırından açılır. TEK İSTİSNA tahsilat satırıdır
+// (2026-12-23): [CustomerLedgerSection.onTahsilat] verilirse (patron) iptal edilmemiş tahsilata
+// dokunmak düzelt/iptal penceresini açar; iptal edilmiş tahsilat "İptal edildi" yazar.
 
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
@@ -27,8 +29,9 @@ Stream<List<LedgerEntry>> watchLedger(AppDatabase db, String customerId) {
   return q.watch();
 }
 
-/// Ekranın bir satırı: hareket + bağlı siparişin numarası + o hareketten SONRAKİ bakiye.
-typedef HesapHareketi = ({LedgerEntry e, int? siparisNo, int bakiye});
+/// Ekranın bir satırı: hareket + bağlı siparişin numarası + o hareketten SONRAKİ bakiye +
+/// ters kayıtla iptal edilip edilmediği.
+typedef HesapHareketi = ({LedgerEntry e, int? siparisNo, int bakiye, bool iptal});
 
 /// Hesap hareketleri — en yeni önce, her satırda o andaki bakiye (prototip "bakiye ₺X").
 ///
@@ -47,10 +50,21 @@ Stream<List<HesapHareketi>> watchHesapHareketleri(AppDatabase db, String custome
   return q.watch().map((satirlar) {
     var bakiye = 0;
     final liste = <HesapHareketi>[];
-    for (final r in satirlar) {
-      final e = r.readTable(db.ledgerEntries);
+    final kayitlar = [for (final r in satirlar) r.readTable(db.ledgerEntries)];
+    // Ters kayıt müşterinin kendi defterindedir: iptal edilen satırlar aynı sorgudan çıkar.
+    final iptaller = {
+      for (final e in kayitlar)
+        if (e.reversesEntryId != null) e.reversesEntryId!,
+    };
+    for (final (i, r) in satirlar.indexed) {
+      final e = kayitlar[i];
       bakiye += e.amountKurus;
-      liste.add((e: e, siparisNo: r.readTableOrNull(db.orders)?.code, bakiye: bakiye));
+      liste.add((
+        e: e,
+        siparisNo: r.readTableOrNull(db.orders)?.code,
+        bakiye: bakiye,
+        iptal: iptaller.contains(e.id),
+      ));
     }
     return liste.reversed.toList();
   });
@@ -96,6 +110,7 @@ class CustomerLedgerSection extends StatelessWidget {
     required this.db,
     required this.customerId,
     this.writable = true,
+    this.onTahsilat,
   });
 
   final AppDatabase db;
@@ -103,6 +118,10 @@ class CustomerLedgerSection extends StatelessWidget {
 
   /// KULLANILMIYOR — bölüm hiçbir şey yazmaz; parametre mevcut çağrı yerleri için duruyor.
   final bool writable;
+
+  /// İptal edilmemiş bir tahsilata dokunulunca çağrılır. Null ise (yetki yok ya da salt-okunur)
+  /// hiçbir satır dokunulmaz.
+  final void Function(LedgerEntry tahsilat)? onTahsilat;
 
   @override
   Widget build(BuildContext context) {
@@ -131,7 +150,14 @@ class CustomerLedgerSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final h in satirlar) _HareketSatiri(h: h, bugun: bugun),
+              for (final h in satirlar)
+                _HareketSatiri(
+                  h: h,
+                  bugun: bugun,
+                  onTap: onTahsilat != null && h.e.entryType == 'payment' && !h.iptal
+                      ? () => onTahsilat!(h.e)
+                      : null,
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                 child: Text(
@@ -147,12 +173,14 @@ class CustomerLedgerSection extends StatelessWidget {
   }
 }
 
-/// Prototip hareket satırı. TIKLANMAZ — append-only: satıra dokunmakla kayıt değişmez.
+/// Prototip hareket satırı. Yalnız [onTap] verilen tahsilat satırı dokunulur; dokunmak kaydı
+/// değiştirmez, düzelt/iptal penceresini açar.
 class _HareketSatiri extends StatelessWidget {
-  const _HareketSatiri({required this.h, required this.bugun});
+  const _HareketSatiri({required this.h, required this.bugun, this.onTap});
 
   final HesapHareketi h;
   final DateTime bugun;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -162,6 +190,7 @@ class _HareketSatiri extends StatelessWidget {
     final not = e.note?.trim();
     final alt = [
       gunSaatBicimi(e.occurredAt, bugun: bugun),
+      if (h.iptal) 'İptal edildi',
       if (not != null && not.isNotEmpty)
         not
       else if (h.siparisNo != null)
@@ -169,7 +198,7 @@ class _HareketSatiri extends StatelessWidget {
     ].join(' · ');
     final tip = e.paymentType;
 
-    return Padding(
+    final satir = Padding(
       padding: const EdgeInsets.all(12),
       child: Row(
         children: [
@@ -221,8 +250,10 @@ class _HareketSatiri extends StatelessWidget {
             children: [
               Text(
                 imzaliTutarText(e.amountKurus),
-                style: SipText.tutar(15, w: 800)
-                    .copyWith(color: e.entryType == 'payment' ? t.ok : t.ink),
+                style: SipText.tutar(15, w: 800).copyWith(
+                  color: e.entryType == 'payment' && !h.iptal ? t.ok : t.ink,
+                  decoration: h.iptal ? TextDecoration.lineThrough : null,
+                ),
               ),
               Text(
                 'bakiye ${sipPara(h.bakiye)}',
@@ -232,6 +263,11 @@ class _HareketSatiri extends StatelessWidget {
           ),
         ],
       ),
+    );
+    if (onTap == null) return satir;
+    return Semantics(
+      button: true,
+      child: SipDokun(onTap: onTap, radius: SipRadius.br4, child: satir),
     );
   }
 }

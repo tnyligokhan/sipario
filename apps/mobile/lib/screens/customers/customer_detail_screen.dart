@@ -29,6 +29,7 @@ import 'customer_form_screen.dart';
 import 'customer_sheets.dart';
 import 'kara_liste.dart';
 import 'musteri_detay_sekmeleri.dart';
+import 'tahsilat_duzelt_sheet.dart';
 import 'musteri_favorileri.dart';
 import 'musteri_iletisim_sheetleri.dart';
 import 'musteri_konum_sheet.dart';
@@ -135,6 +136,12 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     final ok = await duzeltmeSheet(context,
         db: widget.db, customerId: c.id, bakiyeKurus: c.balanceKurus);
     if (ok == true) _bildir('Düzeltme deftere işlendi');
+  }
+
+  /// Tamamlanmış tahsilatı düzelt/iptal et (2026-12-23) — defter düzeltme yetkisi, yani patron.
+  Future<void> _tahsilatDuzelt(LedgerEntry tahsilat) async {
+    if (!_yazabilir(izin: _y.defterDuzeltme)) return;
+    _bildir(await tahsilatDuzeltSheet(context, db: widget.db, tahsilat: tahsilat));
   }
 
   Future<void> _ozelFiyat(Customer c, [Product? urun]) async {
@@ -431,6 +438,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                       hesapAcik: _y.musteriGecmisDefteri,
                       siparisAcik: _y.gecmisTeslimatlariGorme,
                       writable: widget.writable,
+                      onTahsilat: widget.writable && _y.defterDuzeltme ? _tahsilatDuzelt : null,
                     ),
                   ),
                 ],

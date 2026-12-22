@@ -155,25 +155,40 @@ class DayEndRepository {
     // parası bugünün satışıdır, "geçmiş sipariş" değil.
     final siparisGunu = {for (final o in siparisler) o.id: o.deliveredAt ?? o.occurredAt};
 
-    final satirlar = [
+    // AYNI GÜN MAHSUBU (2026-12-23): siparişsiz tahsilatın o günün veresiyesini kapatan kısmı
+    // bugünün satışıdır, artanı borç tahsilatı. Hesap veresiye listesiyle AYNI koddan gelir
+    // (`GunlukVeresiyeHesabi`); satır İKİYE bölünür, toplam kasa kartını tutmaya devam eder.
+    final mahsup = await GunVeresiyeRepository(db).gunIciMahsuplar(localDate, {
       for (final e in kayitlar)
-        TahsilatSatiri(
+        if (e.entryType == 'payment' && e.relatedOrderId == null && e.customerId != null)
+          e.customerId!,
+    });
+
+    TahsilatSatiri satir(LedgerEntry e, int kurus, TahsilatKaynagi kaynak) => TahsilatSatiri(
           musteriAd: e.customerId == null
               ? 'Tezgâh satışı'
               : (adMap[e.customerId] ?? 'Müşteri'),
           adres: e.customerId == null ? null : adresMap[e.customerId],
-          kurus: -e.amountKurus, // kartla AYNI işaret kuralı: kasaya giren pozitiftir
+          kurus: kurus,
           odemeTuru: e.paymentType ?? '',
           occurredAt: e.occurredAt,
           orderId: e.relatedOrderId,
-          kaynak: tahsilatKaynagi(
-            entryType: e.entryType,
-            relatedOrderId: e.relatedOrderId,
-            siparisGunu: e.relatedOrderId == null ? null : siparisGunu[e.relatedOrderId],
-            localDate: localDate,
-          ),
-        ),
-    ];
+          kaynak: kaynak,
+        );
+
+    final satirlar = <TahsilatSatiri>[];
+    for (final e in kayitlar) {
+      final giren = -e.amountKurus; // kartla AYNI işaret kuralı: kasaya giren pozitiftir
+      final kaynak = tahsilatKaynagi(
+        entryType: e.entryType,
+        relatedOrderId: e.relatedOrderId,
+        siparisGunu: e.relatedOrderId == null ? null : siparisGunu[e.relatedOrderId],
+        localDate: localDate,
+      );
+      final emilen = kaynak == TahsilatKaynagi.borcTahsilati ? (mahsup[e.id] ?? 0) : 0;
+      if (emilen > 0) satirlar.add(satir(e, emilen, TahsilatKaynagi.gununSiparisi));
+      if (giren - emilen != 0 || emilen == 0) satirlar.add(satir(e, giren - emilen, kaynak));
+    }
     satirlar.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
     return satirlar;
   }

@@ -71,6 +71,15 @@ const List<String> kYayinlanmamis = [];
 /// sürüm karşılaştırıcısı yazmak, elle korunan 6 satırlık bir liste için fazlasıyla ağırdır.
 const List<SurumNotu> kSurumNotlari = [
   SurumNotu(
+    surum: '1.19.0',
+    tarih: '23 Aralık 2026',
+    maddeler: [
+      'Yanlış tutarla alınan tahsilat artık düzeltilebilir ya da iptal edilebilir, müşterinin hesap hareketlerinde tahsilata dokunmanız yeterli (yalnız patron)',
+      'Aynı gün veresiye verilip sonra tahsil edilen sipariş gün sonunda artık veresiye görünmüyor',
+      'Müşteriler listesi artık en son kaydedilen müşteri en üstte açılıyor, A–Z sıralaması seçilebilir',
+    ],
+  ),
+  SurumNotu(
     surum: '1.18.0',
     tarih: '17 Aralık 2026',
     maddeler: [
