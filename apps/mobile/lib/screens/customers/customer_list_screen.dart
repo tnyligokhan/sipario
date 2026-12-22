@@ -79,10 +79,16 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   MusteriSuzgeci _suzgec = MusteriSuzgeci.tumu;
 
   /// Seçili sıra. EKRAN DURUMUNDA tutulur, ayara yazılmaz (kullanıcı isteği 2026-09-12'nin
-  /// kapsamı): sıra tercihi anlıktır. Varsayılan A–Z (D.27, prototip).
-  MusteriSirasi _sira = MusteriSirasi.ad;
+  /// kapsamı): sıra tercihi anlıktır. Varsayılan EN SON KAYDEDİLEN ÜSTTE (kullanıcı isteği
+  /// 2026-12-23; D.27'deki A–Z varsayılanının yerini alır, A–Z seçilebilir kalır).
+  MusteriSirasi _sira = MusteriSirasi.eklenme;
 
-  static const _siralar = [MusteriSirasi.ad, MusteriSirasi.sonSiparis, MusteriSirasi.bakiye];
+  static const _siralar = [
+    MusteriSirasi.eklenme,
+    MusteriSirasi.ad,
+    MusteriSirasi.sonSiparis,
+    MusteriSirasi.bakiye,
+  ];
 
   /// Sorguya gidecek kapsam: kısıtlıysa oturum kullanıcısı, değilse null (bayinin tamamı).
   String? get _kapsamKullanicisi => widget.yetki.tumMusterileriGorme ? null : widget.userId;
@@ -362,7 +368,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           ),
           if (_suzgec != MusteriSuzgeci.borclu)
             SipSiraSecici(
-              secenekler: const ['A–Z', 'Son sipariş', 'Borç'],
+              secenekler: const ['Yeni', 'A–Z', 'Son sipariş', 'Borç'],
               secili: _siralar.indexOf(_sira),
               onSec: (i) => setState(() => _sira = _siralar[i]),
             ),

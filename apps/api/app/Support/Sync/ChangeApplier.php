@@ -2,6 +2,7 @@
 
 namespace App\Support\Sync;
 
+use App\Enums\UserRole;
 use App\Models\CallLog;
 use App\Models\Customer;
 use App\Models\CustomerAddress;
@@ -484,6 +485,15 @@ class ChangeApplier
             if ($amount !== -((int) $reversed->amount_kurus)) {
                 throw new InvalidArgumentException('gider iptali, iptal ettiği tutarın tam tersi olmalı');
             }
+        }
+
+        // TAHSİLAT İPTALİ/DÜZELTMESİ (2026-12-23): bir tahsilatı ters çeviren kaydı yalnız PATRON
+        // yazar. Mobilde kapı `defterDuzeltme` (patron) yetkisidir; burada da kapanmazsa kurye
+        // kendi aldığı parayı offline kuyruktan sessizce geri alabilirdi — kasa ve müşteri borcu
+        // birlikte değişir. Serbest bakiye düzeltmesi (`reverses_entry_id` yok) kapıya uğramaz.
+        if ($entryType === 'correction' && $reversed !== null && $reversed->entry_type === 'payment'
+            && $this->aktor->role !== UserRole::Patron) {
+            throw new InvalidArgumentException('tahsilatı yalnız patron iptal edebilir');
         }
 
         // GİDER ONAYI (2026-12-17): yalnız YÖNETİCİ (patron/operatör) verir, yalnız iptal edilmemiş

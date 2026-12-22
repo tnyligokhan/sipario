@@ -187,4 +187,34 @@ class DuzeltmeAtfiTest extends ApiTestCase
             'collected_by_user_id' => $a['patron']->id,
         ])])->assertOk()->assertJsonPath('results.0.status', 'applied');
     }
+
+    /**
+     * TAHSİLAT İPTALİ YALNIZ PATRONDAN (2026-12-23): kurye ya da operatör kendi cihazından bir
+     * tahsilatı ters çeviremez — kasa ve müşteri borcu birlikte değişirdi. Patron geçer.
+     */
+    #[Test]
+    public function tahsilati_ters_ceviren_kaydi_yalniz_patron_yazar(): void
+    {
+        [$token, $a, $musteriId] = $this->hazirla();
+        $tahsilatId = $this->kuryeninTahsilati($token, $a, $musteriId);
+        $iptal = fn () => $this->ledgerEntry([
+            'customer_id' => $musteriId,
+            'entry_type' => 'correction',
+            'amount_kurus' => 10000,
+            'payment_type' => 'nakit',
+            'reverses_entry_id' => $tahsilatId,
+            'collected_by_user_id' => $a['kurye']->id,
+        ]);
+
+        foreach (['kurye', 'operator'] as $rol) {
+            $yanit = $this->pushEvents($this->tokenFor($a[$rol]), [$iptal()]);
+            $yanit->assertOk()->assertJsonPath('results.0.status', 'rejected');
+            $yanit->assertJsonPath('results.0.reason', 'domain_rejected');
+        }
+        $this->assertSame(1, $this->asOwner(fn () => LedgerEntry::query()->count()),
+            'Patron dışından gelen tahsilat iptali YAZILMAMALI.');
+
+        $this->pushEvents($token, [$iptal()])->assertOk()
+            ->assertJsonPath('results.0.status', 'applied');
+    }
 }

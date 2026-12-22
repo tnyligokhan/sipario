@@ -106,6 +106,8 @@ final Map<String, _Akis> _ekranSorgulari = {
   // Müşteriler sekmesi
   'watchMusteriSayilari': (db) => watchMusteriSayilari(db),
   'watchMusteriSayilari kurye': (db) => watchMusteriSayilari(db, kullaniciId: _k),
+  'watchCustomerRows yeni': (db) =>
+      watchCustomerRows(db, '', sira: MusteriSirasi.eklenme, limit: 100, adresteAra: true),
   'watchCustomerRows A–Z': (db) =>
       watchCustomerRows(db, '', sira: MusteriSirasi.ad, limit: 100, adresteAra: true),
   'watchCustomerRows son sipariş': (db) =>

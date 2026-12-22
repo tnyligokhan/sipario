@@ -23,7 +23,7 @@ import '../../data/tr_gun.dart';
 import '../../repo/day_end_repository.dart'
     show tahsilatKaynagi, TahsilatKaynagi;
 import '../../repo/gider_repository.dart';
-import '../../repo/gun_veresiye_repository.dart' show veresiyeGruplari;
+import '../../repo/gun_veresiye_repository.dart' show GunlukVeresiyeHesabi;
 import '../../repo/islem_sahibi.dart';
 import '../kasa/tarih_araligi.dart';
 
@@ -280,8 +280,10 @@ Future<RaporOzeti> raporOku(AppDatabase db, TarihAraligi aralik) async {
     if (g != null) (gununKayitlari[g] ??= []).add(e);
   }
   for (final MapEntry(key: g, value: kayitlar) in gununKayitlari.entries) {
-    for (final v in veresiyeGruplari(kayitlar)) {
-      if (v.orderId != null && gecersiz.contains(v.orderId)) continue;
+    // Aynı gün mahsubu gün sonuyla AYNI hesaptan (2026-12-23): siparişsiz tahsilat o günün
+    // veresiyesini kapatır, kapattığı kısım "eski borç tahsilatı" sayılmaz.
+    final hesap = GunlukVeresiyeHesabi(kayitlar, gecersizSiparisler: gecersiz);
+    for (final v in hesap.gruplar) {
       g.veresiye += v.net;
     }
     for (final e in kayitlar) {
@@ -298,8 +300,8 @@ Future<RaporOzeti> raporOku(AppDatabase db, TarihAraligi aralik) async {
           kaynak == TahsilatKaynagi.duzeltme) {
         continue;
       }
-      g.tahsilat +=
-          -e.amountKurus; // tahsilat satırı eksidir, kasaya giren artıdır
+      g.tahsilat += -e.amountKurus - // tahsilat satırı eksidir, kasaya giren artıdır
+          (kaynak == TahsilatKaynagi.borcTahsilati ? hesap.emilen(e.id) : 0);
     }
   }
 

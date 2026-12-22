@@ -370,6 +370,11 @@ return [
     | sürüm başlığına dönüşür (içinde MINOR varsa MINOR, yalnız düzeltme PATCH).
     |
     | ── (bundan sonraki yayınlanmamış değişiklikler buraya) ──────────────────
+    |
+    | Tahsilat iptali yalnız patrondan (2026-12-23): bir `payment` satırını
+    | ters çeviren `correction` (`reverses_entry_id` bir tahsilatı gösterir)
+    | yalnız patron rolünden kabul edilir, aksi `domain_rejected`. Eski
+    | istemcilerde tahsilatı ters çeviren bir akış yoktu; uyumlu (MINOR).
     */
 
     'version' => '1.32.0',

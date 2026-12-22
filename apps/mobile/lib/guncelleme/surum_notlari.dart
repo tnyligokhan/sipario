@@ -62,7 +62,11 @@ class SurumNotu {
 ///
 /// Bayi bu listeyi görmez; yazım kuralları yine de aynıdır (test tarar), çünkü maddeler
 /// olduğu gibi sürüm notuna taşınır.
-const List<String> kYayinlanmamis = [];
+const List<String> kYayinlanmamis = [
+  'Yanlış tutarla alınan tahsilat artık düzeltilebilir ya da iptal edilebilir, müşterinin hesap hareketlerinde tahsilata dokunmanız yeterli (yalnız patron)',
+  'Aynı gün veresiye verilip sonra tahsil edilen sipariş gün sonunda artık veresiye görünmüyor',
+  'Müşteriler listesi artık en son kaydedilen müşteri en üstte açılıyor, A–Z sıralaması seçilebilir',
+];
 
 /// Sürüm notları — EN YENİSİ EN ÜSTTE. Yalnız YAYINLANMIŞ sürümler; kayıt yayın günü eklenir.
 ///
