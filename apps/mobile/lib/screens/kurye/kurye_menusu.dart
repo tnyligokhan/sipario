@@ -1,7 +1,7 @@
 // KURYENİN MENÜSÜ — prototip `CourierMenuSheet`.
 //
 // Kuryede soldan açılan çekmece yerine alttan pencere açılır (ENVANTER D.5). Başlıkta kuryenin
-// adı ve "Kurye · {işletme}", altında satırlar, en altta sürüm.
+// adı ve "Kurye · {işletme}", altında sürüm (Yenilikler'i açar) ve satırlar.
 //
 // SATIRLARI KABUK VERİR: hangi sayfanın kuryeye açık olduğu yetki kararıdır ve o karar kabukta
 // (`RolYetkileri`) verilir. Bu dosya yalnız çizer; prototipteki üç satırın dışındaki sayfalar
@@ -17,6 +17,7 @@ import '../../theme/components/overlays.dart';
 import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
+import '../shell/surum_baglantisi.dart';
 
 /// Menünün bir satırı.
 class KuryeMenuSatiri {
@@ -41,28 +42,27 @@ Future<void> kuryeMenusuAc(
   required String ad,
   required String isletme,
   required String surum,
+  required VoidCallback onYenilikler,
+  bool yenilikVar = false,
   required List<KuryeMenuSatiri> satirlar,
 }) async {
-  final secilen = await sipSheet<KuryeMenuSatiri>(
+  final secilen = await sipSheet<VoidCallback>(
     context,
     baslik: ad,
     alt: 'Kurye · $isletme',
     govde: (ctx) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final s in satirlar) _Satir(s: s, onTap: () => Navigator.of(ctx).pop(s)),
-        Padding(
-          padding: const EdgeInsets.only(top: 12, bottom: 4),
-          child: Text(
-            'Sürüm $surum',
-            textAlign: TextAlign.center,
-            style: SipText.metin(12, w: 600).copyWith(color: ctx.sip.faint),
-          ),
+        SurumBaglantisi(
+          surum: surum,
+          yeni: yenilikVar,
+          onTap: () => Navigator.of(ctx).pop(onYenilikler),
         ),
+        for (final s in satirlar) _Satir(s: s, onTap: () => Navigator.of(ctx).pop(s.onTap)),
       ],
     ),
   );
-  secilen?.onTap();
+  secilen?.call();
 }
 
 class _Satir extends StatelessWidget {

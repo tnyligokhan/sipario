@@ -98,7 +98,7 @@ import '../orders/teslim_akisi.dart';
 import '../orders/order_list_eylemler.dart' show siparisKuryesiniDegistir;
 import '../orders/musteri_eylemleri.dart' show musteriyiAra;
 import '../../theme/components/atoms.dart' show SipAvatar, SipMeshZemin;
-import '../../guncelleme/surum_notlari.dart' show kSurumNotlari;
+import '../../guncelleme/yenilik_deposu.dart';
 import 'sekme_yonlendirme.dart';
 import '../sihirbaz/izin_sihirbazi.dart';
 import '../../repo/team.dart';

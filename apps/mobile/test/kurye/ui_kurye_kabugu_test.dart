@@ -297,6 +297,7 @@ void main() {
           ad: 'Mert Aydın',
           isletme: 'Demir Su',
           surum: '1.17.0',
+          onYenilikler: () {},
           satirlar: [
             KuryeMenuSatiri(ikon: 'Bell', etiket: 'Bildirimler', rozet: 2, onTap: () {}),
             KuryeMenuSatiri(ikon: 'LogOut', etiket: 'Çıkış yap', onTap: () => cikis++),
@@ -306,7 +307,7 @@ void main() {
 
       expect(find.text('Mert Aydın'), findsOneWidget);
       expect(find.text('Kurye · Demir Su'), findsOneWidget);
-      expect(find.text('Sürüm 1.17.0'), findsOneWidget);
+      expect(find.text('Sürüm 1.17.0 · Yenilikler'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
       await tester.tap(find.text('Çıkış yap'));
       await sheetAnimasyonu(tester);

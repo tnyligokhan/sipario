@@ -87,7 +87,9 @@ extension _KuryeYuzeyi on _HomeShellState {
       context,
       ad: (_userName ?? '').trim().isEmpty ? 'Kurye' : _userName!.trim(),
       isletme: _isletmeAdi,
-      surum: kSurumNotlari.first.surum,
+      surum: yenilikDeposu.surum,
+      yenilikVar: yenilikDeposu.yeniVar,
+      onYenilikler: () => _girisAc(CekmeceGiris.yenilikler),
       satirlar: [
         KuryeMenuSatiri(
           ikon: 'ClipboardList',

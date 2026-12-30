@@ -64,6 +64,8 @@ class SurumNotu {
 /// olduğu gibi sürüm notuna taşınır.
 const List<String> kYayinlanmamis = [
   'Nakit, kart ya da havaleyle kapatılan sipariş müşterinin hesap hareketlerinde artık veresiye diye görünmüyor, Sipariş ve Tahsilat olarak yazıyor',
+  'Uygulama güncellendiğinde neler değiştiği ilk açılışta bir kez gösteriliyor',
+  'Sürüm ve Yenilikler artık menünün en üstünde, okumadığınız not varsa yanında Yeni yazıyor',
 ];
 
 /// Sürüm notları — EN YENİSİ EN ÜSTTE. Yalnız YAYINLANMIŞ sürümler; kayıt yayın günü eklenir.

@@ -17,6 +17,7 @@ import 'bildirim/push/push_servisi.dart';
 import 'repo/day_end_repository.dart';
 import 'data/app_database.dart';
 import 'guncelleme/guncelleme_servisi.dart';
+import 'guncelleme/yenilik_deposu.dart';
 import 'rehber/rehber_deposu.dart';
 import 'repo/bildirim_kutusu.dart';
 import 'screens/shell/home_shell.dart';
@@ -26,6 +27,7 @@ import 'screens/customers/hatirlatma_izi.dart';
 import 'screens/orders/tutamac_deposu.dart';
 import 'screens/products/product_form_sheet.dart';
 import 'screens/giris/ilk_indirme_ekrani.dart';
+import 'screens/isletme/yenilik_kapisi.dart';
 import 'screens/sihirbaz/izin_sihirbazi.dart';
 import 'sync/sync_api.dart';
 import 'sync/sync_service.dart';
@@ -154,6 +156,8 @@ class _SiparioAppState extends State<SiparioApp> {
     // Açılış hatası SPINNER'DA BIRAKMAZ (2026-07-22 saha bulgusu: migration hatası isLoggedIn'i
     // hiç döndürmeyince iki cihaz sonsuz loading'de kaldı). Hata ekrana çıkar — sessiz kilit yok.
     _session.isLoggedIn().then((v) async {
+      // Güncellemeden sonra yenilik penceresi; yeni kurulumda gösterilmez. Beklenmez, hata yutar.
+      unawaited(yenilikDeposu.yukle(oturumVardi: v));
       if (v) await _startSync();
       // Bildirim kuralları YALNIZ oturum açıkken koşar: hepsi deftere bakar, oturumsuz cihazda
       // defter boştur ve her kural zaten null dönerdi — gereksiz sorgu açılışı yavaşlatmasın.
@@ -405,19 +409,21 @@ class _SiparioAppState extends State<SiparioApp> {
                   if (mounted) setState(() => _indiriliyor = false);
                 },
               ),
-            true => HomeShell(
-                db: widget.db,
-                session: _session,
-                sync: _sync,
-                tema: _tema,
-                onLoggedOut: () {
-                  _sync.stop();
-                  // Elle çıkışta da push bırakılır — [_oturumKapandi] ile aynı gerekçe
-                  // (geçersiz token taşıyan abonelik ağaçta kalmasın).
-                  unawaited(_push?.kapat());
-                  _push = null;
-                  if (mounted) setState(() => _loggedIn = false);
-                },
+            true => YenilikKapisi(
+                child: HomeShell(
+                  db: widget.db,
+                  session: _session,
+                  sync: _sync,
+                  tema: _tema,
+                  onLoggedOut: () {
+                    _sync.stop();
+                    // Elle çıkışta da push bırakılır — [_oturumKapandi] ile aynı gerekçe
+                    // (geçersiz token taşıyan abonelik ağaçta kalmasın).
+                    unawaited(_push?.kapat());
+                    _push = null;
+                    if (mounted) setState(() => _loggedIn = false);
+                  },
+                ),
               ),
           },
         ),
