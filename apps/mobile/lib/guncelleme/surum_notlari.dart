@@ -62,7 +62,9 @@ class SurumNotu {
 ///
 /// Bayi bu listeyi görmez; yazım kuralları yine de aynıdır (test tarar), çünkü maddeler
 /// olduğu gibi sürüm notuna taşınır.
-const List<String> kYayinlanmamis = [];
+const List<String> kYayinlanmamis = [
+  'Nakit, kart ya da havaleyle kapatılan sipariş müşterinin hesap hareketlerinde artık veresiye diye görünmüyor, Sipariş ve Tahsilat olarak yazıyor',
+];
 
 /// Sürüm notları — EN YENİSİ EN ÜSTTE. Yalnız YAYINLANMIŞ sürümler; kayıt yayın günü eklenir.
 ///
