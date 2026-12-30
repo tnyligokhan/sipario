@@ -62,11 +62,7 @@ class SurumNotu {
 ///
 /// Bayi bu listeyi görmez; yazım kuralları yine de aynıdır (test tarar), çünkü maddeler
 /// olduğu gibi sürüm notuna taşınır.
-const List<String> kYayinlanmamis = [
-  'Nakit, kart ya da havaleyle kapatılan sipariş müşterinin hesap hareketlerinde artık veresiye diye görünmüyor, Sipariş ve Tahsilat olarak yazıyor',
-  'Uygulama güncellendiğinde neler değiştiği ilk açılışta bir kez gösteriliyor',
-  'Sürüm ve Yenilikler artık menünün en üstünde, okumadığınız not varsa yanında Yeni yazıyor',
-];
+const List<String> kYayinlanmamis = [];
 
 /// Sürüm notları — EN YENİSİ EN ÜSTTE. Yalnız YAYINLANMIŞ sürümler; kayıt yayın günü eklenir.
 ///
@@ -74,6 +70,15 @@ const List<String> kYayinlanmamis = [
 /// (0.9.0 < 0.10.0) metin karşılaştırmasıyla yapılamaz ve bu ekran için üç parçalı bir
 /// sürüm karşılaştırıcısı yazmak, elle korunan 6 satırlık bir liste için fazlasıyla ağırdır.
 const List<SurumNotu> kSurumNotlari = [
+  SurumNotu(
+    surum: '1.20.0',
+    tarih: '31 Aralık 2026',
+    maddeler: [
+      'Nakit, kart ya da havaleyle kapatılan sipariş müşterinin hesap hareketlerinde artık veresiye diye görünmüyor, Sipariş ve Tahsilat olarak yazıyor',
+      'Uygulama güncellendiğinde neler değiştiği ilk açılışta bir kez gösteriliyor',
+      'Sürüm ve Yenilikler artık menünün en üstünde, okumadığınız not varsa yanında Yeni yazıyor',
+    ],
+  ),
   SurumNotu(
     surum: '1.19.0',
     tarih: '23 Aralık 2026',
