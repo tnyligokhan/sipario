@@ -3,7 +3,7 @@
 // Açık (kâğıt) zemin, sağ köşeleri 36 yuvarlak, ekranın %86'sı. Üstte kimlik (baş harf, işletme,
 // kişi · rol, sarı Ayarlar düğmesi), iki sade rozet (abonelik, oto sıralama hakkı) ve tek satırlık
 // kırmızı uyarı; ortada gruplar (Günlük · Yönetim · Hesap) ve canlı alt bilgili satırlar; altta
-// sürüm (→ Yenilikler) ve Destek. Açık sayfanın satırı vurgulanır. Sola sürükleyince kapanır.
+// Destek (tanımlıysa). Sürüm ve Yenilikler başlıkta, rolün altındadır (2026-12-31). Açık sayfanın satırı vurgulanır. Sola sürükleyince kapanır.
 //
 // Çekmece SAYFALARIN DA ÜSTÜNDE açılır (kabuk onu kök katmana yerleştirir): her sayfa başlığında
 // menü düğmesi var ve menü açık sayfanın üstünde açılmalı (prototip).
@@ -21,6 +21,7 @@ import '../../theme/icons.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 import 'cekmece_ozeti.dart';
+import 'surum_baglantisi.dart';
 
 /// Çekmeceden açılan tam-sayfa hedefler.
 enum CekmeceGiris {
@@ -69,6 +70,7 @@ class SipCekmece extends StatefulWidget {
     this.otoSiralamaHakki,
     this.otoSiralamaAylik,
     this.surum,
+    this.yenilikVar = false,
     this.onDestek,
     this.tekKisilik = false,
     this.borclularGorunur = true,
@@ -101,6 +103,9 @@ class SipCekmece extends StatefulWidget {
   final int? otoSiralamaHakki;
   final int? otoSiralamaAylik;
   final String? surum;
+
+  /// Bu sürümün notları okunmadı: sürüm satırında "Yeni" yazar.
+  final bool yenilikVar;
 
   /// null ise Destek düğmesi çizilmez (destek hattı sunucuda tanımlı değil).
   final VoidCallback? onDestek;
@@ -221,7 +226,8 @@ class _Panel extends StatelessWidget {
           _Baslik(c: c, ustBosluk: mq.padding.top),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
+              padding: EdgeInsets.fromLTRB(
+                  10, 0, 10, c.onDestek == null ? 24 + mq.padding.bottom : 12),
               children: [
                 const _Grup('Günlük'),
                 if (c.borclularGorunur)
@@ -366,7 +372,7 @@ class _Panel extends StatelessWidget {
               ],
             ),
           ),
-          _Ayak(c: c, altBosluk: mq.padding.bottom),
+          if (c.onDestek != null) _Ayak(onDestek: c.onDestek!, altBosluk: mq.padding.bottom),
         ],
       ),
     );
@@ -407,6 +413,12 @@ class _Baslik extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: SipText.cekmeceRol.copyWith(color: t.muted)),
+                    if (c.surum != null)
+                      SurumBaglantisi(
+                        surum: c.surum!,
+                        yeni: c.yenilikVar,
+                        onTap: () => c.onGiris(CekmeceGiris.yenilikler),
+                      ),
                   ],
                 ),
               ),
@@ -676,9 +688,9 @@ class _AltSatir extends StatelessWidget {
 }
 
 class _Ayak extends StatelessWidget {
-  const _Ayak({required this.c, required this.altBosluk});
+  const _Ayak({required this.onDestek, required this.altBosluk});
 
-  final SipCekmece c;
+  final VoidCallback onDestek;
   final double altBosluk;
 
   @override
@@ -689,32 +701,16 @@ class _Ayak extends StatelessWidget {
       decoration: BoxDecoration(border: Border(top: BorderSide(color: t.line))),
       child: Row(
         children: [
-          if (c.surum != null)
-            SipDokun(
-              onTap: () => c.onGiris(CekmeceGiris.yenilikler),
-              radius: SipRadius.brHap,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SipIcon('Sparkles', boyut: 14, renk: t.muted),
-                  const SizedBox(width: 6),
-                  Text('Sürüm ${c.surum}',
-                      style: SipText.tutar(12, w: 600).copyWith(color: t.muted)),
-                ],
-              ),
-            ),
           const Spacer(),
-          if (c.onDestek != null)
-            SipButon(
-              etiket: 'Destek',
-              ikon: 'Headset',
-              tur: SipButonTuru.beyaz,
-              genisle: false,
-              yukseklik: SipButonBoy.kucuk,
-              yatayPadding: 12,
-              onTap: c.onDestek,
-            ),
+          SipButon(
+            etiket: 'Destek',
+            ikon: 'Headset',
+            tur: SipButonTuru.beyaz,
+            genisle: false,
+            yukseklik: SipButonBoy.kucuk,
+            yatayPadding: 12,
+            onTap: onDestek,
+          ),
         ],
       ),
     );

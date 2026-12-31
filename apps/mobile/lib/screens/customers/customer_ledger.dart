@@ -30,8 +30,14 @@ Stream<List<LedgerEntry>> watchLedger(AppDatabase db, String customerId) {
 }
 
 /// Ekranın bir satırı: hareket + bağlı siparişin numarası + o hareketten SONRAKİ bakiye +
-/// ters kayıtla iptal edilip edilmediği.
-typedef HesapHareketi = ({LedgerEntry e, int? siparisNo, int bakiye, bool iptal});
+/// ters kayıtla iptal edilip edilmediği + (sipariş borcuysa) parasının teslimde alınıp alınmadığı.
+typedef HesapHareketi = ({
+  LedgerEntry e,
+  int? siparisNo,
+  int bakiye,
+  bool iptal,
+  bool teslimdeOdendi,
+});
 
 /// Hesap hareketleri — en yeni önce, her satırda o andaki bakiye (prototip "bakiye ₺X").
 ///
@@ -56,6 +62,12 @@ Stream<List<HesapHareketi>> watchHesapHareketleri(AppDatabase db, String custome
       for (final e in kayitlar)
         if (e.reversesEntryId != null) e.reversesEntryId!,
     };
+    // Siparişe bağlı ödeme yalnız TESLİMDE doğar (sonradan alınan tahsilat siparişsizdir).
+    // İptal edilen ödeme sayılmaz: parası geri dönen sipariş yeniden veresiyedir.
+    final odenenSiparisler = {
+      for (final e in kayitlar)
+        if (e.entryType == 'payment' && !iptaller.contains(e.id)) ?e.relatedOrderId,
+    };
     for (final (i, r) in satirlar.indexed) {
       final e = kayitlar[i];
       bakiye += e.amountKurus;
@@ -64,6 +76,7 @@ Stream<List<HesapHareketi>> watchHesapHareketleri(AppDatabase db, String custome
         siparisNo: r.readTableOrNull(db.orders)?.code,
         bakiye: bakiye,
         iptal: iptaller.contains(e.id),
+        teslimdeOdendi: e.entryType == 'debit' && odenenSiparisler.contains(e.relatedOrderId),
       ));
     }
     return liste.reversed.toList();
@@ -80,6 +93,11 @@ String defterTipEtiketi(LedgerEntry e) => switch (e.entryType) {
       'discount' => 'İskonto',
       _ => e.entryType,
     };
+
+/// Satırın ekrandaki adı. Her teslim deftere önce siparişin TAM tutarını borç yazar, alınan parayı
+/// ayrı satırda düşer; parası teslimde alınan siparişin borç satırı "Veresiye" değil "Sipariş"tir
+/// (saha bulgusu 2026-12-31: nakit kapatılan sipariş önce veresiye yazılmış gibi okunuyordu).
+String hareketAdi(HesapHareketi h) => h.teslimdeOdendi ? 'Sipariş' : defterTipEtiketi(h.e);
 
 /// Tek satırlık tam etiket (tür + ödeme tipi) — "Tahsilat · Havale". DB değeri değişmez.
 String defterHareketEtiketi(LedgerEntry e) {
@@ -208,7 +226,7 @@ class _HareketSatiri extends StatelessWidget {
             radius: 16,
             ikonBoyut: 18,
             kalinlik: 2.3,
-            zemin: gorunum.zemin,
+            zemin: h.teslimdeOdendi ? t.ton2 : gorunum.zemin,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -219,7 +237,7 @@ class _HareketSatiri extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        defterTipEtiketi(e),
+                        hareketAdi(h),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: SipText.metin(14.5, w: 700).copyWith(color: t.ink),

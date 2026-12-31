@@ -36,7 +36,8 @@ extension _GezinmeYuzeyi on _HomeShellState {
       abonelikUyari: _abonelikUyari,
       otoSiralamaHakki: _otoHak,
       otoSiralamaAylik: _otoAylik,
-      surum: kSurumNotlari.first.surum,
+      surum: yenilikDeposu.surum,
+      yenilikVar: yenilikDeposu.yeniVar,
       // Destek hattı sunucu ayarıdır (ENVANTER F.2); tanımlanana kadar düğme çizilmez.
       onDestek: null,
       // "Tek kişilik işletme" AÇIK bir işletme ayarıdır (dilim 8): türetilmiş değer değil, kurye

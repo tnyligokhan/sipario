@@ -19,6 +19,42 @@ void main() {
   setUp(() => o = TahsilatOrtami());
   tearDown(() => o.kapat());
 
+  // Saha bulgusu 2026-12-31: nakit kapatılan sipariş "önce veresiye, sonra nakit" görünüyordu.
+  group('Hesap hareketlerinde sipariş satırının adı', () {
+    for (final tur in ['nakit', 'kart', 'havale']) {
+      test('$tur ile kapatılan sipariş veresiye diye yazılmaz', () async {
+        final m = await o.musteri('Ayşe');
+        await o.odemeliTeslim(m, 20000, tur: tur);
+        expect(await o.borcSatiriAdi(m), 'Sipariş');
+        expect(await o.bakiye(m), 0);
+      });
+    }
+
+    test('kısmi ödemede satır siparişin tutarıdır, kalan bakiyede durur', () async {
+      final m = await o.musteri('Ayşe');
+      await o.odemeliTeslim(m, 20000, alinan: 12000);
+      expect(await o.borcSatiriAdi(m), 'Sipariş');
+      expect(await o.bakiye(m), 8000);
+    });
+
+    test('veresiye teslim, sonradan tahsil edilse de veresiyedir', () async {
+      final m = await o.musteri('Ayşe');
+      await o.veresiyeTeslim(m, 20000);
+      expect(await o.borcSatiriAdi(m), 'Veresiye');
+      await o.tahsilat(m, 20000);
+      expect(await o.borcSatiriAdi(m), 'Veresiye');
+    });
+
+    test('teslimdeki ödeme iptal edilince sipariş yeniden veresiyedir', () async {
+      final m = await o.musteri('Ayşe');
+      await o.odemeliTeslim(m, 20000);
+      final odeme = (await watchLedger(o.db, m).first).singleWhere((e) => e.entryType == 'payment');
+      await o.defter.tahsilatIptal(odeme.id);
+      expect(await o.borcSatiriAdi(m), 'Veresiye');
+      expect(await o.bakiye(m), 20000);
+    });
+  });
+
   group('Aynı gün mahsubu', () {
     test('veresiye teslim edilip aynı gün tahsil edilen sipariş veresiye görünmez', () async {
       final m = await o.musteri('Ayşe');
@@ -183,6 +219,20 @@ void main() {
       }
       expect(dokunulan, hasLength(1), reason: 'yalnız iptal edilmemiş tahsilat dokunulur');
       expect(dokunulan.single, isNot(iptalEdilen));
+      await bitir(tester);
+    });
+
+    testWidgets('nakit kapatılan sipariş ekranda veresiye diye görünmez', (tester) async {
+      late String m;
+      await tester.runAsync(() async {
+        m = await o.musteri('Ayşe');
+        await o.odemeliTeslim(m, 20000);
+      });
+      await ciz(tester, m);
+
+      expect(find.text('Sipariş'), findsOneWidget);
+      expect(find.text('Tahsilat'), findsOneWidget);
+      expect(find.text('Veresiye'), findsNothing);
       await bitir(tester);
     });
 

@@ -1,6 +1,7 @@
 // YENİLİKLER — sürüm notları ekranı. Veri ve kurallar `guncelleme/surum_notlari.dart`ta.
 //
-// Ayarlar → Hakkında → Yenilikler'den açılır. Ağa ÇIKMAZ: metinler derlemenin içindedir
+// Menü başlığındaki sürüm satırından ve Ayarlar → Hakkında → Yenilikler'den açılır; açılınca bu
+// sürümün notları okunmuş sayılır (`yenilik_deposu.dart`). Ağa ÇIKMAZ: metinler derlemenin içindedir
 // (gerekçe kaynak dosyanın başlığında), yani çevrimdışı bayide de eksiksiz açılır.
 //
 // MAĞAZA KURALI (BRIEF): bu ekranda fiyat/abonelik/satın alma/üyelik dili YOKTUR. Notların
@@ -10,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../guncelleme/surum_notlari.dart';
+import '../../guncelleme/yenilik_deposu.dart';
 import '../../theme/components/atoms.dart';
 import '../../theme/components/states.dart';
 import '../../theme/icons.dart';
@@ -81,6 +83,12 @@ class _Liste extends StatefulWidget {
 class _ListeState extends State<_Liste> {
   int? _acik;
   bool _secildi = false;
+
+  @override
+  void initState() {
+    super.initState();
+    yenilikDeposu.okundu();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -200,21 +208,28 @@ class _NotKarti extends StatelessWidget {
           if (acik)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final madde in not.maddeler)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _Madde(madde),
-                    ),
-                ],
-              ),
+              child: SurumMaddeleri(maddeler: not.maddeler),
             ),
         ],
       ),
     );
   }
+}
+
+/// Bir sürümün maddeleri — bu sayfa ve güncelleme sonrası pencere aynı parçayı çizer.
+class SurumMaddeleri extends StatelessWidget {
+  const SurumMaddeleri({super.key, required this.maddeler});
+
+  final List<String> maddeler;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final madde in maddeler)
+            Padding(padding: const EdgeInsets.only(bottom: 10), child: _Madde(madde)),
+        ],
+      );
 }
 
 /// Tek bir yenilik satırı — noktalı madde.

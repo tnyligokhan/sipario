@@ -8,6 +8,7 @@ import 'package:sipario/repo/day_end_repository.dart';
 import 'package:sipario/repo/gun_veresiye_repository.dart';
 import 'package:sipario/repo/ledger_repository.dart';
 import 'package:sipario/repo/order_repository.dart';
+import 'package:sipario/screens/customers/customer_ledger.dart';
 
 class TahsilatOrtami {
   TahsilatOrtami() : db = AppDatabase(NativeDatabase.memory());
@@ -32,6 +33,21 @@ class TahsilatOrtami {
     await _siparis.deliver(oid, paymentType: 'veresiye', tahsilKurus: 0);
     return oid;
   }
+
+  /// Teslimde para alınan sipariş; [alinan] verilmezse tutarın tamamı alınır.
+  Future<String> odemeliTeslim(String musteriId, int kurus,
+      {String tur = 'nakit', int? alinan}) async {
+    final oid = await _siparis.create(customerId: musteriId, lines: [
+      LineInput(productName: 'Damacana', unitPriceKurus: kurus, qty: 1),
+    ]);
+    await _siparis.deliver(oid, paymentType: tur, tahsilKurus: alinan);
+    return oid;
+  }
+
+  /// Hesap hareketlerindeki borç satırının ekranda okunan adı.
+  Future<String> borcSatiriAdi(String musteriId) async =>
+      hareketAdi((await watchHesapHareketleri(db, musteriId).first)
+          .singleWhere((h) => h.e.entryType == 'debit'));
 
   /// Müşteri ekranındaki gibi SİPARİŞSİZ tahsilat.
   Future<String> tahsilat(String musteriId, int kurus, {String tur = 'nakit'}) =>
