@@ -1,7 +1,7 @@
 # Graph Report - sipario  (2026-12-31)
 
 ## Corpus Check
-- 1307 files · ~1,143,502 words
+- 1307 files · ~1,143,541 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 97 file(s) not represented in the graph (top: .xml 37, (none) 27, .woff2 6)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f710a72e`
+- Built from commit: `2e795956`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -2219,16 +2219,16 @@ Nodes (42): _ac, _arama, _arayanHazir, _arayaniOku, _ayar, AyarlarEkrani, _Ayarl
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` connect `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)` to `ApiTestCase`, `Eloquent Modelleri`, `kasa_verisi.dart`, `Tenant`, `AuthFlowTest`, `Paketler`, `PlanDeposu`, `CerezEnvanteri`, `PHPUnit\Framework\TestCase`, `SubscriptionPayment`, `Ruflo — Claude Code Configuration`, `IyzicoPaymentGateway`, `TenantDetail`, `LatencyLog`, `ChangeApplier`, `.onScreenCall`, `TestCase`, `RotaKontoru`, `Map`, `Illuminate\Http\JsonResponse`, `gider_onayi.dart`, `PanelCsvExportService`, `web.php`, `.createTenantWithPatron`, `CallerOverlay.kt`, `HTTP Ara Katmanı ve Token`, `VarlikSurumuTest`, `SiteHesapTest`, `İptal Onay Akışı Testleri`, `ana_ekran_teslim.dart`, `RotaKontoru`, `LivewireKokOgesiTest`, `User`, `Device`, `PanelSyncYazici`, `SiparioPostasi`, `PlanDeposu`, `ProfileChangeApplier`, `GoogleRoutesMotoru`, `SyncService`, `.configureFlutterEngine`, `YandexGeocoder`, `siparis_liste_gruplari.dart`, `dilim10_ortami.dart`, `RLS Tasarım Testleri`, `CustomerLookup`, `PanelTest`, `alpine`, `Geocoder`?**
-  _High betweenness centrality (0.411) - this node is a cross-community bridge._
+  _High betweenness centrality (0.382) - this node is a cross-community bridge._
 - **What connects `surum`, `tarih`, `maddeler` to the rest of the system?**
   _8381 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Drift Veritabanı Şeması` be split into smaller, more focused modules?**
   _Cohesion score 0.010755184153512844 - nodes in this community are weakly interconnected._
 - **Why does `ekranaKoy` connect `dilim10_ortami.dart` to `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)`?**
-  _High betweenness centrality (0.388) - this node is a cross-community bridge._
+  _High betweenness centrality (0.354) - this node is a cross-community bridge._
 - **Should `ApiTestCase` be split into smaller, more focused modules?**
   _Cohesion score 0.015572133219192043 - nodes in this community are weakly interconnected._
 - **Why does `ApiTestCase` connect `ApiTestCase` to `Eloquent Modelleri`, `SyncDesignGapTest`, `SyncTest`, `Tenant`, `AuthFlowTest`, `push_baglama.dart`, `PushGonderimiTest`, `PlanDeposu`, `SiteKimlikTest`, `PanelUyeAcmaTest`, `BuildsSyncEvents`, `PanelAdminTest`, `RotaMotoruTest`, `SubscriptionPayment`, `IyzicoPaymentGateway`, `HaritaKaroTest`, `Hesap`, `LedgerExpenseTest.php`, `TestCase`, `PanelOdemeEkraniTest`, `PanelImportAdimliUiTest`, `RotaKontoru`, `money.dart`, `IptalOnayAkisiTest`, `gider_onayi.dart`, `PanelSyncVisibilityTest`, `Tasarım boşluğu — veri katmanı (backend, 2026-07-25/26)`, `PanelCsvExportService`, `.createTenantWithPatron`, `web.php`, `PanelDashboardTest`, `product_list_screen.dart`, `PanelGuvenlikTest`, `PanelWriteGuardTest`, `PanelAccessControlTest`, `SahaListesiSozlesmeTest`, `PanelCsvTest`, `SiteHesapTest`, `AbonelikGuvenlikTest`, `İptal Onay Akışı Testleri`, `LivewireKokOgesiTest`, `PanelWriteUiTest`, `User`, `CourierSyncTest`, `ui_kabuk_ana_test.dart`, `Device`, `YedekTest`, `SiparioPostasi`, `SiteEkipTest`, `SubscriptionTest`, `PanelExpansionTest`, `FavoriVeSatirNotuTest`, `SyncService`, `YandexGeocoder`, `siparis_liste_gruplari.dart`, `pos_karosu.dart`, `AraTahsilatIptalTest.php`, `urun_karti.dart`, `PanelUyeDetayUiTest`, `Geocoder`, `yeni_musteri_formu.dart`, `musteri_form_taslagi.dart`, `TekCihazOturumuTest`, `RLS Tasarım Testleri`, `SiraKoduTest.php`, `SenkronDenetimiTest`, `SurumDuyurusuTest`, `PanelPaketGelirEkraniTest`, `GeocodeTest`, `package:sipario/data/app_database.dart`, `rapor_sayfasi.dart`, `PanelCekirdekUiTest`, `PanelTest`, `PanelWriteTest`?**
-  _High betweenness centrality (0.064) - this node is a cross-community bridge._
+  _High betweenness centrality (0.053) - this node is a cross-community bridge._
 - **Should `order_detail_screen.dart` be split into smaller, more focused modules?**
   _Cohesion score 0.04994192799070848 - nodes in this community are weakly interconnected._
